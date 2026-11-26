@@ -170,6 +170,14 @@ Fases 2 y 3, desplegadas el 2026-11-26 a las 21:50. Sin commit al cerrar esta no
   - En `deploy/.env`, `DOMAIN` y `BACKEND_CORS_ORIGINS` cambiaron `lombardi.inventario.group` por `inventario.lombardi.group`, y se subió con `desplegar.sh subir`. El servidor ya responde con ese nombre: `curl --resolve` dio 200 en `/health` y en `/activos/…`, con el certificado de Caddy para ese nombre.
   - `FRONTEND_BASE_URL` sigue en la IP hasta que exista el DNS.
   - Los pasos para crear y validar el nombre están en MANUAL_OPERACION.md, «Nombre formal».
+- 2026-11-26 22:40: el DNS queda pendiente a pedido del usuario. El procedimiento profesional en Active Directory está en [DNS_ACTIVE_DIRECTORY.md](DNS_ACTIVE_DIRECTORY.md):
+  - Reserva DHCP del servidor.
+  - Zona dedicada `inventario.lombardi.group`, integrada en AD, sin la zona completa `lombardi.group`.
+  - DNS del Wi-Fi interno.
+  - Validación en 6 puntos.
+  - Raíz de Caddy por GPO y en los teléfonos.
+  - Ajustes de `deploy/.env`, operación, reversión, problemas frecuentes y registro del cambio.
+  - Sin AD, las alternativas son el DNS público del dominio o el DNS local del firewall.
 
 ## Lo que queda pendiente
 

@@ -88,7 +88,7 @@ El nombre formal es `https://inventario.lombardi.group`. Con él se arman los QR
    - Servidor de Windows: consola *DHCP* → el ámbito → *Reservas* → *Nueva reserva*.
    - Router: *DHCP* → *Reserva de dirección* o *IP estática*.
 2. **Registro DNS.** Cree un registro A con el nombre `inventario` en la zona `lombardi.group`, que apunte a esa IP.
-   - DNS de Windows Server (Active Directory): *Administrador de DNS* → *Zonas de búsqueda directa* → `lombardi.group` (si no existe, *Zona nueva*, principal e integrada en AD) → *Host nuevo (A o AAAA)*. Nombre: `inventario`, dirección: la IP reservada. Sin marcar «Crear registro PTR» si no hay zona inversa.
+   - DNS de Active Directory: una zona dedicada `inventario.lombardi.group` con su registro A (no la zona completa `lombardi.group`, que dejaría sin resolver el sitio y el correo de la empresa dentro de la oficina). Paso a paso, validación, certificado por GPO, reversión y registro del cambio: [DNS_ACTIVE_DIRECTORY.md](DNS_ACTIVE_DIRECTORY.md).
    - Router con DNS local: *DNS local*, *DNS estático* o *Host local* → `inventario.lombardi.group` → la IP.
    - Si `lombardi.group` es un dominio público de la empresa, el registro A también puede ir en su proveedor de DNS, aun con la IP privada: dentro de la oficina abre y desde afuera no lleva a nada.
 3. **Validarlo** desde un equipo de la red:
