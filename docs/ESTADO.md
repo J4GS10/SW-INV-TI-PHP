@@ -181,6 +181,8 @@ Fases 2 y 3, desplegadas el 2026-11-26 a las 21:50. Sin commit al cerrar esta no
 
 ## Lo que queda pendiente
 
+0. **Plan de mejoras de la auditoría del 2026-11-27** (72/100, lanzable con salvedades): borradores, crear persona y área dentro del formulario, teléfono con código de país, detalle de cada movimiento en la trazabilidad, resistencia ante datos inválidos y ayudas en pantalla. Problema, solución y aceptación de cada una en [PLAN_MEJORAS.md](PLAN_MEJORAS.md). El DNS de `inventario.lombardi.group` sigue pendiente ([DNS_ACTIVE_DIRECTORY.md](DNS_ACTIVE_DIRECTORY.md)).
+
 1. **Ingreso a bodega:** hecho, validado y subido. Queda una prueba de navegador que entre como técnico y compruebe que ve la lista de archivos sin poder abrirlos.
 2. **Autorrelleno en el resto de formularios:** hecho en código el 2026-11-25, con comprobaciones estáticas en verde (tsc, eslint, vitest, PHPStan 8). Falta desplegarlo y validarlo. Las reglas puras están en `frontend/src/utils/autofill.ts`, con sus pruebas.
    - Personas: el correo sale como `nombre.apellido@dominio`, con el dominio más usado entre las personas registradas, sin tildes ni ñ, y si ya existe se agrega la inicial del segundo apellido o un número. Si se elige primero el cargo, el departamento es aquel donde más se repite, y con él llega el jefe.
