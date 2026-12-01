@@ -7,6 +7,7 @@ import LogoutIcon from '@mui/icons-material/Logout';
 import SupervisorAccountIcon from '@mui/icons-material/SupervisorAccount';
 import { useTranslation } from 'react-i18next';
 import { movementTypeLabel } from '../../utils/catalogLabels';
+import { formatE164 } from '../../utils/phone';
 import { ActivoVigente, personService } from './personService';
 import type { PersonaResumen } from '../../types/users';
 import { SectionCard } from '../../components/ui';
@@ -77,7 +78,7 @@ export const PersonDetailDialog = ({ open, persona, onClose, onOffboard, onHando
               <Chip label={persona.PER_Estado
                 ? t('common.active')
                 : t('persons.inactive')} color={persona.PER_Estado ? 'success' : 'default'} size="small"/>
-              {persona.PER_Telefono && (<Chip label={persona.PER_Telefono} size="small" variant="outlined"/>)}
+              {persona.PER_Telefono_E164 && (<Chip label={formatE164(persona.PER_Telefono_E164)} size="small" variant="outlined"/>)}
               {persona.PER_AD_GUID && (<Tooltip title={persona.PER_AD_Sincronizado_En
                     ? t('persons.ad_synced_at', { date: new Date(persona.PER_AD_Sincronizado_En).toLocaleString() })
                     : t('persons.ad_synced_tooltip')}>

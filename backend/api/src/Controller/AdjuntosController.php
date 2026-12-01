@@ -15,6 +15,7 @@ use App\Http\ClienteHttp;
 use App\Validacion\Entrada;
 use App\Http\Limite;
 use App\Seguridad\Autenticado;
+use App\Seguridad\ConCodigoOperador;
 use App\Seguridad\UsuarioActual;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -22,8 +23,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * Adjuntos (/adjuntos): factura, foto, acta firmada… de activos, ingresos
- * y licencias. Cada adjunto hereda el permiso de su dueño (App\Adjuntos\TipoDueno).
+ * Adjuntos (/adjuntos): factura, foto, acta firmada… de activos, ingresos,
+ * licencias y movimientos (eventos del kardex). Cada adjunto hereda el permiso de su dueño (App\Adjuntos\TipoDueno).
  */
 #[Route('/api/v1/adjuntos', requirements: ['id' => '\d+'])]
 #[Autenticado(roles: Roles::APP)]
@@ -78,6 +79,24 @@ final readonly class AdjuntosController
     public function subirALicencia(int $id, Request $request): JsonResponse
     {
         return $this->subir($request, Dueno::licencia($id), false);
+    }
+
+    /** Evidencias de un movimiento (evento del kardex): fotos, acta firmada, reporte técnico. */
+    #[Route('/eventos/{id}', methods: ['GET'])]
+    #[Autenticado(roles: Roles::LECTURA_INVENTARIO)]
+    public function deEvento(int $id): JsonResponse
+    {
+        return new JsonResponse($this->adjuntos->listar(Dueno::evento($id)));
+    }
+
+    /** El escáner también adjunta la foto del equipo, autorizada con el código del operador. */
+    #[Route('/eventos/{id}', methods: ['POST'])]
+    #[Autenticado(roles: Roles::OPERATIVO)]
+    #[ConCodigoOperador]
+    #[Limite('30/minute')]
+    public function subirAEvento(int $id, Request $request): JsonResponse
+    {
+        return $this->subir($request, Dueno::evento($id), true);
     }
 
     /** Descarga forzada, con el MIME del servidor y en un contexto aislado (sandbox). */

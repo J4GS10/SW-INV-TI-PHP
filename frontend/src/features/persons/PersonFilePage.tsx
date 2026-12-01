@@ -16,6 +16,7 @@ import { useWorkspace } from '../../context/workspace-context';
 import { usePermissions } from '../../hooks/usePermissions';
 import { formatDate } from '../../utils/dates';
 import { typeLabel } from '../../utils/catalogLabels';
+import { formatE164 } from '../../utils/phone';
 import { normalizeLanguage } from '../../types/language';
 import type { Activo } from '../../types/inventory';
 import type { LicenciaDisponible } from '../../types/software';
@@ -31,7 +32,7 @@ import { useFilePreview } from '../../components/file-preview/file-preview-conte
 
 interface Ficha {
   persona: {
-    PER_Persona: string; nombre: string; PER_Email_Corporativo: string; PER_Telefono: string | null; PER_Estado: boolean;
+    PER_Persona: string; nombre: string; PER_Email_Corporativo: string; PER_Telefono_E164: string | null; PER_Estado: boolean;
     departamento: string | null; cargo: string | null; jefe: string | null; PER_Jefe: string | null; sede: string | null;
   };
   equipos: Array<{ MOV_Movimiento: string; ACT_Activo: string; codigo: string; hostname: string | null; tipo: string | null;
@@ -175,7 +176,7 @@ export const PersonFilePage = () => {
         <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' } }}>
           {[
             [t('person_file.email'), p.PER_Email_Corporativo],
-            [t('person_file.phone'), p.PER_Telefono],
+            [t('person_file.phone'), formatE164(p.PER_Telefono_E164) || null],
             [t('persons.ad_manager'), p.jefe],
             [t('person_file.status'), p.PER_Estado ? t('common.active') : t('persons.inactive')],
           ].map(([etiqueta, valor]) => (

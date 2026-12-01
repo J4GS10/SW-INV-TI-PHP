@@ -1,6 +1,7 @@
 import type { Adjunto } from '../attachments/attachmentService';
 import client from '../../api/axios';
 import type { Pagina, PedidoPagina } from '../../types/paging';
+import { receiptPieces } from '../../validation/schemas';
 
 export type GoodsReceiptStatus = 'REGISTERED' | 'PENDING_APPROVAL' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED';
 export type LineType = 'ASSET' | 'CONSUMABLE' | 'LICENSE' | 'OTHER';
@@ -171,13 +172,14 @@ export const goodsReceiptService = {
 };
 
 /** Las mismas reglas de la API, para avisar mientras se escribe. */
+/** Same limits as the server, from the shared schemas (validation/schemas.ts); the codes are the screen's messages. */
 export const receiptRules = {
   today: () => new Date().toLocaleDateString('en-CA'),
   dateError: (value: string): string | null => {
-    if (!value) return 'date_required';
-    return value > receiptRules.today() ? 'date_future' : null;
+    if (!value.trim()) return 'date_required';
+    return receiptPieces.date.safeParse(value).success ? null : 'date_future';
   },
-  quantityError: (value: string): string | null => (/^[1-9]\d*$/.test(value) ? null : 'quantity_invalid'),
-  costError: (value: string): string | null => (/^\d{1,12}(\.\d{1,2})?$/.test(value) ? null : 'cost_invalid'),
-  warrantyError: (value: string): string | null => (value === '' || (/^\d+$/.test(value) && Number(value) <= 600) ? null : 'warranty_invalid'),
+  quantityError: (value: string): string | null => (receiptPieces.quantity.safeParse(value).success ? null : 'quantity_invalid'),
+  costError: (value: string): string | null => (receiptPieces.cost.safeParse(value).success ? null : 'cost_invalid'),
+  warrantyError: (value: string): string | null => (receiptPieces.warranty.safeParse(value).success ? null : 'warranty_invalid'),
 };

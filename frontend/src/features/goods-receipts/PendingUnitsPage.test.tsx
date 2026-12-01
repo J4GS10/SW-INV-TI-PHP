@@ -3,6 +3,13 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { PendingUnitsPage } from './PendingUnitsPage';
 import { goodsReceiptService, type PendingUnit } from './goodsReceiptService';
+import { PREFERENCIAS_POR_DEFECTO, PreferenciasContext, type PreferenciasContextType } from '../../context/preferencias-context';
+
+/** La página muestra la ayuda del módulo: sus preferencias, con la guía que no se abre sola. */
+const preferencias: PreferenciasContextType = {
+  preferencias: PREFERENCIAS_POR_DEFECTO, cargadas: true, cambiarTema: () => undefined,
+  mostrarGuia: () => false, marcarGuiaVista: () => undefined, desactivarGuias: () => undefined,
+};
 
 vi.mock('notistack', () => ({ useSnackbar: () => ({ enqueueSnackbar: vi.fn() }) }));
 vi.mock('../../context/auth-context', () => ({ useAuth: () => ({ user: { role: 'TECNICO', sub: 'tecnico' } }) }));
@@ -28,7 +35,7 @@ const unit = (id: string): PendingUnit => ({
 
 const show = async (units: PendingUnit[]) => {
   service.pendingUnits.mockResolvedValue(units);
-  render(<MemoryRouter><PendingUnitsPage /></MemoryRouter>);
+  render(<PreferenciasContext.Provider value={preferencias}><MemoryRouter><PendingUnitsPage /></MemoryRouter></PreferenciasContext.Provider>);
   await screen.findByText('goods_receipt.common_data');
 };
 const serials = () => screen.getAllByLabelText(/goods_receipt\.serial/);

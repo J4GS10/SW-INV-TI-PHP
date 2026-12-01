@@ -45,6 +45,8 @@ final readonly class PoliticasVpd
         // Los archivos de licencia no tienen sede (las licencias son globales).
         $adjunto = '('.self::activoVisible('INV_ADJUNTO').' OR '.self::ordenVisible('INV_ADJUNTO')
             .' OR '.self::existe('PUR_GOODS_RECEIPT', 'g', 'g."GRC_GOODS_RECEIPT" = "INV_ADJUNTO"."GRC_Goods_Receipt"')
+            // Evidencia de un movimiento: visible si el evento del kardex lo es (su política aplica dentro de la subconsulta).
+            .' OR '.self::existe('INV_KARDEX', 'k', 'k."KDX_Evento" = "INV_ADJUNTO"."KDX_Evento"')
             // Pueden contener la activación: solo administradores de TI, también dentro de la base.
             .' OR ("INV_ADJUNTO"."LIC_Licencia" IS NOT NULL AND EXISTS (SELECT 1 FROM "INV_USUARIO" ua WHERE ua."USU_Usuario" = '.$this->usuario()." AND ua.\"USU_Rol\" = 'ADMIN_TI')))";
         // Una instalación va a un activo o, sin activo, directamente a una persona.

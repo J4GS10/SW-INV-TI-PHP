@@ -20,6 +20,10 @@ import type { CatalogoItem } from '../../api/catalogoService';
 import { CatalogField } from '../../components/CatalogField';
 import { pideDetalle } from '../../hooks/useCatalogo';
 import { Dialog } from '../../components/ui/Dialog';
+import { DraftNotice } from '../../components/ui';
+import { InlineCreateButton } from '../../components/ui/InlineCreateButton';
+import { useInlinePersonCreate } from '../persons/useInlinePersonCreate';
+import { useFormDraft } from '../../hooks/useFormDraft';
 import { catalogSlug } from '../../utils/catalogLabels';
 interface Props {
     open: boolean;
@@ -44,7 +48,7 @@ const personFilter = createSearchFilter<PersonaCombo>((person) => [
 const personLabel = (person: PersonaCombo) => `${person.PER_Primer_Nombre} ${person.PER_Primer_Apellido}`;
 export const MaintenanceDialog = ({ open, onClose, activoInicialId }: Props) => {
     const { t } = useTranslation();
-    const { control, handleSubmit, reset, watch, setValue } = useForm<MaintenanceFormValues>({ mode: 'onChange' });
+    const { control, handleSubmit, reset, watch, setValue, formState: { dirtyFields } } = useForm<MaintenanceFormValues>({ mode: 'onChange' });
     const { enqueueSnackbar } = useSnackbar();
     // Listas
     const [tipos, setTipos] = useState<TipoMantenimiento[]>([]);
@@ -53,6 +57,22 @@ export const MaintenanceDialog = ({ open, onClose, activoInicialId }: Props) => 
     const [loadingData, setLoadingData] = useState(false);
     const [busquedaActivo, setBusquedaActivo] = useState('');
     const [submitting, setSubmitting] = useState(false);
+    // Quien pide no está registrado: se crea encima (solo quien puede) y vuelve elegido.
+    const [personText, setPersonText] = useState('');
+    const personCreate = useInlinePersonCreate((nueva) => {
+        setPersonas((all) => (all.some((p) => p.PER_Persona === nueva.PER_Persona) ? all : [...all, nueva]));
+        setValue('persona', nueva, { shouldDirty: true, shouldValidate: true });
+    });
+    // Borrador por equipo de partida; las sugerencias (solicitante, tipo, moneda) no cuentan como escritura.
+    const typed = !!(dirtyFields.descripcion || dirtyFields.costo || dirtyFields.falla || (dirtyFields.activo && !activoInicialId));
+    const draft = useFormDraft<MaintenanceFormValues>({
+        form: 'maintenance', record: activoInicialId, version: 1, values: watch(), dirty: typed && !submitting, active: open,
+        onRestore: (values) => {
+            reset(values, { keepDefaultValues: true });
+            const asset = values.activo;
+            if (asset) setActivos((all) => (all.some((a) => a.ACT_Activo === asset.ACT_Activo) ? all : [asset, ...all]));
+        },
+    });
     // El solicitante habitual es el custodio actual del activo (editable).
     const selectedAsset = watch('activo');
     const selectedPerson = watch('persona');
@@ -145,6 +165,7 @@ export const MaintenanceDialog = ({ open, onClose, activoInicialId }: Props) => 
                 MAN_Moneda: data.moneda || DEFAULT_CURRENCY,
             };
             await maintenanceService.create(payload);
+            draft.clear();
             enqueueSnackbar(t('maintenance.created_ok'), { variant: 'success' });
             onClose(true);
         }
@@ -155,12 +176,14 @@ export const MaintenanceDialog = ({ open, onClose, activoInicialId }: Props) => 
             setSubmitting(false);
         }
     };
-    return (<Dialog open={open} onClose={() => onClose()} maxWidth="md" fullWidth>
+    return (<Dialog open={open} onClose={() => onClose()} onDiscard={draft.discard} maxWidth="md" fullWidth>
       <DialogTitle sx={{ fontWeight: 'bold' }}>
         {t('maintenance.register')}
       </DialogTitle>
       <form onSubmit={handleSubmit(onSubmit)}>
         <DialogContent>
+          {personCreate.dialog}
+          {!loadingData && <DraftNotice draft={draft}/>}
           {loadingData ? <Box p={4} display="flex" justifyContent="center"><CircularProgress /></Box> : (<Stack spacing={2}>
               <SectionCard title={t('maintenance.sections.asset_requester')}>
               <Box display="flex" flexDirection="column" gap={2}>
@@ -177,7 +200,9 @@ export const MaintenanceDialog = ({ open, onClose, activoInicialId }: Props) => 
                       </Box>)} renderInput={(params) => (<TextField {...params} label={t('maintenance.asset_to_repair')} error={!!error} helperText={error ? t('common.required') : ""}/>)}/>)}/>
 
               {/* 2. SOLICITANTE */}
-              <Controller name="persona" control={control} rules={{ required: true }} render={({ field: { onChange, value }, fieldState: { error } }) => (<Autocomplete options={personas} getOptionLabel={personLabel} filterOptions={personFilter} autoHighlight openOnFocus={false} isOptionEqualToValue={(option, selected) => option.PER_Persona === selected.PER_Persona} noOptionsText={t('common.type_to_search')} value={value || null} onChange={(_, data) => onChange(data)} renderOption={(props, option) => (<Box component="li" {...props} key={option.PER_Persona}>
+              <Controller name="persona" control={control} rules={{ required: true }} render={({ field: { onChange, value }, fieldState: { error } }) => (<Autocomplete options={personas} getOptionLabel={personLabel} filterOptions={personFilter} autoHighlight openOnFocus={false} isOptionEqualToValue={(option, selected) => option.PER_Persona === selected.PER_Persona} noOptionsText={personCreate.canCreate && personText.trim().length >= 2
+                    ? <InlineCreateButton label={t('inline_create.person', { name: personText.trim() })} onClick={() => personCreate.open(personText)}/>
+                    : t('common.type_to_search')} onInputChange={(_, text, reason) => { if (reason === 'input' || reason === 'clear') setPersonText(text); }} value={value || null} onChange={(_, data) => onChange(data)} renderOption={(props, option) => (<Box component="li" {...props} key={option.PER_Persona}>
                         <Stack spacing={0.25} sx={{ minWidth: 0 }}>
                           <Typography variant="body2" sx={{ fontWeight: 700 }}>
                             {personLabel(option)}
@@ -190,6 +215,7 @@ export const MaintenanceDialog = ({ open, onClose, activoInicialId }: Props) => 
               {requesterHint && (<Box sx={{ mt: -1.5 }}>
                   <SuggestionHint hint={requesterHint}/>
                 </Box>)}
+              {personCreate.canCreate && (<Box sx={{ mt: -1.5 }}><InlineCreateButton label={t('inline_create.person_new')} onClick={() => personCreate.open(selectedPerson ? '' : personText)}/></Box>)}
               </Box>
               </SectionCard>
 

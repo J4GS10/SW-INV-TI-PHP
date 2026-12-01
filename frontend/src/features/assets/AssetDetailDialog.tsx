@@ -631,7 +631,7 @@ export const AssetDetailDialog = ({ open, asset, marcas: marcasProp = SIN_DATOS,
           </SectionCard>)}
 
         {tab === 4 && (<SectionCard title={t('assets.detail.attachments_title')} icon={<AttachFileIcon fontSize="small"/>}>
-            <AttachmentsSection activoId={asset.ACT_Activo}/>
+            <AttachmentsSection owner={{ kind: 'activos', id: asset.ACT_Activo }}/>
           </SectionCard>)}
 
         {tab === 5 && (<SectionCard title={t('asset_supplies.title')} subtitle={t('asset_supplies.subtitle')} icon={<OpacityIcon fontSize="small"/>}>

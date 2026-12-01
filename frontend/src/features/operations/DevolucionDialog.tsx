@@ -15,6 +15,7 @@ import { Dialog } from '../../components/ui/Dialog';
 import { useFilePreview } from '../../components/file-preview/file-preview-context';
 import { useInstalledSoftware } from './useInstalledSoftware';
 import { ReturnSoftwareChoice } from './ReturnSoftwareSection';
+import { MovementEvidence } from './MovementEvidence';
 
 type AreaRuta = { ARE_Area: number; ruta: string; SED_Sede?: number | null; tipo_area?: string | null };
 
@@ -113,6 +114,7 @@ export const DevolucionDialog = ({ open, activo, custodio, onClose }: Props) => 
               <Alert severity="warning">{t('returns.damage_hint')}</Alert>
             )}
             <Typography variant="body2" color="text.secondary">{t('returns.next')}</Typography>
+            <MovementEvidence movimiento={resultado.MOV_Movimiento} tipo="DEVOLUCION" />
           </Stack>
         ) : (
           <Stack spacing={2} sx={{ mt: 1 }}>

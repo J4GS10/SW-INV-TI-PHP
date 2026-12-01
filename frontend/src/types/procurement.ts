@@ -4,7 +4,10 @@ export interface Proveedor {
   PRV_Identificacion_Fiscal?: string | null;
   PRV_Contacto?: string | null;
   PRV_Email?: string | null;
-  PRV_Telefono?: string | null;
+  PRV_Telefono_Pais?: string | null;
+  PRV_Telefono_Numero?: string | null;
+  /** Teléfono completo E.164, calculado por la base. */
+  PRV_Telefono_E164?: string | null;
   PRV_Direccion?: string | null;
   PRV_Activo: boolean;
 }
@@ -14,7 +17,8 @@ export interface ProveedorCreate {
   PRV_Identificacion_Fiscal?: string;
   PRV_Contacto?: string;
   PRV_Email?: string;
-  PRV_Telefono?: string;
+  PRV_Telefono_Pais?: string | null;
+  PRV_Telefono_Numero?: string | null;
   PRV_Direccion?: string;
 }
 

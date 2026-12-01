@@ -179,6 +179,188 @@ Fases 2 y 3, desplegadas el 2026-11-26 a las 21:50. Sin commit al cerrar esta no
   - Ajustes de `deploy/.env`, operación, reversión, problemas frecuentes y registro del cambio.
   - Sin AD, las alternativas son el DNS público del dominio o el DNS local del firewall.
 
+## Plan de mejoras de la auditoría: avance
+
+### Mejora 1, borradores de formularios (desplegada el 2026-11-30)
+
+- Desplegada por cable, a pedido del usuario, con la CA corporativa como secreto del build. Respaldo `inventario_20261130_141325.dmp`, prueba de humo en verde y sin migraciones.
+- Ventana de `ingreso.spec` (respaldo `inventario_20261130_141454.dmp`, huella idéntica al cerrar):
+  - El borrador pasó en Chromium, Firefox y WebKit.
+  - La prueba vieja del flujo completo falló en su último paso: esperaba que «Acta de recibido» descargara el PDF, que desde el 2026-11-26 se abre en el visor.
+  - Ya se ajustó (abre el visor, Descargar y Cerrar). Falta repetirla.
+- Decisión del usuario: al cerrar sesión a mano los borradores se conservan, también en la cuenta compartida Escáner.
+
+- `hooks/useFormDraft.ts` guarda lo escrito en `localStorage` 600 ms después de dejar de escribir.
+  - Clave: `borrador:<usuario>:<formulario>[:<id>]`.
+  - Valor: `{v, at, data}`, con la versión del formulario y la fecha.
+  - Al abrir de nuevo aparece el aviso `DraftNotice` («Tiene un borrador de este formulario guardado hace N minutos»), con *Continuar* o *Descartar*.
+  - Un borrador de otra versión o de más de 7 días se descarta, con aviso.
+  - Se borra al guardar con éxito (`clear()`), con *Descartar* o con el «Descartar» de la confirmación del diálogo (`Dialog.onDiscard`, `useDraftRemover`).
+- No se guardan secretos ni archivos (`utils/formDraft.ts`, `stripSecrets`):
+  - Quedan fuera los campos cuyo nombre indica contraseña, clave, licencia, token, credencial, código de operador o TOTP, además de `File` y `Blob`.
+  - El archivo de la factura del ingreso hay que volver a adjuntarlo.
+- Solo cuenta lo que el usuario escribió: el autorrelleno (sede única, fecha de hoy, correo sugerido, costo de la última unidad) no crea un borrador. En una edición cuenta cualquier cambio.
+- Cerrar con *Cancelar* conserva el borrador para la próxima vez; es lo que permite salir a crear un dato que falta.
+- El hook también avisa al cerrar la pestaña o seguir un enlace con datos sin guardar (`useUnsavedChanges`).
+- Aplicado en ingreso a bodega, activo, entrega de puesto, mantenimiento (borrador por equipo de partida), persona, proveedor, consumible y tipo de activo. El tipo de activo deja de guardar borrador cuando se crea dentro del mismo diálogo.
+- Pruebas:
+  - `utils/formDraft.test.ts` (9) y `hooks/useFormDraft.test.tsx` (10): guardar, restaurar, descartar, caducar, excluir secretos y separar por usuario y por registro.
+  - Prueba de navegador nueva en `ui/ingreso.spec.ts`: llenar, recargar, continuar y guardar sin reescribir.
+- Comprobado antes de desplegar: tsc, eslint, vitest 102/102, PHPStan sin errores y 133 unitarias.
+
+### Mejora 2, crear persona y área dentro del formulario (2026-11-30, en código, sin desplegar)
+
+- Selectores de persona en la entrega de puesto, la asignación y el mantenimiento (quién lo pide), y de área en la entrega y la asignación:
+  - Si no hay coincidencias, aparece «Crear persona «texto»» o «Crear área «texto»».
+  - Bajo el campo hay además «Crear persona nueva» o «Crear área nueva».
+  - Solo los ve ADMIN_TI: el servidor exige `Roles::ADMIN` para crear personas, edificios, niveles y áreas. El técnico y la cuenta Escáner no los ven.
+- **Persona:** `useInlinePersonCreate` abre el mismo `PersonDialog` encima, sin cerrar el de abajo.
+  - Lo escrito se parte en nombres y apellidos (`splitFullName`).
+  - Valen las reglas de siempre: departamento, cargo, sede dentro del alcance y correo sugerido.
+  - Aviso nuevo de posible duplicado (`findNameDuplicates`): misma persona activa con el mismo nombre y primer apellido, sin tildes ni mayúsculas. Desde el selector, el aviso permite elegir la persona existente con «Usar esta persona».
+- **Área:** `AreaQuickDialog` (en `useInlineAreaCreate`) pide sede del alcance, edificio, nivel, nombre, tipo y acceso.
+  - La sede se propone desde la de la persona o, si la cuenta tiene una sola, esa.
+  - Si la sede no tiene edificios o niveles, se escriben ahí mismo y se crean en orden. Un reintento tras un fallo no los duplica.
+- Lo creado vuelve elegido en el formulario de abajo, con lo demás intacto.
+- La asignación ahora también tiene borrador (`assignment`, por equipo de partida).
+- **Pruebas:**
+  - `utils/personas.test.ts`.
+  - Navegador: `ui/entrega.spec.ts` (cuenta propia `qa_entrega_ti`, sembrada en `sembrar.php`) crea persona y área desde los selectores, entrega y comprueba la sede de la persona, la asignación abierta en el área nueva y el kardex ALTA → ASIGNACION.
+- Comprobado: tsc, eslint, vitest 105/105 y los specs cargan con `--list`. El backend no cambió.
+
+- 2026-11-30, ventana (respaldo `inventario_20261130_145001.dmp`, huella idéntica):
+  - `ingreso.spec` 6/6 en verde: el acta ya va por el visor.
+  - `entrega.spec` falló en los 3 navegadores por los datos de la prueba: el apellido llevaba cifras y el servidor lo rechaza, como corresponde. Ya se corrigió.
+  - En la misma revisión se encontró un riesgo real y se corrigió: el envío del alta de persona cruzaba el portal de React y podía enviar también el formulario de la asignación de abajo. `PersonDialog` ahora detiene la propagación.
+  - Falta repetir `entrega.spec`.
+
+### Mejora 3, teléfono con código de país y número separados (2026-11-30, en código, sin desplegar)
+
+- **Migración `Version20261130000000`** sobre `INV_PERSONA` e `INV_PROVEEDOR`:
+  - Columnas `…_Telefono_Pais` (código de marcación, sin +) y `…_Telefono_Numero` (solo dígitos), con CHECK de formato y de par completo.
+  - `…_Telefono_E164`: columna virtual, la calcula la base, con índice para buscar.
+  - Los valores existentes se separan con las reglas del dominio. Al 2026-11-30 había 1 teléfono de proveedor (8 cifras) y ninguno de personas.
+  - Si un valor no se puede separar, la migración se detiene antes de cambiar nada.
+  - La columna vieja se retira. El `down` la recrea a partir del E.164.
+- **Dominio `App\Dominio\Telefono`:**
+  - Tabla de 39 países con el largo del número de cada uno, la misma que `frontend/src/utils/phone.ts`.
+  - `de()` falla con `PHONE_INVALID`; `desdeTexto()` lee texto libre («+502 5555-1234», «(502)…», «00502…», «5555 1234» con Guatemala por defecto).
+  - Formatos `e164()` e `internacional()` («+502 5555 1234»).
+  - `normalizarCampos()`: país y número viajan juntos, cambiar solo uno da `PHONE_INVALID` y un número vacío borra los dos.
+  - Lo usan `Personas` y `Compras`.
+- **API:**
+  - Personas y proveedores aceptan `…_Telefono_Pais` y `…_Telefono_Numero` y devuelven además `…_Telefono_E164`.
+  - `PER_Telefono` y `PRV_Telefono` dejan de existir.
+  - `/org/sedes` devuelve `pais_iso`.
+- **Active Directory (`Directorio/TelefonoDirectorio`):**
+  - Separa el teléfono que llega de AD.
+  - Si no encaja en ningún país, guarda los dígitos como número sin recortarlos (si caben en 15) y lo anota en `telefonos_por_revisar` del resumen. Directorio lo muestra como aviso.
+- **Frontend:**
+  - `PhoneField`: país con bandera, nombre en el idioma de la app y +código; número con teclado telefónico, en grupos de cuatro y con aviso del largo según el país.
+  - Personas propone el país de la sede; proveedores, el código más usado entre los proveedores.
+  - Fichas, listas y el exporte de proveedores muestran «+502 5555 1234».
+  - Los borradores de persona y proveedor pasan a la versión 2: uno viejo se descarta con aviso.
+- **Pruebas:**
+  - Unitarias `TelefonoTest` (27) y `TelefonoDirectorioTest` (10).
+  - Integración `OrganizacionTest::testTelefonoConPaisYNumeroEnPersonasYProveedores`, más `DirectorioTest` y `ConsistencyTest` ajustadas.
+  - vitest `utils/phone.test.ts`.
+  - Comprobado: PHPStan sin errores, 170 unitarias, tsc, eslint y vitest 110/110.
+
+- 2026-11-30: el usuario prohibió usar la red por cable y la CA corporativa: con cable no se despliega, no se descarga ni se hace push. Los despliegues de las mejoras 2, 3 y 4 esperan a que el equipo esté solo por Wi-Fi.
+
+### Mejora 4, detalle de cada movimiento (2026-11-30, en código, sin desplegar)
+
+- **`GET /inventario/kardex/{evento}`** (roles que leen el inventario, alcance por sede; 404 `KARDEX_EVENT_NOT_FOUND`). Devuelve:
+  - `evento`: con nombres.
+  - `movimiento`: el movimiento de origen, con tipo, motivo, detalle, nota y fechas. En una devolución es la asignación que se cierra.
+  - `autorizado_desde`: la cuenta y la persona dueña, si se autorizó con código de operador.
+  - `relacionados`: los demás eventos del mismo documento o del mismo usuario y equipo en esa operación, por ejemplo las licencias liberadas.
+  - `acta`: entrega o descargo.
+  - Los montos los quita `OcultarCostosListener` para los roles sin costos.
+- **Filtros nuevos del kardex:** `usuario` (quién lo registró o la cuenta de origen) y `motivo`.
+- **Panel `KardexEventDialog`**, con cinco secciones: Qué pasó, Para qué, Quién, Qué implicó y Documentos.
+  - El acta se abre en el visor y solo la ven TI y técnicos, que son quienes pueden generarla.
+  - Se abre con clic o Enter en cada evento del historial (`KardexTimeline`) y en cada fila de Trazabilidad.
+- **Trazabilidad:** filtros por persona (solo para quien ve personas), equipo, motivo y quién, además de los de tipo y fecha que ya había.
+- **Pruebas:**
+  - Integración `TrazabilidadTest::testDetalleDeUnEventoConLoQueImplicoAlcanceYCostos`.
+  - Navegador: `escaner.spec` ampliada; el técnico abre la devolución hecha con el escáner y ve autorizante, cuenta, motivo, licencia liberada y la hoja de descargo en el visor.
+- Los movimientos no tienen adjuntos propios: `INV_EVIDENCIA` existe en el esquema, pero nada la usa. Queda la pregunta al usuario.
+- Comprobado: PHPStan, 170 unitarias, tsc, eslint y vitest 110/110.
+
+### Mejora 5, resistencia ante datos inválidos (2026-11-30, en código; falta el sondeo)
+
+- `frontend/src/validation/schemas.ts`: piezas `zod` con los límites del servidor (texto recortado con largo y patrón, correo, dinero de 12 cifras y 2 decimales sin negativos, entero, fecha no futura, selección obligatoria, teléfono por país).
+  - Esquemas `personSchema`, `providerSchema`, `assetSchema` y `consumableSchema`, conectados con `zodResolver` en sus diálogos.
+  - `receiptRules` del ingreso usa las mismas piezas.
+  - Mensajes `validation.*` en es/en/it.
+  - Pruebas en `validation/schemas.test.ts`.
+- Integración `EntradasBordeTest`: activos (fecha futura, costo negativo o con 3 decimales, serie de 101 caracteres, solo espacios, `<script>`, y una serie de 100 caracteres con Ñ/Ä que sí entra), personas (espacios, emoji, 51 caracteres, correo sin arroba, Zoë Ñúñez sí), proveedores y consumibles (negativos y nombres vacíos).
+- Falta la corrida `CONFIRMAR=SI SONDEO=SI bash herramientas/pruebas_produccion.sh` (ventana) y corregir lo que deje en 5xx o acepte siendo inválido.
+
+### Mejora 6, ayudas en pantalla (2026-11-30, en código)
+
+- Cinco guías de módulo nuevas (`PageHelp`): ingreso a bodega (lista, alta y por completar), trazabilidad, consumibles, usuarios y configuración.
+  - Tipos de activo y modelos muestran la de catálogos.
+  - Cada guía tiene título y 4 pasos en es/en/it.
+  - Con esto, todas las pantallas principales del plan tienen ayuda: activos, ingreso, movimientos, trazabilidad, mantenimiento, consumibles, catálogos, usuarios y configuración. De las 35 pantallas con `PageHeader`, 15 la tienen.
+- Textos de ayuda nuevos en los campos de esta tanda: teléfono, alta corta de área, filtros de trazabilidad y mensajes de validación.
+- `auditoria_ux.cjs` mide ahora `ayuda` (el botón «¿Cómo se hace?», `data-page-help`) en cada pantalla.
+- Falta correr la auditoría UX y revisar en teléfono (necesita el sistema desplegado).
+
+### Verificación final del plan (2026-11-30, por Wi-Fi)
+
+- **Despliegue** de las mejoras 2 a 6 (último respaldo `inventario_20261130_205515.dmp`). La migración del teléfono convirtió el único teléfono de proveedor a +502 y 8 dígitos.
+- **Backend** (`SONDEO=SI`, 403 pruebas): 9 fallas, todas explicadas.
+  - Unas eran efectos del sondeo: sus variantes crean datos y suman correos, auditorías y peticiones.
+  - Otras, pruebas desactualizadas: `/me` con `operator_code` y la fecha «futura», que el servidor tolera un día por zona horaria.
+  - Repetidas sin sondeo: en verde.
+  - El sondeo no dejó 5xx. De sus 24 «aceptados», el único real era un código de etiqueta enorme: ahora el máximo es 60.
+- **Navegador:** 147 en verde y 17 fallidas.
+  - **Regresión de esta tanda:** zod usaba `new Function` y la CSP lo bloqueaba (error de consola en Firefox). Ahora corre con `z.config({ jitless: true })`.
+  - **Pruebas viejas o con errores de la prueba, corregidas y en verde:** los QR (desde el 2026-11-26 llevan la dirección de la ficha), `entrega.spec` (`PER_Persona` ya es hex), `escaner.spec` (con software se muestra «Se liberarán…» y la ficha del técnico es una página).
+  - **Siguen abiertas, no son de esta tanda:**
+    - `modulos.spec` de AD da `AD_DISABLED` si corre sin la prueba que activa la integración: depende del orden.
+    - La toma física en iPhone (`#undefined`) falló una vez en una repetición parcial y pasó en la suite completa.
+- **Auditoría UX/UI:** 104 pantallas, escritorio y teléfono (390 px), con `tecnico1`, `compras1`, `auditor1`, `consulta1`, `seguridad1` y `sistema2`.
+  - Todas las pantallas principales tienen ayuda. Sin desborde, sin errores de JS ni respuestas de error, sin textos en inglés.
+  - Observaciones menores: `/panel` tarda unos 15 s en dejar de mostrar carga; un contraste insuficiente en Configuración (`.css-1lzey6p`); y las entradas ocultas de los selectores de MUI, que la auditoría cuenta como «sin nombre» (falso positivo).
+  - `auditoria_ux.cjs` usa ahora las cuentas actuales (variables `CUENTAS` y `SA_USUARIO`) y omite el recorrido de TI si no existe la cuenta temporal `barridoti`.
+- **Cuentas de prueba (pedido del usuario):**
+  - Las 9 de `app:test-accounts` quedaron con la clave compartida que fijó el responsable y sin MFA: TOTP apagado y excepción de MFA hasta el 2027-02-28.
+  - `sa` no se tocó (clave propia y MFA activo).
+  - El cambio de MFA se hizo por SQL como dueño del esquema, así que no quedó en la auditoría de la aplicación.
+  - Antes del uso real, estas cuentas se desactivan (`docs/PENDIENTES.md`).
+
+### Evidencias por movimiento y velocidad del panel (2026-12-01, desplegado)
+
+Desplegado el 2026-12-01 por Wi-Fi, sin cable: respaldo verificado `inventario_20261201_154821.dmp`, migración `Version20261201000000` aplicada y prueba de humo en verde. `pruebas_produccion.sh --filter 'AdjuntosTest|TrazabilidadTest'`: OK (15 pruebas, 244 aserciones), con la huella idéntica tras restaurar (90 tablas). Lo pendiente quedó en `PLAN_MEJORAS.md` (mejoras 10 a 13) y en `PROMPT_SIGUIENTE_CHAT.md`.
+
+Auditoría UX del 2026-12-01: 62 pantallas, ninguna lenta (más de 4 s; el panel ya no aparece), sin errores de consola, sin desborde en teléfono, sin textos en inglés y todas las pantallas principales con ayuda. Queda un contraste (Configuración). `auditor` y `sysadmin` no se revisaron por el límite de inicios de sesión (429). Las «escrituras bloqueadas» son el `PATCH /me/preferencias` que la auditoría intercepta a propósito.
+
+Pedido del usuario: «los movimientos si deben llevar evidencias, fotos, documentos, mejora la velocidad de los paneles, analiza y valida que funcionalidad conviene optimizar y mejorar».
+
+- **Evidencias:** cada evento del kardex (entrega, préstamo, devolución, transferencia, mantenimiento, baja…) puede llevar sus archivos: foto del equipo, acta firmada escaneada, reporte técnico, factura u otro (catálogo `INV_TIPO_EVIDENCIA`).
+  - Migración `Version20261201000000`: `INV_ADJUNTO.KDX_Evento` con FK a `INV_KARDEX`, índice y el CHECK de un solo dueño. La reversa se detiene si ya hay evidencias. El sello encadenado del kardex no cambia, porque el evento no se toca.
+  - Es un dueño más del módulo de adjuntos (`TipoDueno::Evento`), con lo que ya tenía: lista blanca, firma del contenido, MinIO, compensación, auditoría y borrado lógico solo para ADMIN_TI.
+  - Alcance: el predicado VPD de `INV_ADJUNTO` suma «el evento del kardex es visible», y la política del kardex aplica dentro de la subconsulta.
+  - Rutas:
+    - `GET /adjuntos/eventos/{id}`, para quien ve la trazabilidad.
+    - `POST /adjuntos/eventos/{id}`, para técnicos y TI. Lleva `#[ConCodigoOperador]`, así que el escáner adjunta con el código del técnico.
+    - `GET /inventario/kardex/de-movimiento/{mov}/{tipo}` da el evento que dejó una operación: el par movimiento y tipo es único.
+  - Pantallas:
+    - Sección «Documentos» del detalle del movimiento (Trazabilidad, historial del activo y escáner).
+    - Paso final de la entrega, la transferencia y la devolución: «Evidencias (opcional)».
+    - En teléfono, el botón «Tomar foto» abre la cámara.
+  - `INV_EVIDENCIA` (tabla antigua sin uso) queda como estaba.
+  - Prueba: `AdjuntosTest::testEvidenciasDeUnMovimientoConElAlcanceDelEvento`.
+- **Velocidad del panel:**
+  - Los «15 s» de la auditoría eran un falso positivo: las barras de distribución eran `LinearProgress` (`role="progressbar"`), y la auditoría y los lectores de pantalla las tomaban por algo que carga. Ahora son un gráfico (`role="img"` con su nombre) y la auditoría solo cuenta los indicadores sin valor.
+  - El panel muestra al instante los últimos indicadores de la misma cuenta y los refresca detrás.
+  - Medido en producción, en caliente: `/stats/dashboard` 65–90 ms, `/productividad/calidad-datos` 67 ms, `/inventario/atencion` 70–100 ms. Tras 11 minutos sin uso siguen en unos 0,1 s. La conexión a Oracle cuesta 50 ms y la preparación de la sesión, 2 ms.
+  - De la auditoría: mediana de 161 ms por pantalla y p90 de 547 ms.
+- **Comprobado:** PHPStan sin errores, 170 unitarias, tsc, eslint y vitest 115. Falta la ventana: desplegar, correr `AdjuntosTest` y repetir la auditoría UX.
+
 ## Lo que queda pendiente
 
 0. **Plan de mejoras de la auditoría del 2026-11-27** (72/100, lanzable con salvedades): borradores, crear persona y área dentro del formulario, teléfono con código de país, detalle de cada movimiento en la trazabilidad, resistencia ante datos inválidos y ayudas en pantalla. Problema, solución y aceptación de cada una en [PLAN_MEJORAS.md](PLAN_MEJORAS.md). El DNS de `inventario.lombardi.group` sigue pendiente ([DNS_ACTIVE_DIRECTORY.md](DNS_ACTIVE_DIRECTORY.md)).

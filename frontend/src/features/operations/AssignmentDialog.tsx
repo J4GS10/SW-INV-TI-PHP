@@ -2,7 +2,11 @@ import { useEffect, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { Alert, DialogTitle, DialogContent, DialogActions, Button, TextField, CircularProgress, Box, Autocomplete, Typography, MenuItem, Stack } from '@mui/material';
 import { hoyLocal } from '../../utils/dates';
-import { ContextCaption, SectionCard, SuggestionHint } from '../../components/ui';
+import { ContextCaption, DraftNotice, SectionCard, SuggestionHint } from '../../components/ui';
+import { useFormDraft } from '../../hooks/useFormDraft';
+import { InlineCreateButton } from '../../components/ui/InlineCreateButton';
+import { useInlinePersonCreate } from '../persons/useInlinePersonCreate';
+import { useInlineAreaCreate } from '../locations/useInlineAreaCreate';
 import { useTranslation } from 'react-i18next';
 import { catalogSlug, movementTypeLabel } from '../../utils/catalogLabels';
 import { useEntityContext } from '../../hooks/useEntityContext';
@@ -31,6 +35,7 @@ import { motivoAplica, pideDetalle } from '../../hooks/useCatalogo';
 import { Dialog } from '../../components/ui/Dialog';
 import { DateField } from '../../components/ui/DateField';
 import { useFilePreview } from '../../components/file-preview/file-preview-context';
+import { MovementEvidence } from './MovementEvidence';
 interface Props {
     open: boolean;
     onClose: (refresh?: boolean) => void;
@@ -69,14 +74,14 @@ const TIPOS_EN_CUSTODIA = ['transferencia'];
 export const AssignmentDialog = ({ open, onClose, activoInicial }: Props) => {
     const { t, i18n } = useTranslation();
     // Fusionamos hooks: Production (control) + Implementation (watch/setValue)
-    const { control, handleSubmit, reset, watch, setValue } = useForm<AssignmentFormData>({ mode: 'onChange' });
+    const { control, handleSubmit, reset, watch, setValue, formState: { dirtyFields } } = useForm<AssignmentFormData>({ mode: 'onChange' });
     const { enqueueSnackbar } = useSnackbar();
     const { showBlob } = useFilePreview();
     // --- ESTADOS (Catalogos) ---
     const [activos, setActivos] = useState<Activo[]>([]);
     const [busquedaActivo, setBusquedaActivo] = useState('');
     const [buscandoActivo, setBuscandoActivo] = useState(false);
-    const [resultado, setResultado] = useState<{ mov: Movimiento; persona: PersonaResumen | null } | null>(null);
+    const [resultado, setResultado] = useState<{ mov: Movimiento; persona: PersonaResumen | null; tipo: 'ASIGNACION' | 'PRESTAMO' | 'TRANSFERENCIA' } | null>(null);
     // «Deshacer» durante 8 s tras una asignación: se registra la devolución con motivo «Revertido».
     const [puedeDeshacer, setPuedeDeshacer] = useState(false);
     useEffect(() => {
@@ -108,6 +113,28 @@ export const AssignmentDialog = ({ open, onClose, activoInicial }: Props) => {
     // --- SUGERENCIAS RELACIONALES (prellenan sin pisar lo que elija el usuario) ---
     const selectedAsset = watch('activo');
     const selectedPerson = watch('persona');
+    // Borrador por equipo de partida; las sugerencias (área, tipo, nombre de red) no cuentan como escritura.
+    const typed = !!(dirtyFields.persona || dirtyFields.observacion || dirtyFields.motivo_detalle || dirtyFields.motivo
+        || (dirtyFields.activo && !activoInicial));
+    const draft = useFormDraft<AssignmentFormData>({
+        form: 'assignment', record: activoInicial?.ACT_Activo, version: 1, values: watch(), dirty: typed && !submitting && !resultado, active: open,
+        onRestore: (values) => {
+            reset(values, { keepDefaultValues: true });
+            const asset = values.activo;
+            if (asset) setActivos((all) => (all.some((a) => a.ACT_Activo === asset.ACT_Activo) ? all : [asset, ...all]));
+        },
+    });
+    // Persona o área que falta: se crea encima y vuelve elegida, con el resto del formulario intacto.
+    const [personText, setPersonText] = useState('');
+    const [areaText, setAreaText] = useState('');
+    const personCreate = useInlinePersonCreate((nueva) => {
+        setPersonas((all) => (all.some((p) => p.PER_Persona === nueva.PER_Persona) ? all : [...all, nueva]));
+        setValue('persona', nueva, { shouldDirty: true, shouldValidate: true });
+    });
+    const areaCreate = useInlineAreaCreate((nueva) => {
+        setAreas((all) => (all.some((a) => a.ARE_Area === nueva.ARE_Area) ? all : [...all, nueva]));
+        setValue('area', nueva, { shouldDirty: true, shouldValidate: true });
+    });
     const currentArea = watch('area');
     const currentType = watch('tipo_movimiento');
     const currentHostname = watch('hostname') ?? '';
@@ -270,7 +297,8 @@ export const AssignmentDialog = ({ open, onClose, activoInicial }: Props) => {
                 mov = await movementService.createMovement(payload);
             }
             // Diálogo: se confirma lo hecho y se propone el siguiente paso.
-            setResultado({ mov, persona: data.persona });
+            draft.clear();
+            setResultado({ mov, persona: data.persona, tipo: esTransferencia ? 'TRANSFERENCIA' : esPrestamo ? 'PRESTAMO' : 'ASIGNACION' });
         }
         catch (error: unknown) {
             enqueueSnackbar(getApiErrorMessage(error, t('common.error_create')), { variant: 'error' });
@@ -298,6 +326,7 @@ export const AssignmentDialog = ({ open, onClose, activoInicial }: Props) => {
               })}
             </Alert>
             <Typography variant="body2" color="text.secondary">{t('operations.done.next')}</Typography>
+            <MovementEvidence movimiento={resultado.mov.MOV_Movimiento} tipo={resultado.tipo} />
           </DialogContent>
           <DialogActions sx={{ p: 3, flexWrap: 'wrap', gap: 1 }}>
             <Button onClick={() => onClose(true)} color="inherit">{t('common.close')}</Button>
@@ -312,13 +341,16 @@ export const AssignmentDialog = ({ open, onClose, activoInicial }: Props) => {
           </DialogActions>
         </Dialog>);
     }
-    return (<Dialog open={open} onClose={() => onClose()} maxWidth="sm" fullWidth>
+    return (<Dialog open={open} onClose={() => onClose()} onDiscard={draft.discard} maxWidth="sm" fullWidth>
       <DialogTitle sx={{ fontWeight: 'bold' }}>
         {t('operations.dialog.title')}
       </DialogTitle>
       
       <form onSubmit={handleSubmit(onSubmit)}>
         <DialogContent>
+          {personCreate.dialog}
+          {areaCreate.dialog}
+          {!loadingData && <DraftNotice draft={draft}/>}
           {loadingData ? (<Box display="flex" justifyContent="center" p={3}><CircularProgress /></Box>) : (<Stack spacing={2}>
               <SectionCard title={t('operations.sections.asset')}>
               <Box display="flex" flexDirection="column" gap={3}>
@@ -361,7 +393,9 @@ export const AssignmentDialog = ({ open, onClose, activoInicial }: Props) => {
               <SectionCard title={t('operations.sections.assignment')}>
               <Box display="flex" flexDirection="column" gap={3}>
               {/* 3. SELECCIÓN DE PERSONA (Producción) */}
-              <Controller name="persona" control={control} rules={{ required: t('common.required') }} render={({ field: { onChange, value }, fieldState: { error } }) => (<Autocomplete options={personas} getOptionLabel={(option) => `${personLabel(option)} (${option.PER_Email_Corporativo || t('users.dialog.no_email')})`} filterOptions={personFilter} autoHighlight openOnFocus={false} isOptionEqualToValue={(option, selected) => option.PER_Persona === selected.PER_Persona} noOptionsText={t('common.type_to_search')} value={value || null} onChange={(_, data) => onChange(data)} renderOption={(props, option) => (<Box component="li" {...props} key={option.PER_Persona}>
+              <Controller name="persona" control={control} rules={{ required: t('common.required') }} render={({ field: { onChange, value }, fieldState: { error } }) => (<Autocomplete options={personas} getOptionLabel={(option) => `${personLabel(option)} (${option.PER_Email_Corporativo || t('users.dialog.no_email')})`} filterOptions={personFilter} autoHighlight openOnFocus={false} isOptionEqualToValue={(option, selected) => option.PER_Persona === selected.PER_Persona} noOptionsText={personCreate.canCreate && personText.trim().length >= 2
+                    ? <InlineCreateButton label={t('inline_create.person', { name: personText.trim() })} onClick={() => personCreate.open(personText)}/>
+                    : t('common.type_to_search')} onInputChange={(_, text, reason) => { if (reason === 'input' || reason === 'clear') setPersonText(text); }} value={value || null} onChange={(_, data) => onChange(data)} renderOption={(props, option) => (<Box component="li" {...props} key={option.PER_Persona}>
                         <Box sx={{ minWidth: 0 }}>
                           <Typography variant="body2" sx={{ fontWeight: 700 }}>
                             {personLabel(option)}
@@ -371,6 +405,7 @@ export const AssignmentDialog = ({ open, onClose, activoInicial }: Props) => {
                           </Typography>
                         </Box>
                       </Box>)} renderInput={(params) => (<TextField {...params} required label={t('operations.dialog.select_person')} error={!!error} helperText={error?.message}/>)}/>)}/>
+              {personCreate.canCreate && (<Box sx={{ mt: -1.5 }}><InlineCreateButton label={t('inline_create.person_new')} onClick={() => personCreate.open(selectedPerson ? '' : personText)}/></Box>)}
               {(personLine || personAssets.length > 0) && (<Box sx={{ mt: -2.5 }}>
                   {personLine && <ContextCaption>{personLine}</ContextCaption>}
                   {personAssets.length > 0 && (<ContextCaption>{t('suggestions.info.has_assets', { list: shortList(personAssets) })}</ContextCaption>)}
@@ -379,8 +414,14 @@ export const AssignmentDialog = ({ open, onClose, activoInicial }: Props) => {
               {/* 4. UBICACIÓN Y TIPO (En fila - Producción) */}
               <Box display="flex" gap={2} alignItems="flex-start">
                 <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Controller name="area" control={control} rules={{ required: true }} render={({ field: { onChange, value }, fieldState: { error } }) => (<Autocomplete options={areas} getOptionLabel={(option) => option.ARE_Nombre} value={value || null} onChange={(_, data) => onChange(data)} renderInput={(params) => (<TextField {...params} label={t('operations.dialog.select_area')} error={!!error}/>)}/>)}/>
+                <Controller name="area" control={control} rules={{ required: true }} render={({ field: { onChange, value }, fieldState: { error } }) => (<Autocomplete options={areas} getOptionLabel={(option) => option.ARE_Nombre} value={value || null} onChange={(_, data) => onChange(data)}
+                    onInputChange={(_, text, reason) => { if (reason === 'input' || reason === 'clear') setAreaText(text); }}
+                    noOptionsText={areaCreate.canCreate && areaText.trim().length >= 2
+                      ? <InlineCreateButton label={t('inline_create.area', { name: areaText.trim() })} onClick={() => areaCreate.open(areaText, selectedPerson?.SED_Sede)}/>
+                      : t('common.no_options')}
+                    renderInput={(params) => (<TextField {...params} label={t('operations.dialog.select_area')} error={!!error}/>)}/>)}/>
                 <SuggestionHint hint={areaHint}/>
+                {areaCreate.canCreate && <InlineCreateButton label={t('inline_create.area_new')} onClick={() => areaCreate.open(areaText, selectedPerson?.SED_Sede)}/>}
                 </Box>
                 <Box sx={{ flex: 1, minWidth: 0 }}>
 

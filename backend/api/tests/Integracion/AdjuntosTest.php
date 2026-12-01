@@ -7,6 +7,7 @@ namespace App\Tests\Integracion;
 use App\Adjuntos\AlmacenNoDisponible;
 use App\Adjuntos\AlmacenS3;
 use App\Config\Ajustes;
+use App\Dominio\Ident;
 use App\Tests\Soporte\DatosPrueba as D;
 use App\Tests\Soporte\Inventario as I;
 use App\Tests\Soporte\PruebaApi;
@@ -120,6 +121,35 @@ final class AdjuntosTest extends PruebaApi
         self::assertSame([404, 'ATTACHMENT_NOT_FOUND'], $this->detalle('GET', "/api/v1/adjuntos/{$lic['ADJ_Adjunto']}/download", token: $tecnico));
         self::assertSame(403, $this->archivo('GET', "/api/v1/adjuntos/licencias/{$licencia}", token: $tecnico)->getStatusCode());
         self::assertSame([404, 'LICENSE_NOT_FOUND'], $this->detalle('GET', '/api/v1/adjuntos/licencias/999999999'));
+    }
+
+    public function testEvidenciasDeUnMovimientoConElAlcanceDelEvento(): void
+    {
+        $tipo = (int) D::conexion()->fetchOne("SELECT MIN(\"TMO_Tipo_Movimiento\") FROM \"INV_TIPO_MOVIMIENTO\" WHERE \"TMO_Nombre\" = 'Asignación'");
+        $mov = $this->ok(201, 'POST', '/api/v1/trazabilidad/movimientos', ['ACT_Activo' => $this->activo, 'PER_Persona' => Ident::aTexto(D::crearPersona($this->sede, 'Eva')),
+            'ARE_Area' => I::area($this->sede), 'TMO_Tipo_Movimiento' => $tipo, 'MOV_Motivo' => 'Entrega'])['MOV_Movimiento'];
+        $evento = $this->ok(200, 'GET', "/api/v1/inventario/kardex/de-movimiento/{$mov}/ASIGNACION")['KDX_Evento'];
+        self::assertIsInt($evento);
+        self::assertSame([404, 'KARDEX_EVENT_NOT_FOUND'], $this->detalle('GET', "/api/v1/inventario/kardex/de-movimiento/{$mov}/DEVOLUCION"), 'Aún no se devolvió.');
+
+        [$estado, $foto] = $this->subir("/api/v1/adjuntos/eventos/{$evento}", 'equipo.jpg', "\xFF\xD8\xFF\xE0resto");
+        self::assertSame(201, $estado, (string) json_encode($foto));
+        self::assertSame([$evento, 'foto', null], [$foto['KDX_Evento'], $foto['ADJ_Categoria'], $foto['ACT_Activo']], 'Sin categoría, la evidencia es una foto.');
+        self::assertStringStartsWith("eventos/{$evento}/", $foto['ADJ_Object_Key']);
+        [, $acta] = $this->subir("/api/v1/adjuntos/eventos/{$evento}", 'acta firmada.pdf', self::PDF, ['categoria' => 'acta']);
+        self::assertEqualsCanonicalizing([$acta['ADJ_Adjunto'], $foto['ADJ_Adjunto']], array_column($this->ok(200, 'GET', "/api/v1/adjuntos/eventos/{$evento}"), 'ADJ_Adjunto'));
+
+        $ajeno = $this->tokenDe(D::crearUsuario(['rol' => 'ADMIN_TI', 'sedes' => [D::crearSede('Ajena '.D::sufijo())]]));
+        self::assertSame([404, 'KARDEX_EVENT_NOT_FOUND'], $this->detalle('GET', "/api/v1/adjuntos/eventos/{$evento}", token: $ajeno));
+        self::assertSame([404, 'ATTACHMENT_NOT_FOUND'], $this->detalle('GET', "/api/v1/adjuntos/{$foto['ADJ_Adjunto']}/download", token: $ajeno));
+        self::assertSame(404, $this->subir("/api/v1/adjuntos/eventos/{$evento}", 'x.pdf', self::PDF, token: $ajeno)[0]);
+        $consulta = $this->tokenDe(D::crearUsuario(['rol' => 'CONSULTA', 'sedes' => [$this->sede]]));
+        self::assertSame(200, $this->archivo('GET', "/api/v1/adjuntos/{$acta['ADJ_Adjunto']}/download", token: $consulta)->getStatusCode());
+        self::assertSame(403, $this->subir("/api/v1/adjuntos/eventos/{$evento}", 'x.pdf', self::PDF, token: $consulta)[0]);
+        self::assertSame([404, 'KARDEX_EVENT_NOT_FOUND'], $this->detalle('GET', '/api/v1/adjuntos/eventos/999999999'));
+        foreach ([$foto, $acta] as $a) {
+            unlink('var/adjuntos_pruebas/'.$a['ADJ_Object_Key']);
+        }
     }
 
     public function testArchivoBorradoDelVolumenResponde410(): void

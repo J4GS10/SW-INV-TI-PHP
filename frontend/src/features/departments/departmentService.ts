@@ -29,7 +29,7 @@ export interface PersonaConActivos {
   PER_Persona: string;
   nombre_completo: string;
   PER_Email_Corporativo: string;
-  PER_Telefono: string | null;
+  PER_Telefono_E164?: string | null;
   PER_Estado: boolean;
   activos_asignados: ActivoAsignadoSummary[];
 }

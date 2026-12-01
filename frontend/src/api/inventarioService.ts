@@ -14,7 +14,7 @@ export interface VerificacionKardex {
 }
 import type {
   BajaPayload, ComponentesActivo, CustodiaItem, DevolucionPayload, DevolucionResultado, ItemAtencion,
-  KardexFiltros, KardexPagina, LecturaResultado, ResumenEntradasSalidas, Toma, TomaDetalle,
+  KardexDetalle, KardexFiltros, KardexPagina, LecturaResultado, ResumenEntradasSalidas, Toma, TomaDetalle,
 } from '../types/kardex';
 
 /** Convierte los filtros a query string (los arreglos se repiten: tipos=A&tipos=B). */
@@ -67,6 +67,12 @@ export const inventarioService = {
 
   kardex: async (filtros: KardexFiltros, limite = 50, desplazamiento = 0): Promise<KardexPagina> =>
     (await client.get<KardexPagina>(`/inventario/kardex?${params({ ...filtros, limite, desplazamiento })}`)).data,
+  /** Un evento abierto: qué pasó, para qué, quién, qué implicó y su acta. */
+  kardexDetalle: async (evento: number): Promise<KardexDetalle> =>
+    (await client.get<KardexDetalle>(`/inventario/kardex/${evento}`)).data,
+  /** El evento que dejó una entrega, préstamo, devolución o transferencia (para adjuntarle fotos y el acta firmada). */
+  eventoDeMovimiento: async (movimiento: string, tipo: 'ASIGNACION' | 'PRESTAMO' | 'DEVOLUCION' | 'TRANSFERENCIA'): Promise<number> =>
+    (await client.get<{ KDX_Evento: number }>(`/inventario/kardex/de-movimiento/${movimiento}/${tipo}`)).data.KDX_Evento,
   kardexCsv: (filtros: KardexFiltros, lang: SupportedLanguage) =>
     downloadCsv(`/inventario/kardex.csv?${params({ ...filtros })}`, `kardex_${hoyLocal()}.csv`, lang),
 

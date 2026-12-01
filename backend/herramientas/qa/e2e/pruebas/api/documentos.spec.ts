@@ -32,8 +32,10 @@ test('etiquetas QR: el PDF trae un QR legible por activo y cada QR contiene exac
   writeFileSync(`${evidencia}/etiquetas.pdf`, pdf);
   const [pagina] = await pdfAPng(pdf, 200);
   writeFileSync(`${evidencia}/etiquetas.png`, pagina);
+  // Desde 2026-11-26 el QR es la dirección de la ficha (https://<dirección pública>/activos/<código>).
   const leidos = await leerQr(pagina);
-  expect(leidos.sort()).toEqual(activos.map((a) => a.ACT_Codigo_Interno).sort());
+  for (const qr of leidos) expect(qr).toMatch(/^https:\/\/[^/]+\/activos\/[^/]+$/);
+  expect(leidos.map((qr) => decodeURIComponent(qr.split('/activos/')[1])).sort()).toEqual(activos.map((a) => a.ACT_Codigo_Interno).sort());
 });
 
 async function movimiento(): Promise<{ activo: any; mov: string; persona: string }> {

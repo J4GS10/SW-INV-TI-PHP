@@ -35,6 +35,9 @@ final class ConsultaKardex
         [, $f['desde']] = $e->campo(new Campo('desde', Campo::FECHA), false);
         [, $f['hasta']] = $e->campo(new Campo('hasta', Campo::FECHA), false);
         [, $f['texto']] = $e->campo(Campo::texto('texto', max: 64), false);
+        // Quién lo hizo o autorizó (usuario o cuenta de origen) y el motivo, por texto.
+        [, $f['usuario']] = $e->campo(Campo::texto('usuario', max: 64), false);
+        [, $f['motivo']] = $e->campo(Campo::texto('motivo', max: 64), false);
 
         return $f;
     }

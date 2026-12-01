@@ -6,7 +6,7 @@ namespace App\Adjuntos;
 
 use App\Dominio\Ident;
 
-/** El registro al que pertenece un adjunto: activo (UUID en hex), ingreso o licencia (entero). */
+/** El registro al que pertenece un adjunto: activo (UUID en hex), ingreso, licencia o evento del kardex (entero). */
 final readonly class Dueno
 {
     private function __construct(public TipoDueno $tipo, public string|int $id)
@@ -26,6 +26,12 @@ final readonly class Dueno
     public static function licencia(int $id): self
     {
         return new self(TipoDueno::Licencia, $id);
+    }
+
+    /** Evento del kardex: la evidencia de un movimiento (foto, acta firmada, reporte). */
+    public static function evento(int $id): self
+    {
+        return new self(TipoDueno::Evento, $id);
     }
 
     /** Identificador como aparece en la clave del objeto («activos/<uuid>/…», «ingresos/12/…»). */

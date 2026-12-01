@@ -8,6 +8,9 @@ let axe = null;
 for (const c of ['/e2e/node_modules/axe-core/axe.min.js']) if (fs.existsSync(c)) axe = fs.readFileSync(c, 'utf8');
 const BASE = process.env.BASE_URL || 'https://localhost';
 const ROLES = ['barridoti', 'tecnico', 'compras', 'auditor', 'consulta', 'seguridad', 'sysadmin'];
+// Cuenta con que entra cada recorrido (las de docs/PRUEBAS_POR_ROL.md); se pueden cambiar con CUENTAS='{"tecnico":"tecnico2"}'.
+const CUENTAS = { barridoti: 'barridoti', tecnico: 'tecnico1', compras: 'compras1', auditor: 'auditor1', consulta: 'consulta1',
+  seguridad: 'seguridad1', sysadmin: 'sistema2', ...JSON.parse(process.env.CUENTAS || '{}') };
 const PATHS = ['/inicio', '/panel', '/activos', '/ingresos/por-completar', '/scanner', '/operaciones/movimientos', '/operaciones/alta-empleado', '/mantenimiento', '/consumibles', '/trazabilidad', '/inventario/tomas', '/aprobaciones', '/contabilidad/cierre', '/auditoria', '/ingresos', '/ingresos/nuevo', '/compras/stock', '/compras/proveedores', '/compras/garantias', '/software', '/empleados', '/departamentos', '/usuarios', '/config/importar', '/config/catalogos', '/config/directorio', '/config'];
 const RUTAS = {"tecnico":["/inicio","/panel","/activos","/ingresos/por-completar","/scanner","/operaciones/movimientos","/mantenimiento","/consumibles","/trazabilidad","/inventario/tomas","/ingresos"],"compras":["/inicio","/contabilidad/cierre","/ingresos","/ingresos/nuevo","/compras/stock","/compras/proveedores"],"auditor":["/inicio","/panel","/activos","/scanner","/operaciones/movimientos","/mantenimiento","/consumibles","/trazabilidad","/inventario/tomas","/aprobaciones","/contabilidad/cierre","/auditoria","/ingresos","/compras/stock","/compras/proveedores","/compras/garantias","/software","/empleados","/departamentos"],"consulta":["/inicio","/panel","/activos","/scanner","/operaciones/movimientos","/mantenimiento","/consumibles","/trazabilidad","/inventario/tomas","/ingresos"],"seguridad":["/auditoria","/usuarios"],"sysadmin":["/auditoria","/usuarios","/config/directorio","/config"]};
 const VIEWS = { d: { width: 1400, height: 900 }, m: { width: 390, height: 844 } };
@@ -23,6 +26,8 @@ const metrics = () => {
   const mainBtns = [...main.querySelectorAll('button')].filter(vis);
   return {
     h1: [...main.querySelectorAll('h1')].filter(vis).map((e) => e.innerText.trim()),
+    // Ayuda del módulo («¿Cómo se hace?», PageHelp) en la pantalla.
+    ayuda: [...document.querySelectorAll('[data-page-help]')].filter(vis).map((e) => e.getAttribute('data-page-help')),
     desborde: document.documentElement.scrollWidth - innerWidth,
     alto: document.documentElement.scrollHeight,
     filas: main.querySelectorAll('tbody tr').length,
@@ -44,18 +49,22 @@ const metrics = () => {
 (async () => {
   const api = await request.newContext({ ignoreHTTPSErrors: true });
   const API = BASE + '/api/v1';
-  const sa = (await (await api.post(API + '/login/access-token', { form: { username: 'sysadmin', password: process.env.CLAVE } })).json()).access_token;
+  const sa = (await (await api.post(API + '/login/access-token', { form: { username: process.env.SA_USUARIO || CUENTAS.sysadmin, password: process.env.CLAVE } })).json()).access_token;
   const h = { Authorization: 'Bearer ' + sa };
-  const cuenta = (await (await api.get(API + '/org/usuarios', { headers: h })).json()).find((x) => x.USU_Username === 'barridoti');
-  const cid = cuenta.USU_Usuario;
-  console.log('activar', (await api.patch(`${API}/org/usuarios/${cid}`, { headers: h, data: { USU_Estado: 1 } })).status());
-  const temp = (await (await api.post(`${API}/org/usuarios/${cid}/password/reset`, { headers: h })).json()).temporary_password;
+  const usuarios = await (await api.get(API + '/org/usuarios', { headers: h })).json();
+  if (!Array.isArray(usuarios)) throw new Error('El SUPER_ADMIN no pudo entrar por la API: revise la clave o si pide MFA.');
+  // Cuenta temporal de TI (recorre todas las pantallas): si no existe en esta instalación, ese recorrido se omite.
+  const cuenta = usuarios.find((x) => x.USU_Username === CUENTAS.barridoti);
+  const cid = cuenta ? cuenta.USU_Usuario : null;
+  if (cid) console.log('activar', (await api.patch(`${API}/org/usuarios/${cid}`, { headers: h, data: { USU_Estado: 1 } })).status());
+  else console.log(`sin la cuenta temporal «${CUENTAS.barridoti}»: se omite el recorrido completo de TI`);
+  const temp = cid ? (await (await api.post(`${API}/org/usuarios/${cid}/password/reset`, { headers: h })).json()).temporary_password : null;
   const nueva = 'Vr-' + require('crypto').randomBytes(12).toString('base64url') + '9a!';
   let claveTi = temp;
   const b = await chromium.launch();
   try {
   const out = { axe: !!axe, bloqueadas: [], roles: {} };
-  for (const u of ROLES) {
+  for (const u of ROLES.filter((x) => x !== 'barridoti' || cid)) {
     const r = (out.roles[u] = { paginas: {}, errores: [], js: [] });
     for (const [vk, vp] of Object.entries(VIEWS)) {
       const c = await b.newContext({ ignoreHTTPSErrors: true, viewport: vp, locale: 'es', isMobile: vk === 'm', hasTouch: vk === 'm' });
@@ -72,7 +81,7 @@ const metrics = () => {
       p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_FAILED/.test(m.text())) r.js.push('console: ' + m.text().slice(0, 140) + ' @' + actual); });
       await p.goto(BASE + '/login');
       if (u === 'barridoti') await p.screenshot({ path: `/s/ux/login_${vk}.png` });
-      await p.getByLabel('Usuario', { exact: true }).fill(u);
+      await p.getByLabel('Usuario', { exact: true }).fill(CUENTAS[u]);
       await p.getByLabel('Contraseña', { exact: true }).fill(u === 'barridoti' ? claveTi : process.env.CLAVE);
       await p.getByRole('button', { name: 'Iniciar sesión' }).click();
       try { await p.waitForFunction(() => !location.pathname.includes('/login'), null, { timeout: 12000 }); }
@@ -93,7 +102,7 @@ const metrics = () => {
         const t0 = Date.now();
         await nav(p, path);
         await p.waitForTimeout(150);
-        await p.waitForFunction(() => !document.querySelector('main [role=progressbar], main .MuiSkeleton-root'), null, { timeout: 15000 }).catch(() => {});
+        await p.waitForFunction(() => !document.querySelector('main [role=progressbar]:not([aria-valuenow]), main .MuiSkeleton-root'), null, { timeout: 15000 }).catch(() => {});
         const ms = Date.now() - t0;
         await p.waitForTimeout(900);
         if (new URL(p.url()).pathname !== path) continue;
@@ -161,7 +170,7 @@ const metrics = () => {
   }
   } finally {
     await b.close();
-    console.log('desactivar', (await api.patch(`${API}/org/usuarios/${cid}`, { headers: h, data: { USU_Estado: 0 } })).status());
+    if (cid) console.log('desactivar', (await api.patch(`${API}/org/usuarios/${cid}`, { headers: h, data: { USU_Estado: 0 } })).status());
   }
   console.log('listo');
 })().catch((e) => { console.error(String(e).slice(0, 600)); process.exit(1); });

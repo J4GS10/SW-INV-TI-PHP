@@ -9,27 +9,28 @@ export interface Adjunto {
   ADJ_Categoria: string;
   ADJ_Descripcion?: string | null;
   ADJ_Fecha_Subida: string;
-  ACT_Activo: string;
+  ACT_Activo?: string | null;
+  /** Evento del kardex cuando el archivo es la evidencia de un movimiento. */
+  KDX_Evento?: number | null;
   USU_Usuario?: string | null;
 }
 
-export const attachmentService = {
-  list: async (activoId: string): Promise<Adjunto[]> => {
-    const r = await client.get<Adjunto[]>(`/adjuntos/activos/${activoId}`);
-    return r.data;
-  },
+/** A qué pertenecen los archivos: un activo (su ficha) o un evento del kardex (las evidencias del movimiento). */
+export type AttachmentOwner = { kind: 'activos'; id: string } | { kind: 'eventos'; id: number };
 
-  upload: async (
-    activoId: string, file: File, categoria: string, descripcion?: string,
-  ): Promise<Adjunto> => {
+const ruta = (owner: AttachmentOwner) => `/adjuntos/${owner.kind}/${owner.id}`;
+
+export const attachmentService = {
+  list: async (owner: AttachmentOwner): Promise<Adjunto[]> => (await client.get<Adjunto[]>(ruta(owner))).data,
+
+  upload: async (owner: AttachmentOwner, file: File, categoria: string, descripcion?: string): Promise<Adjunto> => {
     const form = new FormData();
     form.append('file', file);
     form.append('categoria', categoria);
     if (descripcion) form.append('descripcion', descripcion);
     // El cliente axios NO fija Content-Type global, así el navegador pone
     // `multipart/form-data` con boundary automáticamente para el FormData.
-    const r = await client.post<Adjunto>(`/adjuntos/activos/${activoId}`, form);
-    return r.data;
+    return (await client.post<Adjunto>(ruta(owner), form)).data;
   },
 
   // Descarga autenticada: pedimos el blob (el interceptor de axios inyecta el

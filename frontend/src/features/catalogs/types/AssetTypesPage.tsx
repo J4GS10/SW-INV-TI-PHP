@@ -90,6 +90,7 @@ export const AssetTypesPage = () => {
     return (<Box>
       <PageHeader
         title={t('catalogs.types.title')}
+        help="catalogs"
         badge={tipos.length}
         actions={<Button variant="contained" startIcon={<AddIcon />} onClick={() => { setTypeToEdit(undefined); setIsDialogOpen(true); }}>{t('catalogs.types.new_btn')}</Button>}
       />

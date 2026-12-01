@@ -19,6 +19,8 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Autenticado(roles: Roles::LECTURA_EXISTENCIAS)]
 final readonly class EtiquetasController
 {
+    private const int MAX_CODIGO = 60;
+
     public function __construct(private Etiquetas $etiquetas)
     {
     }
@@ -30,6 +32,14 @@ final readonly class EtiquetasController
         $cuerpo = Peticion::json($request);
         $activos = $cuerpo->uuids('activos_ids', \PHP_INT_MAX) ?? [];
         $codigos = $cuerpo->textos('codigos', \PHP_INT_MAX) ?? [];
+        // Un código de etiqueta es corto (el interno tiene hasta 50): uno enorme es un error, no una etiqueta.
+        foreach ($codigos as $i => $codigo) {
+            // Los vacíos se ignoran (si no queda ninguno: LABEL_ASSETS_REQUIRED, como siempre).
+            if (mb_strlen(trim($codigo)) > self::MAX_CODIGO) {
+                $cuerpo->errorDeTipo('string_too_long', "codigos.{$i}", 'String should have at most '.self::MAX_CODIGO.' characters', $codigo,
+                    ['max_length' => self::MAX_CODIGO]);
+            }
+        }
         $cuerpo->validar();
         $total = \count($activos) + \count($codigos);
         if (0 === $total) {

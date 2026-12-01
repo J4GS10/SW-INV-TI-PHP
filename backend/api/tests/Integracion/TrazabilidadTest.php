@@ -141,6 +141,50 @@ final class TrazabilidadTest extends PruebaApi
         self::assertTrue(I::cadenaKardexIntegra());
     }
 
+    public function testDetalleDeUnEventoConLoQueImplicoAlcanceYCostos(): void
+    {
+        // Equipo con costo, una licencia instalada, asignado y devuelto liberando la licencia.
+        $a = $this->ok(201, 'POST', '/api/v1/core/activos', ['ACT_Serie_Fabricante' => 'DET-'.D::sufijo(), 'ACT_Fecha_Compra' => '2026-01-01',
+            'ACT_Costo' => 1500, 'MOD_Modelo' => $this->modelo, 'TAC_Tipo_Activo' => $this->tipo, 'EOP_Estado_Operativo' => I::estado('En Bodega'),
+            'SED_Sede' => $this->sede])['ACT_Activo'];
+        $licencia = $this->ok(201, 'POST', '/api/v1/soft/licencias', ['SOF_Software' => I::software(), 'TLI_Tipo_Licencia' => I::tipoLicencia(),
+            'LIC_Cantidad_Total' => 2])['LIC_Licencia'];
+        $this->asignar($a);
+        $instalacion = $this->ok(201, 'POST', '/api/v1/soft/instalaciones', ['ACT_Activo' => $a, 'LIC_Licencia' => $licencia])['INS_Instalacion'];
+        $this->ok(200, 'POST', '/api/v1/trazabilidad/devolucion', ['ACT_Activo' => $a, 'MOV_Motivo' => 'Renuncia', 'MOV_Observacion' => 'Llegó sin cargador',
+            'condicion' => 'BUENO', 'liberar_instalaciones' => [$instalacion]]);
+        $evento = fn (string $tipo): int => $this->ok(200, 'GET', "/api/v1/inventario/kardex?activo_id={$a}&tipos={$tipo}")['items'][0]['KDX_Evento'];
+
+        $d = $this->ok(200, 'GET', '/api/v1/inventario/kardex/'.$evento('DEVOLUCION'));
+        // La devolución cierra el movimiento de la asignación y deja en él su motivo.
+        self::assertSame(['DEVOLUCION', 'descargo', 'Renuncia'], [$d['evento']['KDX_Tipo'], $d['acta']['tipo'], $d['movimiento']['motivo']]);
+        self::assertNotNull($d['movimiento']['fecha_devolucion']);
+        self::assertStringContainsString('Renuncia', (string) $d['evento']['KDX_Motivo']);
+        self::assertSame('BUENO', $d['evento']['KDX_Detalle']['condicion']);
+        self::assertNull($d['autorizado_desde'], 'Sin código de operador no hay cuenta de origen.');
+        $implico = array_column($d['relacionados'], 'KDX_Tipo');
+        self::assertContains('ASIGNACION', $implico, 'El mismo movimiento: la asignación que se cierra.');
+        self::assertContains('LICENCIA_RETIRADA', $implico, 'La licencia liberada en la misma operación.');
+        self::assertSame($d['acta']['movimiento'], $d['movimiento']['MOV_Movimiento']);
+
+        // Montos: quien ve costos los recibe; el técnico no (ni siquiera la llave).
+        $alta = $evento('ALTA');
+        self::assertArrayHasKey('KDX_Costo', $this->ok(200, 'GET', "/api/v1/inventario/kardex/{$alta}")['evento']);
+        $tecnico = $this->tokenDe(D::crearUsuario(['rol' => 'TECNICO', 'sedes' => [$this->sede]]));
+        $visto = $this->ok(200, 'GET', "/api/v1/inventario/kardex/{$alta}", token: $tecnico)['evento'];
+        self::assertArrayNotHasKey('KDX_Costo', $visto);
+
+        // Alcance por sede: fuera de él, el evento no existe; y un evento inexistente tampoco.
+        $ajeno = $this->tokenDe(D::crearUsuario(['rol' => 'ADMIN_TI', 'sedes' => [D::crearSede('Otra '.D::sufijo())]]));
+        self::assertSame([404, 'KARDEX_EVENT_NOT_FOUND'], $this->detalle('GET', '/api/v1/inventario/kardex/'.$evento('DEVOLUCION'), token: $ajeno));
+        self::assertSame([404, 'KARDEX_EVENT_NOT_FOUND'], $this->detalle('GET', '/api/v1/inventario/kardex/999999999'));
+
+        // Filtros nuevos de la trazabilidad: por motivo y por quién lo registró.
+        $porMotivo = $this->ok(200, 'GET', "/api/v1/inventario/kardex?activo_id={$a}&motivo=renun")['items'];
+        self::assertContains('DEVOLUCION', array_column($porMotivo, 'KDX_Tipo'));
+        self::assertSame(0, $this->ok(200, 'GET', "/api/v1/inventario/kardex?activo_id={$a}&usuario=nadie-asi-".D::sufijo())['total']);
+    }
+
     public function testPrestamoReglasDePersonaYEquiposCompartidos(): void
     {
         $a = $this->activo();

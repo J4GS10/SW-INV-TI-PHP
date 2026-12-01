@@ -87,8 +87,57 @@ test('Compras registra, TI confirma y el técnico completa', async ({ browser })
   await compras.goto(url);
   await expect(compras.getByRole('button', { name: 'Acta de recibido' })).toBeVisible();
   await expect(compras.getByRole('button', { name: `Descargar ${archivo}` })).toBeVisible();
-  const descarga = compras.waitForEvent('download');
+  // El acta se abre en el visor (sin descargarse sola); el PDF se baja con su botón Descargar.
   await compras.getByRole('button', { name: 'Acta de recibido' }).click();
-  await expect(compras.getByText('En bodega, por completar').or(compras.getByText('Completo')).first()).toBeVisible();
+  const visor = compras.getByRole('dialog', { name: /\.pdf$/ });
+  await expect(visor).toBeVisible({ timeout: 30_000 });
+  const descarga = compras.waitForEvent('download', { timeout: 30_000 });
+  await visor.getByRole('button', { name: 'Descargar' }).first().click();
   expect((await descarga).suggestedFilename()).toContain('acta-recibido');
+  await visor.getByRole('button', { name: 'Cerrar' }).click();
+  await expect(compras.getByText('En bodega, por completar').or(compras.getByText('Completo')).first()).toBeVisible();
+});
+
+test('un ingreso a medio escribir sobrevive a una recarga como borrador', async ({ browser }) => {
+  const jefe = await sesionApi('qa_jefe_ti');
+  const nombreProveedor = `Proveedor borrador ${sufijo()}`;
+  expect((await jefe.ctx.post('/api/v1/compras/proveedores', { data: { PRV_Nombre: nombreProveedor } })).status()).toBe(201);
+  const factura = `F-BOR-${sufijo()}`;
+  const producto = `Monitor borrador ${sufijo()}`;
+
+  const compras = await (await browser.newContext({ ignoreHTTPSErrors: true })).newPage();
+  // Al recargar con datos sin guardar, el navegador pregunta si salir: se acepta, el borrador ya está guardado.
+  compras.on('dialog', (dialogo) => { void dialogo.accept(); });
+  await iniciarSesionUi(compras, 'qa_compras_norte');
+  await expect(compras).toHaveURL(/\/inicio$/);
+  await compras.getByRole('link', { name: /Nuevo ingreso/ }).click();
+  await compras.getByRole('combobox', { name: 'Proveedor' }).fill(nombreProveedor);
+  await compras.getByRole('option', { name: nombreProveedor }).click();
+  await compras.getByLabel('Factura o envío').fill(factura);
+  await compras.getByRole('textbox', { name: 'Producto' }).fill(producto);
+  await compras.getByRole('textbox', { name: 'Costo unitario' }).fill('980.50');
+  await compras.getByRole('textbox', { name: 'Cantidad' }).fill('3');
+  await compras.getByLabel('Notas').fill('Llegó con la caja golpeada');
+
+  // El borrador se guarda en el navegador, por usuario, poco después de dejar de escribir.
+  const borradores = () => compras.evaluate(() => Object.keys(window.localStorage).filter((k) => k.startsWith('borrador:') && k.endsWith(':goods-receipt')));
+  await expect.poll(borradores).toHaveLength(1);
+
+  await compras.reload();
+  await expect(compras.getByText('Tiene un borrador de este formulario', { exact: false })).toBeVisible();
+  await compras.getByRole('button', { name: 'Continuar' }).click();
+  await expect(compras.getByRole('combobox', { name: 'Proveedor' })).toHaveValue(nombreProveedor);
+  await expect(compras.getByLabel('Factura o envío')).toHaveValue(factura);
+  await expect(compras.getByRole('textbox', { name: 'Producto' })).toHaveValue(producto);
+  await expect(compras.getByRole('textbox', { name: 'Costo unitario' })).toHaveValue('980.50');
+  await expect(compras.getByRole('textbox', { name: 'Cantidad' })).toHaveValue('3');
+  await expect(compras.getByLabel('Notas')).toHaveValue('Llegó con la caja golpeada');
+
+  // Se guarda sin reescribir nada y el borrador desaparece.
+  await compras.getByRole('button', { name: 'Registrar ingreso' }).click();
+  await expect(compras).toHaveURL(/\/ingresos\/\d+$/);
+  await expect(compras.getByText(producto)).toBeVisible();
+  await expect.poll(borradores).toHaveLength(0);
+  await compras.goto('/ingresos/nuevo');
+  await expect(compras.getByText('Tiene un borrador de este formulario', { exact: false })).toHaveCount(0);
 });

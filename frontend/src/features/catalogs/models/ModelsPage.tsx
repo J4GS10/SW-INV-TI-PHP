@@ -97,6 +97,7 @@ export const ModelsPage = () => {
     return (<Box>
       <PageHeader
         title={t('catalogs.models.title')}
+        help="catalogs"
         badge={filteredModelos.length}
         actions={
           <Button variant="contained" startIcon={<AddIcon />} onClick={() => { setModelToEdit(undefined); setIsDialogOpen(true); }}>

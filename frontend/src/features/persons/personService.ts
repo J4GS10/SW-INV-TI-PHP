@@ -7,7 +7,8 @@ export interface PersonaCreate {
   PER_Primer_Apellido: string;
   PER_Segundo_Apellido?: string;
   PER_Email_Corporativo: string;
-  PER_Telefono?: string;
+  PER_Telefono_Pais?: string | null;
+  PER_Telefono_Numero?: string | null;
   DEP_Departamento: number;
   CAR_Cargo: number;
   /** Jefe inmediato (opcional). */
@@ -22,7 +23,8 @@ export interface PersonaUpdate {
   PER_Primer_Apellido?: string;
   PER_Segundo_Apellido?: string;
   PER_Email_Corporativo?: string;
-  PER_Telefono?: string;
+  PER_Telefono_Pais?: string | null;
+  PER_Telefono_Numero?: string | null;
   DEP_Departamento?: number;
   CAR_Cargo?: number;
   PER_Jefe?: string | null;

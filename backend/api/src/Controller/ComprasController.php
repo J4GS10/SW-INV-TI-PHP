@@ -130,7 +130,8 @@ final readonly class ComprasController
     {
         $d = [];
         foreach ([Campo::texto('PRV_Nombre', $creacion, 2, 150), Campo::texto('PRV_Identificacion_Fiscal', max: 50), Campo::texto('PRV_Contacto', max: 100),
-            new Campo('PRV_Email', Campo::CORREO), Campo::texto('PRV_Telefono', max: 30), Campo::texto('PRV_Direccion', max: 255)] as $c) {
+            new Campo('PRV_Email', Campo::CORREO), Campo::texto('PRV_Telefono_Pais', max: 4), Campo::texto('PRV_Telefono_Numero', max: 20),
+            Campo::texto('PRV_Direccion', max: 255)] as $c) {
             [$hay, $v] = $e->campo($c, $creacion);
             if ($hay || $creacion) {
                 $d[$c->nombre] = $v;

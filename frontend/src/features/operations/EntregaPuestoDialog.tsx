@@ -10,6 +10,7 @@ import { EntregaPuestoForm } from './EntregaPuestoForm';
 import { nombrePersona } from '../../utils/personas';
 import { EntregaResultado } from './EntregaResultado';
 import { Dialog } from '../../components/ui/Dialog';
+import { useDraftRemover } from '../../hooks/useFormDraft';
 
 interface Props {
   open: boolean;
@@ -23,6 +24,7 @@ export const EntregaPuestoDialog = ({ open, activosIniciales, personaInicial, on
   const navigate = useNavigate();
   const [hecho, setHecho] = useState<{ res: ResultadoLote; persona: PersonaResumen } | null>(null);
   const [clave, setClave] = useState(0);
+  const discardDraft = useDraftRemover('handover');
 
   const cerrar = () => {
     const changed = !!hecho;
@@ -31,7 +33,7 @@ export const EntregaPuestoDialog = ({ open, activosIniciales, personaInicial, on
   };
 
   return (
-    <Dialog open={open} onClose={cerrar} maxWidth="md" fullWidth>
+    <Dialog open={open} onClose={cerrar} onDiscard={discardDraft} maxWidth="md" fullWidth>
       <DialogTitle sx={{ display: 'flex', alignItems: 'center', fontWeight: 700 }}>
         <span style={{ flex: 1 }}>{hecho ? t('operations.done.title') : t('handover.title')}</span>
         <IconButton onClick={cerrar} aria-label={t('common.close')}><CloseIcon /></IconButton>

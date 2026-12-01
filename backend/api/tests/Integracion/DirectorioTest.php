@@ -194,7 +194,7 @@ final class DirectorioTest extends PruebaApi
         self::assertSame([true, 3, 2, 1], [$simulada['dry_run'], $simulada['total_ad'], $simulada['creados'], $simulada['jefes_asignados']]);
         self::assertSame($antes, D::contar('SELECT COUNT(*) FROM "INV_PERSONA"'), 'La simulación revierte.');
         self::assertSame(['fecha', 'dry_run', 'total_ad', 'creados', 'actualizados', 'vinculados', 'desactivados', 'reactivados',
-            'jefes_asignados', 'pendientes_con_activos', 'errores', 'bajas_retenidas', 'advertencia'], array_keys($simulada));
+            'jefes_asignados', 'pendientes_con_activos', 'errores', 'telefonos_por_revisar', 'bajas_retenidas', 'advertencia'], array_keys($simulada));
 
         $r = $this->ok(200, 'POST', self::BASE.'/sincronizar', token: $this->super);
         self::assertSame([false, 2, 0, 0, 1, 0, null], [$r['dry_run'], $r['creados'], $r['actualizados'], $r['desactivados'], $r['jefes_asignados'], $r['bajas_retenidas'], $r['advertencia']]);
@@ -204,7 +204,10 @@ final class DirectorioTest extends PruebaApi
         self::assertIsArray($ana);
         self::assertIsArray($jefe);
         self::assertSame(['Ana', 'María', 'López', 'García'], [$ana['PER_Primer_Nombre'], $ana['PER_Segundo_Nombre'], $ana['PER_Primer_Apellido'], $ana['PER_Segundo_Apellido']]);
-        self::assertSame(['De la Cruz', 'Pérez', '22220000'], [$jefe['PER_Primer_Apellido'], $jefe['PER_Segundo_Apellido'], $jefe['PER_Telefono']]);
+        // El teléfono de AD («22220000», sin país) queda separado: país de la empresa y número, y su forma E.164.
+        self::assertSame(['De la Cruz', 'Pérez', '502', '22220000', '+50222220000'], [$jefe['PER_Primer_Apellido'], $jefe['PER_Segundo_Apellido'],
+            $jefe['PER_Telefono_Pais'], $jefe['PER_Telefono_Numero'], $jefe['PER_Telefono_E164']]);
+        self::assertSame([], $r['telefonos_por_revisar']);
         self::assertSame(['Tecnología AD', 'Analista AD', AD::DN_ANA], [$ana['DEP_Nombre'], $ana['CAR_Nombre'], $ana['PER_AD_DN']]);
         self::assertSame($jefe['PER_Persona'], $ana['PER_Jefe']);
         self::assertMatchesRegularExpression('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/', (string) $ana['PER_AD_GUID']);

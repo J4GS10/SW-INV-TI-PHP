@@ -47,7 +47,7 @@ final class RowVersions implements ResetInterface
         'INV_MODELO_COMERCIAL' => null, 'INV_MOTIVO_BAJA' => null, 'INV_MOTIVO_MOVIMIENTO' => null, 'INV_MUNICIPIO' => null,
         'INV_NIVEL' => null, 'INV_PAIS' => null,
         'INV_PERSONA' => ['PER_Primer_Nombre', 'PER_Segundo_Nombre', 'PER_Primer_Apellido', 'PER_Segundo_Apellido',
-            'PER_Email_Corporativo', 'PER_Telefono', 'PER_Estado', 'PER_Jefe', 'PER_AD_GUID', 'PER_AD_DN', 'DEP_Departamento',
+            'PER_Email_Corporativo', 'PER_Telefono_Pais', 'PER_Telefono_Numero', 'PER_Estado', 'PER_Jefe', 'PER_AD_GUID', 'PER_AD_DN', 'DEP_Departamento',
             'CAR_Cargo', 'SED_Sede'],
         'INV_PROVEEDOR' => null, 'INV_SEDE' => null, 'INV_SOFTWARE' => null, 'INV_TIPO_ACTIVO' => null, 'INV_TIPO_AREA' => null,
         'INV_TIPO_CONEXION' => null, 'INV_TIPO_DOCUMENTO' => null, 'INV_TIPO_ESPECIFICACION' => null, 'INV_TIPO_EVIDENCIA' => null,

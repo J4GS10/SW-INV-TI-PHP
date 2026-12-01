@@ -59,6 +59,44 @@ final class OrganizacionTest extends WebTestCase
         self::assertSame(200, $this->pedir('GET', '/api/v1/org/sedes', $consulta)[0]);
     }
 
+    public function testTelefonoConPaisYNumeroEnPersonasYProveedores(): void
+    {
+        $a = D::crearSede('Tel '.D::sufijo());
+        $admin = $this->token(D::crearUsuario(['rol' => 'ADMIN_TI', 'sedes' => [$a]]));
+        $dep = (int) D::conexion()->fetchOne('SELECT MIN("DEP_Departamento") FROM "INV_DEPARTAMENTO"');
+        $car = (int) D::conexion()->fetchOne('SELECT MIN("CAR_Cargo") FROM "INV_CARGO"');
+        $persona = static fn (array $extra): array => ['PER_Primer_Nombre' => 'Tere', 'PER_Primer_Apellido' => 'Fono',
+            'PER_Email_Corporativo' => 'tere.'.D::sufijo().'@pruebas.local', 'DEP_Departamento' => $dep, 'CAR_Cargo' => $car, ...$extra];
+
+        // Válido: se guarda atómico (país y solo dígitos) y la base calcula el E.164.
+        [$e, $p] = $this->pedir('POST', '/api/v1/org/personas', $admin, $persona(['PER_Telefono_Pais' => '+502', 'PER_Telefono_Numero' => '5555-1234']));
+        self::assertSame(201, $e);
+        self::assertSame(['502', '55551234', '+50255551234'], [$p['PER_Telefono_Pais'], $p['PER_Telefono_Numero'], $p['PER_Telefono_E164']]);
+        $ruta = '/api/v1/org/personas/'.$p['PER_Persona'];
+
+        // Inválidos: largo que no corresponde al país, país inexistente, letras.
+        foreach ([['502', '5555123'], ['999', '55551234'], ['1', '55551234'], ['502', 'ABCDEFGH']] as [$pais, $numero]) {
+            self::assertSame([400, 'PHONE_INVALID'], $this->detalle('POST', '/api/v1/org/personas', $admin,
+                $persona(['PER_Telefono_Pais' => $pais, 'PER_Telefono_Numero' => $numero])), "{$pais} {$numero}");
+        }
+        // Un número sin país es ambiguo; otro país con su largo correcto sí vale; vacío borra los dos.
+        self::assertSame([400, 'PHONE_INVALID'], $this->detalle('PATCH', $ruta, $admin, ['PER_Telefono_Numero' => '22223333']));
+        [, $p] = $this->pedir('PATCH', $ruta, $admin, ['PER_Telefono_Pais' => '1', 'PER_Telefono_Numero' => '(305) 555-0100']);
+        self::assertSame('+13055550100', $p['PER_Telefono_E164']);
+        [, $p] = $this->pedir('PATCH', $ruta, $admin, ['PER_Telefono_Pais' => '502', 'PER_Telefono_Numero' => '']);
+        self::assertSame([null, null, null], [$p['PER_Telefono_Pais'], $p['PER_Telefono_Numero'], $p['PER_Telefono_E164']]);
+
+        // Proveedores: mismas reglas.
+        [$e, $prv] = $this->pedir('POST', '/api/v1/compras/proveedores', $admin, ['PRV_Nombre' => 'Fonos '.D::sufijo(),
+            'PRV_Telefono_Pais' => '52', 'PRV_Telefono_Numero' => '55 1234 5678']);
+        self::assertSame([201, '+525512345678'], [$e, $prv['PRV_Telefono_E164']]);
+        self::assertSame([400, 'PHONE_INVALID'], $this->detalle('POST', '/api/v1/compras/proveedores', $admin, ['PRV_Nombre' => 'Fonos mal '.D::sufijo(),
+            'PRV_Telefono_Pais' => '52', 'PRV_Telefono_Numero' => '5512']));
+        // La base también se protege: un par incompleto no entra aunque alguien escriba directo.
+        $this->expectException(\Doctrine\DBAL\Exception::class);
+        D::conexion()->executeStatement('UPDATE "INV_PROVEEDOR" SET "PRV_Telefono_Pais" = NULL WHERE "PRV_Proveedor" = :p', ['p' => $prv['PRV_Proveedor']]);
+    }
+
     public function testJerarquiaYAntiEscaladaEnIam(): void
     {
         $sede = D::crearSede('S '.D::sufijo());

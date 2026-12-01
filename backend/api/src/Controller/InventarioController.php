@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Http\Peticion;
 use App\Crud\Campo;
+use App\Dominio\ErrorDominio;
 use App\Dominio\Ident;
 use App\Dominio\Roles;
 use App\Http\ClienteHttp;
@@ -57,6 +58,24 @@ final readonly class InventarioController
         $e->validar();
 
         return new JsonResponse($this->reportes->kardex($f, $hayL && null !== $limite ? (int) $limite : 50, $hayD && null !== $desp ? (int) $desp : 0));
+    }
+
+    /** Un evento abierto: qué pasó, para qué, quién (y desde qué cuenta), qué implicó y su acta. */
+    #[Route('/kardex/{evento}', methods: ['GET'], requirements: ['evento' => '\d+'])]
+    #[Autenticado(roles: Roles::LECTURA_INVENTARIO)]
+    public function detalleKardex(Request $request): JsonResponse
+    {
+        return new JsonResponse($this->reportes->detalleKardex(Peticion::enteroDeRuta($request, 'evento'))
+            ?? throw ErrorDominio::noEncontrado('KARDEX_EVENT_NOT_FOUND'));
+    }
+
+    /** El evento que dejó una operación sobre un movimiento: a él se adjuntan las fotos y el acta firmada. */
+    #[Route('/kardex/de-movimiento/{movimiento}/{tipo}', methods: ['GET'], requirements: ['tipo' => 'ASIGNACION|PRESTAMO|DEVOLUCION|TRANSFERENCIA'])]
+    #[Autenticado(roles: Roles::LECTURA_INVENTARIO)]
+    public function eventoDeMovimiento(Request $request, string $tipo): JsonResponse
+    {
+        return new JsonResponse(['KDX_Evento' => $this->reportes->eventoDeMovimiento(Peticion::uuidDeRuta($request, 'movimiento'), $tipo)
+            ?? throw ErrorDominio::noEncontrado('KARDEX_EVENT_NOT_FOUND')]);
     }
 
     /** Recalcula el sello encadenado: confirma que ningún evento se alteró, borró ni intercaló. */

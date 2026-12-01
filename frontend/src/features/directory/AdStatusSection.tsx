@@ -168,6 +168,23 @@ const SyncResultView = ({ result, onForce }: { result: SyncResult; onForce?: () 
         </Stack>
       )}
 
+      {(result.telefonos_por_revisar?.length ?? 0) > 0 && (
+        <Alert severity="warning">
+          <AlertTitle>{t('directory.sync.phones_title', { count: result.telefonos_por_revisar?.length ?? 0 })}</AlertTitle>
+          <List dense disablePadding>
+            {(result.telefonos_por_revisar ?? []).map((p, i) => (
+              <ListItem key={`${p.email ?? 'none'}-${i}`} disableGutters sx={{ py: 0 }}>
+                <ListItemText
+                  primary={`${p.telefono} — ${t(p.guardado ? 'directory.sync.phone_kept' : 'directory.sync.phone_not_kept')}`}
+                  secondary={p.email ?? t('directory.sync.error_no_email')}
+                  slotProps={{ primary: { variant: 'body2' } }}
+                />
+              </ListItem>
+            ))}
+          </List>
+        </Alert>
+      )}
+
       {result.errores.length > 0 && (
         <Alert severity="error">
           <AlertTitle>{t('directory.sync.errors_title', { count: result.errores.length })}</AlertTitle>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Box, Button, ButtonBase, Chip, CircularProgress, IconButton, Link, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography } from '@mui/material';
+import { Box, Button, ButtonBase, Chip, CircularProgress, IconButton, Link, List, ListItem, ListItemText, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography } from '@mui/material';
 import UploadFileIcon from '@mui/icons-material/UploadFile';
+import PhotoCameraIcon from '@mui/icons-material/PhotoCamera';
 import DownloadIcon from '@mui/icons-material/Download';
 import VisibilityIcon from '@mui/icons-material/VisibilityOutlined';
 import { useFilePreview } from '../../components/file-preview/file-preview-context';
@@ -15,13 +16,19 @@ import { useSnackbar } from 'notistack';
 import { getApiErrorMessage } from '../../api/errors';
 import { usePermissions } from '../../hooks/usePermissions';
 import { formatDate } from '../../utils/dates';
-import { attachmentService, Adjunto } from './attachmentService';
+import { attachmentService, type Adjunto, type AttachmentOwner } from './attachmentService';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
 // Mismos límites que el servidor: se avisa antes de subir.
 const MAX_MB = 10;
 const ACCEPT = '.pdf,.png,.jpg,.jpeg,.webp,.docx,.xlsx,.csv,.txt';
+/** Pantalla táctil (teléfono o tableta): se ofrece tomar la foto con la cámara. */
+const esTactil = () => typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
 interface Props {
-    activoId: string;
+    owner: AttachmentOwner;
+    /** Quién sube; por defecto, los operativos. El escáner sube con el código del operador. */
+    canUpload?: boolean;
+    /** Lista corta, para un diálogo o el teléfono. */
+    compact?: boolean;
 }
 const esImagen = (a: Adjunto) => previewKind(a.ADJ_Nombre_Original, a.ADJ_Tipo_MIME) === 'image';
 /** Miniatura de una foto (se descarga autenticada como blob); un clic la abre en el visor. */
@@ -39,27 +46,30 @@ const Miniatura = ({ adjunto, onOpen }: { adjunto: Adjunto; onOpen: () => void }
         }).catch(() => undefined);
         return () => { vivo = false; if (creada) URL.revokeObjectURL(creada); };
     }, [id]);
-    if (!url) return <Box sx={{ width: 40, height: 40, borderRadius: 1, bgcolor: 'action.hover' }}/>;
-    return (<ButtonBase onClick={onOpen} aria-label={t('attachments.open_image', { name: adjunto.ADJ_Nombre_Original })} sx={{ borderRadius: 1 }}>
+    if (!url) return <Box sx={{ width: 40, height: 40, borderRadius: 1, bgcolor: 'action.hover', flexShrink: 0 }}/>;
+    return (<ButtonBase onClick={onOpen} aria-label={t('attachments.open_image', { name: adjunto.ADJ_Nombre_Original })} sx={{ borderRadius: 1, flexShrink: 0 }}>
         <Box component="img" src={url} alt={adjunto.ADJ_Nombre_Original} sx={{ width: 40, height: 40, objectFit: 'cover', borderRadius: 1, border: 1, borderColor: 'divider' }}/>
       </ButtonBase>);
 };
-export const AttachmentsSection = ({ activoId }: Props) => {
+export const AttachmentsSection = ({ owner, canUpload, compact = false }: Props) => {
     const { t, i18n } = useTranslation();
     const confirm = useConfirm();
     const { canOperate, canAdminInventory } = usePermissions();
     const { enqueueSnackbar } = useSnackbar();
     const fileRef = useRef<HTMLInputElement>(null);
-    // Subir: operativos. Eliminar: administradores.
-    const puedeSubir = canOperate;
+    const cameraRef = useRef<HTMLInputElement>(null);
+    // Subir: operativos (o quien diga la pantalla). Eliminar: administradores.
+    const puedeSubir = canUpload ?? canOperate;
     const [items, setItems] = useState<Adjunto[]>([]);
     const [loading, setLoading] = useState(false);
-    // Categoría = código del catálogo de tipos de evidencia (factura, foto, acta…).
-    const [categoria, setCategoria] = useState('otro');
+    // Categoría = código del catálogo de tipos de evidencia (factura, foto, acta…). La evidencia de un movimiento suele ser una foto.
+    const [categoria, setCategoria] = useState(owner.kind === 'eventos' ? 'foto' : 'otro');
     const etiquetaCategoria = useCatalogLabel('tipos-evidencia');
     const [uploading, setUploading] = useState(false);
+    const [tactil] = useState(esTactil);
     const { preview } = useFilePreview();
-    // El visor recorre todos los archivos del activo con las flechas, empezando por el elegido.
+    const { kind, id } = owner;
+    // El visor recorre todos los archivos con las flechas, empezando por el elegido.
     const ver = (i: number) => preview(items.map((a) => ({
         name: a.ADJ_Nombre_Original, mime: a.ADJ_Tipo_MIME,
         subtitle: [etiquetaCategoria(a.ADJ_Categoria), formatBytes(a.ADJ_Tamano_Bytes), formatDate(a.ADJ_Fecha_Subida, i18n.language)].join(' · '),
@@ -68,7 +78,7 @@ export const AttachmentsSection = ({ activoId }: Props) => {
     const load = useCallback(async () => {
         setLoading(true);
         try {
-            setItems(await attachmentService.list(activoId));
+            setItems(await attachmentService.list({ kind, id } as AttachmentOwner));
         }
         catch {
             enqueueSnackbar(t('common.error_loading'), { variant: 'error' });
@@ -76,29 +86,32 @@ export const AttachmentsSection = ({ activoId }: Props) => {
         finally {
             setLoading(false);
         }
-    }, [activoId, enqueueSnackbar, t]);
+    }, [kind, id, enqueueSnackbar, t]);
     useEffect(() => { load(); }, [load]);
     useLiveRefresh(load);
-    const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const limpiar = () => {
+        if (fileRef.current) fileRef.current.value = '';
+        if (cameraRef.current) cameraRef.current.value = '';
+    };
+    const handleFile = async (e: React.ChangeEvent<HTMLInputElement>, desdeCamara = false) => {
         const file = e.target.files?.[0];
         if (!file)
             return;
         const ext = `.${file.name.split('.').pop()?.toLowerCase() ?? ''}`;
+        // La cámara de algunos teléfonos guarda HEIC: se rechaza con el mismo aviso que el servidor.
         if (!ACCEPT.split(',').includes(ext)) {
             enqueueSnackbar(t('attachments.err_type'), { variant: 'warning' });
-            if (fileRef.current)
-                fileRef.current.value = '';
+            limpiar();
             return;
         }
         if (file.size > MAX_MB * 1024 * 1024) {
             enqueueSnackbar(t('attachments.err_size_max', { max: MAX_MB }), { variant: 'warning' });
-            if (fileRef.current)
-                fileRef.current.value = '';
+            limpiar();
             return;
         }
         setUploading(true);
         try {
-            await attachmentService.upload(activoId, file, categoria);
+            await attachmentService.upload(owner, file, desdeCamara ? 'foto' : categoria);
             enqueueSnackbar(t('attachments.uploaded'), { variant: 'success' });
             await load();
         }
@@ -107,15 +120,14 @@ export const AttachmentsSection = ({ activoId }: Props) => {
         }
         finally {
             setUploading(false);
-            if (fileRef.current)
-                fileRef.current.value = '';
+            limpiar();
         }
     };
-    const handleDelete = async (id: string) => {
+    const handleDelete = async (adjunto: string) => {
         if (!(await confirm({ message: t('common.confirm_delete'), destructive: true, confirmText: t('common.delete') })))
             return;
         try {
-            await attachmentService.remove(id);
+            await attachmentService.remove(adjunto);
             enqueueSnackbar(t('attachments.deleted'), { variant: 'success' });
             await load();
         }
@@ -123,22 +135,56 @@ export const AttachmentsSection = ({ activoId }: Props) => {
             enqueueSnackbar(getApiErrorMessage(err, t('common.error_generic')), { variant: 'error' });
         }
     };
+    const acciones = (a: Adjunto, i: number) => (<>
+        <Tooltip title={t('file_preview.view') as string}>
+          <IconButton size="small" color="primary" onClick={() => ver(i)} aria-label={t('file_preview.view_of', { name: a.ADJ_Nombre_Original })}>
+            <VisibilityIcon fontSize="small"/>
+          </IconButton>
+        </Tooltip>
+        <Tooltip title={t('attachments.download') as string}>
+          <IconButton size="small" color="primary" onClick={() => attachmentService.download(a)} aria-label={t('attachments.download')}>
+            <DownloadIcon fontSize="small"/>
+          </IconButton>
+        </Tooltip>
+        {canAdminInventory && (<Tooltip title={t('common.delete') as string}>
+          <IconButton size="small" color="error" onClick={() => handleDelete(a.ADJ_Adjunto)} aria-label={t('common.delete')}>
+            <DeleteIcon fontSize="small"/>
+          </IconButton>
+        </Tooltip>)}
+      </>);
     return (<Box>
-      {puedeSubir && (<Stack direction="row" spacing={2} alignItems="center" useFlexGap sx={{ mb: 2, flexWrap: 'wrap' }}>
-        <Box sx={{ minWidth: 200 }}>
+      {puedeSubir && (<Stack direction="row" spacing={compact ? 1 : 2} alignItems="center" useFlexGap sx={{ mb: compact ? 1 : 2, flexWrap: 'wrap' }}>
+        <Box sx={{ minWidth: compact ? 160 : 200, flex: compact ? '1 1 160px' : undefined }}>
           <CatalogField size="small" clave="tipos-evidencia" valueBy="codigo" label={t('attachments.category')}
             value={categoria} onChange={(v) => setCategoria((v as string | null) ?? 'otro')}/>
         </Box>
-        <input ref={fileRef} type="file" hidden accept={ACCEPT} onChange={handleFile}/>
-        <Button variant="contained" startIcon={uploading ? <CircularProgress size={18}/> : <UploadFileIcon />} onClick={() => fileRef.current?.click()} disabled={uploading}>
+        <input ref={fileRef} type="file" hidden accept={ACCEPT} onChange={(e) => { void handleFile(e); }} data-testid="attachment-input"/>
+        <input ref={cameraRef} type="file" hidden accept="image/*" capture="environment" onChange={(e) => { void handleFile(e, true); }}/>
+        {tactil && (<Button variant="contained" startIcon={uploading ? <CircularProgress size={18}/> : <PhotoCameraIcon />} onClick={() => cameraRef.current?.click()} disabled={uploading}>
+          {t('attachments.take_photo')}
+        </Button>)}
+        <Button variant={tactil ? 'outlined' : 'contained'} startIcon={uploading && !tactil ? <CircularProgress size={18}/> : <UploadFileIcon />} onClick={() => fileRef.current?.click()} disabled={uploading}>
           {t('attachments.upload')}
         </Button>
-        <Typography variant="caption" color="text.secondary">
+        {!compact && (<Typography variant="caption" color="text.secondary">
           {t('attachments.hint')}
-        </Typography>
+        </Typography>)}
       </Stack>)}
 
-      {loading ? (<Box display="flex" justifyContent="center" py={3}><CircularProgress /></Box>) : items.length === 0 ? (<EmptyState compact title={t('attachments.empty')}/>) : (<TableContainer>
+      {loading && items.length === 0 ? (<Box display="flex" justifyContent="center" py={compact ? 1 : 3}><CircularProgress size={compact ? 24 : 40}/></Box>)
+        : items.length === 0 ? (compact
+            ? <Typography variant="body2" color="text.secondary">{t(owner.kind === 'eventos' ? 'attachments.no_evidence' : 'attachments.empty')}</Typography>
+            : <EmptyState compact title={t('attachments.empty')}/>)
+        : compact ? (<List dense disablePadding>
+            {items.map((a, i) => (<ListItem key={a.ADJ_Adjunto} disableGutters secondaryAction={<Box sx={{ whiteSpace: 'nowrap' }}>{acciones(a, i)}</Box>}
+                sx={{ pr: canAdminInventory ? 15 : 10, gap: 1.5 }}>
+                {esImagen(a) && <Miniatura adjunto={a} onOpen={() => ver(i)}/>}
+                <ListItemText
+                  primary={<Link component="button" type="button" underline="hover" onClick={() => ver(i)} sx={{ textAlign: 'left', overflowWrap: 'anywhere' }}>{a.ADJ_Nombre_Original}</Link>}
+                  secondary={[etiquetaCategoria(a.ADJ_Categoria), formatBytes(a.ADJ_Tamano_Bytes), formatDate(a.ADJ_Fecha_Subida, i18n.language)].join(' · ')}/>
+              </ListItem>))}
+          </List>)
+        : (<TableContainer>
           <Table size="small">
             <TableHead>
               <TableRow>
@@ -162,23 +208,7 @@ export const AttachmentsSection = ({ activoId }: Props) => {
                   <TableCell><Chip size="small" label={etiquetaCategoria(a.ADJ_Categoria)}/></TableCell>
                   <TableCell>{formatBytes(a.ADJ_Tamano_Bytes)}</TableCell>
                   <TableCell>{formatDate(a.ADJ_Fecha_Subida, i18n.language)}</TableCell>
-                  <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                    <Tooltip title={t('file_preview.view') as string}>
-                      <IconButton size="small" color="primary" onClick={() => ver(i)} aria-label={t('file_preview.view_of', { name: a.ADJ_Nombre_Original })}>
-                        <VisibilityIcon fontSize="small"/>
-                      </IconButton>
-                    </Tooltip>
-                    <Tooltip title={t('attachments.download') as string}>
-                      <IconButton size="small" color="primary" onClick={() => attachmentService.download(a)}>
-                        <DownloadIcon fontSize="small"/>
-                      </IconButton>
-                    </Tooltip>
-                    {canAdminInventory && (<Tooltip title={t('common.delete') as string}>
-                      <IconButton size="small" color="error" onClick={() => handleDelete(a.ADJ_Adjunto)} aria-label={t('common.delete')}>
-                        <DeleteIcon fontSize="small"/>
-                      </IconButton>
-                    </Tooltip>)}
-                  </TableCell>
+                  <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>{acciones(a, i)}</TableCell>
                 </TableRow>))}
             </TableBody>
           </Table>

@@ -320,6 +320,7 @@ export const ConfigPage = () => {
     return (<Box sx={{ maxWidth: 1100, mx: 'auto' }}>
             <PageHeader
                 title={t('config.title')}
+                help="settings"
                 subtitle={t('config.subtitle')}
             />
 

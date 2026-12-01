@@ -55,7 +55,9 @@ final readonly class OrganizacionController
         $filas = $this->datos->sedesVisibles();
 
         return new JsonResponse(array_map(static fn (array $f): array => ['SED_Sede' => (int) $f['SED_Sede'], 'SED_Nombre' => $f['SED_Nombre'],
-            'ubicacion' => implode(', ', array_filter([$f['MUN_Nombre'], $f['PAI_Nombre']]))], $filas));
+            'ubicacion' => implode(', ', array_filter([$f['MUN_Nombre'], $f['PAI_Nombre']])),
+            // País de la sede (ISO): el teléfono de quien trabaja ahí se propone con su código de marcación.
+            'pais_iso' => null === $f['PAI_Codigo_ISO'] ? null : strtoupper((string) $f['PAI_Codigo_ISO'])], $filas));
     }
 
     // ================= DEPARTAMENTOS =================

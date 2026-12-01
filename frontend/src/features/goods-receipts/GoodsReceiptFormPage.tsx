@@ -8,7 +8,8 @@ import UploadFileIcon from '@mui/icons-material/UploadFile';
 import { useTranslation } from 'react-i18next';
 import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
 import { useSnackbar } from 'notistack';
-import { PageHeader, SectionCard, SedeField } from '../../components/ui';
+import { DraftNotice, PageHeader, SectionCard, SedeField } from '../../components/ui';
+import { useFormDraft } from '../../hooks/useFormDraft';
 import { getApiErrorCode, getApiErrorMessage } from '../../api/errors';
 import { useSedes } from '../../hooks/useSedes';
 import { procurementService } from '../procurement/procurementService';
@@ -22,6 +23,16 @@ interface LineDraft {
   quantity: string;
   unit_cost: string;
   warranty_months: string;
+}
+
+interface ReceiptDraft {
+  supplierId: number | null;
+  documentNumber: string;
+  receivedDate: string;
+  site: number | '';
+  currency: string;
+  notes: string;
+  lines: Omit<LineDraft, 'key'>[];
 }
 
 const CURRENCIES = ['GTQ', 'USD', 'CHF'];
@@ -50,9 +61,30 @@ export const GoodsReceiptFormPage = () => {
   useUnsavedChanges(dirty, t('common.unsaved_leave'));
   const idempotencyKey = useRef(crypto.randomUUID());
 
+  // Borrador: todo lo escrito menos el archivo, que no se guarda en el navegador.
+  const restored = useRef(false);
+  const touched = useRef({ site: false, currency: false });
+  const draft = useFormDraft<ReceiptDraft>({
+    form: 'goods-receipt', version: 1, dirty, warnOnLeave: false,
+    values: { supplierId, documentNumber, receivedDate, site, currency, notes, lines: lines.map((line) => ({ item_text: line.item_text, quantity: line.quantity, unit_cost: line.unit_cost, warranty_months: line.warranty_months })) },
+    onRestore: (values) => {
+      restored.current = true;
+      touched.current = { site: true, currency: true };
+      setSupplierId(values.supplierId);
+      setDocumentNumber(values.documentNumber);
+      setReceivedDate(values.receivedDate);
+      setSite(values.site);
+      setCurrency(values.currency);
+      setNotes(values.notes);
+      setLines(values.lines.length > 0 ? values.lines.map((line) => ({ ...line, key: nextKey++ })) : [emptyLine()]);
+      setDocumentTaken(false);
+    },
+  });
+
   useEffect(() => {
     procurementService.listProveedores(true).then(setSuppliers).catch(() => setSuppliers([]));
     goodsReceiptService.formContext().then((context) => {
+      if (restored.current) return;
       setSupplierId(context.supplier_id);
       setCurrency(context.currency);
       setReceivedDate(context.received_date);
@@ -61,7 +93,6 @@ export const GoodsReceiptFormPage = () => {
   }, []);
 
   // Al elegir proveedor: moneda y sede de su último ingreso, salvo que el usuario ya las haya cambiado.
-  const touched = useRef({ site: false, currency: false });
   const [fromSupplier, setFromSupplier] = useState(false);
   const applySupplierContext = async (supplier: number) => {
     const context = await goodsReceiptService.supplierContext(supplier).catch(() => null);
@@ -120,6 +151,7 @@ export const GoodsReceiptFormPage = () => {
           enqueueSnackbar(getApiErrorMessage(error, t('goods_receipt.attach_failed')), { variant: 'warning' });
         }
       }
+      draft.clear();
       enqueueSnackbar(t('goods_receipt.registered', { code: saved.code }), { variant: 'success' });
       navigate(`/ingresos/${saved.id}`);
     } catch (error: unknown) {
@@ -133,7 +165,8 @@ export const GoodsReceiptFormPage = () => {
   const message = (code: string | null) => (code ? t(`goods_receipt.errors.${code}`) : undefined);
 
   return (<Box sx={{ maxWidth: 1100, mx: 'auto' }}>
-      <PageHeader title={t('goods_receipt.new')} subtitle={t('goods_receipt.new_help')}/>
+      <PageHeader title={t('goods_receipt.new')} subtitle={t('goods_receipt.new_help')} help="goods_receipts"/>
+      <DraftNotice draft={draft}/>
       <Stack spacing={3}>
         <SectionCard title={t('goods_receipt.document_section')}>
           <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>

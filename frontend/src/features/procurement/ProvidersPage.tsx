@@ -5,6 +5,7 @@ import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import { useTranslation } from 'react-i18next';
 import { emptyStateProps } from '../../utils/emptyState';
+import { formatE164 } from '../../utils/phone';
 import { useSnackbar } from 'notistack';
 import { PageHeader, DataTableShell } from '../../components/ui';
 import { SearchInput } from '../../components/SearchInput';
@@ -82,7 +83,7 @@ export const ProvidersPage = () => {
           { key: 'tax_id', label: t('procurement.tax_id'), sortValue: (p) => p.PRV_Identificacion_Fiscal },
           { key: 'contact', label: t('procurement.contact'), sortValue: (p) => p.PRV_Contacto },
           { key: 'email', label: t('procurement.email'), sortValue: (p) => p.PRV_Email },
-          { key: 'phone', label: t('procurement.phone'), sortValue: (p) => p.PRV_Telefono },
+          { key: 'phone', label: t('procurement.phone'), sortValue: (p) => p.PRV_Telefono_E164 ?? '' },
           { key: 'actions', label: t('common.actions'), align: 'right' },
         ]}
         rows={filtered}
@@ -96,7 +97,7 @@ export const ProvidersPage = () => {
                   <TableCell sx={{ color: 'text.secondary' }}>{p.PRV_Identificacion_Fiscal ?? '—'}</TableCell>
                   <TableCell sx={{ color: 'text.secondary' }}>{p.PRV_Contacto ?? '—'}</TableCell>
                   <TableCell sx={{ color: 'text.secondary' }}>{p.PRV_Email ?? '—'}</TableCell>
-                  <TableCell sx={{ color: 'text.secondary' }}>{p.PRV_Telefono ?? '—'}</TableCell>
+                  <TableCell sx={{ color: 'text.secondary' }}>{formatE164(p.PRV_Telefono_E164) || '—'}</TableCell>
                   <TableCell align="right">
                     {canPurchase && (<IconButton size="small" aria-label={`${t('common.edit')}: ${p.PRV_Nombre}`} sx={{ color: 'primary.main' }} onClick={() => { setToEdit(p); setDialogOpen(true); }}>
                       <EditIcon fontSize="small"/>

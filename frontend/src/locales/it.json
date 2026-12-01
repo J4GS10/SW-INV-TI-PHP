@@ -49,6 +49,90 @@
         "remember_device": "Ricorda questo dispositivo per {{count}} giorni",
         "session_ended": "La sessione è terminata: è stata chiusa da un amministratore o è scaduta. Acceda di nuovo."
     },
+    "validation": {
+        "required": "Obbligatorio.",
+        "min_length": "Almeno {{n}} caratteri.",
+        "max_length": "Al massimo {{n}} caratteri.",
+        "characters": "Contiene caratteri non ammessi qui.",
+        "name_characters": "Solo lettere, spazi, punto, apostrofo e trattino.",
+        "email": "Scriva un'email valida, ad es. nome@azienda.com.",
+        "money": "Un numero con al massimo 12 cifre e 2 decimali, ad es. 1250.00.",
+        "non_negative": "Non può essere negativo.",
+        "integer": "Un numero intero, senza decimali.",
+        "min_value": "Almeno {{n}}.",
+        "max_value": "Al massimo {{n}}.",
+        "date": "Data non valida.",
+        "not_future": "Non può essere una data futura.",
+        "phone": "Il numero non ha le cifre del paese scelto."
+    },
+    "kardex_detail": {
+        "title": "Dettaglio del movimento",
+        "open": "Apri il dettaglio: {{tipo}}",
+        "what": "Cosa è successo",
+        "why": "A che scopo",
+        "who": "Chi",
+        "implied": "Cosa ha comportato",
+        "documents": "Documenti",
+        "item": "Apparecchiatura o oggetto",
+        "change": "Prima → dopo",
+        "quantity": "Quantità",
+        "cost": "Costo",
+        "reason": "Motivo",
+        "reason_detail": "Dettaglio del motivo",
+        "closed_assignment": "Assegnazione chiusa",
+        "note": "Nota",
+        "expected_return": "Restituzione prevista",
+        "condition": "Stato all'arrivo",
+        "conditions": { "BUENO": "In buono stato", "CON_DANO": "Danneggiato" },
+        "sent_to_repair": "Inviato in riparazione",
+        "no_reason": "Nessun motivo registrato.",
+        "system": "Il sistema",
+        "from_account": "Autorizzato da {{nombre}} con il suo codice, dall'account «{{cuenta}}».",
+        "nothing_else": "Solo questo evento: non ha comportato altri cambiamenti.",
+        "view_handover": "Vedi verbale di consegna",
+        "view_discharge": "Vedi foglio di scarico",
+        "no_documents": "Questo evento non ha documenti."
+    },
+    "phone": {
+        "country": "Paese",
+        "help": "Solo il numero, senza il prefisso internazionale.",
+        "help_site": "Solo il numero; il paese viene proposto dalla sede.",
+        "invalid_country": "Scelga il paese del telefono.",
+        "invalid_length_exact": "In questo paese il numero ha {{min}} cifre.",
+        "invalid_length_range": "In questo paese il numero ha da {{min}} a {{max}} cifre."
+    },
+    "inline_create": {
+        "person": "Crea persona «{{name}}»",
+        "person_new": "Crea una nuova persona",
+        "area": "Crea area «{{name}}»",
+        "area_new": "Crea una nuova area"
+    },
+    "area_quick": {
+        "title": "Crea area",
+        "site_help": "Solo le sedi di sua competenza.",
+        "building": "Edificio",
+        "new_building": "Altro edificio (scrivere il nome)",
+        "building_name": "Nome dell'edificio",
+        "no_buildings": "Questa sede non ha ancora edifici: viene creato con l'area.",
+        "floor": "Livello o piano",
+        "new_floor": "Altro livello (scrivere il numero)",
+        "floor_number": "Numero del piano",
+        "floor_help": "Es.: 1, 2, Seminterrato. Viene creato con l'area se non esiste.",
+        "name": "Nome dell'area",
+        "name_help": "Come la conoscono le persone, ad es. «Contabilità» o «Magazzino IT».",
+        "access_help": "Riservato: entra solo il personale autorizzato (magazzini, sale server).",
+        "no_sites": "Non ha sedi di sua competenza: chieda all'amministratore di assegnargliene una.",
+        "save": "Crea area",
+        "created": "Area «{{name}}» creata e selezionata."
+    },
+    "draft": {
+        "found": "Ha una bozza di questo modulo salvata {{when}}.",
+        "just_now": "un momento fa",
+        "continue": "Continua",
+        "discard": "Scarta",
+        "outdated": "È stata scartata una bozza precedente: aveva più di 7 giorni o il modulo è cambiato nel frattempo.",
+        "kept_on_close": "Quanto scritto resta come bozza: riaprendo il modulo potrà continuarlo."
+    },
     "common": {
         "unsaved_title": "Annullare le modifiche?",
         "unsaved_message": "Questo modulo contiene dati non salvati. Se lo chiude, andranno persi.",
@@ -75,6 +159,7 @@
         "saving": "Salvataggio...",
         "search": "Cerca",
         "type_to_search": "Digiti almeno 2 caratteri per cercare",
+        "no_options": "Nessuna corrispondenza",
         "success_create": "Record creato correttamente",
         "success_update": "Record aggiornato correttamente",
         "version": "Versione",
@@ -549,6 +634,8 @@
         "ad_manager_unknown": "Impossibile caricare il responsabile",
         "ad_no_manager": "Nessun responsabile assegnato",
         "ad_managed_note": "Questa persona è sincronizzata da Active Directory: nome, email e reparto sono gestiti in AD e verranno sovrascritti alla prossima sincronizzazione.",
+        "possible_duplicate": "Esiste già una persona attiva con quel nome e cognome. Verifichi che non sia la stessa prima di crearla:",
+        "use_existing": "Usa questa persona",
         "sections": {
             "general": "Dati generali",
             "personal": "Dati personali",
@@ -1341,6 +1428,10 @@
         }
     },
     "attachments": {
+        "take_photo": "Scatta foto",
+        "no_evidence": "Ancora nessuna foto o documento.",
+        "evidence_title": "Prove (facoltative)",
+        "evidence_hint": "Foto del dispositivo, verbale firmato scansionato o rapporto: restano nel dettaglio di questo movimento.",
         "uploaded": "File caricato",
         "err_type": "Tipo di file non consentito.",
         "category": "Categoria",
@@ -1588,6 +1679,9 @@
             "col_email": "Email",
             "col_assets": "Beni",
             "errors_title": "Errori ({{count}})",
+            "phones_title": "Telefoni da verificare ({{count}}): non è stato possibile separarli in paese e numero",
+            "phone_kept": "salvato così com'è come numero",
+            "phone_not_kept": "non salvato (non entra come numero)",
             "error_no_email": "Nessuna email",
             "dry_done": "Simulazione completata",
             "done": "Sincronizzazione completata",
@@ -1882,6 +1976,8 @@
         "CANNOT_MODIFY_SUPER_ADMIN": "Non dispone dei permessi per modificare un super amministratore.",
         "USERNAME_ALREADY_EXISTS": "Esiste già un utente con questo nome utente.",
         "EMAIL_ALREADY_EXISTS": "Esiste già un record con questa email.",
+        "PHONE_INVALID": "Il telefono non è valido: verifichi il paese e che il numero abbia le cifre di quel paese.",
+        "KARDEX_EVENT_NOT_FOUND": "Quel movimento non esiste o appartiene a una sede fuori dal suo ambito.",
         "PERSON_ALREADY_HAS_USER": "Questa persona ha già un utente di sistema.",
         "PERSON_INACTIVE": "La persona è inattiva.",
         "PERSON_NOT_FOUND": "Persona non trovata.",
@@ -2685,6 +2781,13 @@
         },
         "search": "Cerca per codice, nome, motivo o documento",
         "as_of": "Alla data del",
+        "filters": {
+            "person": "Persona",
+            "asset": "Apparecchiatura",
+            "reason": "Motivo",
+            "who": "Chi",
+            "who_help": "Utente o account da cui è stato autorizzato"
+        },
         "from_date": "Dal",
         "to_date": "Al",
         "object": "Oggetto",
@@ -3806,6 +3909,61 @@
     },
     "help": {
         "how_to": "Come si fa?",
+        "goods_receipts": {
+            "title": "Ingresso in magazzino",
+            "step1_title": "Acquisti registra ciò che è arrivato",
+            "step1": "Fornitore, fattura o bolla, data e ogni prodotto con quantità e costo. Si può allegare la foto o il PDF della fattura. La bozza si salva da sola mentre scrive.",
+            "step2_title": "L'IT conferma e classifica",
+            "step2": "Apre l'ingresso, sceglie per ogni riga se è un bene, un componente o un materiale di consumo, il tipo e il modello, e conferma: da quel momento è in inventario.",
+            "step3_title": "Completi le unità",
+            "step3": "In «Da completare» scriva il numero di serie di ogni apparecchio (con il lettore di codici basta scansionarlo) e stampi le etichette.",
+            "step4_title": "Verbale e documenti",
+            "step4": "Il verbale di ricevimento e i file si aprono nel visualizzatore, senza scaricarli. Solo Acquisti, Amministrazione IT e Audit vedono i prezzi."
+        },
+        "traceability": {
+            "title": "Tracciabilità",
+            "step1_title": "Scelga la vista",
+            "step1": "Movimenti, entrate e uscite, chi aveva ogni apparecchio in una data, il riepilogo per tipo o i motivi più usati.",
+            "step2_title": "Filtri",
+            "step2": "Per date, persona, apparecchio, tipo di evento, motivo, chi l'ha fatto e sede. La ricerca trova anche codici e documenti.",
+            "step3_title": "Apra un movimento",
+            "step3": "Clicchi una riga per vedere a che scopo, chi l'ha fatto o autorizzato (e da quale account), cosa ha comportato (licenze, componenti) e il verbale.",
+            "step4_title": "Esporti e verifichi",
+            "step4": "Esporti in CSV ciò che è filtrato. «Verifica integrità» controlla che nessun evento dello storico sia stato alterato o cancellato."
+        },
+        "consumables": {
+            "title": "Materiali di consumo",
+            "step1_title": "Registri il materiale",
+            "step1": "Nome, categoria e unità. Il minimo e il magazzino vengono proposti dalla categoria; il saldo iniziale può avere il suo costo.",
+            "step2_title": "Entrate e uscite",
+            "step2": "Ogni entrata aggiunge giacenza al costo medio; ogni uscita la scala e resta registrata con chi l'ha ricevuta o su quale apparecchio.",
+            "step3_title": "Controlli il minimo",
+            "step3": "«Solo sotto il minimo» mostra cosa riordinare, e la bacheca delle attività lo segnala.",
+            "step4_title": "Apparecchi compatibili",
+            "step4": "Indichi per quali modelli serve (un toner e le sue stampanti): l'uscita verso un apparecchio propone ciò che è compatibile."
+        },
+        "users": {
+            "title": "Utenti",
+            "step1_title": "Crei l'account",
+            "step1": "Scelga la persona, il ruolo e le sedi che può vedere. L'account riceve una password temporanea da cambiare al primo accesso.",
+            "step2_title": "Un ruolo, un lavoro",
+            "step2": "Ogni ruolo vede solo ciò su cui lavora: niente menu né pulsanti per ciò che non gli spetta. Il tecnico non vede i costi.",
+            "step3_title": "Sicurezza dell'account",
+            "step3": "Verifica in due passaggi, blocco, reimpostazione della password o del codice operatore: tutto dal menu della riga.",
+            "step4_title": "Sessioni e audit",
+            "step4": "Può chiudere le sessioni di un account; ogni modifica resta nell'audit con chi l'ha fatta."
+        },
+        "settings": {
+            "title": "Configurazione",
+            "step1_title": "L'azienda e i suoi documenti",
+            "step1": "Nome, logo e testi dei verbali nelle tre lingue.",
+            "step2_title": "Email e directory",
+            "step2": "L'account che invia le email e il collegamento con Active Directory per importare le persone.",
+            "step3_title": "Indirizzo del sistema",
+            "step3": "Il nome o l'indirizzo con cui si accede; con esso si creano i QR delle etichette.",
+            "step4_title": "Backup e sicurezza",
+            "step4": "Regole di password e sessioni, e stato dei backup. Solo l'amministratore di sistema vede questa schermata."
+        },
         "back": "Indietro",
         "next": "Avanti",
         "done": "Ho capito",
@@ -4270,7 +4428,8 @@
             "undo": "Annullare la consegna",
             "handover_batch": "Consegnare i dispositivi",
             "return_batch": "Restituire i dispositivi al magazzino",
-            "maintenance": "Segnalare il guasto del dispositivo"
+            "maintenance": "Segnalare il guasto del dispositivo",
+            "evidence": "Allegare la prova del movimento"
         }
     }
 }

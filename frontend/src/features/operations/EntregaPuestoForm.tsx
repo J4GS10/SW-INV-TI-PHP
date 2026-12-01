@@ -9,7 +9,11 @@ import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import QrCodeScannerIcon from '@mui/icons-material/QrCodeScanner';
 import { useTranslation } from 'react-i18next';
 import { useSnackbar } from 'notistack';
-import { ContextCaption, SectionCard, SuggestionHint } from '../../components/ui';
+import { ContextCaption, DraftNotice, SectionCard, SuggestionHint } from '../../components/ui';
+import { InlineCreateButton } from '../../components/ui/InlineCreateButton';
+import { useInlinePersonCreate } from '../persons/useInlinePersonCreate';
+import { useInlineAreaCreate } from '../locations/useInlineAreaCreate';
+import { useFormDraft } from '../../hooks/useFormDraft';
 import { getApiErrorMessage } from '../../api/errors';
 import { suggestionService } from '../../api/suggestionService';
 import { productividadService, type KitSugerido, type ResultadoLote } from '../../api/productividadService';
@@ -32,6 +36,16 @@ import type { Area } from '../../types/geo';
 
 
 const filtroPersona = createSearchFilter<PersonaResumen>((p) => `${nombrePersona(p)} ${p.PER_Email_Corporativo}`);
+
+interface HandoverDraft {
+  persona: PersonaResumen | null;
+  area: Area | null;
+  lista: Activo[];
+  motivo: CatalogoItem | null;
+  detalleMotivo: string;
+  ticket: string;
+  licencias: number[];
+}
 
 interface Props {
   /** Persona fija (asistente de alta): no se puede cambiar. */
@@ -84,6 +98,43 @@ export const EntregaPuestoForm = ({ personaFija, personaInicial, activosIniciale
   }, []);
   const [enviando, setEnviando] = useState(false);
 
+  // Lo que falta se crea aquí mismo (solo quien puede crearlo) y vuelve elegido, sin perder lo escrito.
+  const [personaTexto, setPersonaTexto] = useState('');
+  const personCreate = useInlinePersonCreate((nueva) => {
+    setPersonas((all) => (all.some((p) => p.PER_Persona === nueva.PER_Persona) ? all : [...all, nueva]));
+    setPersona(nueva);
+  });
+  const areaCreate = useInlineAreaCreate((nueva) => {
+    setAreas((all) => (all.some((a) => a.ARE_Area === nueva.ARE_Area) ? all : [...all, nueva]));
+    setArea(nueva);
+    setAreaTexto('');
+  });
+
+  // Borrador de la entrega (por persona fija en el asistente de alta). El área sugerida no cuenta como escritura.
+  const licenciasRestauradas = useRef<number[] | null>(null);
+  const personaElegida = !personaFija && (persona?.PER_Persona ?? null) !== (personaInicial?.PER_Persona ?? null);
+  const draftDirty = !enviando && (personaElegida || lista.length !== (activosIniciales?.length ?? 0) || detalleMotivo.trim() !== '' || ticket.trim() !== '');
+  const draft = useFormDraft<HandoverDraft>({
+    form: 'handover', record: personaFija?.PER_Persona, version: 1, dirty: draftDirty,
+    values: { persona, area, lista, motivo, detalleMotivo, ticket, licencias },
+    onRestore: (values) => {
+      if (!personaFija) setPersona(values.persona);
+      setArea(values.area);
+      setLista(values.lista);
+      motivoInicial.current = true;
+      setMotivo(values.motivo);
+      setDetalleMotivo(values.detalleMotivo);
+      setTicket(values.ticket);
+      setLicencias(values.licencias);
+      licenciasRestauradas.current = values.licencias;
+      values.lista.forEach((a) => {
+        suggestionService.activo(a.ACT_Activo)
+          .then((ctx) => setCustodios((c) => ({ ...c, [a.ACT_Activo]: ctx.custodio?.nombre ?? null })))
+          .catch(() => undefined);
+      });
+    },
+  });
+
   useEffect(() => {
     Promise.all([movementService.getPersonasLookup(), movementService.getAreas(), assetService.getTipos(), assetService.getEstados()])
       .then(([p, a, tp, es]) => {
@@ -114,8 +165,10 @@ export const EntregaPuestoForm = ({ personaFija, personaInicial, activosIniciale
     productividadService.kitSugerido(persona.PER_Persona).then((k) => {
       if (!vivo) return;
       setKit(k);
-      // El kit estándar trae sus licencias ya marcadas.
-      setLicencias(k.licencias ?? []);
+      // El kit estándar trae sus licencias ya marcadas, salvo que se acabe de continuar un borrador.
+      const restauradas = licenciasRestauradas.current;
+      licenciasRestauradas.current = null;
+      setLicencias(restauradas ?? k.licencias ?? []);
     }).catch(() => undefined);
     return () => { vivo = false; };
   }, [persona]);
@@ -192,6 +245,7 @@ export const EntregaPuestoForm = ({ personaFija, personaInicial, activosIniciale
         MMO_Motivo: motivo?.id ?? null, MOV_Motivo_Detalle: detalleMotivo.trim() || null, ticket: ticket.trim() || undefined,
         MOV_Observacion: detalleMotivo.trim() || undefined,
       });
+      draft.clear();
       onCompleted(res, persona, lista);
     } catch (err) {
       enqueueSnackbar(getApiErrorMessage(err, t('common.error_create')), { variant: 'error', autoHideDuration: 8000 });
@@ -205,6 +259,9 @@ export const EntregaPuestoForm = ({ personaFija, personaInicial, activosIniciale
 
   return (
     <Stack spacing={2}>
+      {personCreate.dialog}
+      {areaCreate.dialog}
+      <DraftNotice draft={draft}/>
       <SectionCard title={t('handover.sections.recipient')}>
         <Stack spacing={2}>
           {personaFija ? (
@@ -218,10 +275,16 @@ export const EntregaPuestoForm = ({ personaFija, personaInicial, activosIniciale
               openOnFocus={false}
               getOptionLabel={(p) => `${nombrePersona(p)} (${p.PER_Email_Corporativo})`}
               isOptionEqualToValue={(a, b) => a.PER_Persona === b.PER_Persona}
-              noOptionsText={t('common.type_to_search')}
+              noOptionsText={personCreate.canCreate && personaTexto.trim().length >= 2
+                ? <InlineCreateButton label={t('inline_create.person', { name: personaTexto.trim() })} onClick={() => personCreate.open(personaTexto)} />
+                : t('common.type_to_search')}
               onChange={(_, p) => setPersona(p)}
+              onInputChange={(_, texto, razon) => { if (razon === 'input' || razon === 'clear') setPersonaTexto(texto); }}
               renderInput={(params) => <TextField {...params} autoFocus label={t('handover.person')} />}
             />
+          )}
+          {!personaFija && personCreate.canCreate && (
+            <Box sx={{ mt: -1 }}><InlineCreateButton label={t('inline_create.person_new')} onClick={() => personCreate.open(persona ? '' : personaTexto)} /></Box>
           )}
           {(personLine || yaTiene.length > 0) && (
             <Box sx={{ mt: -1 }}>
@@ -237,9 +300,13 @@ export const EntregaPuestoForm = ({ personaFija, personaInicial, activosIniciale
               isOptionEqualToValue={(a, b) => a.ARE_Area === b.ARE_Area}
               onChange={(_, a) => setArea(a)}
               onInputChange={(_, texto, razon) => { if (razon === 'input' || razon === 'clear') setAreaTexto(texto); }}
+              noOptionsText={areaCreate.canCreate && areaTexto.trim().length >= 2
+                ? <InlineCreateButton label={t('inline_create.area', { name: areaTexto.trim() })} onClick={() => areaCreate.open(areaTexto, persona?.SED_Sede)} />
+                : t('common.no_options')}
               renderInput={(params) => <TextField {...params} label={t('handover.area')} />}
             />
             <SuggestionHint hint={areaHint} />
+            {areaCreate.canCreate && <InlineCreateButton label={t('inline_create.area_new')} onClick={() => areaCreate.open(areaTexto, persona?.SED_Sede)} />}
           </Box>
         </Stack>
       </SectionCard>

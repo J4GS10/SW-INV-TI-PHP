@@ -153,11 +153,13 @@ final readonly class SincronizacionDirectorio
                 }
                 $id = Ident::nuevo();
                 $personas[$id] = $this->crear($id, $u, $config, $catalogos);
+                self::revisarTelefono($u, $r);
                 ++$r->creados;
             } else {
                 $vinculada = null !== $personas[$id]['PER_AD_GUID'];
                 $correoAnterior = strtolower((string) $personas[$id]['PER_Email_Corporativo']);
                 [$personas[$id], $cambio] = $this->actualizar($personas[$id], $u, $config, $catalogos);
+                self::revisarTelefono($u, $r);
                 if (!$vinculada) {
                     ++$r->vinculados;
                 } elseif ($cambio) {
@@ -261,12 +263,33 @@ final readonly class SincronizacionDirectorio
             'PER_Primer_Apellido' => $apellido ?? '-',
             'PER_Segundo_Apellido' => $segundoApellido,
             'PER_Email_Corporativo' => $u->correo,
-            'PER_Telefono' => null === $u->telefono || '' === $u->telefono ? null : mb_substr($u->telefono, 0, 20),
+            ...self::telefono($u->telefono),
             'DEP_Departamento' => $catalogos->departamento($u->departamento ?? $config->departamentoDefecto),
             'CAR_Cargo' => $catalogos->cargo($u->cargo ?? $config->cargoDefecto),
             'PER_AD_GUID' => $u->guid,
             'PER_AD_DN' => mb_substr($u->dn, 0, 500),
         ];
+    }
+
+    /**
+     * El teléfono de AD en las dos columnas de la persona (ver TelefonoDirectorio).
+     *
+     * @return array{PER_Telefono_Pais: ?string, PER_Telefono_Numero: ?string}
+     */
+    private static function telefono(?string $texto): array
+    {
+        $t = TelefonoDirectorio::separar($texto);
+
+        return ['PER_Telefono_Pais' => $t['pais'], 'PER_Telefono_Numero' => $t['numero']];
+    }
+
+    /** Anota en el resumen un teléfono de AD que no se pudo separar en país y número. */
+    private static function revisarTelefono(UsuarioDirectorio $u, ResultadoSincronizacion $r): void
+    {
+        $t = TelefonoDirectorio::separar($u->telefono);
+        if ($t['revisar']) {
+            $r->telefonoPorRevisar($u->correo, (string) $u->telefono, null !== $t['numero']);
+        }
     }
 
     /** @return array<string, mixed> fila de la persona creada */

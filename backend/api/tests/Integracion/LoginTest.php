@@ -87,6 +87,8 @@ final class LoginTest extends WebTestCase
                 ['id' => $b, 'nombre' => "B sede {$sufijo}"],
             ]],
             'foto_url' => null,
+            // Código de operador (rol Escáner, 2026-11-26): un auditor no puede tenerlo.
+            'operator_code' => ['puede_tener' => false, 'configurado' => false, 'definido_en' => null, 'bloqueado_hasta' => null],
         ], $me);
     }
 

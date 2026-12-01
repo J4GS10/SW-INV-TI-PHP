@@ -25,7 +25,7 @@ final readonly class OrganizacionStore
         [$filtro, $parametros] = $this->alcance->filtroSede('s."SED_Sede"');
 
         return $this->conexion->fetchAllAssociative(
-            'SELECT s."SED_Sede", s."SED_Nombre", m."MUN_Nombre", pa."PAI_Nombre" FROM "INV_SEDE" s '
+            'SELECT s."SED_Sede", s."SED_Nombre", m."MUN_Nombre", pa."PAI_Nombre", pa."PAI_Codigo_ISO" FROM "INV_SEDE" s '
             .'LEFT JOIN "INV_MUNICIPIO" m ON m."MUN_Municipio" = s."MUN_Municipio" LEFT JOIN "INV_ESTADO" e ON e."EST_Estado" = m."EST_Estado" '
             .'LEFT JOIN "INV_PAIS" pa ON pa."PAI_Pais" = e."PAI_Pais" WHERE '.$filtro.' ORDER BY s."SED_Nombre"', $parametros);
     }

@@ -10,7 +10,7 @@ namespace App\Inventario\Puertos;
  * database stores them.
  *
  * A supplier row: PRV_Proveedor, PRV_Nombre, PRV_Identificacion_Fiscal, PRV_Contacto, PRV_Email,
- * PRV_Telefono, PRV_Direccion, PRV_Activo (as stored: "1"/"0").
+ * PRV_Telefono_Pais, PRV_Telefono_Numero, PRV_Telefono_E164 (computed), PRV_Direccion, PRV_Activo (as stored: "1"/"0").
  */
 interface Proveedores
 {

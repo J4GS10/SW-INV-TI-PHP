@@ -9,6 +9,7 @@ use App\Db\Transaccion;
 use App\Dominio\ErrorDominio;
 use App\Dominio\Ident;
 use App\Dominio\Origen;
+use App\Dominio\Telefono;
 use App\Organizacion\Entidades as E;
 use App\Organizacion\Infrastructure\CuentasStore;
 use App\Organizacion\Infrastructure\OrganizacionStore;
@@ -49,6 +50,7 @@ final readonly class Personas
     public function crear(array $d, Origen $origen): array
     {
         $d['PER_Email_Corporativo'] = mb_strtolower((string) $d['PER_Email_Corporativo']);
+        $d = Telefono::normalizarCampos($d, 'PER');
         $d['SED_Sede'] = $this->alcance->exigirSede($d['SED_Sede'], false);
         $this->exigirJefeVisible($d['PER_Jefe']);
         // El correo es único en toda la empresa, no solo en el alcance.
@@ -75,6 +77,7 @@ final readonly class Personas
         if (\array_key_exists('SED_Sede', $cambios)) {
             $cambios['SED_Sede'] = $this->alcance->exigirSede($cambios['SED_Sede'], false);
         }
+        $cambios = Telefono::normalizarCampos($cambios, 'PER');
         if (isset($cambios['PER_Email_Corporativo'])) {
             $cambios['PER_Email_Corporativo'] = mb_strtolower((string) $cambios['PER_Email_Corporativo']);
         }

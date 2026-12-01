@@ -10,7 +10,10 @@ import { isChoiceTarget, shouldConfirmClose } from './dialogGuard';
  * The application's dialog: same API as MUI's, plus two rules for every form.
  * Esc or a click outside ask before discarding what was typed, and on a phone it takes the whole screen.
  */
-export const Dialog = ({ open, onClose, fullScreen, children, onInputCapture, onChangeCapture, onClickCapture, ...rest }: DialogProps) => {
+export const Dialog = ({ open, onClose, onDiscard, fullScreen, children, onInputCapture, onChangeCapture, onClickCapture, ...rest }: DialogProps & {
+  /** The user chose «Discard» in the confirmation: forget the form's draft as well. */
+  onDiscard?: () => void;
+}) => {
   const { t } = useTranslation();
   const theme = useTheme();
   const isPhone = useMediaQuery(theme.breakpoints.down('sm'));
@@ -51,7 +54,7 @@ export const Dialog = ({ open, onClose, fullScreen, children, onInputCapture, on
         </DialogContent>
         <DialogActions>
           <Button autoFocus onClick={() => setConfirming(false)}>{t('common.unsaved_keep')}</Button>
-          <Button color="error" onClick={() => { setConfirming(false); onClose?.({}, 'backdropClick'); }}>{t('common.unsaved_discard')}</Button>
+          <Button color="error" onClick={() => { setConfirming(false); onDiscard?.(); onClose?.({}, 'backdropClick'); }}>{t('common.unsaved_discard')}</Button>
         </DialogActions>
       </MuiDialog>
     </MuiDialog>

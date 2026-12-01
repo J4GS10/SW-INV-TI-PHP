@@ -16,7 +16,7 @@ use App\Adjuntos\Infrastructure\AdjuntosStore;
 use Psr\Log\LoggerInterface;
 
 /**
- * Adjuntos de activos, ingresos y licencias (factura, foto, acta firmada…).
+ * Adjuntos de activos, ingresos, licencias y eventos del kardex (factura, foto, acta firmada…).
  *
  * - Extensión en lista blanca, tamaño y firma del contenido se validan ANTES de escribir.
  * - El nombre almacenado sale de un UUID, nunca del nombre del cliente.
@@ -146,6 +146,8 @@ final readonly class Adjuntos
             TipoDueno::Ingreso => null !== $this->goodsReceipts->find((int) $dueno->id) || throw ErrorDominio::noEncontrado('GOODS_RECEIPT_NOT_FOUND'),
             TipoDueno::Licencia => $this->store->existeLicencia($dueno->id)
                 || throw ErrorDominio::noEncontrado('LICENSE_NOT_FOUND'),
+            TipoDueno::Evento => $this->store->existeEvento((int) $dueno->id)
+                || throw ErrorDominio::noEncontrado('KARDEX_EVENT_NOT_FOUND'),
         };
     }
 
@@ -210,6 +212,7 @@ final readonly class Adjuntos
             'ADJ_Fecha_Subida' => Reloj::iso(Reloj::desdeBd((string) $f['ADJ_Fecha_Subida'])),
             'ACT_Activo' => $uuid($f['ACT_Activo']),
             'LIC_Licencia' => $entero($f['LIC_Licencia']),
+            'KDX_Evento' => $entero($f['KDX_Evento'] ?? null),
             'USU_Usuario' => $uuid($f['USU_Usuario']),
         ];
     }

@@ -160,7 +160,7 @@ export const PendingUnitsPage = () => {
   };
 
   return (<Box sx={{ maxWidth: 1100, mx: 'auto' }}>
-      <PageHeader title={t('goods_receipt.to_complete')} subtitle={t('goods_receipt.to_complete_help')} badge={units.length}
+      <PageHeader title={t('goods_receipt.to_complete')} subtitle={t('goods_receipt.to_complete_help')} badge={units.length} help="goods_receipts"
         actions={selected.size > 0 ? <Button variant="contained" startIcon={<QrCode2Icon />} onClick={() => { void printLabels(); }}>{t('goods_receipt.print_labels', { count: selected.size })}</Button> : undefined}/>
       {done.length > 0 && (<SectionCard title={t('goods_receipt.completed_now')}>
           <Stack direction="row" flexWrap="wrap" gap={1}>

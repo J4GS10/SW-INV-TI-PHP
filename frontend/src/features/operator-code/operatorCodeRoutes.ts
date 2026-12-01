@@ -3,7 +3,7 @@ export const OPERATOR_USER_HEADER = 'X-Operator-User';
 export const OPERATOR_CODE_HEADER = 'X-Operator-Code';
 
 /** Qué se está autorizando: el diálogo lo dice con palabras. */
-export type OperatorAction = 'assign' | 'return' | 'transfer' | 'undo' | 'handover_batch' | 'return_batch' | 'maintenance';
+export type OperatorAction = 'assign' | 'return' | 'transfer' | 'undo' | 'handover_batch' | 'return_batch' | 'maintenance' | 'evidence';
 
 /** Espejo de las rutas con #[ConCodigoOperador] del servidor (todas POST). */
 const RUTAS: Array<[RegExp, OperatorAction]> = [
@@ -14,6 +14,7 @@ const RUTAS: Array<[RegExp, OperatorAction]> = [
   [/^\/trazabilidad\/entrega-lote$/, 'handover_batch'],
   [/^\/trazabilidad\/devolucion-lote$/, 'return_batch'],
   [/^\/mantenimiento\/?$/, 'maintenance'],
+  [/^\/adjuntos\/eventos\/\d+$/, 'evidence'],
 ];
 
 /** La operación que pide código, o null. Acepta la ruta relativa del cliente o la dirección completa. */

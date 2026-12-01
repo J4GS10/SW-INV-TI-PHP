@@ -14,6 +14,7 @@ import { RowActionsMenu } from '../../components/RowActionsMenu';
 import { ExportMenuButton } from '../../components/ExportMenuButton';
 import { downloadCsv } from '../../api/downloadCsv';
 import { emptyStateProps } from '../../utils/emptyState';
+import { formatE164 } from '../../utils/phone';
 import { useSnackbar } from 'notistack';
 import { getApiErrorMessage } from '../../api/errors';
 import { PageHeader, DataTableShell } from '../../components/ui';
@@ -120,7 +121,7 @@ export const PersonsPage = () => {
         columns={[
           { key: 'name', label: t('persons.col_name'), sortValue: (p) => `${p.PER_Primer_Nombre} ${p.PER_Primer_Apellido}` },
           { key: 'email', label: t('persons.col_email'), sortValue: (p) => p.PER_Email_Corporativo },
-          { key: 'phone', label: t('persons.col_phone'), sortValue: (p) => p.PER_Telefono },
+          { key: 'phone', label: t('persons.col_phone'), sortValue: (p) => p.PER_Telefono_E164 ?? '' },
           { key: 'active', label: t('common.active'), align: 'center', sortValue: (p) => (p.PER_Estado ? 0 : 1) },
           { key: 'actions', label: t('common.actions'), align: 'right' },
         ]}
@@ -139,7 +140,7 @@ export const PersonsPage = () => {
                     </Box>
                   </TableCell>
                   <TableCell>{p.PER_Email_Corporativo}</TableCell>
-                  <TableCell>{p.PER_Telefono ?? '—'}</TableCell>
+                  <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatE164(p.PER_Telefono_E164) || '—'}</TableCell>
                   <TableCell align="center">
                     <Chip label={p.PER_Estado
                     ? t('common.active')

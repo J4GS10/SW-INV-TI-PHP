@@ -163,7 +163,8 @@ final class ConsistencyTest extends PruebaApi
         self::assertSame('Ana', $contact());
 
         // Any write moves the version, not only the forms (here, one made straight in the database).
-        D::conexion()->executeStatement('UPDATE "INV_PROVEEDOR" SET "PRV_Telefono" = :t WHERE "PRV_Proveedor" = :p', ['t' => '5550101', 'p' => $supplier['PRV_Proveedor']]);
+        D::conexion()->executeStatement('UPDATE "INV_PROVEEDOR" SET "PRV_Telefono_Pais" = \'502\', "PRV_Telefono_Numero" = :t WHERE "PRV_Proveedor" = :p',
+            ['t' => '55500101', 'p' => $supplier['PRV_Proveedor']]);
         self::assertSame(412, $this->pedir('PATCH', $route, ['PRV_Contacto' => 'Beto'], $token, ['If-Match' => "\"{$saved['row_version']}\""])[0]);
         $current = $saved['row_version'] + 1;
         self::assertSame(200, $this->pedir('PATCH', $route, ['PRV_Contacto' => 'Beto'], $token, ['If-Match' => "\"{$current}\""])[0]);

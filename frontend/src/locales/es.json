@@ -49,6 +49,90 @@
         "remember_device": "Recordar este equipo durante {{count}} días",
         "session_ended": "Su sesión terminó: la cerró un administrador o venció. Vuelva a entrar."
     },
+    "validation": {
+        "required": "Obligatorio.",
+        "min_length": "Al menos {{n}} caracteres.",
+        "max_length": "Como máximo {{n}} caracteres.",
+        "characters": "Tiene caracteres que no se admiten aquí.",
+        "name_characters": "Solo letras, espacios, punto, apóstrofo y guion.",
+        "email": "Escriba un correo válido, p. ej. nombre@empresa.com.",
+        "money": "Número con hasta 12 cifras y 2 decimales, p. ej. 1250.00.",
+        "non_negative": "No puede ser negativo.",
+        "integer": "Número entero, sin decimales.",
+        "min_value": "Como mínimo {{n}}.",
+        "max_value": "Como máximo {{n}}.",
+        "date": "Fecha no válida.",
+        "not_future": "No puede ser una fecha futura.",
+        "phone": "El número no tiene los dígitos del país elegido."
+    },
+    "kardex_detail": {
+        "title": "Detalle del movimiento",
+        "open": "Abrir el detalle: {{tipo}}",
+        "what": "Qué pasó",
+        "why": "Para qué",
+        "who": "Quién",
+        "implied": "Qué implicó",
+        "documents": "Documentos",
+        "item": "Equipo u objeto",
+        "change": "Antes → después",
+        "quantity": "Cantidad",
+        "cost": "Costo",
+        "reason": "Motivo",
+        "reason_detail": "Detalle del motivo",
+        "closed_assignment": "Asignación que se cerró",
+        "note": "Nota",
+        "expected_return": "Devolución prevista",
+        "condition": "Estado en que llegó",
+        "conditions": { "BUENO": "En buen estado", "CON_DANO": "Con daño" },
+        "sent_to_repair": "Se envió a reparación",
+        "no_reason": "Sin motivo registrado.",
+        "system": "El sistema",
+        "from_account": "Lo autorizó {{nombre}} con su código, desde la cuenta «{{cuenta}}».",
+        "nothing_else": "Solo este evento: no implicó otros cambios.",
+        "view_handover": "Ver acta de entrega",
+        "view_discharge": "Ver hoja de descargo",
+        "no_documents": "Este evento no tiene documentos."
+    },
+    "phone": {
+        "country": "País",
+        "help": "Solo el número, sin el código de país.",
+        "help_site": "Solo el número; el país se propone por la sede.",
+        "invalid_country": "Elija el país del teléfono.",
+        "invalid_length_exact": "En este país el número tiene {{min}} dígitos.",
+        "invalid_length_range": "En este país el número tiene de {{min}} a {{max}} dígitos."
+    },
+    "inline_create": {
+        "person": "Crear persona «{{name}}»",
+        "person_new": "Crear persona nueva",
+        "area": "Crear área «{{name}}»",
+        "area_new": "Crear área nueva"
+    },
+    "area_quick": {
+        "title": "Crear área",
+        "site_help": "Solo las sedes a su cargo.",
+        "building": "Edificio",
+        "new_building": "Otro edificio (escribir el nombre)",
+        "building_name": "Nombre del edificio",
+        "no_buildings": "Esta sede aún no tiene edificios: se crea con el área.",
+        "floor": "Nivel o piso",
+        "new_floor": "Otro nivel (escribir el número)",
+        "floor_number": "Número de piso",
+        "floor_help": "Ej.: 1, 2, Sótano. Se crea con el área si no existe.",
+        "name": "Nombre del área",
+        "name_help": "Como la conoce la gente, p. ej. «Contabilidad» o «Bodega de TI».",
+        "access_help": "Restringido: solo personal autorizado entra (bodegas, cuartos de servidores).",
+        "no_sites": "No tiene sedes a su cargo: pida al administrador que le asigne una.",
+        "save": "Crear área",
+        "created": "Área «{{name}}» creada y elegida."
+    },
+    "draft": {
+        "found": "Tiene un borrador de este formulario guardado {{when}}.",
+        "just_now": "hace un momento",
+        "continue": "Continuar",
+        "discard": "Descartar",
+        "outdated": "Se descartó un borrador anterior: tenía más de 7 días o el formulario cambió desde entonces.",
+        "kept_on_close": "Lo escrito queda como borrador: al volver a abrir el formulario podrá continuarlo."
+    },
     "common": {
         "unsaved_title": "¿Descartar lo escrito?",
         "unsaved_message": "Este formulario tiene datos sin guardar. Si lo cierra, se perderán.",
@@ -75,6 +159,7 @@
         "saving": "Guardando...",
         "search": "Buscar",
         "type_to_search": "Escriba al menos 2 caracteres para buscar",
+        "no_options": "Sin coincidencias",
         "success_create": "Registro creado correctamente",
         "success_update": "Registro actualizado correctamente",
         "version": "Versión",
@@ -549,6 +634,8 @@
         "ad_manager_unknown": "No se pudo cargar el jefe",
         "ad_no_manager": "Sin jefe asignado",
         "ad_managed_note": "Esta persona se sincroniza desde Active Directory: el nombre, el correo y el departamento se gestionan en AD y se sobrescribirán en la próxima sincronización.",
+        "possible_duplicate": "Ya hay una persona activa con ese nombre y apellido. Revise que no sea la misma antes de crearla:",
+        "use_existing": "Usar esta persona",
         "sections": {
             "general": "Datos generales",
             "personal": "Datos personales",
@@ -1341,6 +1428,10 @@
         }
     },
     "attachments": {
+        "take_photo": "Tomar foto",
+        "no_evidence": "Sin fotos ni documentos todavía.",
+        "evidence_title": "Evidencias (opcional)",
+        "evidence_hint": "Foto del equipo, acta firmada escaneada o reporte: quedan en el detalle de este movimiento.",
         "uploaded": "Archivo subido",
         "err_type": "Tipo de archivo no permitido.",
         "category": "Categoría",
@@ -1588,6 +1679,9 @@
             "col_email": "Correo",
             "col_assets": "Activos",
             "errors_title": "Errores ({{count}})",
+            "phones_title": "Teléfonos por revisar ({{count}}): no se pudieron separar en país y número",
+            "phone_kept": "guardado tal cual como número",
+            "phone_not_kept": "no se guardó (no cabe como número)",
             "error_no_email": "Sin correo",
             "dry_done": "Simulación completada",
             "done": "Sincronización completada",
@@ -1882,6 +1976,8 @@
         "CANNOT_MODIFY_SUPER_ADMIN": "No tiene permisos para modificar a un super administrador.",
         "USERNAME_ALREADY_EXISTS": "Ya existe un usuario con ese nombre.",
         "EMAIL_ALREADY_EXISTS": "Ya existe un registro con ese correo.",
+        "PHONE_INVALID": "El teléfono no es válido: revise el país y que el número tenga los dígitos de ese país.",
+        "KARDEX_EVENT_NOT_FOUND": "Ese movimiento no existe o es de una sede fuera de su alcance.",
         "PERSON_ALREADY_HAS_USER": "Esta persona ya tiene un usuario del sistema.",
         "PERSON_INACTIVE": "La persona está inactiva.",
         "PERSON_NOT_FOUND": "No se encontró la persona.",
@@ -2685,6 +2781,13 @@
         },
         "search": "Buscar por código, nombre, motivo o documento",
         "as_of": "Fecha de corte",
+        "filters": {
+            "person": "Persona",
+            "asset": "Equipo",
+            "reason": "Motivo",
+            "who": "Quién",
+            "who_help": "Usuario o cuenta desde la que se autorizó"
+        },
         "from_date": "Desde",
         "to_date": "Hasta",
         "object": "Objeto",
@@ -3806,6 +3909,61 @@
     },
     "help": {
         "how_to": "¿Cómo se hace?",
+        "goods_receipts": {
+            "title": "Ingreso a bodega",
+            "step1_title": "Compras registra lo que llegó",
+            "step1": "Proveedor, factura o envío, fecha y cada producto con su cantidad y costo. Puede adjuntar la foto o el PDF de la factura. El borrador se guarda solo mientras escribe.",
+            "step2_title": "TI confirma y clasifica",
+            "step2": "Abre el ingreso, elige para cada línea si es activo, componente o consumible, su tipo y modelo, y confirma lo recibido: desde ahí ya está en el inventario.",
+            "step3_title": "Complete las unidades",
+            "step3": "En «Por completar» escriba la serie de cada equipo (con el lector de códigos basta con escanear) e imprima sus etiquetas.",
+            "step4_title": "Acta y documentos",
+            "step4": "El acta de recibido y los archivos se ven en el visor, sin descargarlos. Los precios solo los ven Compras, Administración de TI y Auditoría."
+        },
+        "traceability": {
+            "title": "Trazabilidad",
+            "step1_title": "Elija la vista",
+            "step1": "Movimientos, entradas y salidas, quién tenía cada equipo en una fecha, el resumen por tipo o los motivos más usados.",
+            "step2_title": "Filtre",
+            "step2": "Por fechas, persona, equipo, tipo de evento, motivo, quién lo hizo y sede. El buscador también encuentra códigos y documentos.",
+            "step3_title": "Abra un movimiento",
+            "step3": "Pulse una fila para ver para qué fue, quién lo hizo o autorizó (y desde qué cuenta), qué implicó (licencias, componentes) y su acta.",
+            "step4_title": "Exporte y verifique",
+            "step4": "Exporte lo filtrado a CSV. «Verificar integridad» comprueba que ningún evento del historial se alteró ni se borró."
+        },
+        "consumables": {
+            "title": "Consumibles",
+            "step1_title": "Registre el consumible",
+            "step1": "Nombre, categoría y unidad. El mínimo y la bodega se proponen por los de su categoría; el saldo inicial puede llevar su costo.",
+            "step2_title": "Entradas y salidas",
+            "step2": "Cada entrada suma existencias al costo promedio; cada salida descuenta y queda en el kardex con quién la recibió o en qué equipo se usó.",
+            "step3_title": "Vigile el mínimo",
+            "step3": "«Solo bajo el mínimo» muestra lo que hay que reponer, y la bandeja de tareas lo avisa.",
+            "step4_title": "Equipos compatibles",
+            "step4": "Indique para qué modelos sirve (un tóner y sus impresoras): la salida a un equipo propone lo compatible."
+        },
+        "users": {
+            "title": "Usuarios",
+            "step1_title": "Cree la cuenta",
+            "step1": "Elija la persona, el rol y las sedes que puede ver. La cuenta recibe una clave temporal y debe cambiarla al entrar.",
+            "step2_title": "Un rol, un trabajo",
+            "step2": "Cada rol ve solo lo que trabaja: sin menús ni botones de lo que no le corresponde. El técnico no ve costos.",
+            "step3_title": "Seguridad de la cuenta",
+            "step3": "Verificación en dos pasos, bloqueo, restablecer la clave o el código de operador: todo desde el menú de la fila.",
+            "step4_title": "Sesiones y auditoría",
+            "step4": "Puede cerrar las sesiones de una cuenta; cada cambio queda en la auditoría con quién lo hizo."
+        },
+        "settings": {
+            "title": "Configuración",
+            "step1_title": "La empresa y sus documentos",
+            "step1": "Nombre, logotipo y textos de las actas en los tres idiomas.",
+            "step2_title": "Correo y directorio",
+            "step2": "La cuenta que envía los correos y la conexión con Active Directory para traer a las personas.",
+            "step3_title": "Dirección del sistema",
+            "step3": "El nombre o la dirección con que se entra; con ella se arman los QR de las etiquetas.",
+            "step4_title": "Respaldo y seguridad",
+            "step4": "Reglas de claves y sesiones, y el estado de los respaldos. Solo el administrador del sistema ve esta pantalla."
+        },
         "back": "Anterior",
         "next": "Siguiente",
         "done": "Entendido",
@@ -4270,7 +4428,8 @@
             "undo": "Deshacer la entrega",
             "handover_batch": "Entregar los equipos",
             "return_batch": "Devolver los equipos a bodega",
-            "maintenance": "Reportar la falla del equipo"
+            "maintenance": "Reportar la falla del equipo",
+            "evidence": "Adjuntar la evidencia del movimiento"
         }
     }
 }

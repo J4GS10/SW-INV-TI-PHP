@@ -11,6 +11,7 @@ use App\Documentos\FormatoLocal;
 use App\Documentos\ArchivoCsv;
 use App\Dominio\ErrorDominio;
 use App\Dominio\Ident;
+use App\Dominio\Telefono;
 use App\Repositorio\BitacoraRepositorio;
 use App\Seguridad\Alcance;
 use Doctrine\DBAL\Connection;
@@ -235,11 +236,11 @@ final readonly class Exportaciones
     /** Catálogo de proveedores: compartido por todas las sedes. */
     public function proveedores(Idioma $idioma): string
     {
-        $filas = $this->conexion->fetchAllAssociative('SELECT "PRV_Nombre", "PRV_Identificacion_Fiscal", "PRV_Contacto", "PRV_Email", "PRV_Telefono", '
+        $filas = $this->conexion->fetchAllAssociative('SELECT "PRV_Nombre", "PRV_Identificacion_Fiscal", "PRV_Contacto", "PRV_Email", "PRV_Telefono_E164", '
             .'"PRV_Direccion", "PRV_Activo" FROM "INV_PROVEEDOR" ORDER BY "PRV_Nombre"');
 
         return $this->csv('proveedores', $idioma, array_map(static fn (array $f): array => [
-            $f['PRV_Nombre'], $f['PRV_Identificacion_Fiscal'] ?? '', $f['PRV_Contacto'] ?? '', $f['PRV_Email'] ?? '', $f['PRV_Telefono'] ?? '',
+            $f['PRV_Nombre'], $f['PRV_Identificacion_Fiscal'] ?? '', $f['PRV_Contacto'] ?? '', $f['PRV_Email'] ?? '', Telefono::legible($f['PRV_Telefono_E164'] ?? null),
             $f['PRV_Direccion'] ?? '', Traducciones::siNo(1 === (int) $f['PRV_Activo'], $idioma),
         ], $filas));
     }

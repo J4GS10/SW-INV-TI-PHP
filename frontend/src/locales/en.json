@@ -49,6 +49,90 @@
         "remember_device": "Remember this device for {{count}} days",
         "session_ended": "Your session ended: an administrator closed it or it expired. Please sign in again."
     },
+    "validation": {
+        "required": "Required.",
+        "min_length": "At least {{n}} characters.",
+        "max_length": "At most {{n}} characters.",
+        "characters": "It has characters that are not allowed here.",
+        "name_characters": "Only letters, spaces, dot, apostrophe and hyphen.",
+        "email": "Type a valid email, e.g. name@company.com.",
+        "money": "A number with up to 12 digits and 2 decimals, e.g. 1250.00.",
+        "non_negative": "It cannot be negative.",
+        "integer": "A whole number, without decimals.",
+        "min_value": "At least {{n}}.",
+        "max_value": "At most {{n}}.",
+        "date": "Invalid date.",
+        "not_future": "It cannot be a future date.",
+        "phone": "The number does not have the digits of the chosen country."
+    },
+    "kardex_detail": {
+        "title": "Movement detail",
+        "open": "Open the detail: {{tipo}}",
+        "what": "What happened",
+        "why": "What for",
+        "who": "Who",
+        "implied": "What it involved",
+        "documents": "Documents",
+        "item": "Equipment or item",
+        "change": "Before → after",
+        "quantity": "Quantity",
+        "cost": "Cost",
+        "reason": "Reason",
+        "reason_detail": "Reason detail",
+        "closed_assignment": "Assignment it closed",
+        "note": "Note",
+        "expected_return": "Expected return",
+        "condition": "Condition on arrival",
+        "conditions": { "BUENO": "In good condition", "CON_DANO": "Damaged" },
+        "sent_to_repair": "Sent to repair",
+        "no_reason": "No reason recorded.",
+        "system": "The system",
+        "from_account": "Authorised by {{nombre}} with their code, from the account “{{cuenta}}”.",
+        "nothing_else": "Only this event: it involved no other changes.",
+        "view_handover": "View handover record",
+        "view_discharge": "View discharge sheet",
+        "no_documents": "This event has no documents."
+    },
+    "phone": {
+        "country": "Country",
+        "help": "Only the number, without the country code.",
+        "help_site": "Only the number; the country is proposed from the site.",
+        "invalid_country": "Choose the phone's country.",
+        "invalid_length_exact": "In this country the number has {{min}} digits.",
+        "invalid_length_range": "In this country the number has {{min}} to {{max}} digits."
+    },
+    "inline_create": {
+        "person": "Create person “{{name}}”",
+        "person_new": "Create a new person",
+        "area": "Create area “{{name}}”",
+        "area_new": "Create a new area"
+    },
+    "area_quick": {
+        "title": "Create area",
+        "site_help": "Only the sites in your charge.",
+        "building": "Building",
+        "new_building": "Another building (type its name)",
+        "building_name": "Building name",
+        "no_buildings": "This site has no buildings yet: it is created with the area.",
+        "floor": "Level or floor",
+        "new_floor": "Another level (type its number)",
+        "floor_number": "Floor number",
+        "floor_help": "E.g.: 1, 2, Basement. Created with the area if it does not exist.",
+        "name": "Area name",
+        "name_help": "As people know it, e.g. “Accounting” or “IT storeroom”.",
+        "access_help": "Restricted: only authorised staff go in (storerooms, server rooms).",
+        "no_sites": "You have no sites in your charge: ask the administrator to assign one.",
+        "save": "Create area",
+        "created": "Area “{{name}}” created and selected."
+    },
+    "draft": {
+        "found": "You have a draft of this form saved {{when}}.",
+        "just_now": "a moment ago",
+        "continue": "Continue",
+        "discard": "Discard",
+        "outdated": "An older draft was discarded: it was more than 7 days old or the form has changed since.",
+        "kept_on_close": "What you typed is kept as a draft: reopen the form to continue it."
+    },
     "common": {
         "unsaved_title": "Discard your changes?",
         "unsaved_message": "This form has unsaved data. If you close it, the data will be lost.",
@@ -75,6 +159,7 @@
         "saving": "Saving...",
         "search": "Search",
         "type_to_search": "Type at least 2 characters to search",
+        "no_options": "No matches",
         "success_create": "Record created successfully",
         "success_update": "Record updated successfully",
         "version": "Version",
@@ -549,6 +634,8 @@
         "ad_manager_unknown": "Could not load the manager",
         "ad_no_manager": "No manager assigned",
         "ad_managed_note": "This person is synced from Active Directory: name, email and department are managed in AD and will be overwritten on the next sync.",
+        "possible_duplicate": "There is already an active person with that name and surname. Check it is not the same one before creating:",
+        "use_existing": "Use this person",
         "sections": {
             "general": "General information",
             "personal": "Personal details",
@@ -1341,6 +1428,10 @@
         }
     },
     "attachments": {
+        "take_photo": "Take photo",
+        "no_evidence": "No photos or documents yet.",
+        "evidence_title": "Evidence (optional)",
+        "evidence_hint": "Photo of the device, scanned signed record or report: they stay in the detail of this movement.",
         "uploaded": "File uploaded",
         "err_type": "File type not allowed.",
         "category": "Category",
@@ -1588,6 +1679,9 @@
             "col_email": "Email",
             "col_assets": "Assets",
             "errors_title": "Errors ({{count}})",
+            "phones_title": "Phones to review ({{count}}): they could not be split into country and number",
+            "phone_kept": "kept as the number, unchanged",
+            "phone_not_kept": "not saved (it does not fit as a number)",
             "error_no_email": "No email",
             "dry_done": "Simulation completed",
             "done": "Sync completed",
@@ -1882,6 +1976,8 @@
         "CANNOT_MODIFY_SUPER_ADMIN": "You do not have permission to modify a super administrator.",
         "USERNAME_ALREADY_EXISTS": "A user with that username already exists.",
         "EMAIL_ALREADY_EXISTS": "A record with that email already exists.",
+        "PHONE_INVALID": "The phone is not valid: check the country and that the number has that country's digits.",
+        "KARDEX_EVENT_NOT_FOUND": "That movement does not exist or belongs to a site outside your scope.",
         "PERSON_ALREADY_HAS_USER": "This person already has a system user.",
         "PERSON_INACTIVE": "The person is inactive.",
         "PERSON_NOT_FOUND": "Person not found.",
@@ -2685,6 +2781,13 @@
         },
         "search": "Search by code, name, reason or document",
         "as_of": "As of",
+        "filters": {
+            "person": "Person",
+            "asset": "Equipment",
+            "reason": "Reason",
+            "who": "Who",
+            "who_help": "User, or the account it was authorised from"
+        },
         "from_date": "From",
         "to_date": "To",
         "object": "Item",
@@ -3806,6 +3909,61 @@
     },
     "help": {
         "how_to": "How is it done?",
+        "goods_receipts": {
+            "title": "Goods receipt",
+            "step1_title": "Purchasing records what arrived",
+            "step1": "Supplier, invoice or delivery note, date and each product with its quantity and cost. You can attach the invoice photo or PDF. The draft saves itself while you type.",
+            "step2_title": "IT confirms and classifies",
+            "step2": "Open the receipt, choose for each line whether it is an asset, a component or a supply, its type and model, and confirm it: from then on it is in the inventory.",
+            "step3_title": "Complete the units",
+            "step3": "In “To complete” type each device's serial (with a barcode reader, just scan it) and print its labels.",
+            "step4_title": "Record and documents",
+            "step4": "The receipt record and the files open in the viewer, without downloading. Only Purchasing, IT Administration and Audit see prices."
+        },
+        "traceability": {
+            "title": "Traceability",
+            "step1_title": "Pick the view",
+            "step1": "Movements, inflows and outflows, who had each device on a date, the summary by type or the most used reasons.",
+            "step2_title": "Filter",
+            "step2": "By dates, person, device, event type, reason, who did it and site. The search box also finds codes and documents.",
+            "step3_title": "Open a movement",
+            "step3": "Click a row to see what it was for, who did or authorised it (and from which account), what it involved (licences, components) and its record.",
+            "step4_title": "Export and verify",
+            "step4": "Export the filtered rows to CSV. “Verify integrity” checks that no history event was altered or deleted."
+        },
+        "consumables": {
+            "title": "Supplies",
+            "step1_title": "Register the supply",
+            "step1": "Name, category and unit. The minimum and the storeroom are proposed from its category; the opening balance can carry its cost.",
+            "step2_title": "Inflows and outflows",
+            "step2": "Each inflow adds stock at average cost; each outflow deducts it and is logged with who received it or which device used it.",
+            "step3_title": "Watch the minimum",
+            "step3": "“Below minimum only” shows what must be restocked, and the task tray warns about it.",
+            "step4_title": "Compatible equipment",
+            "step4": "Say which models it fits (a toner and its printers): an outflow to a device proposes what is compatible."
+        },
+        "users": {
+            "title": "Users",
+            "step1_title": "Create the account",
+            "step1": "Choose the person, the role and the sites they may see. The account gets a temporary password to change on first sign-in.",
+            "step2_title": "One role, one job",
+            "step2": "Each role sees only what it works on: no menus or buttons for what is not theirs. Technicians do not see costs.",
+            "step3_title": "Account security",
+            "step3": "Two-step verification, locking, resetting the password or the operator code: all from the row menu.",
+            "step4_title": "Sessions and audit",
+            "step4": "You can end an account's sessions; every change is audited with who made it."
+        },
+        "settings": {
+            "title": "Settings",
+            "step1_title": "The company and its documents",
+            "step1": "Name, logo and the texts of the records in the three languages.",
+            "step2_title": "Email and directory",
+            "step2": "The account that sends emails and the Active Directory connection that brings in people.",
+            "step3_title": "System address",
+            "step3": "The name or address used to sign in; label QR codes are built with it.",
+            "step4_title": "Backups and security",
+            "step4": "Password and session rules, and backup status. Only the system administrator sees this screen."
+        },
         "back": "Back",
         "next": "Next",
         "done": "Got it",
@@ -4270,7 +4428,8 @@
             "undo": "Undo the handover",
             "handover_batch": "Hand over the devices",
             "return_batch": "Return the devices to storage",
-            "maintenance": "Report the device failure"
+            "maintenance": "Report the device failure",
+            "evidence": "Attach the evidence of the movement"
         }
     }
 }

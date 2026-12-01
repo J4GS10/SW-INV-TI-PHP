@@ -46,6 +46,28 @@ export interface KardexEvento {
   usuario?: string | null;
 }
 
+/** Un evento abierto (GET /inventario/kardex/{id}). */
+export interface KardexDetalle {
+  evento: KardexEvento;
+  /** El movimiento del que salió (asignación, préstamo, devolución, transferencia). */
+  movimiento: {
+    MOV_Movimiento: string;
+    tipo: string;
+    motivo: string | null;
+    motivo_detalle: string | null;
+    observacion: string | null;
+    fecha_asignacion: string | null;
+    fecha_devolucion: string | null;
+    devolucion_prevista: string | null;
+  } | null;
+  /** Autorizado con código de operador desde otra cuenta (p. ej. el escáner de bodega). */
+  autorizado_desde: { cuenta: string; nombre: string | null } | null;
+  /** Los demás eventos de esa operación (licencias liberadas, la asignación que se cerró…). */
+  relacionados: KardexEvento[];
+  /** El acta que le corresponde, si la hay. */
+  acta: { movimiento: string; tipo: 'entrega' | 'descargo' } | null;
+}
+
 export interface KardexPagina {
   total: number;
   items: KardexEvento[];
@@ -63,6 +85,10 @@ export interface KardexFiltros {
   desde?: string;
   hasta?: string;
   texto?: string;
+  /** Quién lo registró o la cuenta desde la que se autorizó (texto). */
+  usuario?: string;
+  /** Motivo (texto). */
+  motivo?: string;
 }
 
 export interface CustodiaItem {

@@ -4,13 +4,19 @@ Resultado de la auditoría de producción: **72/100, lanzable con salvedades**. 
 
 | # | Mejora | Prioridad | Estado |
 |---|---|---|---|
-| 1 | Borradores de formularios | Alta | Pendiente |
-| 2 | Crear persona y área dentro del formulario | Alta | Pendiente |
-| 3 | Teléfono con código de país y número separados | Alta | Pendiente |
-| 4 | Detalle completo de cada movimiento en la trazabilidad | Alta | Pendiente |
-| 5 | Resistencia ante datos inválidos (sondeo y esquemas) | Media | Pendiente |
-| 6 | Ayudas en pantalla | Media | Pendiente |
-| 7 | Verificación completa al final | Cierre | Pendiente |
+| 1 | Borradores de formularios | Alta | Hecho y desplegado (2026-11-30, respaldo `inventario_20261130_141325.dmp`); prueba del borrador en verde en Chromium, Firefox y WebKit |
+| 2 | Crear persona y área dentro del formulario | Alta | Hecho y desplegado (2026-11-30); `entrega.spec` en verde |
+| 3 | Teléfono con código de país y número separados | Alta | Hecho y desplegado (2026-11-30, migración `Version20261130000000` aplicada); integración en verde |
+| 4 | Detalle completo de cada movimiento en la trazabilidad | Alta | Hecho y desplegado (2026-11-30); `TrazabilidadTest` y `escaner.spec` en verde |
+| 5 | Resistencia ante datos inválidos (sondeo y esquemas) | Media | Hecho y desplegado (2026-11-30): sondeo sin 5xx; el único inválido aceptado (código de etiqueta enorme) corregido |
+| 6 | Ayudas en pantalla | Media | Hecho y desplegado (2026-11-30): auditoría UX sin pantallas principales sin ayuda, sin desborde en teléfono |
+| 7 | Verificación completa al final | Cierre | Hecha el 2026-11-30 (ver ESTADO.md); falta commit y push |
+| 8 | Evidencias (fotos, actas firmadas, reportes) por movimiento | Alta | Hecho y desplegado (2026-12-01, respaldo `inventario_20261201_154821.dmp`, migración `Version20261201000000`); `AdjuntosTest` y `TrazabilidadTest` en verde (15 pruebas, 244 aserciones) |
+| 9 | Velocidad del panel | Media | Hecho y desplegado (2026-12-01): los 15 s eran un falso positivo; el panel muestra los últimos datos al instante |
+| 10 | Rendimiento bajo carga simultánea | Media | Pendiente (ver «Optimizaciones pendientes») |
+| 11 | Mínimos y avisos de stock definidos por el usuario | Alta | Pendiente; decisiones del usuario al empezar |
+| 12 | Calidad pendiente (contraste, pruebas inestables, evidencias en navegador y en el escáner) | Media | Pendiente |
+| 13 | Antes del uso real (cuentas de prueba, clave expuesta, dirección del servidor) | Alta | Pendiente; ventana con el usuario |
 
 ## Reglas para todas
 
@@ -99,3 +105,73 @@ Resultado de la auditoría de producción: **72/100, lanzable con salvedades**. 
 ## 7. Verificación completa al final
 
 Una sola vez, con todo lo anterior desplegado: suite completa del backend contra producción (`pruebas_produccion.sh`), la suite de navegador completa (`e2e.sh`) en los cinco proyectos, PHPStan, tsc, eslint y vitest; luego commit y push con el resumen.
+
+## Optimizaciones pendientes (análisis del 2026-12-01)
+
+Prompt listo para continuarlas en un chat nuevo: [PROMPT_SIGUIENTE_CHAT.md](PROMPT_SIGUIENTE_CHAT.md).
+
+Medido en producción: la API responde en 65–100 ms con el servidor caliente y sin arranque en frío tras 11 minutos sin uso; las pantallas cargan en 161 ms de mediana y 547 ms en el 10 % más lento. Lo que sigue es lo que conviene mejorar, de mayor a menor efecto.
+
+### 10. Rendimiento bajo carga simultánea
+
+- **Picos de 2 a 4 s** en catálogos (`destinos-baja`, `formas-conteo`, `motivos-baja`) y en `atencion`: 14–18 peticiones en 72 h, todas a la vez, mientras corrían pruebas o se cargaban muchas pantallas en paralelo. Con 4 hilos de FrankenPHP, las peticiones esperan turno.
+  - Medir otra vez con uso real (registro del proxy, p95 por ruta). Si se repite, subir `FRANKENPHP_WORKERS` de 4 a 8, revisando antes la memoria del contenedor y las sesiones de Oracle (`processes`/`sessions` de XE). Es un cambio de configuración de producción: necesita una ventana.
+  - Catálogos que casi no cambian: respuesta con `ETag`/`Cache-Control: private, max-age` corto, o caché en Redis invalidada por el evento de Mercure del catálogo. Así el navegador no los vuelve a pedir en cada pantalla.
+- **Indicadores del panel** (`Productividad::dashboard`): unas 12 consultas seguidas. Juntar las cuentas por estado, tipo y departamento en una o dos consultas, o guardarlas en Redis por alcance (rol + sede) durante 30–60 s, invalidadas por las escrituras de activos.
+- **Licencias por agotar en el panel**: la consulta de `INV_LICENCIA` no pasa por `Alcance::lectura`. Verificar si las licencias son globales a propósito; si no, aplicar el alcance (VPD ya protege en la base).
+- Lo que se descarga en el navegador está bien repartido (MUI 558 KB, app 280 KB, cada idioma por separado): no hace falta tocarlo.
+
+### 11. Mínimos y avisos de stock definidos por el usuario
+
+**Hoy existe:**
+- Mínimo por consumible (`CON_Stock_Minimo`, en `ConsumableDialog`).
+- Correo `stock_bajo` solo al cruzar el mínimo, con destinatarios configurables: `EventoNotificacion::STOCK_BAJO` con su `ReglaNotificacion` (activa, afectado, jefe, administradores).
+- `STOCK_BAJO` en la bandeja de atención para TECNICO y COMPRAS.
+- Umbrales fijos en el código: licencias al 80 % y garantías a 90 días.
+
+**Lo que pidió el usuario:** poder decidir por cuenta propia si recibe avisos de que algo se está acabando, y cuál es el mínimo permitido, para consumibles, stock y lo demás que defina.
+
+**Propuesta** (se confirma con el usuario antes de programar):
+- **Mínimos configurables por cosa:**
+  - consumible por sede (ya existe; agregar «cantidad sugerida para pedir»);
+  - equipos disponibles en bodega por tipo de activo y sede (p. ej. «al menos 3 laptops en bodega en la sede X»), en una tabla nueva;
+  - licencias por porcentaje o por cantidad libre, con 80 % como valor por defecto y uno propio por licencia;
+  - días de aviso de garantía.
+- **Preferencias de aviso por usuario** en Perfil → Notificaciones: qué eventos recibe (stock bajo, bodega bajo mínimo, licencias por agotar, garantías), por qué canal (correo, aviso dentro de la app) y de qué sedes o categorías, siempre dentro de su alcance. La regla del evento sigue mandando: si el administrador la apaga, nadie la recibe.
+- **Recordatorio:** si sigue bajo el mínimo después de N días, un resumen diario o semanal en lugar de un correo por movimiento.
+- **Avisos dentro de la app:** una campana con lo pendiente, alimentada por Mercure (hoy solo existe la bandeja de atención del panel).
+- **Reglas:**
+  - cada rol ve y configura solo lo que trabaja;
+  - cambiar un mínimo queda en la auditoría;
+  - los códigos de error nuevos se traducen;
+  - textos en es/en/it.
+
+**Decisiones del usuario al empezar:**
+- quién puede fijar mínimos (ADMIN_TI, COMPRAS, el técnico de la sede);
+- si los avisos son por usuario, por rol o ambos;
+- los canales;
+- qué cosas además de consumibles, equipos en bodega, licencias y garantías;
+- si el mínimo de equipos se mide por tipo o por modelo.
+
+**Aceptación:**
+- pruebas de dominio del cálculo de «bajo mínimo» y del cruce de umbral (sin repetir el aviso);
+- integración: guardar mínimos y preferencias con alcance por sede y roles;
+- un aviso que llega solo a quien lo pidió;
+- prueba de navegador para fijar un mínimo y ver el aviso.
+
+### 12. Calidad pendiente
+
+- **Contraste** insuficiente en Configuración (`.css-1lzey6p`, señalado por la auditoría UX).
+- **Pruebas inestables:**
+  - la prueba e2e de Active Directory depende del orden;
+  - la toma física en iPhone (WebKit) falla a veces.
+- **Evidencias en el navegador:** prueba e2e que entrega un equipo, sube una foto en «Evidencias (opcional)» y la ve en el detalle del movimiento en Trazabilidad.
+- **Escáner:** su flujo de devolución no tiene el paso de evidencias. Hoy se suben desde el detalle del evento con el código del operador. Agregar «Tomar foto» al terminar la devolución.
+- **Auditoría UX:** falta la cuenta `barridoti`. En la corrida del 2026-12-01, `auditor` y `sysadmin` quedaron sin revisar por el límite de inicios de sesión por minuto (429): espaciar los inicios de sesión en `auditoria_ux.cjs`. La medida «botones sin nombre» cuenta el `input` oculto de los `Select` de MUI (`MuiSelect-nativeInput`, `aria-hidden`): excluirlo de la medida.
+
+### 13. Antes del uso real
+
+- Desactivar las cuentas de prueba, o volver a exigirles MFA (la excepción vence el 2027-02-28).
+- Cambiar la clave compartida que se escribió en el chat.
+- `FRONTEND_BASE_URL` apunta a .105 y el equipo está en .124. Definir un nombre DNS o una IP fija: los enlaces de los correos dependen de esto.
+- Hacer el commit y el push de todo lo desplegado, con la confirmación del usuario.

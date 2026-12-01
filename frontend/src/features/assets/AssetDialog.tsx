@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, type Resolver } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { assetSchema, issueText } from '../../validation/schemas';
 import { Alert, DialogTitle, DialogContent, DialogActions, Button, TextField, MenuItem, CircularProgress, Box, Stack, Autocomplete, Typography } from '@mui/material';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import AssignmentIndIcon from '@mui/icons-material/AssignmentInd';
@@ -10,7 +12,8 @@ import { ComponentesSection } from './ComponentesSection';
 import { normalizeLanguage } from '../../types/language';
 import { catalogSlug } from '../../utils/catalogLabels';
 import { createFilterOptions } from '@mui/material/Autocomplete';
-import { MoneyField, SectionCard, SedeField, SuggestionHint } from '../../components/ui';
+import { DraftNotice, MoneyField, SectionCard, SedeField, SuggestionHint } from '../../components/ui';
+import { useFormDraft } from '../../hooks/useFormDraft';
 import { DEFAULT_CURRENCY } from '../../utils/currency';
 import { useSedes } from '../../hooks/useSedes';
 import { useTranslation } from 'react-i18next';
@@ -73,7 +76,8 @@ export const AssetDialog = ({ open, assetToEdit, onClose }: Props) => {
     // Tras crear: el diálogo propone el siguiente paso (asignar, etiqueta, otro igual).
     const [creado, setCreado] = useState<Activo | null>(null);
     const [asignando, setAsignando] = useState(false);
-    const { control, handleSubmit, reset, watch, setValue, setError, clearErrors, formState: { errors } } = useForm<FormValues>({ mode: 'onChange',
+    const { control, handleSubmit, reset, watch, setValue, setError, clearErrors, formState: { errors, isDirty, dirtyFields } } = useForm<FormValues>({ mode: 'onChange',
+        resolver: zodResolver(assetSchema) as unknown as Resolver<FormValues>,
         defaultValues: emptyForm,
     });
     const [marcas, setMarcas] = useState<Marca[]>([]);
@@ -82,6 +86,12 @@ export const AssetDialog = ({ open, assetToEdit, onClose }: Props) => {
     const [estados, setEstados] = useState<EstadoOperativo[]>([]);
     const [loading, setLoading] = useState(false);
     const [loadingModelos, setLoadingModelos] = useState(false);
+    // Borrador: en un alta, el autorrelleno (fecha, sede, costo de la última unidad) no cuenta; sí lo escrito.
+    const typed = !!(dirtyFields.ACT_Serie_Fabricante || dirtyFields.ACT_Hostname || dirtyFields.MOD_Modelo || dirtyFields.ACT_Codigo_Interno);
+    const draft = useFormDraft<FormValues>({
+        form: 'asset', record: assetToEdit?.ACT_Activo, version: 1, values: watch(), dirty: !loading && !creado && (isEdit ? isDirty : typed), active: open,
+        onRestore: (values) => reset(values, { keepDefaultValues: true }),
+    });
     const marcaSeleccionada = watch('MAR_Marca');
     const tipoSeleccionado = watch('TAC_Tipo_Activo');
     const modeloSeleccionado = watch('MOD_Modelo');
@@ -261,10 +271,13 @@ export const AssetDialog = ({ open, assetToEdit, onClose }: Props) => {
                 payload.ACT_Codigo_Interno = data.ACT_Codigo_Interno;
             if (isEdit && assetToEdit) {
                 await assetService.updateActivo(assetToEdit.ACT_Activo, withRowVersion(payload as ActivoUpdate, assetToEdit));
+                draft.clear();
                 enqueueSnackbar(t('common.success_update'), { variant: 'success' });
             }
             else {
-                setCreado(await assetService.createActivo(payload as ActivoCreate));
+                const nuevo = await assetService.createActivo(payload as ActivoCreate);
+                draft.clear();
+                setCreado(nuevo);
                 enqueueSnackbar(t('assets.messages.success_create'), { variant: 'success' });
                 return;
             }
@@ -313,12 +326,13 @@ export const AssetDialog = ({ open, assetToEdit, onClose }: Props) => {
             }}/>
         </Dialog>);
     }
-    return (<Dialog open={open} onClose={() => onClose()} maxWidth="md" fullWidth>
+    return (<Dialog open={open} onClose={() => onClose()} onDiscard={draft.discard} maxWidth="md" fullWidth>
       <DialogTitle sx={{ fontWeight: 'bold' }}>
         {isEdit ? t('assets.dialog.edit_title') : t('assets.dialog.title')}
       </DialogTitle>
       <form onSubmit={handleSubmit(onSubmit)} noValidate>
         <DialogContent>
+          <DraftNotice draft={draft}/>
           <Stack spacing={2}>
           {!isEdit && <Alert severity="info">{t('assets.dialog.no_invoice_hint')}</Alert>}
           <SectionCard title={t('assets.dialog.classification')}>
@@ -360,10 +374,10 @@ export const AssetDialog = ({ open, assetToEdit, onClose }: Props) => {
 
           <SectionCard title={t('assets.dialog.identification')}>
           <Box sx={{ display: 'flex', gap: 2, flexDirection: { xs: 'column', sm: 'row' } }}>
-            <Controller name="ACT_Serie_Fabricante" control={control} rules={{ required: true }} render={({ field }) => (<TextField {...field} fullWidth label={t('assets.dialog.serial')} onBlur={() => { field.onBlur(); void avisarDuplicado('ACT_Serie_Fabricante', field.value); }} error={!!errors.ACT_Serie_Fabricante} helperText={errors.ACT_Serie_Fabricante?.message || (errors.ACT_Serie_Fabricante ? t('common.required') : undefined)} required/>)}/>
+            <Controller name="ACT_Serie_Fabricante" control={control} rules={{ required: true }} render={({ field }) => (<TextField {...field} fullWidth label={t('assets.dialog.serial')} onBlur={() => { field.onBlur(); void avisarDuplicado('ACT_Serie_Fabricante', field.value); }} error={!!errors.ACT_Serie_Fabricante} helperText={issueText(t, errors.ACT_Serie_Fabricante?.message)} required/>)}/>
             <Controller name="ACT_Codigo_Interno" control={control} render={({ field }) => (<TextField {...field} fullWidth label={t('assets.dialog.code')} placeholder={t('assets.dialog.code_placeholder')} helperText={codeHelp} disabled={isEdit}/>)} />
             {/* Hostname solo en equipos con identidad de red (no en un mouse o un monitor). */}
-            {(!tipoActual || reglasDe(tipoActual).red || !!watch('ACT_Hostname')) && <Controller name="ACT_Hostname" control={control} render={({ field }) => <TextField {...field} fullWidth label={t('assets.dialog.hostname')} onBlur={() => { field.onBlur(); void avisarDuplicado('ACT_Hostname', field.value); }} error={!!errors.ACT_Hostname} helperText={errors.ACT_Hostname?.message}/>}/>}
+            {(!tipoActual || reglasDe(tipoActual).red || !!watch('ACT_Hostname')) && <Controller name="ACT_Hostname" control={control} render={({ field }) => <TextField {...field} fullWidth label={t('assets.dialog.hostname')} onBlur={() => { field.onBlur(); void avisarDuplicado('ACT_Hostname', field.value); }} error={!!errors.ACT_Hostname} helperText={issueText(t, errors.ACT_Hostname?.message)}/>}/>}
           </Box>
           <Box sx={{ mt: 2 }}>
             <Controller name="SED_Sede" control={control} rules={{ required: !isEdit }} render={({ field }) => (<SedeField value={field.value} onChange={field.onChange} sedes={sedes} loading={loadingSedes} required={!isEdit} error={!!errors.SED_Sede} helperText={sedeHint ? undefined : t('scope.asset_sede_help')}/>)}/>
@@ -373,7 +387,7 @@ export const AssetDialog = ({ open, assetToEdit, onClose }: Props) => {
 
           <SectionCard title={t('assets.dialog.financial_state')}>
           <Box sx={{ display: 'flex', gap: 2, flexDirection: { xs: 'column', sm: 'row' } }}>
-            <Controller name="ACT_Fecha_Compra" control={control} rules={{ required: true }} render={({ field }) => (<DateField {...field} fullWidth label={t('assets.dialog.purchase_date')} InputLabelProps={{ shrink: true }} error={!!errors.ACT_Fecha_Compra} helperText={errors.ACT_Fecha_Compra ? t('common.required') : undefined} required/>)}/>
+            <Controller name="ACT_Fecha_Compra" control={control} rules={{ required: true }} render={({ field }) => (<DateField {...field} fullWidth label={t('assets.dialog.purchase_date')} InputLabelProps={{ shrink: true }} error={!!errors.ACT_Fecha_Compra} helperText={issueText(t, errors.ACT_Fecha_Compra?.message)} required/>)}/>
             <Controller name="ACT_Fin_Garantia" control={control} render={({ field }) => (<DateField {...field} fullWidth label={t('assets.dialog.warranty_end')} InputLabelProps={{ shrink: true }}/>)}/>
             {canSeeCosts && <Controller name="ACT_Moneda" control={control} render={({ field: moneda }) => (<Controller name="ACT_Costo" control={control} render={({ field }) => (<MoneyField name={field.name} value={field.value} onChange={field.onChange} onBlur={field.onBlur} currency={moneda.value} onCurrencyChange={moneda.onChange} fullWidth label={t('assets.dialog.cost')}/>)}/>)}/>}
             {estadoBloqueado && <Controller name="EOP_Estado_Operativo" control={control} rules={{ required: true }} render={({ field }) => (<TextField {...field} select fullWidth label={t('assets.dialog.operational_status')} error={!!errors.EOP_Estado_Operativo} disabled={estadoBloqueado} helperText={t('assets.dialog.state_locked_help')}>

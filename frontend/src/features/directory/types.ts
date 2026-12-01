@@ -32,6 +32,8 @@ export interface SyncResult {
   jefes_asignados: number;
   pendientes_con_activos: SyncPendiente[];
   errores: SyncError[];
+  /** Teléfonos de AD que no se pudieron separar en país y número (guardado = quedó como número). */
+  telefonos_por_revisar?: { email: string | null; telefono: string; guardado: boolean }[];
   /** Bajas retenidas por superar AD_SYNC_MAX_BAJAS_PCT o por un directorio vacío. */
   bajas_retenidas?: number;
   advertencia?: 'AD_SYNC_MASS_DEACTIVATION_BLOCKED' | null;

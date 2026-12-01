@@ -252,6 +252,8 @@ final class ArchivosTest extends PruebaApi
         self::assertStringContainsString('LABEL_ASSETS_REQUIRED', (string) $this->cliente->getResponse()->getContent());
         self::assertSame([404, 'ASSETS_NOT_FOUND'], $this->detalle('POST', '/api/v1/core/activos/etiquetas.pdf', ['codigos' => ['NO-EXISTE-'.D::sufijo()]]));
         self::assertSame([400, 'LABEL_ASSETS_REQUIRED'], $this->detalle('POST', '/api/v1/core/activos/etiquetas.pdf', ['codigos' => ['  ']]));
+        // Un código enorme no es una etiqueta (hallazgo del sondeo de entradas).
+        self::assertSame([422, 'VALIDATION_ERROR'], $this->detalle('POST', '/api/v1/core/activos/etiquetas.pdf', ['codigos' => [str_repeat('X', 61)]]));
         $muchos = array_map(static fn (int $i): string => "X{$i}", range(1, 201));
         self::assertStringContainsString('TOO_MANY_LABELS_REQUESTED', (string) $this->archivo('POST', '/api/v1/core/activos/etiquetas.pdf', ['codigos' => $muchos])->getContent());
         $consulta = $this->tokenDe(D::crearUsuario(['rol' => 'CONSULTA', 'sedes' => [$this->sede]]));

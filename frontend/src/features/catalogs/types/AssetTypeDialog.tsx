@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import {
   Alert, Box, Button, Chip, CircularProgress, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField, Typography,
@@ -7,7 +7,8 @@ import CheckCircleIcon from '@mui/icons-material/CheckCircleOutline';
 import WarningIcon from '@mui/icons-material/WarningAmberOutlined';
 import ErrorIcon from '@mui/icons-material/ErrorOutline';
 import { useTranslation } from 'react-i18next';
-import { SectionCard } from '../../../components/ui';
+import { DraftNotice, SectionCard } from '../../../components/ui';
+import { useFormDraft } from '../../../hooks/useFormDraft';
 import { useSnackbar } from 'notistack';
 import { getApiErrorMessage } from '../../../api/errors';
 import { apiCache } from '../../../api/cache';
@@ -36,6 +37,14 @@ interface Props {
 
 type Formulario = Omit<TipoActivoCreate, 'TAC_Clase'> & { TAC_Clase: ClaseActivo | '' };
 
+interface AssetTypeDraft {
+  form: Formulario;
+  categoria: number | '';
+  specs: TypeSpecRow[];
+  componentes: ComponenteDeTipo[];
+  prefijoAMano: boolean;
+}
+
 const ICONO: Record<ReadinessLevel, typeof CheckCircleIcon> = { ok: CheckCircleIcon, warning: WarningIcon, error: ErrorIcon };
 const COLOR: Record<ReadinessLevel, 'success' | 'warning' | 'error'> = { ok: 'success', warning: 'warning', error: 'error' };
 
@@ -50,7 +59,7 @@ const COLOR: Record<ReadinessLevel, 'success' | 'warning' | 'error'> = { ok: 'su
 export const AssetTypeDialog = ({ open, onClose, typeToEdit, tipos = [] }: Props) => {
   const { t } = useTranslation();
   const { enqueueSnackbar } = useSnackbar();
-  const { register, handleSubmit, reset, control, watch, setValue } = useForm<Formulario>({ mode: 'onChange' });
+  const { register, handleSubmit, reset, control, watch, setValue, formState: { isDirty } } = useForm<Formulario>({ mode: 'onChange' });
   // El tipo que se edita: al crear uno nuevo, el diálogo sigue abierto sobre él para revisar lo que pide.
   const [actual, setActual] = useState<TipoActivo | undefined>(typeToEdit);
   const [huboCambios, setHuboCambios] = useState(false);
@@ -66,6 +75,24 @@ export const AssetTypeDialog = ({ open, onClose, typeToEdit, tipos = [] }: Props
   const [nombresSpecs, setNombresSpecs] = useState<string[]>([]);
   const [nombrePorSpec, setNombrePorSpec] = useState<ReadonlyMap<number, string>>(new Map());
 
+  // Borrador del tipo que se abrió (o del alta). Tras crearlo aquí mismo deja de guardarse: ya existe en el servidor.
+  const restored = useRef(false);
+  const sameRecord = (actual?.TAC_Tipo_Activo ?? null) === (typeToEdit?.TAC_Tipo_Activo ?? null);
+  const changed = isDirty || categoria !== (typeToEdit?.FAC_ASSET_CATEGORY ?? '')
+    || JSON.stringify(specs) !== specsOriginal || JSON.stringify(componentes) !== componentesOriginal;
+  const draft = useFormDraft<AssetTypeDraft>({
+    form: 'asset-type', record: typeToEdit?.TAC_Tipo_Activo, version: 1, active: open, dirty: changed && sameRecord && !loading,
+    values: { form: watch(), categoria, specs, componentes, prefijoAMano },
+    onRestore: (values) => {
+      restored.current = true;
+      reset(values.form, { keepDefaultValues: true });
+      setCategoria(values.categoria);
+      setSpecs(values.specs);
+      setComponentes(values.componentes);
+      setPrefijoAMano(values.prefijoAMano);
+    },
+  });
+
   const nombre = watch('TAC_Nombre') ?? '';
   const prefijo = watch('TAC_Prefijo') ?? '';
   const clase = watch('TAC_Clase') ?? '';
@@ -78,15 +105,17 @@ export const AssetTypeDialog = ({ open, onClose, typeToEdit, tipos = [] }: Props
       catalogService.getComponentesDetalle(id).catch(() => []),
     ]);
     const filas = (todas[String(id)] ?? []).map(({ TES_Tipo_Especificacion, obligatoria, valores }) => ({ TES_Tipo_Especificacion, obligatoria, valores }));
-    setSpecs(filas);
+    // Si el usuario ya continuó su borrador, lo cargado solo sirve de referencia para saber qué cambió.
+    if (!restored.current) setSpecs(filas);
     setSpecsOriginal(JSON.stringify(filas));
     setNombresSpecs((todas[String(id)] ?? []).map((e) => e.nombre ?? '').filter(Boolean));
-    setComponentes(comps);
+    if (!restored.current) setComponentes(comps);
     setComponentesOriginal(JSON.stringify(comps));
   };
 
   useEffect(() => {
     if (!open) return;
+    restored.current = false;
     setActual(typeToEdit);
     setHuboCambios(false);
     setRecienCreado(false);
@@ -149,6 +178,8 @@ export const AssetTypeDialog = ({ open, onClose, typeToEdit, tipos = [] }: Props
         ? await catalogService.updateTipoActivo(actual.TAC_Tipo_Activo, withRowVersion(payload, actual))
         : await catalogService.createTipoActivo(payload);
       const id = guardado.TAC_Tipo_Activo;
+      draft.clear();
+      restored.current = false;
       // Alta sin características elegidas: el servidor le puso las habituales de su clase; se muestran para revisarlas.
       if (!actual && specs.length === 0) {
         setActual(guardado);
@@ -180,10 +211,11 @@ export const AssetTypeDialog = ({ open, onClose, typeToEdit, tipos = [] }: Props
   };
 
   return (
-    <Dialog open={open} onClose={cerrar} maxWidth="md" fullWidth>
+    <Dialog open={open} onClose={cerrar} onDiscard={draft.discard} maxWidth="md" fullWidth>
       <DialogTitle>{actual ? t('asset_type_setup.title_edit', { name: actual.TAC_Nombre }) : t('asset_type_setup.title_new')}</DialogTitle>
       <form onSubmit={handleSubmit(onSubmit)}>
         <DialogContent dividers>
+          <DraftNotice draft={draft}/>
           <Stack spacing={2}>
             {recienCreado && <Alert severity="success">{t('asset_type_setup.created_help')}</Alert>}
             {/* Lo que falta para registrar activos de este tipo, siempre a la vista. */}

@@ -1,11 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useFormDraft } from '../../hooks/useFormDraft';
 import { median, mostCommon } from '../../utils/autofill';
-import { useForm } from 'react-hook-form';
+import { useForm, type Resolver } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { consumableSchema, issueText } from '../../validation/schemas';
 import { Autocomplete, Box, Chip, DialogTitle, DialogContent, DialogActions, Button, TextField, CircularProgress, Stack } from '@mui/material';
 import { catalogService } from '../catalogs/catalogService';
 import type { Modelo } from '../../types/catalogs';
 import { useTranslation } from 'react-i18next';
-import { MoneyField, SectionCard, SedeField, SuggestionHint } from '../../components/ui';
+import { DraftNotice, MoneyField, SectionCard, SedeField, SuggestionHint } from '../../components/ui';
 import { DEFAULT_CURRENCY } from '../../utils/currency';
 import { useSedes } from '../../hooks/useSedes';
 import { useSuggestion } from '../../hooks/useSuggestion';
@@ -28,11 +31,21 @@ interface ConsumibleFormValues {
     CON_Stock_Minimo: string | number;
     CON_Stock_Actual?: string | number;
 }
+interface ConsumableDraft {
+    form: ConsumibleFormValues;
+    categoria: number | null;
+    unidad: number | null;
+    sede: number | '';
+    costoInicial: string;
+    moneda: string;
+    compatibles: number[];
+}
 export const ConsumableDialog = ({ open, onClose, toEdit }: Props) => {
     const { t } = useTranslation();
     const { enqueueSnackbar } = useSnackbar();
     const isEdit = !!toEdit;
-    const { register, handleSubmit, reset, watch, setValue, formState: { errors } } = useForm<ConsumibleFormValues>({ mode: 'onChange' });
+    const { register, handleSubmit, reset, watch, setValue, formState: { errors, isDirty, dirtyFields } } = useForm<ConsumibleFormValues>({ mode: 'onChange',
+        resolver: zodResolver(consumableSchema) as unknown as Resolver<ConsumibleFormValues> });
     // Consumibles ya registrados: de los de la misma categoría salen unidad, mínimo y bodega habituales.
     const [existing, setExisting] = useState<Consumible[]>([]);
     // Categoría y unidad del catálogo (la unidad por defecto es «Unidad»).
@@ -84,9 +97,30 @@ export const ConsumableDialog = ({ open, onClose, toEdit }: Props) => {
             ? { value: minimumOfCategory, label: String(minimumOfCategory), reason: t('suggestions.reasons.minimum_category') }
             : null,
     });
+    // Borrador: lo escrito más categoría, unidad, bodega, costo inicial y compatibles.
+    const restored = useRef(false);
+    const changedState = isEdit
+        ? categoria !== (toEdit?.CCO_Categoria ?? null) || unidad !== (toEdit?.UME_Unidad ?? null) || sede !== (toEdit?.SED_Sede ?? '')
+        : costoInicial !== '' || compatibles.length > 0;
+    const typed = isEdit ? isDirty : !!(dirtyFields.CON_Nombre || dirtyFields.CON_Descripcion || dirtyFields.CON_Stock_Actual);
+    const draft = useFormDraft<ConsumableDraft>({
+        form: 'consumable', record: toEdit?.CON_Consumible, version: 1, active: open, dirty: !loading && (typed || changedState),
+        values: { form: watch(), categoria, unidad, sede, costoInicial, moneda, compatibles },
+        onRestore: (values) => {
+            restored.current = true;
+            reset(values.form, { keepDefaultValues: true });
+            setCategoria(values.categoria);
+            setUnidad(values.unidad);
+            setSede(values.sede);
+            setCostoInicial(values.costoInicial);
+            setMoneda(values.moneda);
+            setCompatibles(values.compatibles);
+        },
+    });
     useEffect(() => {
         if (!open)
             return;
+        restored.current = false;
         setSede(toEdit?.SED_Sede ?? '');
         setCategoria(toEdit?.CCO_Categoria ?? null);
         setUnidad(toEdit?.UME_Unidad ?? null);
@@ -94,7 +128,7 @@ export const ConsumableDialog = ({ open, onClose, toEdit }: Props) => {
         catalogService.getModelosFlat().then(setModelos).catch(() => setModelos([]));
         if (!toEdit) consumableService.list().then(setExisting).catch(() => setExisting([]));
         if (toEdit) {
-            consumableService.compatibles(toEdit.CON_Consumible).then((c) => setCompatibles(c.map((x) => x.MOD_Modelo)))
+            consumableService.compatibles(toEdit.CON_Consumible).then((c) => { if (!restored.current) setCompatibles(c.map((x) => x.MOD_Modelo)); })
                 .catch(() => setCompatibles([]));
             reset({
                 CON_Nombre: toEdit.CON_Nombre,
@@ -148,6 +182,7 @@ export const ConsumableDialog = ({ open, onClose, toEdit }: Props) => {
                 if (compatibles.length) await consumableService.setCompatibles(creado.CON_Consumible, compatibles);
                 enqueueSnackbar(t('consumables.created'), { variant: 'success' });
             }
+            draft.clear();
             onClose(true);
         }
         catch (err: unknown) {
@@ -161,14 +196,16 @@ export const ConsumableDialog = ({ open, onClose, toEdit }: Props) => {
             setLoading(false);
         }
     };
-    return (<Dialog open={open} onClose={() => onClose()} maxWidth="sm" fullWidth>
+    return (<Dialog open={open} onClose={() => onClose()} onDiscard={draft.discard} maxWidth="sm" fullWidth>
       <DialogTitle>{isEdit ? t('common.edit') : t('consumables.new_title')}</DialogTitle>
       <form onSubmit={handleSubmit(onSubmit)}>
         <DialogContent>
+          <DraftNotice draft={draft}/>
           <Stack spacing={2}>
           <SectionCard title={t('consumables.sections.general')}>
-          <TextField autoFocus fullWidth margin="dense" label={t('consumables.field_name')} {...register('CON_Nombre', { required: true, minLength: 2 })} error={!!errors.CON_Nombre} helperText={errors.CON_Nombre ? t('common.required') : ''}/>
-          <TextField fullWidth margin="dense" label={t('consumables.field_description')} {...register('CON_Descripcion')}/>
+          <TextField autoFocus fullWidth margin="dense" label={t('consumables.field_name')} {...register('CON_Nombre', { required: true, minLength: 2 })} error={!!errors.CON_Nombre} helperText={issueText(t, errors.CON_Nombre?.message)}/>
+          <TextField fullWidth margin="dense" label={t('consumables.field_description')} {...register('CON_Descripcion')}
+            error={!!errors.CON_Descripcion} helperText={issueText(t, errors.CON_Descripcion?.message)}/>
           <Stack direction="row" spacing={2}>
             <CatalogField clave="categorias-consumible" label={t('consumables.field_category')}
               value={categoria} onChange={(v) => setCategoria(v as number | null)}/>
@@ -184,10 +221,12 @@ export const ConsumableDialog = ({ open, onClose, toEdit }: Props) => {
           <SectionCard title={t('consumables.sections.stock')}>
           <Stack direction="row" spacing={2}>
             <Box sx={{ flex: 1, minWidth: 0 }}>
-            <TextField fullWidth margin="dense" type="number" label={t('consumables.field_min')} slotProps={{ inputLabel: { shrink: true } }} {...register('CON_Stock_Minimo', { required: true, min: 0 })}/>
+            <TextField fullWidth margin="dense" type="number" label={t('consumables.field_min')} slotProps={{ inputLabel: { shrink: true } }} {...register('CON_Stock_Minimo', { required: true, min: 0 })}
+              error={!!errors.CON_Stock_Minimo} helperText={issueText(t, errors.CON_Stock_Minimo?.message)}/>
             <SuggestionHint hint={minimumHint}/>
             </Box>
-            {!isEdit && (<TextField fullWidth margin="dense" type="number" label={t('consumables.field_initial')} {...register('CON_Stock_Actual', { required: true, min: 0 })}/>)}
+            {!isEdit && (<TextField fullWidth margin="dense" type="number" label={t('consumables.field_initial')} {...register('CON_Stock_Actual', { required: true, min: 0 })}
+              error={!!errors.CON_Stock_Actual} helperText={issueText(t, errors.CON_Stock_Actual?.message)}/>)}
             {!isEdit && (<MoneyField fullWidth margin="dense" label={t('consumables.initial_cost')} helperText={t('consumables.initial_cost_help')}
                 value={costoInicial} onChange={setCostoInicial} currency={moneda} onCurrencyChange={setMoneda}/>)}
           </Stack>

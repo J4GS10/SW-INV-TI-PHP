@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { Box, Chip, Stack, Tooltip, Typography } from '@mui/material';
+import { KardexEventDialog } from '../kardex/KardexEventDialog';
 import { alpha, useTheme } from '@mui/material/styles';
 import AddBoxIcon from '@mui/icons-material/AddBox';
 import AssignmentIndIcon from '@mui/icons-material/AssignmentInd';
@@ -68,10 +70,14 @@ interface Props {
 export const KardexTimeline = ({ eventos, loading, mostrarReferencia }: Props) => {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
+  // Cada evento se abre con su detalle completo (para qué, quién, qué implicó, acta).
+  const [abierto, setAbierto] = useState<number | null>(null);
   if (!loading && eventos.length === 0) {
     return <EmptyState compact title={t('kardex.empty')} description={t('kardex.empty_hint')} />;
   }
   return (
+    <>
+    <KardexEventDialog evento={abierto} onClose={() => setAbierto(null)} />
     <Stack spacing={0} component="ol" sx={{ listStyle: 'none', m: 0, p: 0 }}>
       {eventos.map((e, i) => {
         const { icon: Icon, tono } = ESTILO[e.KDX_Tipo] ?? { icon: TuneIcon, tono: 'info' as Tono };
@@ -93,7 +99,11 @@ export const KardexTimeline = ({ eventos, loading, mostrarReferencia }: Props) =
               </Box>
               {i < eventos.length - 1 && <Box sx={{ flex: 1, width: 2, bgcolor: 'divider', mt: 0.5 }} />}
             </Box>
-            <Box sx={{ minWidth: 0, flex: 1 }}>
+            <Box role="button" tabIndex={0} aria-label={t('kardex_detail.open', { tipo: t(`kardex.tipos.${e.KDX_Tipo}`) })}
+              onClick={() => setAbierto(e.KDX_Evento)}
+              onKeyDown={(ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); setAbierto(e.KDX_Evento); } }}
+              sx={{ minWidth: 0, flex: 1, cursor: 'pointer', borderRadius: 1, px: 0.75, mx: -0.75,
+                '&:hover, &:focus-visible': { bgcolor: 'action.hover', outline: 'none' } }}>
               <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
                 <Typography variant="subtitle2">{t(`kardex.tipos.${e.KDX_Tipo}`)}</Typography>
                 {mostrarReferencia && e.KDX_Referencia && <Chip size="small" variant="outlined" label={e.KDX_Referencia} />}
@@ -132,5 +142,6 @@ export const KardexTimeline = ({ eventos, loading, mostrarReferencia }: Props) =
         );
       })}
     </Stack>
+    </>
   );
 };

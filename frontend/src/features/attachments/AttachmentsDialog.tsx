@@ -15,7 +15,7 @@ export const AttachmentsDialog = ({ asset, onClose }: Props) => {
   return (
     <Dialog open={asset !== null} onClose={onClose} maxWidth="md" fullWidth>
       <DialogTitle>{t('attachments.of_asset', { code: asset?.code ?? '' })}</DialogTitle>
-      <DialogContent>{asset && <AttachmentsSection activoId={asset.id}/>}</DialogContent>
+      <DialogContent>{asset && <AttachmentsSection owner={{ kind: 'activos', id: asset.id }}/>}</DialogContent>
       <DialogActions><Button onClick={onClose}>{t('common.close')}</Button></DialogActions>
     </Dialog>
   );

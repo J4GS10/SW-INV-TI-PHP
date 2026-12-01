@@ -51,6 +51,85 @@ final readonly class Reportes
     }
 
     /**
+     * Todo lo de un evento del kardex, para abrirlo desde el historial o la trazabilidad:
+     * qué pasó (el evento con nombres), para qué (motivo, nota y el movimiento del que salió), quién
+     * (y desde qué cuenta, si fue con código de operador), qué implicó (los demás eventos de esa
+     * operación) y qué acta le corresponde. Alcance por sede; los montos los quita OcultarCostosListener.
+     *
+     * @return array<string, mixed>|null null si no existe o el lector no puede verlo
+     */
+    public function detalleKardex(int $id): ?array
+    {
+        $evento = $this->kardex->uno($id);
+        if (null === $evento) {
+            return null;
+        }
+        [$evento] = $this->legibles([$evento]);
+        $movimiento = 'MOVIMIENTO' === $evento['KDX_Documento_Tipo'] && null !== $evento['KDX_Documento_Ref']
+            ? $this->movimientoDeEvento((string) $evento['KDX_Documento_Ref']) : null;
+        $cuenta = \is_array($evento['KDX_Detalle']) && isset($evento['KDX_Detalle']['cuenta']) ? (string) $evento['KDX_Detalle']['cuenta'] : null;
+        $acta = null;
+        if (null !== $movimiento) {
+            $tipoActa = match ($evento['KDX_Tipo']) {
+                'ASIGNACION', 'PRESTAMO', 'TRANSFERENCIA' => 'entrega',
+                'DEVOLUCION' => 'descargo',
+                default => null,
+            };
+            $acta = null === $tipoActa ? null : ['movimiento' => $movimiento['MOV_Movimiento'], 'tipo' => $tipoActa];
+        }
+
+        return [
+            'evento' => $evento,
+            'movimiento' => $movimiento,
+            'autorizado_desde' => null === $cuenta ? null : ['cuenta' => $cuenta, 'nombre' => $this->nombreDeCuenta($cuenta)],
+            'relacionados' => $this->legibles($this->kardex->relacionados($id)),
+            'acta' => $acta,
+        ];
+    }
+
+    /** El evento que dejó una asignación, préstamo, devolución o transferencia (para adjuntarle sus evidencias). */
+    public function eventoDeMovimiento(string $movimientoHex, string $tipo): ?int
+    {
+        return $this->kardex->deMovimiento(Ident::aTexto($movimientoHex), $tipo);
+    }
+
+    /** @return array<string, mixed>|null el movimiento (asignación, préstamo, devolución, transferencia) del que salió un evento */
+    private function movimientoDeEvento(string $referencia): ?array
+    {
+        if (1 !== preg_match('/^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i', trim($referencia))) {
+            return null;
+        }
+        $f = $this->conexion->fetchAssociative('SELECT m."MOV_Movimiento", m."MOV_Fecha_Asignacion", m."MOV_Fecha_Devolucion", '
+            .'m."MOV_Fecha_Prevista_Devolucion", DBMS_LOB.SUBSTR(m."MOV_Observacion", 2000, 1) OBSERVACION, m."MOV_Motivo", m."MOV_Motivo_Detalle", '
+            .'t."TMO_Nombre", mm."MMO_Nombre" FROM "INV_MOVIMIENTO" m JOIN "INV_TIPO_MOVIMIENTO" t ON t."TMO_Tipo_Movimiento" = m."TMO_Tipo_Movimiento" '
+            .'LEFT JOIN "INV_MOTIVO_MOVIMIENTO" mm ON mm."MMO_Motivo" = m."MMO_Motivo" WHERE m."MOV_Movimiento" = :id', ['id' => Ident::aHex($referencia)]);
+        if (false === $f) {
+            return null;
+        }
+        $fecha = static fn (mixed $v): ?string => null === $v ? null : Reloj::iso(Reloj::desdeBd((string) $v));
+
+        return [
+            'MOV_Movimiento' => Ident::aTexto((string) $f['MOV_Movimiento']),
+            'tipo' => $f['TMO_Nombre'],
+            'motivo' => $f['MMO_Nombre'] ?? $f['MOV_Motivo'],
+            'motivo_detalle' => $f['MOV_Motivo_Detalle'],
+            'observacion' => $f['OBSERVACION'],
+            'fecha_asignacion' => $fecha($f['MOV_Fecha_Asignacion']),
+            'fecha_devolucion' => $fecha($f['MOV_Fecha_Devolucion']),
+            'devolucion_prevista' => null === $f['MOV_Fecha_Prevista_Devolucion'] ? null : substr((string) $f['MOV_Fecha_Prevista_Devolucion'], 0, 10),
+        ];
+    }
+
+    /** Nombre de la persona dueña de una cuenta (la cuenta compartida del escáner, la de un técnico…). */
+    private function nombreDeCuenta(string $cuenta): ?string
+    {
+        $nombre = $this->conexion->fetchOne('SELECT TRIM(p."PER_Primer_Nombre" || \' \' || p."PER_Primer_Apellido") FROM "INV_USUARIO" u '
+            .'LEFT JOIN "INV_PERSONA" p ON p."PER_Persona" = u."PER_Persona" WHERE LOWER(u."USU_Username") = LOWER(:c)', ['c' => $cuenta]);
+
+        return false === $nombre || null === $nombre || '' === $nombre ? null : (string) $nombre;
+    }
+
+    /**
      * Todos los eventos del filtro, en orden cronológico y con nombres legibles (exportes).
      *
      * @param array<string, mixed> $filtros

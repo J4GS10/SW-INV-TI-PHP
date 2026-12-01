@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
-import { Autocomplete, Box, Button, CircularProgress, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Controller, useForm, type Resolver } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { issueText, personSchema } from '../../validation/schemas';
+import { Alert, Autocomplete, Box, Button, CircularProgress, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useSnackbar } from 'notistack';
 import client from '../../api/axios';
 import { getApiErrorMessage } from '../../api/errors';
 import { PersonaResumen } from '../../types/users';
 import { personService, PersonaCreate, PersonaUpdate } from './personService';
-import { SectionCard, SedeField, SuggestionHint } from '../../components/ui';
+import { DraftNotice, SectionCard, SedeField, SuggestionHint } from '../../components/ui';
+import { useFormDraft } from '../../hooks/useFormDraft';
 import { useSedes } from '../../hooks/useSedes';
 import { useEntityContext } from '../../hooks/useEntityContext';
 import { useSuggestion } from '../../hooks/useSuggestion';
@@ -15,6 +18,9 @@ import { suggestionService } from '../../api/suggestionService';
 import { managerReason } from '../../utils/suggestionReasons';
 import { companyDomain, mostCommon, suggestEmail } from '../../utils/autofill';
 import { createSearchFilter } from '../../utils/autocomplete';
+import { findNameDuplicates, splitFullName } from '../../utils/personas';
+import { codeForIso } from '../../utils/phone';
+import { PhoneField } from '../../components/ui/PhoneField';
 import { Dialog } from '../../components/ui/Dialog';
 import { withRowVersion } from '../../api/rowVersion';
 interface Depto {
@@ -31,6 +37,10 @@ interface Props {
     onClose: (refresh?: boolean) => void;
     /** Alta: recibe la persona creada (p. ej. para seguir con el asistente de ingreso). */
     onCreated?: (persona: PersonaResumen) => void;
+    /** Alta desde un selector: lo que se escribió ahí («Ana Pérez») llena los nombres. */
+    initialName?: string;
+    /** Alta desde un selector: ante un posible duplicado, permite elegir la persona que ya existe. */
+    onUseExisting?: (persona: PersonaResumen) => void;
 }
 interface FormValues {
     PER_Primer_Nombre: string;
@@ -38,7 +48,8 @@ interface FormValues {
     PER_Primer_Apellido: string;
     PER_Segundo_Apellido: string;
     PER_Email_Corporativo: string;
-    PER_Telefono: string;
+    PER_Telefono_Pais: string;
+    PER_Telefono_Numero: string;
     DEP_Departamento: number | '';
     CAR_Cargo: number | '';
     PER_Jefe: string;
@@ -57,27 +68,37 @@ const personLabel = (person: PersonaResumen) => [
     person.PER_Primer_Apellido,
     person.PER_Segundo_Apellido,
 ].filter(Boolean).join(' ');
+const TYPED_FIELDS = ['PER_Primer_Nombre', 'PER_Segundo_Nombre', 'PER_Primer_Apellido', 'PER_Segundo_Apellido', 'PER_Telefono_Numero'] as const;
 const empty: FormValues = {
     PER_Primer_Nombre: '',
     PER_Segundo_Nombre: '',
     PER_Primer_Apellido: '',
     PER_Segundo_Apellido: '',
     PER_Email_Corporativo: '',
-    PER_Telefono: '',
+    PER_Telefono_Pais: '',
+    PER_Telefono_Numero: '',
     DEP_Departamento: '',
     CAR_Cargo: '',
     PER_Jefe: '',
     SED_Sede: '',
 };
-export const PersonDialog = ({ open, persona, onClose, onCreated }: Props) => {
+export const PersonDialog = ({ open, persona, onClose, onCreated, initialName, onUseExisting }: Props) => {
     const { t } = useTranslation();
     const { enqueueSnackbar } = useSnackbar();
     const isEdit = !!persona;
-    const { control, handleSubmit, reset, watch, setValue, formState: { errors } } = useForm<FormValues>({ mode: 'onChange', defaultValues: empty });
+    const { control, handleSubmit, reset, watch, setValue, formState: { errors, isDirty, dirtyFields } } = useForm<FormValues>({ mode: 'onChange', defaultValues: empty,
+        // Las mismas reglas que el servidor (validation/schemas.ts), con el mensaje de cada campo.
+        resolver: zodResolver(personSchema(!isEdit)) as unknown as Resolver<FormValues> });
     const [departamentos, setDeptos] = useState<Depto[]>([]);
     const [cargos, setCargos] = useState<Cargo[]>([]);
     const [personas, setPersonas] = useState<PersonaResumen[]>([]);
     const [saving, setSaving] = useState(false);
+    // En un alta, las sugerencias (sede, correo) no cuentan: solo lo que la persona escribió.
+    const typed = TYPED_FIELDS.some((field) => dirtyFields[field]);
+    const draft = useFormDraft<FormValues>({
+        form: 'person', record: persona?.PER_Persona, version: 2, values: watch(), dirty: !saving && (isEdit ? isDirty : typed), active: open,
+        onRestore: (values) => reset(values, { keepDefaultValues: true }),
+    });
     useEffect(() => {
         if (!open)
             return;
@@ -149,6 +170,8 @@ export const PersonDialog = ({ open, persona, onClose, onCreated }: Props) => {
     // Sede: la del área habitual del departamento o, con una sola sede, esa.
     const sedeId = watch('SED_Sede');
     const { sedes, loading: loadingSedes, unica } = useSedes(open);
+    // El teléfono se propone con el código del país de la sede elegida.
+    const phoneCountry = codeForIso(sedes.find((s) => s.SED_Sede === sedeId)?.pais_iso);
     const sedeDep = depCtx.data?.sede_sugerida;
     const sedeHint = useSuggestion<number | ''>({
         current: sedeId,
@@ -170,7 +193,8 @@ export const PersonDialog = ({ open, persona, onClose, onCreated }: Props) => {
                 PER_Primer_Apellido: persona.PER_Primer_Apellido,
                 PER_Segundo_Apellido: persona.PER_Segundo_Apellido ?? '',
                 PER_Email_Corporativo: persona.PER_Email_Corporativo,
-                PER_Telefono: persona.PER_Telefono ?? '',
+                PER_Telefono_Pais: persona.PER_Telefono_Pais ?? '',
+                PER_Telefono_Numero: persona.PER_Telefono_Numero ?? '',
                 DEP_Departamento: persona.DEP_Departamento ?? '',
                 CAR_Cargo: persona.CAR_Cargo ?? '',
                 PER_Jefe: persona.PER_Jefe ?? '',
@@ -178,9 +202,14 @@ export const PersonDialog = ({ open, persona, onClose, onCreated }: Props) => {
             });
         }
         else {
-            reset(empty);
+            const names = splitFullName(initialName ?? '');
+            reset({ ...empty, PER_Primer_Nombre: names.firstName, PER_Segundo_Nombre: names.secondName,
+                PER_Primer_Apellido: names.firstLastName, PER_Segundo_Apellido: names.secondLastName });
         }
-    }, [open, persona, reset]);
+    }, [open, persona, reset, initialName]);
+    // Posible duplicado: otra persona activa con el mismo nombre y primer apellido.
+    const duplicates = useMemo(() => findNameDuplicates(personas, firstName, firstLastName, persona?.PER_Persona),
+        [personas, firstName, firstLastName, persona]);
     const onSubmit = async (data: FormValues) => {
         setSaving(true);
         try {
@@ -190,7 +219,9 @@ export const PersonDialog = ({ open, persona, onClose, onCreated }: Props) => {
                 PER_Primer_Apellido: data.PER_Primer_Apellido.trim(),
                 PER_Segundo_Apellido: data.PER_Segundo_Apellido.trim() || undefined,
                 PER_Email_Corporativo: data.PER_Email_Corporativo.trim(),
-                PER_Telefono: data.PER_Telefono.trim() || undefined,
+                // País y número viajan juntos; sin número, los dos quedan vacíos (el servidor borra el teléfono).
+                PER_Telefono_Pais: data.PER_Telefono_Numero ? (data.PER_Telefono_Pais || phoneCountry) : null,
+                PER_Telefono_Numero: data.PER_Telefono_Numero || null,
                 DEP_Departamento: Number(data.DEP_Departamento),
                 CAR_Cargo: Number(data.CAR_Cargo),
                 PER_Jefe: data.PER_Jefe || null,
@@ -205,6 +236,7 @@ export const PersonDialog = ({ open, persona, onClose, onCreated }: Props) => {
                 enqueueSnackbar(t('common.success_create'), { variant: 'success' });
                 onCreated?.(creada);
             }
+            draft.clear();
             onClose(true);
         }
         catch (err: unknown) {
@@ -214,46 +246,63 @@ export const PersonDialog = ({ open, persona, onClose, onCreated }: Props) => {
             setSaving(false);
         }
     };
-    return (<Dialog open={open} onClose={() => onClose()} maxWidth="sm" fullWidth>
+    return (<Dialog open={open} onClose={() => onClose()} onDiscard={draft.discard} maxWidth="sm" fullWidth>
       <DialogTitle>
         {isEdit ? t('common.edit') : t('persons.new')}
       </DialogTitle>
-      <form onSubmit={handleSubmit(onSubmit)}>
+      {/* Abierto encima de otro formulario (alta desde un selector): el envío de React cruza el portal y no debe enviar el de abajo. */}
+      <form onSubmit={(e) => { e.stopPropagation(); void handleSubmit(onSubmit)(e); }}>
         <DialogContent dividers>
+          <DraftNotice draft={draft}/>
           <Stack spacing={2}>
             {persona?.PER_AD_GUID && (<Typography variant="body2" color="text.secondary" sx={{ mb: 0 }}>{t('persons.ad_managed_note')}</Typography>)}
+            {duplicates.length > 0 && (<Alert severity="warning" data-testid="person-duplicates">
+                <Typography variant="body2" gutterBottom>{t('persons.possible_duplicate')}</Typography>
+                <Stack spacing={0.5}>
+                  {duplicates.slice(0, 3).map((p) => (<Stack key={p.PER_Persona} direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+                      <Typography variant="body2" sx={{ fontWeight: 700 }}>{personLabel(p)}</Typography>
+                      <Typography variant="caption" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>{p.PER_Email_Corporativo}</Typography>
+                      {onUseExisting && <Button size="small" onClick={() => { draft.discard(); onUseExisting(p); }}>{t('persons.use_existing')}</Button>}
+                    </Stack>))}
+                </Stack>
+              </Alert>)}
             <SectionCard title={t('persons.sections.personal')}>
               <Stack spacing={2}>
                 <Stack direction="row" spacing={2}>
-                  <Controller name="PER_Primer_Nombre" control={control} rules={{ required: true, minLength: 2 }} render={({ field }) => (<TextField {...field} fullWidth label={t('persons.first_name')} error={!!errors.PER_Primer_Nombre} required/>)}/>
-                  <Controller name="PER_Segundo_Nombre" control={control} render={({ field }) => (<TextField {...field} fullWidth label={t('persons.second_name')}/>)}/>
+                  <Controller name="PER_Primer_Nombre" control={control} rules={{ required: true, minLength: 2 }} render={({ field }) => (<TextField {...field} fullWidth label={t('persons.first_name')} error={!!errors.PER_Primer_Nombre} helperText={issueText(t, errors.PER_Primer_Nombre?.message)} required/>)}/>
+                  <Controller name="PER_Segundo_Nombre" control={control} render={({ field }) => (<TextField {...field} fullWidth label={t('persons.second_name')} error={!!errors.PER_Segundo_Nombre} helperText={issueText(t, errors.PER_Segundo_Nombre?.message)}/>)}/>
                 </Stack>
                 <Stack direction="row" spacing={2}>
-                  <Controller name="PER_Primer_Apellido" control={control} rules={{ required: true, minLength: 2 }} render={({ field }) => (<TextField {...field} fullWidth label={t('persons.first_lastname')} error={!!errors.PER_Primer_Apellido} required/>)}/>
-                  <Controller name="PER_Segundo_Apellido" control={control} render={({ field }) => (<TextField {...field} fullWidth label={t('persons.second_lastname')}/>)}/>
+                  <Controller name="PER_Primer_Apellido" control={control} rules={{ required: true, minLength: 2 }} render={({ field }) => (<TextField {...field} fullWidth label={t('persons.first_lastname')} error={!!errors.PER_Primer_Apellido} helperText={issueText(t, errors.PER_Primer_Apellido?.message)} required/>)}/>
+                  <Controller name="PER_Segundo_Apellido" control={control} render={({ field }) => (<TextField {...field} fullWidth label={t('persons.second_lastname')} error={!!errors.PER_Segundo_Apellido} helperText={issueText(t, errors.PER_Segundo_Apellido?.message)}/>)}/>
                 </Stack>
               </Stack>
             </SectionCard>
             <SectionCard title={t('persons.sections.contact')}>
               <Stack spacing={2}>
                 <Box>
-                <Controller name="PER_Email_Corporativo" control={control} rules={{ required: true, pattern: /^[^\s@]+@[^\s@]+\.[^\s@]+$/ }} render={({ field }) => (<TextField {...field} fullWidth type="email" label={t('persons.col_email')} error={!!errors.PER_Email_Corporativo} required/>)}/>
+                <Controller name="PER_Email_Corporativo" control={control} rules={{ required: true, pattern: /^[^\s@]+@[^\s@]+\.[^\s@]+$/ }} render={({ field }) => (<TextField {...field} fullWidth type="email" label={t('persons.col_email')} error={!!errors.PER_Email_Corporativo} helperText={issueText(t, errors.PER_Email_Corporativo?.message)} required/>)}/>
                 <SuggestionHint hint={emailHint}/>
                 </Box>
-                <Controller name="PER_Telefono" control={control} render={({ field }) => <TextField {...field} fullWidth label={t('persons.col_phone')}/>}/>
+                <PhoneField label={t('persons.col_phone')} country={watch('PER_Telefono_Pais') || phoneCountry} number={watch('PER_Telefono_Numero') ?? ''}
+                  onChange={(pais, numero) => {
+                    setValue('PER_Telefono_Pais', pais, { shouldDirty: true });
+                    setValue('PER_Telefono_Numero', numero, { shouldDirty: true });
+                  }}
+                  helperText={t('phone.help_site')}/>
               </Stack>
             </SectionCard>
             <SectionCard title={t('persons.sections.organization')}>
               <Stack spacing={2}>
               <Stack direction="row" spacing={2} alignItems="flex-start">
                 <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Controller name="DEP_Departamento" control={control} rules={{ required: true }} render={({ field }) => (<TextField {...field} select fullWidth label={t('persons.department')} error={!!errors.DEP_Departamento} required>
+                <Controller name="DEP_Departamento" control={control} rules={{ required: true }} render={({ field }) => (<TextField {...field} select fullWidth label={t('persons.department')} error={!!errors.DEP_Departamento} helperText={issueText(t, errors.DEP_Departamento?.message)} required>
                       {departamentos.map((d) => (<MenuItem key={d.DEP_Departamento} value={d.DEP_Departamento}>{d.DEP_Nombre}</MenuItem>))}
                     </TextField>)}/>
                 <SuggestionHint hint={depHint}/>
                 </Box>
                 <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Controller name="CAR_Cargo" control={control} rules={{ required: true }} render={({ field }) => (<TextField {...field} select fullWidth label={t('persons.position')} error={!!errors.CAR_Cargo} required>
+                <Controller name="CAR_Cargo" control={control} rules={{ required: true }} render={({ field }) => (<TextField {...field} select fullWidth label={t('persons.position')} error={!!errors.CAR_Cargo} helperText={issueText(t, errors.CAR_Cargo?.message)} required>
                       {cargos.map((c) => (<MenuItem key={c.CAR_Cargo} value={c.CAR_Cargo}>{c.CAR_Nombre}</MenuItem>))}
                     </TextField>)}/>
                 <SuggestionHint hint={cargoHint}/>

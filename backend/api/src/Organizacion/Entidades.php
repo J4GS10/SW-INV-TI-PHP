@@ -37,7 +37,10 @@ final class Entidades
             Campo::nombrePersona('PER_Primer_Apellido', true, 2, 50),
             Campo::nombrePersona('PER_Segundo_Apellido', max: 50),
             new Campo('PER_Email_Corporativo', Campo::CORREO, true),
-            Campo::texto('PER_Telefono', max: 20),
+            // Teléfono atómico: país y número entran juntos (App\Dominio\Telefono); el E.164 lo calcula la base.
+            Campo::texto('PER_Telefono_Pais', max: 4),
+            Campo::texto('PER_Telefono_Numero', max: 20),
+            Campo::salida('PER_Telefono_E164'),
             Campo::entero('DEP_Departamento', true),
             Campo::entero('CAR_Cargo', true),
             new Campo('PER_Jefe', Campo::UUID),

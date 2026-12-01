@@ -225,7 +225,7 @@ final readonly class Productividad
                 .'WHERE "KDX_Destino_Persona" = :p OR "KDX_Origen_Persona" = :p ORDER BY "KDX_Fecha" DESC, "KDX_Evento" DESC FETCH FIRST 100 ROWS ONLY', ['p' => $id]));
 
         return ['persona' => ['PER_Persona' => Ident::aTexto($id), 'nombre' => self::nombre($p), 'PER_Email_Corporativo' => $p['PER_Email_Corporativo'],
-            'PER_Telefono' => $p['PER_Telefono'] ?? null, 'PER_Estado' => 1 === (int) $p['PER_Estado'], 'departamento' => $p['DEP_Nombre'], 'cargo' => $p['CAR_Nombre'],
+            'PER_Telefono_E164' => $p['PER_Telefono_E164'] ?? null, 'PER_Estado' => 1 === (int) $p['PER_Estado'], 'departamento' => $p['DEP_Nombre'], 'cargo' => $p['CAR_Nombre'],
             'jefe' => $jefe, 'PER_Jefe' => null === $p['PER_Jefe'] ? null : Ident::aTexto((string) $p['PER_Jefe']), 'sede' => $p['SED_Nombre'],
             'SED_Sede' => null === $p['SED_Sede'] ? null : (int) $p['SED_Sede']],
             'equipos' => $equipos, 'licencias' => $licencias, 'consumibles' => $consumibles, 'historial' => $historial];

@@ -12,7 +12,7 @@ final readonly class AdjuntosStore
 {
     private const string COLUMNAS = 'j."ADJ_Adjunto", j."ADJ_Nombre_Original", j."ADJ_Nombre_Almacenado", j."ADJ_Tipo_MIME", j."ADJ_Tamano_Bytes", '
         .'j."ADJ_Storage_Backend", j."ADJ_Bucket", j."ADJ_Object_Key", j."ADJ_Checksum_SHA256", j."ADJ_Categoria", j."ADJ_Descripcion", '
-        .'j."ADJ_Fecha_Subida", j."ACT_Activo", j."LIC_Licencia", j."GRC_Goods_Receipt", j."USU_Usuario"';
+        .'j."ADJ_Fecha_Subida", j."ACT_Activo", j."LIC_Licencia", j."GRC_Goods_Receipt", j."KDX_Evento", j."USU_Usuario"';
 
     public function __construct(private Connection $conexion, private Alcance $alcance)
     {
@@ -44,6 +44,14 @@ final readonly class AdjuntosStore
             $citadas['"'.$columna.'"'] = $valor;
         }
         $this->conexion->insert('"INV_ADJUNTO"', $citadas);
+    }
+
+    /** Whether the kardex event exists and is within the sites the current user may see. */
+    public function existeEvento(int $evento): bool
+    {
+        [$alcance, $parametros] = $this->alcance->lectura('INV_KARDEX', 'k');
+
+        return false !== $this->conexion->fetchOne('SELECT 1 FROM "INV_KARDEX" k WHERE k."KDX_Evento" = :id AND '.$alcance, [...$parametros, 'id' => $evento]);
     }
 
     public function existeLicencia(mixed $licencia): bool

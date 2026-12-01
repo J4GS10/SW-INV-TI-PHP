@@ -5,7 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { usePreferencias } from '../../context/preferencias-context';
 import { Dialog } from './Dialog';
 
-export type ModuloAyuda = 'assets' | 'movements' | 'software' | 'catalogs' | 'persons' | 'maintenance';
+export type ModuloAyuda = 'assets' | 'movements' | 'software' | 'catalogs' | 'persons' | 'maintenance'
+  | 'goods_receipts' | 'traceability' | 'consumables' | 'users' | 'settings';
 const PASOS = 4;
 
 /**
@@ -35,7 +36,7 @@ export const PageHelp = ({ modulo }: { modulo: ModuloAyuda }) => {
   return (
     <>
       {/* minHeight 24 px: objetivo táctil mínimo (WCAG 2.5.8). */}
-      <Link component="button" type="button" variant="body2" underline="hover" onClick={() => setOpen(true)}
+      <Link component="button" type="button" variant="body2" underline="hover" onClick={() => setOpen(true)} data-page-help={modulo}
         sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, minHeight: 24 }}>
         <HelpOutlineIcon sx={{ fontSize: 16 }} aria-hidden />
         {t('help.how_to')}

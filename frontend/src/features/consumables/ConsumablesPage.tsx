@@ -73,6 +73,7 @@ export const ConsumablesPage = () => {
     return (<Box>
       <PageHeader
         title={t('consumables.title')}
+        help="consumables"
         badge={filtered.length}
         actions={<>
           {canExport && <ExportMenuButton onExport={(lang) => downloadCsv(`/export/consumibles.csv?${new URLSearchParams(Object.entries({ q: search.trim(), solo_bajo: soloBajo ? 'true' : '' }).filter(([, v]) => v !== '')).toString()}`, 'consumibles.csv', lang)}/>}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Box, Button, Card, CardContent, Chip, CircularProgress, DialogActions, DialogContent, DialogTitle, Grid, MenuItem, Stack, Tab, TableCell, TableRow, Tabs, TextField, Typography } from '@mui/material';
+import { Alert, Autocomplete, Box, Button, Card, CardContent, Chip, CircularProgress, DialogActions, DialogContent, DialogTitle, Grid, MenuItem, Stack, Tab, TableCell, TableRow, Tabs, TextField, Typography } from '@mui/material';
 import TimelineIcon from '@mui/icons-material/Timeline';
 import VerifiedIcon from '@mui/icons-material/VerifiedUser';
 import { useTranslation } from 'react-i18next';
@@ -25,6 +25,13 @@ import { ResumenMotivos, type ResumenMotivosData } from './ResumenMotivos';
 import { Dialog } from '../../components/ui/Dialog';
 import { DateField } from '../../components/ui/DateField';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
+import { KardexEventDialog } from '../../components/kardex/KardexEventDialog';
+import { movementService } from '../operations/movementService';
+import { assetService } from '../assets/assetService';
+import { nombrePersona } from '../../utils/personas';
+import type { PersonaResumen } from '../../types/users';
+import type { Activo } from '../../types/inventory';
 
 type Vista = 'kardex' | 'entradas_salidas' | 'reasignaciones' | 'custodia' | 'resumen' | 'motivos';
 const VISTAS: Vista[] = ['kardex', 'entradas_salidas', 'reasignaciones', 'custodia', 'resumen', 'motivos'];
@@ -43,7 +50,7 @@ const lugar = (...partes: Array<string | null | undefined>) => partes.filter(Boo
 export const TrazabilidadPage = () => {
   const { t, i18n } = useTranslation();
   const { enqueueSnackbar } = useSnackbar();
-  const { canExport, canVerifyKardex } = usePermissions();
+  const { canExport, canVerifyKardex, canSeePeople } = usePermissions();
   const [verificacion, setVerificacion] = useState<VerificacionKardex | null>(null);
   const [verificando, setVerificando] = useState(false);
   const verificar = async () => {
@@ -77,6 +84,31 @@ export const TrazabilidadPage = () => {
   const [motivos, setMotivos] = useState<ResumenMotivosData | null>(null);
   const [loading, setLoading] = useState(true);
 
+  // Filtros por persona, equipo, motivo y quién lo hizo o autorizó; cada fila abre su detalle.
+  const [personaFiltro, setPersonaFiltro] = useState<PersonaResumen | null>(null);
+  const [personas, setPersonas] = useState<PersonaResumen[]>([]);
+  const [activoFiltro, setActivoFiltro] = useState<Activo | null>(null);
+  const [activosBuscados, setActivosBuscados] = useState<Activo[]>([]);
+  const [busquedaActivo, setBusquedaActivo] = useState('');
+  const [motivo, setMotivo] = useState('');
+  const [usuario, setUsuario] = useState('');
+  const [abierto, setAbierto] = useState<number | null>(null);
+  const motivoDebounced = useDebouncedValue(motivo, 300);
+  const usuarioDebounced = useDebouncedValue(usuario, 300);
+  useEffect(() => {
+    if (!canSeePeople) return;
+    movementService.getPersonasLookup().then(setPersonas).catch(() => setPersonas([]));
+  }, [canSeePeople]);
+  useEffect(() => {
+    const q = busquedaActivo.trim();
+    if (q.length < 2) return undefined;
+    let vivo = true;
+    const tm = window.setTimeout(() => {
+      assetService.searchActivos({ q, per_page: 20 }).then((r) => { if (vivo) setActivosBuscados(r.items); }).catch(() => undefined);
+    }, 250);
+    return () => { vivo = false; window.clearTimeout(tm); };
+  }, [busquedaActivo]);
+
   const filtros = useMemo<KardexFiltros>(() => ({
     objeto: objeto || undefined,
     tipos: tipo ? [tipo] : undefined,
@@ -85,7 +117,11 @@ export const TrazabilidadPage = () => {
     desde: desde || undefined,
     hasta: hasta || undefined,
     texto: texto.trim() || undefined,
-  }), [desde, hasta, objeto, sede, texto, tipo, vista]);
+    persona_id: personaFiltro?.PER_Persona,
+    activo_id: activoFiltro?.ACT_Activo,
+    motivo: motivoDebounced.trim() || undefined,
+    usuario: usuarioDebounced.trim() || undefined,
+  }), [activoFiltro, desde, hasta, motivoDebounced, objeto, personaFiltro, sede, texto, tipo, usuarioDebounced, vista]);
 
   const cargar = useCallback(async () => {
     setLoading(true);
@@ -125,13 +161,14 @@ export const TrazabilidadPage = () => {
     }
   };
 
-  const filtrosActivos = [objeto, tipo, sede, texto].filter(Boolean).length;
+  const filtrosActivos = [objeto, tipo, sede, texto, personaFiltro, activoFiltro, motivo.trim(), usuario.trim()].filter(Boolean).length;
   const filterSx = { minWidth: { xs: '100%', sm: 170 } };
 
   return (
     <Box>
       <PageHeader
         title={t('traceability.title')}
+        help="traceability"
         subtitle={t('traceability.subtitle')}
         badge={vista === 'custodia' ? custodia.length : vista === 'resumen' || vista === 'motivos' ? undefined : total}
         actions={<>
@@ -209,6 +246,24 @@ export const TrazabilidadPage = () => {
                 <MenuItem value="">{t('common.all')}</MenuItem>
                 {TIPOS_EVENTO.map((tp) => <MenuItem key={tp} value={tp}>{t(`kardex.tipos.${tp}`)}</MenuItem>)}
               </TextField>
+              {canSeePeople && (
+                <Autocomplete size="small" options={personas} value={personaFiltro} sx={{ ...filterSx, minWidth: 220 }}
+                  getOptionLabel={(p) => nombrePersona(p)} isOptionEqualToValue={(a, b) => a.PER_Persona === b.PER_Persona}
+                  onChange={(_, p) => { setPersonaFiltro(p); setPage(0); }}
+                  renderInput={(params) => <TextField {...params} label={t('traceability.filters.person')} />} />
+              )}
+              <Autocomplete size="small" options={activoFiltro && !activosBuscados.some((a) => a.ACT_Activo === activoFiltro.ACT_Activo) ? [activoFiltro, ...activosBuscados] : activosBuscados}
+                value={activoFiltro} filterOptions={(x) => x} sx={{ ...filterSx, minWidth: 220 }}
+                getOptionLabel={(a) => `${a.ACT_Codigo_Interno} · ${a.ACT_Serie_Fabricante}`} isOptionEqualToValue={(a, b) => a.ACT_Activo === b.ACT_Activo}
+                onInputChange={(_, q, razon) => { if (razon === 'input') setBusquedaActivo(q); }}
+                onChange={(_, a) => { setActivoFiltro(a); setPage(0); }}
+                noOptionsText={t('common.type_to_search')}
+                renderInput={(params) => <TextField {...params} label={t('traceability.filters.asset')} />} />
+              <TextField size="small" label={t('traceability.filters.reason')} value={motivo} sx={filterSx}
+                onChange={(e) => { setMotivo(e.target.value); setPage(0); }} />
+              <TextField size="small" label={t('traceability.filters.who')} value={usuario} sx={filterSx}
+                helperText={t('traceability.filters.who_help')}
+                onChange={(e) => { setUsuario(e.target.value); setPage(0); }} />
             </>
           )}
           {sedes.length > 1 && (
@@ -298,7 +353,9 @@ export const TrazabilidadPage = () => {
             { key: 'usuario', label: t('traceability.cols.user') },
           ]}
           renderRow={(e) => (
-            <TableRow key={e.KDX_Evento} hover>
+            <TableRow key={e.KDX_Evento} hover onClick={() => setAbierto(e.KDX_Evento)} sx={{ cursor: 'pointer' }}
+              tabIndex={0} aria-label={t('kardex_detail.open', { tipo: t(`kardex.tipos.${e.KDX_Tipo}`) })}
+              onKeyDown={(ev) => { if (ev.key === 'Enter') setAbierto(e.KDX_Evento); }}>
               <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDateTimeValue(e.KDX_Fecha, i18n.language)}</TableCell>
               <TableCell>
                 {t(`kardex.tipos.${e.KDX_Tipo}`)}
@@ -322,6 +379,7 @@ export const TrazabilidadPage = () => {
           )}
         />
       )}
+      <KardexEventDialog evento={abierto} onClose={() => setAbierto(null)} />
     </Box>
   );
 };

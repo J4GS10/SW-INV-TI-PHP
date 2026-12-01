@@ -8,7 +8,12 @@ export interface PersonaResumen {
   PER_Primer_Apellido: string;
   PER_Segundo_Apellido: string | null;
   PER_Email_Corporativo: string;
-  PER_Telefono: string | null;
+  /** Código de país del teléfono (502), sin «+». */
+  PER_Telefono_Pais?: string | null;
+  /** Número nacional, solo dígitos. */
+  PER_Telefono_Numero?: string | null;
+  /** Teléfono completo E.164 (+50255551234), calculado por la base. */
+  PER_Telefono_E164?: string | null;
   PER_Estado: boolean;
   DEP_Departamento: number;
   CAR_Cargo: number;

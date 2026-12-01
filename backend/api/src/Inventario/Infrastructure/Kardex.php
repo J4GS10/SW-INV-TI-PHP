@@ -201,7 +201,8 @@ final readonly class Kardex
      * Filtros de consulta: [sql, parámetros] (alias `k`). Incluye el alcance del lector.
      *
      * @param array{objeto?: ?string, tipos?: ?list<string>, categoria?: ?string, activo?: ?string, consumible?: ?int,
-     *     licencia?: ?int, persona?: ?string, sede?: ?int, desde?: ?string, hasta?: ?string, texto?: ?string} $f
+     *     licencia?: ?int, persona?: ?string, sede?: ?int, desde?: ?string, hasta?: ?string, texto?: ?string,
+     *     usuario?: ?string, motivo?: ?string} $f
      *
      * @return array{0: string, 1: array<string, mixed>, 2: array<string, mixed>}
      */
@@ -264,6 +265,18 @@ final readonly class Kardex
             $agregar('k."KDX_Fecha" <= :hasta');
             $p['hasta'] = $f['hasta'].' 23:59:59.999999';
         }
+        // Quién: el usuario que lo registró o la cuenta desde la que se autorizó con código de operador.
+        $usuario = mb_strtolower(trim((string) ($f['usuario'] ?? '')));
+        if ('' !== $usuario) {
+            $agregar('(k."USU_Usuario" IN (SELECT u."USU_Usuario" FROM "INV_USUARIO" u WHERE LOWER(u."USU_Username") LIKE :usuario) '
+                .'OR LOWER(JSON_VALUE(k."KDX_Detalle", \'$.cuenta\')) LIKE :usuario)');
+            $p['usuario'] = '%'.$usuario.'%';
+        }
+        $motivo = mb_strtolower(trim((string) ($f['motivo'] ?? '')));
+        if ('' !== $motivo) {
+            $agregar('LOWER(k."KDX_Motivo") LIKE :motivo');
+            $p['motivo'] = '%'.$motivo.'%';
+        }
         $texto = trim((string) ($f['texto'] ?? ''));
         if ('' !== $texto) {
             $agregar('(LOWER(k."KDX_Referencia") LIKE :texto OR LOWER(k."KDX_Motivo") LIKE :texto OR LOWER(k."KDX_Documento_Ref") LIKE :texto)');
@@ -304,6 +317,54 @@ final readonly class Kardex
 
         return array_map(self::aApi(...), $this->conexion->fetchAllAssociative('SELECT '.self::COLUMNAS.' FROM "INV_KARDEX" k WHERE '.$sql
             .' ORDER BY k."KDX_Fecha", k."KDX_Evento" FETCH FIRST :maximo ROWS ONLY', [...$p, 'maximo' => $maximo]));
+    }
+
+    /**
+     * Un evento, si el lector puede verlo (alcance por sede).
+     *
+     * @return array<string, mixed>|null
+     */
+    public function uno(int $evento): ?array
+    {
+        [$sql, $p] = $this->alcance->lectura('INV_KARDEX', 'k');
+        $fila = $this->conexion->fetchAssociative('SELECT '.self::COLUMNAS.' FROM "INV_KARDEX" k WHERE k."KDX_Evento" = :evento AND '.$sql,
+            [...$p, 'evento' => $evento]);
+
+        return false === $fila ? null : self::aApi($fila);
+    }
+
+    /**
+     * El evento que dejó una operación sobre un movimiento. Cada movimiento tiene a lo sumo una asignación
+     * (o préstamo), una devolución y una transferencia, así que el par lo identifica. Con el alcance del lector.
+     */
+    public function deMovimiento(string $movimiento, string $tipo): ?int
+    {
+        [$sql, $p] = $this->alcance->lectura('INV_KARDEX', 'k');
+        $evento = $this->conexion->fetchOne('SELECT MAX(k."KDX_Evento") FROM "INV_KARDEX" k WHERE k."KDX_Documento_Tipo" = \'MOVIMIENTO\' '
+            .'AND k."KDX_Documento_Ref" = :mov AND k."KDX_Tipo" = :tipo AND '.$sql, [...$p, 'mov' => $movimiento, 'tipo' => $tipo]);
+
+        return null === $evento || false === $evento ? null : (int) $evento;
+    }
+
+    /**
+     * Lo que implicó un evento: los demás eventos de su mismo documento (el movimiento, el ingreso) y los que el
+     * mismo usuario registró con el mismo equipo en los segundos de esa operación (p. ej. las licencias liberadas
+     * al devolverlo). Con el alcance del lector y con tope.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function relacionados(int $evento, int $maximo = 50): array
+    {
+        [$sql, $p] = $this->alcance->lectura('INV_KARDEX', 'k');
+
+        return array_map(self::aApi(...), $this->conexion->fetchAllAssociative(
+            'SELECT '.self::COLUMNAS.' FROM "INV_KARDEX" k JOIN "INV_KARDEX" m ON m."KDX_Evento" = :evento '
+            .'WHERE k."KDX_Evento" <> m."KDX_Evento" AND ('
+            .'(m."KDX_Documento_Tipo" IS NOT NULL AND k."KDX_Documento_Tipo" = m."KDX_Documento_Tipo" AND k."KDX_Documento_Ref" = m."KDX_Documento_Ref") '
+            .'OR (m."ACT_Activo" IS NOT NULL AND k."USU_Usuario" = m."USU_Usuario" '
+            ."AND k.\"KDX_Fecha\" BETWEEN m.\"KDX_Fecha\" - INTERVAL '5' SECOND AND m.\"KDX_Fecha\" + INTERVAL '5' SECOND "
+            .'AND (k."ACT_Activo" = m."ACT_Activo" OR k."KDX_Origen_Activo" = m."ACT_Activo" OR k."KDX_Destino_Activo" = m."ACT_Activo"))'
+            .') AND '.$sql.' ORDER BY k."KDX_Fecha", k."KDX_Evento" FETCH FIRST :maximo ROWS ONLY', [...$p, 'evento' => $evento, 'maximo' => $maximo]));
     }
 
     /**

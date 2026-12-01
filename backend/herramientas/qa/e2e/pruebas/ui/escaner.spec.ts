@@ -4,7 +4,7 @@
  * a nombre del técnico y con la cuenta del escáner.
  */
 import { test, expect } from '@playwright/test';
-import { consulta, iniciarSesionUi, irA, SEDES, sesionApi } from '../soporte';
+import { consulta, iniciarSesionUi, irA, SEDES, sesionApi, sufijo } from '../soporte';
 import { altaApi, area, persona, tipoMovimiento, tipoYModelo } from '../datos';
 
 const CODIGO = '482916';
@@ -24,6 +24,13 @@ test('escáner: abre el equipo por su QR y lo devuelve con el código de un téc
   const asignado = await jefe.ctx.post('/api/v1/trazabilidad/movimientos', { data: { ACT_Activo: equipo.ACT_Activo, PER_Persona: ana, ARE_Area: lugar,
     TMO_Tipo_Movimiento: await tipoMovimiento('Asignación'), MOV_Motivo: 'QA escáner' } });
   expect(asignado.status(), await asignado.text()).toBe(201);
+  // Con una licencia instalada: la devolución la libera y el detalle del evento lo muestra.
+  const sw = await (await jefe.ctx.post('/api/v1/soft/software', { data: { SOF_Nombre: `QA Soft ${sufijo()}`, SOF_Version: '1.0', SOF_Fabricante: 'QA' } })).json();
+  const tl = await (await jefe.ctx.post('/api/v1/soft/tipos-licencia', { data: { TLI_Nombre: `QA Tipo ${sufijo()}` } })).json();
+  const lic = await jefe.ctx.post('/api/v1/soft/licencias', { data: { SOF_Software: sw.SOF_Software, TLI_Tipo_Licencia: tl.TLI_Tipo_Licencia, LIC_Cantidad_Total: 2 } });
+  expect(lic.status(), await lic.text()).toBe(201);
+  const instalada = await jefe.ctx.post('/api/v1/soft/instalaciones', { data: { ACT_Activo: equipo.ACT_Activo, LIC_Licencia: (await lic.json()).LIC_Licencia } });
+  expect(instalada.status(), await instalada.text()).toBe(201);
 
   // Entra directo a su pantalla; las demás no existen para esta cuenta.
   await iniciarSesionUi(page, 'qa_escaner');
@@ -44,7 +51,8 @@ test('escáner: abre el equipo por su QR y lo devuelve con el código de un téc
   const devolucion = page.getByRole('dialog').filter({ hasText: `Devolver ${equipo.ACT_Codigo_Interno}` });
   await devolucion.getByRole('combobox', { name: 'Motivo' }).click();
   await page.getByRole('option', { name: 'Cambio de equipo' }).click();
-  await expect(devolucion.getByText('Software revisado', { exact: false })).toBeVisible();
+  // Tiene una licencia instalada: el diálogo dice cuántas se liberarán (todas marcadas por defecto).
+  await expect(devolucion.getByText(/Se liberar/)).toBeVisible();
   await devolucion.getByRole('button', { name: 'Registrar devolución' }).click();
 
   const autorizar = page.getByRole('dialog').filter({ hasText: 'Autorice el cambio' });
@@ -61,4 +69,23 @@ test('escáner: abre el equipo por su QR y lo devuelve con el código de un téc
   expect(evento, 'evento DEVOLUCION en el kardex').toBeTruthy();
   expect(evento.U.toLowerCase()).toBe(tecnico.usuario.id.replace(/-/g, '').toLowerCase());
   expect(JSON.parse(evento.D).cuenta).toBe('qa_escaner');
+
+  // El técnico abre el evento en el historial: quién lo autorizó y desde qué cuenta, el motivo,
+  // la licencia liberada y la hoja de descargo en el visor, sin descargarla.
+  const pagina = await (await page.context().browser()!.newContext({ ignoreHTTPSErrors: true })).newPage();
+  await iniciarSesionUi(pagina, 'qa_tecnico_codigo');
+  await irA(pagina, `/activos/${encodeURIComponent(equipo.ACT_Codigo_Interno)}`);
+  // Para el técnico la ficha es una página completa (el escáner la abre en un diálogo).
+  await expect(pagina.getByRole('heading', { name: equipo.ACT_Codigo_Interno })).toBeVisible();
+  await pagina.getByRole('tab', { name: 'Historial' }).click();
+  await pagina.getByRole('button', { name: 'Abrir el detalle: Devolución' }).first().click();
+  const detalle = pagina.getByRole('dialog', { name: /^Devolución/ });
+  await expect(detalle).toBeVisible();
+  await expect(detalle.getByText(tecnico.usuario.username, { exact: false }).first()).toBeVisible();
+  await expect(detalle.getByText('«qa_escaner»', { exact: false })).toBeVisible();
+  await expect(detalle.getByText('Cambio de equipo', { exact: false }).first()).toBeVisible();
+  await expect(detalle.getByText('Licencia retirada')).toBeVisible();
+  await pagina.screenshot({ path: info.outputPath('detalle-evento.png') });
+  await detalle.getByRole('button', { name: 'Ver hoja de descargo' }).click();
+  await expect(pagina.getByRole('dialog', { name: /\.pdf$/ })).toBeVisible({ timeout: 30_000 });
 });

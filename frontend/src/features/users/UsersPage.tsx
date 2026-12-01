@@ -258,6 +258,7 @@ export const UsersPage = () => {
     <Box>
       <PageHeader
         title={t('users.title')}
+        help="users"
         subtitle={t('users.subtitle')}
         actions={(
           <>

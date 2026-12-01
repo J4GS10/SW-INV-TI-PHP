@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Box, Card, CardContent, Chip, CircularProgress, Divider, LinearProgress, List, ListItem, ListItemText, Typography, } from '@mui/material';
+import { Box, Card, CardContent, Chip, CircularProgress, Divider, List, ListItem, ListItemText, Typography, } from '@mui/material';
 import BuildIcon from '@mui/icons-material/Build';
 import ComputerIcon from '@mui/icons-material/Computer';
 import DeleteSweepIcon from '@mui/icons-material/DeleteSweep';
@@ -17,6 +17,7 @@ import { formatMoneyTotals } from '../../utils/currency';
 import { usePermissions } from '../../hooks/usePermissions';
 import { DataQualityCard } from './DataQualityCard';
 import { useLiveTick } from '../../hooks/useLiveRefresh';
+import { useAuth } from '../../context/auth-context';
 interface DashboardDistributionItem {
     label: string;
     total: number;
@@ -78,14 +79,11 @@ const Distribution = ({ items, max, emptyText, colorOf, }: {
             <Typography variant="body2">{item.label}</Typography>
             <Typography variant="body2" fontWeight={600}>{item.total}</Typography>
           </Box>
-          <LinearProgress variant="determinate" value={max ? (item.total / max) * 100 : 0} aria-label={`${item.label}: ${item.total}`} sx={{
-                height: 7,
-                borderRadius: 5,
-                bgcolor: alpha(theme.palette.text.primary, 0.1),
-                '& .MuiLinearProgress-bar': {
-                    bgcolor: ensureReadable(colorOf ? colorOf(item.label) : theme.palette.primary.main, bg, 3),
-                },
-            }}/>
+          {/* Una barra de un gráfico, no un progreso: con role=progressbar se anunciaba como algo cargando. */}
+          <Box role="img" aria-label={`${item.label}: ${item.total}`} sx={{ height: 7, borderRadius: 5, overflow: 'hidden', bgcolor: alpha(theme.palette.text.primary, 0.1) }}>
+            <Box sx={{ height: '100%', width: `${max ? (item.total / max) * 100 : 0}%`, borderRadius: 5,
+                    bgcolor: ensureReadable(colorOf ? colorOf(item.label) : theme.palette.primary.main, bg, 3) }}/>
+          </Box>
         </Box>))}
     </Box>);
 };
@@ -101,20 +99,28 @@ const statusColor = (label: string) => {
         return '#f87171';
     return '#94a3b8';
 };
+/**
+ * Últimos indicadores recibidos en esta pestaña, con la cuenta que los pidió: solo se reutilizan para esa
+ * misma cuenta (otra que entre en la misma pestaña los pide de nuevo; cada rol y sede ve otros números).
+ */
+let ultimosIndicadores: { cuenta: string; datos: DashboardStats } | null = null;
+const indicadoresDe = (cuenta: string | undefined) => (cuenta && ultimosIndicadores?.cuenta === cuenta ? ultimosIndicadores.datos : null);
 export const DashboardPage = () => {
     const { t, i18n } = useTranslation();
     // Cada rol ve los indicadores de lo que le corresponde (el servidor tampoco
     // envía costos a quien no los ve ni licencias a quien no ve software).
     const { canSeeCosts, canSeeSoftware, canAdminInventory } = usePermissions();
-    const [stats, setStats] = useState<DashboardStats | null>(null);
-    const [loading, setLoading] = useState(true);
+    // Al volver al panel se muestran al instante los últimos indicadores y se refrescan detrás.
+    const cuenta = useAuth().user?.sub;
+    const [stats, setStats] = useState<DashboardStats | null>(() => indicadoresDe(cuenta));
+    const [loading, setLoading] = useState(() => indicadoresDe(cuenta) === null);
     const liveTick = useLiveTick();
     useEffect(() => {
         client.get('/stats/dashboard')
-            .then(({ data }) => setStats(data))
-            .catch(() => setStats({}))
+            .then(({ data }) => { if (cuenta) ultimosIndicadores = { cuenta, datos: data }; setStats(data); })
+            .catch(() => setStats((s) => s ?? {}))
             .finally(() => setLoading(false));
-    }, [liveTick]);
+    }, [liveTick, cuenta]);
     if (loading) {
         return (<Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '50vh' }}>
         <CircularProgress aria-label={t('common.loading')} sx={{ color: 'primary.main' }}/>

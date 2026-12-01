@@ -55,7 +55,9 @@ test('etiquetas QR: el PDF lleva el código de cada activo', async () => {
   const codigos = [(await altaApi(jefe, cat.modelo, cat.tipo)).ACT_Codigo_Interno, (await altaApi(jefe, cat.modelo, cat.tipo)).ACT_Codigo_Interno];
   const pdf = await jefe.ctx.post('/api/v1/core/activos/etiquetas.pdf', { data: { codigos } });
   expect(pdf.status()).toBe(200);
-  expect((await leerQr((await pdfAPng(await pdf.body()))[0])).sort()).toEqual([...codigos].sort());
+  // El QR es la dirección de la ficha; el código va al final.
+  const leidos = await leerQr((await pdfAPng(await pdf.body()))[0]);
+  expect(leidos.map((qr) => decodeURIComponent(qr.split('/activos/').pop() ?? '')).sort()).toEqual([...codigos].sort());
 });
 
 test('mantenimiento: ticket con detalle, cierre y estado del activo', async () => {

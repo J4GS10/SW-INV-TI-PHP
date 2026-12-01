@@ -11,6 +11,7 @@ use App\Db\Transaccion;
 use App\Dominio\ErrorDominio;
 use App\Dominio\Ident;
 use App\Dominio\Reloj;
+use App\Dominio\Telefono;
 use App\Inventario\Puertos\GarantiasActivos;
 use App\Inventario\Puertos\Proveedores;
 use App\Repositorio\GobiernoRepositorio;
@@ -45,7 +46,8 @@ final readonly class Compras
     private static function proveedorAApi(array $f): array
     {
         return ['PRV_Nombre' => $f['PRV_Nombre'], 'PRV_Identificacion_Fiscal' => $f['PRV_Identificacion_Fiscal'], 'PRV_Contacto' => $f['PRV_Contacto'],
-            'PRV_Email' => $f['PRV_Email'], 'PRV_Telefono' => $f['PRV_Telefono'], 'PRV_Direccion' => $f['PRV_Direccion'],
+            'PRV_Email' => $f['PRV_Email'], 'PRV_Telefono_Pais' => $f['PRV_Telefono_Pais'], 'PRV_Telefono_Numero' => $f['PRV_Telefono_Numero'],
+            'PRV_Telefono_E164' => $f['PRV_Telefono_E164'], 'PRV_Direccion' => $f['PRV_Direccion'],
             'PRV_Proveedor' => (int) $f['PRV_Proveedor'], 'PRV_Activo' => 1 === (int) $f['PRV_Activo'], ...Esquema::version($f)];
     }
 
@@ -70,6 +72,8 @@ final readonly class Compras
      */
     public function crearProveedor(array $d, string $usuario, ?string $ip): array
     {
+        $d = Telefono::normalizarCampos($d, 'PRV');
+
         return $this->transaccion->ejecutar(function () use ($d, $usuario, $ip): array {
             if ($this->proveedores->existeNombre((string) $d['PRV_Nombre'])) {
                 throw ErrorDominio::conflicto('SUPPLIER_ALREADY_EXISTS');
@@ -88,6 +92,8 @@ final readonly class Compras
      */
     public function cambiarProveedor(int $id, array $cambios, string $usuario, ?string $ip): array
     {
+        $cambios = Telefono::normalizarCampos($cambios, 'PRV');
+
         return $this->transaccion->ejecutar(function () use ($id, $cambios, $usuario, $ip): array {
             $this->proveedor($id);
             $this->proveedores->actualizar($id, $cambios);

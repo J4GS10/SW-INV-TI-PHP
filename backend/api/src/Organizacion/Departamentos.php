@@ -61,7 +61,7 @@ final readonly class Departamentos
             'DEP_Descripcion' => $dep['DEP_Descripcion'], 'DEP_Activo' => 1 === (int) $dep['DEP_Activo'],
             'personas' => array_map(static fn (array $p): array => [
                 'PER_Persona' => Ident::aTexto((string) $p['PER_Persona']), 'nombre_completo' => "{$p['PER_Primer_Nombre']} {$p['PER_Primer_Apellido']}",
-                'PER_Email_Corporativo' => $p['PER_Email_Corporativo'], 'PER_Telefono' => $p['PER_Telefono'], 'PER_Estado' => 1 === (int) $p['PER_Estado'],
+                'PER_Email_Corporativo' => $p['PER_Email_Corporativo'], 'PER_Telefono_E164' => $p['PER_Telefono_E164'], 'PER_Estado' => 1 === (int) $p['PER_Estado'],
                 'activos_asignados' => $porPersona[$p['PER_Persona']] ?? [],
             ], $personas),
             'totales' => ['personas' => \count($personas), 'activos' => array_sum(array_map('count', $porPersona))],

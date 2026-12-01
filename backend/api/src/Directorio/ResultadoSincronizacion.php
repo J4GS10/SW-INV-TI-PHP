@@ -24,6 +24,12 @@ final class ResultadoSincronizacion
     public array $protegidos = [];
     /** @var list<array{email: ?string, detalle: string}> */
     public array $errores = [];
+    /**
+     * Teléfonos de AD que no se pudieron separar en país y número: se guardaron como número (si caben) o no se guardaron.
+     *
+     * @var list<array{email: ?string, telefono: string, guardado: bool}>
+     */
+    public array $telefonosPorRevisar = [];
     public int $bajasRetenidas = 0;
     public ?string $advertencia = null;
 
@@ -35,6 +41,11 @@ final class ResultadoSincronizacion
     public function error(?string $correo, string $detalle): void
     {
         $this->errores[] = ['email' => $correo, 'detalle' => $detalle];
+    }
+
+    public function telefonoPorRevisar(?string $correo, string $telefono, bool $guardado): void
+    {
+        $this->telefonosPorRevisar[] = ['email' => $correo, 'telefono' => $telefono, 'guardado' => $guardado];
     }
 
     /**
@@ -49,6 +60,7 @@ final class ResultadoSincronizacion
             'creados' => $this->creados, 'actualizados' => $this->actualizados, 'vinculados' => $this->vinculados,
             'desactivados' => $this->desactivados, 'reactivados' => $this->reactivados, 'jefes_asignados' => $this->jefesAsignados,
             'pendientes_con_activos' => $this->pendientesConActivos, 'protegidos' => $this->protegidos, 'errores' => $this->errores,
+            'telefonos_por_revisar' => $this->telefonosPorRevisar,
             'bajas_retenidas' => $this->bajasRetenidas, 'advertencia' => $this->advertencia,
         ];
     }
@@ -80,6 +92,9 @@ final class ResultadoSincronizacion
             ], (array) ($r['pendientes_con_activos'] ?? [])),
             'errores' => array_map(static fn (array $e): array => ['email' => $e['email'] ?? null, 'detalle' => (string) $e['detalle']],
                 (array) ($r['errores'] ?? [])),
+            'telefonos_por_revisar' => array_map(static fn (array $t): array => [
+                'email' => $t['email'] ?? null, 'telefono' => (string) $t['telefono'], 'guardado' => (bool) $t['guardado'],
+            ], (array) ($r['telefonos_por_revisar'] ?? [])),
             'bajas_retenidas' => $entero('bajas_retenidas'),
             'advertencia' => $r['advertencia'] ?? null,
         ];
