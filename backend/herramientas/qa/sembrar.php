@@ -91,6 +91,7 @@ $plan = [
     'qa_entrega_ti' => ['ADMIN_TI', false, ['A'], 'TOTP', false], // entrega con persona y área creadas en línea: cuenta propia
     'qa_escaner' => ['ESCANER', false, ['A'], 'TOTP', false], // teléfono de bodega: ve y cambia solo con el código de un técnico
     'qa_tecnico_codigo' => ['TECNICO', false, ['A'], 'TOTP', false], // técnico que autoriza en el escáner con su código
+    'qa_avisos_tecnico' => ['TECNICO', false, ['A'], null, false], // mínimos y avisos (mejora 11): su campana y sus preferencias
     'qa_enrolar' => ['ADMIN_TI', true, [], null, false],
     'qa_admin_ti_norte' => ['ADMIN_TI', false, ['A'], 'TOTP', false],
     'qa_tecnico_norte' => ['TECNICO', false, ['A'], null, false],

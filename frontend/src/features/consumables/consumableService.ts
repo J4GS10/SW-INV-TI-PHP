@@ -1,6 +1,6 @@
 import client from '../../api/axios';
 import {
-  Consumible, ConsumibleCreate, MovimientoConsumible, StockAjusteCreate, StockMovimientoCreate,
+  Consumible, ConsumibleCreate, ConsumibleUmbrales, MovimientoConsumible, StockAjusteCreate, StockMovimientoCreate,
 } from '../../types/consumables';
 
 export const consumableService = {
@@ -17,6 +17,12 @@ export const consumableService = {
 
   update: async (id: number, data: Partial<ConsumibleCreate> & { CON_Activo?: boolean }): Promise<Consumible> => {
     const r = await client.patch<Consumible>(`/consumibles/${id}`, data);
+    return r.data;
+  },
+
+  /** Mínimos y avisos (TI y el técnico de la sede); con la versión de fila que se abrió. */
+  umbrales: async (id: number, data: ConsumibleUmbrales & { row_version?: number }): Promise<Consumible> => {
+    const r = await client.patch<Consumible>(`/consumibles/${id}/umbrales`, data);
     return r.data;
   },
 

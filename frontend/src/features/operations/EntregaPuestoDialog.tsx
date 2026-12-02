@@ -9,6 +9,7 @@ import type { PersonaResumen } from '../../types/users';
 import { EntregaPuestoForm } from './EntregaPuestoForm';
 import { nombrePersona } from '../../utils/personas';
 import { EntregaResultado } from './EntregaResultado';
+import { MovementEvidence } from './MovementEvidence';
 import { Dialog } from '../../components/ui/Dialog';
 import { useDraftRemover } from '../../hooks/useFormDraft';
 
@@ -40,12 +41,19 @@ export const EntregaPuestoDialog = ({ open, activosIniciales, personaInicial, on
       </DialogTitle>
       <DialogContent dividers>
         {hecho ? (
-          <EntregaResultado
-            resultado={hecho.res}
-            tipoActa="entrega"
-            mensaje={t('handover.done', { count: hecho.res.total, person: nombrePersona(hecho.persona) })}
-            onDeshecho={cerrar}
-          />
+          <>
+            <EntregaResultado
+              resultado={hecho.res}
+              tipoActa="entrega"
+              mensaje={t('handover.done', { count: hecho.res.total, person: nombrePersona(hecho.persona) })}
+              onDeshecho={cerrar}
+            />
+            {/* Foto del equipo entregado o acta firmada, por equipo: quedan en el detalle del movimiento. */}
+            {hecho.res.items.map((it) => (
+              <MovementEvidence key={it.MOV_Movimiento} movimiento={it.MOV_Movimiento} tipo="ASIGNACION"
+                etiqueta={hecho.res.items.length > 1 ? it.codigo : undefined} />
+            ))}
+          </>
         ) : open && (
           <EntregaPuestoForm
             key={clave}

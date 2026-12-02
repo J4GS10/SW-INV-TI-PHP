@@ -47,6 +47,8 @@ export interface Modelo {
   MOD_Modelo: number;
   MOD_Nombre: string;
   MOD_Anio_Lanzamiento?: number | null;
+  /** Fin de soporte del fabricante (YYYY-MM-DD); avisa antes de llegar. */
+  MOD_Fin_Soporte?: string | null;
   MAR_Marca: number; // FK
   TCN_Tipo_Conexion?: number | null; // FK
   TAC_Tipo_Activo?: number | null; // FK (cascada por tipo)
@@ -55,6 +57,7 @@ export interface Modelo {
 export interface ModeloCreate {
   MOD_Nombre: string;
   MOD_Anio_Lanzamiento?: number;
+  MOD_Fin_Soporte?: string | null;
   MAR_Marca: number;
   TCN_Tipo_Conexion?: number;
   TAC_Tipo_Activo?: number | null;

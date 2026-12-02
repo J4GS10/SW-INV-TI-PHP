@@ -134,7 +134,7 @@ final readonly class PurchasingReports
             'currency' => $row['CON_Moneda'],
             'last_entry_at' => self::timestamp($row['LAST_ENTRY_AT']),
         ], $this->connection->fetchAllAssociative(
-            'SELECT c."CON_Consumible", c."CON_Nombre", c."CON_Stock_Actual", c."CON_Stock_Minimo", c."CON_Costo_Unitario", c."CON_Moneda", '
+            'SELECT c."CON_Consumible", c."CON_Nombre", c."CON_Stock_Actual", '.\App\Alerts\Infrastructure\StockSql::minimum('c').' "CON_Stock_Minimo", c."CON_Costo_Unitario", c."CON_Moneda", '
             .'(SELECT MAX(k."KDX_Fecha") FROM "INV_KARDEX" k WHERE k."CON_Consumible" = c."CON_Consumible" AND k."KDX_Tipo" = \'CONSUMIBLE_ENTRADA\') AS "LAST_ENTRY_AT" '
             .'FROM "INV_CONSUMIBLE" c WHERE c."CON_Activo" = 1 AND '.$where.' ORDER BY c."CON_Nombre"',
             $params,

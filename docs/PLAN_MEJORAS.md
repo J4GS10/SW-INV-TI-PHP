@@ -175,3 +175,42 @@ Medido en producción: la API responde en 65–100 ms con el servidor caliente y
 - Cambiar la clave compartida que se escribió en el chat.
 - `FRONTEND_BASE_URL` apunta a .105 y el equipo está en .124. Definir un nombre DNS o una IP fija: los enlaces de los correos dependen de esto.
 - Hacer el commit y el push de todo lo desplegado, con la confirmación del usuario.
+
+## Pruebas completas del 2026-12-02 (caja blanca, caja negra y recorrido)
+
+Resultado: PHPStan sin errores; 181 unitarias del backend; tsc, eslint y vitest (121); integración 419 pruebas (1 fallo de la prueba, corregido); navegador 168 bien, 7 mal (2 de accesibilidad reales, 5 de las pruebas), todo diagnosticado. Sin fallas de lógica de negocio. Producción restaurada a limpio con huella idéntica.
+
+### 14. Accesibilidad — hecho y desplegado (2026-12-02)
+
+- La campana de avisos: el nombre accesible empieza con el número de la insignia (WCAG 2.5.3).
+- El indicador «cargando» de las tablas tiene nombre (axe aria-progressbar-name), 26 pantallas.
+- Verificado: `movil.spec` y `login.spec` en Chromium, Firefox, WebKit, Android y iPhone (48 pruebas en verde).
+
+### 15. Flujo y experiencia de uso — hecho y desplegado (2026-12-02)
+
+- **Avisos que no se apilan:** `preventDuplicate` en el proveedor de avisos.
+- **Alta del empleado desde «Nuevo usuario»** (decisión del usuario: «Permitir crear persona»): SUPER_ADMIN y ADMIN_SEGURIDAD crean la persona que falta con el mismo formulario de Personas y queda elegida. `POST /org/personas` admite IAM; editar y dar de baja siguen siendo solo de TI. Integración: `OrganizacionTest::testIamCreaLaPersonaQueFaltaPeroNoLaEdita`; navegador: recorrido 1b.
+- **Primer ingreso con 2FA:** «Paso N de 3» (clave, segundo factor, códigos) con barra con nombre; 2 pasos si no hubo clave temporal. Recorrido 2 lo comprueba.
+- **Política de contraseñas visible:** la lista marca también «sin 4 iguales», «sin secuencias de 4» y «sin su usuario», igual que el servidor; la clave generada siempre las cumple (`utils/password.test.ts`).
+- **Guías que tapaban un formulario empezado (hallazgo del recorrido):** con las preferencias cargando, la guía de la pantalla se abría encima de lo que la persona ya escribía y le quitaba el foco. Ahora no se abre sola si ya tocó, tecleó o escribió algo; queda en «¿Cómo se hace?».
+- **«Por completar» en vivo:** cargaba una vez; ahora usa `useLiveRefresh` y conserva lo escrito. (Pendiente de desplegar y de la corrida final.)
+
+### 16. Mantenimiento de pruebas — hecho
+
+- `TareasTest` valida cada tarea registrada contra el programador; solo fija las críticas (purga y mantenimiento de seguridad cada 6 h, avisos de umbral cada 15 min) y la cola de correo según `OUTBOX_POLL_SECONDS`.
+
+### 17. Rendimiento y operación
+
+- Hecho: `var/` de la suite en un volumen de Docker por corrida y límite de memoria (`SUITE_MEMORIA`, 3 GB por defecto) en `pruebas_produccion.sh`.
+- Por medir: el sondeo (`SONDEO=SI`) con el volumen.
+- Cada ventana detiene producción 20–40 minutos: planificarlas fuera de horario.
+
+### 18. Recorrido completo — validado (2026-12-02)
+
+`qa/e2e/pruebas/recorrido` con 6 cuentas nuevas creadas en la interfaz y la clave de prueba: 8 de 8 en verde. Kardex del equipo: RECEPCION → ESPECIFICACION ×3 → CAMBIO_DATOS → ASIGNACION → TRANSFERENCIA → MANTENIMIENTO_ENTRADA → MANTENIMIENTO_SALIDA → DEVOLUCION → baja aprobada por otro ADMIN_TI; cadena íntegra.
+
+### 19. Para considerar (sin decidir)
+
+- **Completar una unidad deja una línea de kardex por dato** (cada especificación y la serie). Es trazable, pero la hoja de vida se alarga; se podría agrupar el alta de datos en un solo evento con el detalle.
+- **Tras cada restauración el migrador vuelve a crear la política `INV_RLS_ESCRITURA` de `ALR_NOTIFICATION`**: el respaldo Data Pump no la trae. Con el sistema detenido no hay riesgo, pero conviene revisar por qué no viaja en el respaldo.
+- **Falta validar:** la suite completa de navegador e integración una vez más con todo lo desplegado; `resistencia.sh`; la auditoría UX con capturas.

@@ -21,7 +21,7 @@ interface Props {
 export const ChangePasswordDialog = ({ open, onClose }: Props) => {
   const { t } = useTranslation();
   const { enqueueSnackbar } = useSnackbar();
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [policy, setPolicy] = useState(DEFAULT_PASSWORD_POLICY);
   const [current, setCurrent] = useState('');
@@ -32,7 +32,7 @@ export const ChangePasswordDialog = ({ open, onClose }: Props) => {
   const matches = next.length > 0 && next === confirm;
   const differs = next.length > 0 && next !== current;
   const sameAsCurrent = next.length > 0 && next === current;
-  const canSubmit = current.length > 0 && meetsPolicy(next, policy) && matches && differs;
+  const canSubmit = current.length > 0 && meetsPolicy(next, policy, user?.sub) && matches && differs;
 
   const handleClose = () => {
     setCurrent('');
@@ -101,6 +101,7 @@ export const ChangePasswordDialog = ({ open, onClose }: Props) => {
               password={next}
               showHistory
               policy={policy}
+              username={user?.sub}
               extra={[
                 { label: t('security.password_rules.different'), ok: differs },
                 { label: t('security.password_rules.match'), ok: matches },

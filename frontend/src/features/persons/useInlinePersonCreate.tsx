@@ -20,10 +20,10 @@ export interface InlinePersonCreate {
  * or the existing one the user picks from the duplicate warning — comes back selected.
  */
 export function useInlinePersonCreate(onCreated: (persona: PersonaResumen) => void): InlinePersonCreate {
-  const { canAdminInventory } = usePermissions();
+  const { canCreatePeople } = usePermissions();
   const [typed, setTyped] = useState<string | null>(null);
   const open = useCallback((text: string) => setTyped(text.trim()), []);
-  const dialog = canAdminInventory ? (
+  const dialog = canCreatePeople ? (
     <PersonDialog
       open={typed !== null}
       initialName={typed ?? ''}
@@ -32,5 +32,5 @@ export function useInlinePersonCreate(onCreated: (persona: PersonaResumen) => vo
       onUseExisting={(persona) => { setTyped(null); onCreated(persona); }}
     />
   ) : null;
-  return { canCreate: canAdminInventory, open, dialog };
+  return { canCreate: canCreatePeople, open, dialog };
 }

@@ -51,6 +51,7 @@ import { stateLabel } from '../../utils/catalogLabels';
 import { EmptyState } from '../../components/ui';
 import { useSnackbar } from 'notistack';
 import { AttachmentsSection } from '../attachments/AttachmentsSection';
+import { PrinterCartridgesSection } from '../alerts/PrinterCartridgesSection';
 import { SectionCard } from '../../components/ui';
 import { assetSubtitle, serialLabel } from '../../utils/assetDisplay';
 import { Activo, EstadoOperativo, Marca, Modelo, TipoActivo } from '../../types/inventory';
@@ -635,6 +636,7 @@ export const AssetDetailDialog = ({ open, asset, marcas: marcasProp = SIN_DATOS,
           </SectionCard>)}
 
         {tab === 5 && (<SectionCard title={t('asset_supplies.title')} subtitle={t('asset_supplies.subtitle')} icon={<OpacityIcon fontSize="small"/>}>
+            <PrinterCartridgesSection assetId={asset.ACT_Activo}/>
             <ConsumiblesEquipo activoId={asset.ACT_Activo}/>
           </SectionCard>)}
 

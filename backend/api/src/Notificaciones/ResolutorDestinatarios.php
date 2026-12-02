@@ -65,7 +65,7 @@ final readonly class ResolutorDestinatarios
             return [];
         }
         $pares = [];
-        if ($regla->notificarAfectado) {
+        if ($regla->notificarAfectado || $evento->esAviso()) {
             array_push($pares, ...array_map(static fn (string $c): Destinatario => new Destinatario($c, 'afectado'), $afectados));
         }
         if ($regla->notificarJefe) {

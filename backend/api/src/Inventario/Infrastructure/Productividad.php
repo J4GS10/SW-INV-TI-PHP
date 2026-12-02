@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Inventario\Infrastructure;
 
+use App\Alerts\Domain\ThresholdKey;
+use App\Alerts\Infrastructure\AlertStore;
+use App\Alerts\Infrastructure\ThresholdSql;
 use App\Catalogo\ClasesActivo;
 use App\Dominio\Ident;
 use App\Dominio\Reloj;
@@ -25,8 +28,14 @@ final readonly class Productividad
     private const array DOMINIOS_PROVISIONALES = ['%example.com', '%.example', '%.local', '%.test', '%.invalid'];
     private const int MAX_ITEMS_VERIFICACION = 50;
 
-    public function __construct(private Connection $conexion, private Alcance $alcance)
+    public function __construct(private Connection $conexion, private Alcance $alcance, private AlertStore $umbrales)
     {
+    }
+
+    /** Global value of a threshold (the one ADMIN_TI set, else its default). */
+    private function global(ThresholdKey $key): int
+    {
+        return $this->umbrales->threshold($key->value, null, null) ?? (int) $key->defaultValue();
     }
 
     /** @param array<string, mixed> $p */
@@ -354,7 +363,8 @@ final readonly class Productividad
                 .' GROUP BY d."DEP_Nombre" ORDER BY COUNT(m."MOV_Movimiento") DESC', $pMov));
         $garantias = array_map(static fn (array $f): array => ['codigo' => $f[0], 'fin_garantia' => substr((string) $f[1], 0, 10)],
             $this->conexion->fetchAllNumeric("SELECT a.\"ACT_Codigo_Interno\", a.\"ACT_Fin_Garantia\" FROM \"INV_ACTIVO\" a WHERE a.\"ACT_Fin_Garantia\" IS NOT NULL "
-                ."AND a.\"ACT_Fin_Garantia\" >= TO_DATE(:hoy, 'YYYY-MM-DD') AND a.\"ACT_Fin_Garantia\" <= TO_DATE(:hoy, 'YYYY-MM-DD') + 90 AND {$aAct} "
+                ."AND a.\"ACT_Fin_Garantia\" >= TO_DATE(:hoy, 'YYYY-MM-DD') AND a.\"ACT_Fin_Garantia\" <= TO_DATE(:hoy, 'YYYY-MM-DD') + "
+                .ThresholdSql::value(ThresholdKey::WARRANTY_DAYS, $this->global(ThresholdKey::WARRANTY_DAYS), 'a."SED_Sede"')." AND {$aAct} "
                 .'ORDER BY a."ACT_Fin_Garantia" FETCH FIRST 50 ROWS ONLY', [...$pAct, 'hoy' => $hoy]));
         $vencidas = (int) $this->conexion->fetchOne("SELECT COUNT(*) FROM \"INV_ACTIVO\" a WHERE a.\"ACT_Fin_Garantia\" IS NOT NULL AND a.\"ACT_Fin_Garantia\" < TO_DATE(:hoy, 'YYYY-MM-DD') "
             ."AND {$aAct}", [...$pAct, 'hoy' => $hoy]);
@@ -368,7 +378,8 @@ final readonly class Productividad
         [$licTotal, $licUsadas] = $this->conexion->fetchNumeric('SELECT NVL(SUM("LIC_Cantidad_Total"), 0), NVL(SUM("LIC_Cantidad_Usada"), 0) FROM "INV_LICENCIA"') ?: [0, 0];
         $porAgotar = array_map(static fn (array $f): array => ['software' => $f[0] ?? '—', 'usadas' => (int) $f[1], 'total' => (int) $f[2]],
             $this->conexion->fetchAllNumeric('SELECT s."SOF_Nombre", l."LIC_Cantidad_Usada", l."LIC_Cantidad_Total" FROM "INV_LICENCIA" l LEFT JOIN "INV_SOFTWARE" s '
-                .'ON s."SOF_Software" = l."SOF_Software" WHERE l."LIC_Cantidad_Total" > 0 AND l."LIC_Cantidad_Usada" * 100 >= l."LIC_Cantidad_Total" * 80'));
+                .'ON s."SOF_Software" = l."SOF_Software" WHERE l."LIC_Cantidad_Total" > 0 AND l."LIC_Cantidad_Usada" * 100 >= l."LIC_Cantidad_Total" * '
+                .ThresholdSql::value(ThresholdKey::LICENSE_SEATS_PERCENT, $this->global(ThresholdKey::LICENSE_SEATS_PERCENT), null, 'l."LIC_Licencia"')));
         $libres = $porEstado['En Bodega'] ?? 0;
         $datos = ['activos_totales' => $total, 'activos_asignados' => $porEstado['Asignado'] ?? 0, 'activos_stock' => $libres, 'custodias_abiertas' => $custodias,
             'licencias_total' => (int) $licTotal, 'licencias_usadas' => (int) $licUsadas, 'licencias_disponibles' => (int) $licTotal - (int) $licUsadas,

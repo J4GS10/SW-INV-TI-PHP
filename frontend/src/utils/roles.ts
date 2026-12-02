@@ -90,6 +90,9 @@ export function grantableRoles(requester: UserRole | undefined): UserRole[] {
   return canManageRole(requester) ? [...ALL_ROLES] : [];
 }
 
+/** Roles que pueden recibir algún aviso de umbral (los de gobierno y el escáner no). */
+export const ALERT_RECEIVER_ROLES: UserRole[] = ['ADMIN_TI', 'TECNICO', 'COMPRAS', 'AUDITOR', 'CONSULTA'];
+
 /** Permisos de escritura del rol (la UI oculta lo que el backend rechazaría). */
 export function permissionsFor(role: UserRole | undefined) {
   return {
@@ -99,6 +102,8 @@ export function permissionsFor(role: UserRole | undefined) {
     /** Asignar, devolver, transferir y reportar una falla: TI y técnicos, o el escáner con el código de uno de ellos. */
     canOperateWithCode: !!role && (OPERATOR_ROLES.includes(role) || role === 'ESCANER'),
     canAdminInventory: !!role && INVENTORY_ADMIN_ROLES.includes(role),
+    /** Alta de personas: TI, y quien crea cuentas (el empleado puede faltar al darle acceso). Espejo de POST /org/personas. */
+    canCreatePeople: !!role && (INVENTORY_ADMIN_ROLES.includes(role) || IAM_ROLES.includes(role)),
     canExport: !!role && ['ADMIN_TI', 'AUDITOR'].includes(role),
     canExportFinance: !!role && FINANCE_EXPORT_ROLES.includes(role),
     canExportPurchases: !!role && (FINANCE_EXPORT_ROLES.includes(role) || role === 'COMPRAS'),
@@ -116,6 +121,10 @@ export function permissionsFor(role: UserRole | undefined) {
     /** Valor contable de un equipo y de la estación de trabajo de una persona. */
     canSeeAssetValue: !!role && ACCOUNTING_DETAIL_ROLES.includes(role),
     readOnly: role === 'AUDITOR' || role === 'CONSULTA',
+    /** Campana y Mi cuenta → Notificaciones (espejo de AlertsController::RECEPTORES). */
+    canReceiveAlerts: !!role && ALERT_RECEIVER_ROLES.includes(role),
+    /** Mínimos y umbrales de aviso: TI todo; el técnico, lo de sus sedes. */
+    canSetThresholds: !!role && OPERATOR_ROLES.includes(role),
   };
 }
 

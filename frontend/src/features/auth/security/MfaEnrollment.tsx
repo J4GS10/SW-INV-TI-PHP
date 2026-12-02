@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
   Box, Button, ButtonBase, Chip, CircularProgress, IconButton, Link, Paper, Stack, TextField, Tooltip, Typography,
@@ -13,9 +13,12 @@ import { getApiErrorMessage } from '../../../api/errors';
 import { authService } from '../authService';
 import { RecoveryCodesPanel } from './RecoveryCodesPanel';
 
-type Step = 'choose' | 'totp' | 'email' | 'recovery';
+export type MfaEnrollmentStep = 'choose' | 'totp' | 'email' | 'recovery';
+type Step = MfaEnrollmentStep;
 
 interface Props {
+  /** Avisa en qué paso está (la pantalla del primer ingreso muestra «Paso N de M»). */
+  onStepChange?: (step: MfaEnrollmentStep) => void;
   /** Se llama cuando el usuario confirma que guardó los códigos de recuperación. */
   onComplete: () => void;
   /** Si se pasa, muestra "Cancelar" en la elección de método. */
@@ -80,10 +83,11 @@ const MethodOption = ({ icon, title, caption, badge, disabled, unavailable, busy
  * y a continuación los códigos de recuperación. Se usa en la pantalla de MFA
  * obligatorio y en "Seguridad de la cuenta".
  */
-export const MfaEnrollment = ({ onComplete, onCancel, completeLabel }: Props) => {
+export const MfaEnrollment = ({ onComplete, onCancel, completeLabel, onStepChange }: Props) => {
   const { t } = useTranslation();
   const { enqueueSnackbar } = useSnackbar();
   const [step, setStep] = useState<Step>('choose');
+  useEffect(() => { onStepChange?.(step); }, [step, onStepChange]);
   const [busy, setBusy] = useState<'totp' | 'email' | 'activate' | null>(null);
   const [qr, setQr] = useState('');
   const [secret, setSecret] = useState('');

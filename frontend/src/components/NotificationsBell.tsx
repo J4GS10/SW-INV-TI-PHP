@@ -1,64 +1,153 @@
 import { useEffect, useState } from 'react';
-import { Badge, Box, IconButton, ListItemText, Menu, MenuItem, Tooltip, Typography } from '@mui/material';
+import {
+  Badge, Box, Button, Divider, IconButton, List, ListItemButton, ListItemText, Popover, Stack, Tooltip, Typography,
+} from '@mui/material';
 import NotificationsIcon from '@mui/icons-material/NotificationsNone';
+import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+
 import { inventarioService } from '../api/inventarioService';
 import { useAuth } from '../context/auth-context';
 import { DESTINO, pendientesDeRol } from '../features/dashboard/atencion';
+import { alertService, type Inbox } from '../features/alerts/alertService';
+import { alertLink, alertTitle } from '../features/alerts/alertText';
+import { AlertPreferencesDialog } from '../features/alerts/AlertPreferencesDialog';
+import { useLiveTick } from '../hooks/useLiveRefresh';
+import { usePermissions } from '../hooks/usePermissions';
 import type { ItemAtencion } from '../types/kardex';
-
-const CINCO_MINUTOS = 5 * 60_000;
+import { formatRelativeDate, parseApiDate } from '../utils/dates';
 
 /**
- * Campana de avisos dentro del sistema (mientras el correo siga pausado):
- * vencimientos, préstamos vencidos, aprobaciones, cuentas por cambiar… según
- * el rol. Se actualiza cada 5 minutos.
+ * Campana del sistema, con dos secciones:
+ * - «Avisos»: los de umbral que la persona pidió (stock, tinta, licencias, garantías…), llegan una vez
+ *   al cruzar el umbral y se marcan como leídos. Su tema propio de Mercure (`me/notificaciones`) la recarga.
+ * - «Pendientes de mi rol»: la bandeja de atención (préstamos vencidos, ingresos por confirmar…).
+ * La insignia suma avisos sin leer y pendientes urgentes. Todo se actualiza en vivo.
  */
-export const NotificationsBell = () => {
-  const { t } = useTranslation();
+export const NotificationsBell = ({ showPending = true }: { showPending?: boolean }) => {
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { canReceiveAlerts } = usePermissions();
   const [items, setItems] = useState<ItemAtencion[]>([]);
+  const [inbox, setInbox] = useState<Inbox>({ unread: 0, items: [] });
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const [prefsOpen, setPrefsOpen] = useState(false);
 
+  // Cualquier cambio puede mover la bandeja; los avisos propios llegan por el tema de la persona.
+  const tickPendientes = useLiveTick();
+  const tickAvisos = useLiveTick({ resources: ['me/notificaciones'] });
   useEffect(() => {
+    if (!showPending) return undefined;
     let vivo = true;
-    const cargar = () => inventarioService.atencion()
+    inventarioService.atencion()
       .then((r) => { if (vivo) setItems(pendientesDeRol(r, user?.role)); })
       .catch(() => undefined);
-    void cargar();
-    const id = window.setInterval(cargar, CINCO_MINUTOS);
-    return () => { vivo = false; window.clearInterval(id); };
-  }, [user?.role]);
+    return () => { vivo = false; };
+  }, [showPending, user?.role, tickPendientes]);
+  useEffect(() => {
+    if (!canReceiveAlerts) return undefined;
+    let vivo = true;
+    alertService.inbox()
+      .then((r) => { if (vivo) setInbox(r); })
+      .catch(() => undefined);
+    return () => { vivo = false; };
+  }, [canReceiveAlerts, tickAvisos]);
 
   const urgentes = items.filter((i) => i.severidad !== 'baja').reduce((a, i) => a + i.total, 0);
-  const etiqueta = t('notifications.title', { count: urgentes });
+  const total = urgentes + inbox.unread;
+  const etiqueta = inbox.unread > 0
+    ? `${t('alerts.bell.label_unread', { count: inbox.unread })} · ${t('notifications.title', { count: urgentes })}`
+    : t('notifications.title', { count: urgentes });
+
+  const abrirAviso = async (id: number, link: string | null, leido: boolean) => {
+    setAnchor(null);
+    if (!leido) {
+      try { setInbox(await alertService.markRead(id)); } catch { /* se reintenta al abrir otra vez */ }
+    }
+    if (link) navigate(link);
+  };
 
   return (
     <>
       <Tooltip title={etiqueta}>
-        {/* La insignia muestra «99+» pasado el máximo: el nombre accesible empieza con ese mismo texto (WCAG 2.5.3). */}
-        <IconButton size="small" aria-label={urgentes > 99 ? `99+ · ${etiqueta}` : etiqueta} onClick={(e) => setAnchor(e.currentTarget)}>
-          <Badge badgeContent={urgentes} color="warning" max={99}>
+        {/* El nombre accesible empieza con el número que muestra la insignia (el total, o «99+» pasado el
+            máximo): quien usa lector de pantalla o voz la encuentra por lo que ve (WCAG 2.5.3). */}
+        <IconButton size="small" aria-label={total > 0 ? `${total > 99 ? '99+' : total} · ${etiqueta}` : etiqueta} aria-haspopup="dialog" onClick={(e) => setAnchor(e.currentTarget)}>
+          <Badge badgeContent={total} color={inbox.unread > 0 ? 'error' : 'warning'} max={99}>
             <NotificationsIcon fontSize="small" />
           </Badge>
         </IconButton>
       </Tooltip>
-      <Menu anchorEl={anchor} open={!!anchor} onClose={() => setAnchor(null)} slotProps={{ paper: { sx: { maxWidth: 360 } } }}>
-        <Box sx={{ px: 2, py: 1 }}>
-          <Typography variant="subtitle2">{t('attention.my_title')}</Typography>
+      <Popover
+        open={!!anchor}
+        anchorEl={anchor}
+        onClose={() => setAnchor(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+        slotProps={{ paper: { sx: { width: { xs: 'calc(100vw - 32px)', sm: 380 }, maxHeight: '75vh', display: 'flex', flexDirection: 'column' } } }}
+      >
+        <Box sx={{ overflowY: 'auto' }}>
+          {canReceiveAlerts && (
+            <>
+              <Stack direction="row" alignItems="center" sx={{ px: 2, py: 1, gap: 1 }}>
+                <Typography variant="subtitle2" sx={{ flex: 1 }}>{t('alerts.bell.label')}</Typography>
+                {inbox.unread > 0 && (
+                  <Button size="small" onClick={async () => { try { setInbox(await alertService.markAllRead()); } catch { /* sin cambio */ } }}>
+                    {t('alerts.bell.mark_all')}
+                  </Button>
+                )}
+                <Tooltip title={t('alerts.bell.settings')}>
+                  <IconButton size="small" aria-label={t('alerts.bell.settings')} onClick={() => { setAnchor(null); setPrefsOpen(true); }}>
+                    <SettingsOutlinedIcon fontSize="small" />
+                  </IconButton>
+                </Tooltip>
+              </Stack>
+              {inbox.items.length === 0 ? (
+                <Typography variant="body2" color="text.secondary" sx={{ px: 2, pb: 1.5 }}>{t('alerts.bell.empty')}</Typography>
+              ) : (
+                <List dense disablePadding>
+                  {inbox.items.map((n) => {
+                    const fecha = parseApiDate(n.created_at);
+                    return (
+                      <ListItemButton key={n.id} onClick={() => void abrirAviso(n.id, alertLink(n.kind, user?.role), n.read)}
+                        sx={{ alignItems: 'flex-start', bgcolor: n.read ? undefined : 'action.selected' }}>
+                        <ListItemText
+                          primary={alertTitle(n, t, i18n.language)}
+                          primaryTypographyProps={{ fontWeight: n.read ? 400 : 700, sx: { whiteSpace: 'normal', textDecoration: n.open ? 'none' : 'line-through' } }}
+                          secondary={[n.kind !== 'digest' ? t(`alerts.kinds.${n.kind}`) : null, fecha ? formatRelativeDate(fecha, i18n.language) : null,
+                            n.open ? null : t('alerts.bell.resolved')].filter(Boolean).join(' · ')}
+                        />
+                      </ListItemButton>
+                    );
+                  })}
+                </List>
+              )}
+            </>
+          )}
+          {showPending && (
+            <>
+              {canReceiveAlerts && <Divider />}
+              <Box sx={{ px: 2, py: 1 }}>
+                <Typography variant="subtitle2">{t('attention.my_title')}</Typography>
+              </Box>
+              {items.length === 0 ? (
+                <Typography variant="body2" color="text.secondary" sx={{ px: 2, pb: 1.5 }}>{t('attention.all_clear')}</Typography>
+              ) : (
+                <List dense disablePadding>
+                  {items.map((i) => (
+                    <ListItemButton key={i.clave} onClick={() => { setAnchor(null); navigate(DESTINO[i.clave]?.ruta ?? '/'); }}>
+                      <ListItemText primary={t(`attention.items.${i.clave}.title`, { count: i.total })}
+                        secondary={t(`attention.severity.${i.severidad}`)} primaryTypographyProps={{ sx: { whiteSpace: 'normal' } }} />
+                    </ListItemButton>
+                  ))}
+                </List>
+              )}
+            </>
+          )}
         </Box>
-        {items.length === 0 && (
-          <MenuItem disabled><ListItemText primary={t('attention.all_clear')} /></MenuItem>
-        )}
-        {items.map((i) => (
-          <MenuItem key={i.clave} onClick={() => { setAnchor(null); navigate(DESTINO[i.clave]?.ruta ?? '/'); }}>
-            <ListItemText primary={t(`attention.items.${i.clave}.title`, { count: i.total })}
-              secondary={t(`attention.severity.${i.severidad}`)} primaryTypographyProps={{ sx: { whiteSpace: 'normal' } }} />
-          </MenuItem>
-        ))}
-      </Menu>
+      </Popover>
+      {prefsOpen && <AlertPreferencesDialog open onClose={() => setPrefsOpen(false)} />}
     </>
   );
 };

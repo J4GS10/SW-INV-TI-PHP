@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Box, Button, Card, CardContent, Container, Divider, Stack, Typography, alpha, useTheme } from '@mui/material';
+import { Box, Button, Card, CardContent, Container, Divider, LinearProgress, Stack, Typography, alpha, useTheme } from '@mui/material';
 import type { Breakpoint } from '@mui/material';
 import LogoutIcon from '@mui/icons-material/Logout';
 import { useNavigate } from 'react-router-dom';
@@ -14,13 +14,15 @@ interface Props {
   description: string;
   children: ReactNode;
   maxWidth?: Breakpoint;
+  /** Position in the first sign-in (password, second factor, recovery codes), so it never feels like a loop. */
+  step?: { current: number; total: number };
 }
 
 /**
  * Pantalla completa de seguridad (fuera del layout del sistema), con el mismo
  * lenguaje visual que el inicio de sesión. Siempre ofrece cerrar sesión.
  */
-export const AuthGateLayout = ({ icon, title, description, children, maxWidth = 'xs' }: Props) => {
+export const AuthGateLayout = ({ icon, title, description, children, maxWidth = 'xs', step }: Props) => {
   const { t } = useTranslation();
   const theme = useTheme();
   const { config } = useConfig();
@@ -58,6 +60,19 @@ export const AuthGateLayout = ({ icon, title, description, children, maxWidth = 
               }}>
                 {icon}
               </Box>
+              {step && step.total > 1 && (
+                <Box sx={{ width: '100%' }}>
+                  <Typography variant="overline" color="text.secondary" component="p">
+                    {t('security.gate.step', { current: step.current, total: step.total })}
+                  </Typography>
+                  <LinearProgress
+                    variant="determinate"
+                    value={(step.current / step.total) * 100}
+                    aria-label={t('security.gate.step', { current: step.current, total: step.total })}
+                    sx={{ borderRadius: 1, height: 4 }}
+                  />
+                </Box>
+              )}
               <Typography variant="h6" component="h1" fontWeight={700}>{title}</Typography>
               <Typography variant="body2" color="text.secondary">{description}</Typography>
             </Stack>

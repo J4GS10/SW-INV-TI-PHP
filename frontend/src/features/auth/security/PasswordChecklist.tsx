@@ -11,13 +11,15 @@ interface Props {
   extra?: { label: string; ok: boolean }[];
   /** The person is replacing their own password: it cannot repeat the current or earlier ones. */
   showHistory?: boolean;
+  /** Username of the account: the password cannot contain it. */
+  username?: string;
 }
 
 /** Lista en vivo de los requisitos de la política de contraseñas. */
-export const PasswordChecklist = ({ password, policy, extra = [], showHistory = false }: Props) => {
+export const PasswordChecklist = ({ password, policy, extra = [], showHistory = false, username }: Props) => {
   const { t } = useTranslation();
   const items = [
-    ...checkPassword(password, policy).map((check) => ({
+    ...checkPassword(password, policy, username).map((check) => ({
       label: t(`security.password_rules.${check.rule}`, { min: policy.minLength }),
       ok: check.ok,
     })),

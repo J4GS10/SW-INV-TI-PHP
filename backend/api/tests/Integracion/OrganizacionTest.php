@@ -197,6 +197,33 @@ final class OrganizacionTest extends WebTestCase
         self::assertMatchesRegularExpression('/^p[0-9a-f]{32}$/', (string) $contexto['username_sugerido']);
     }
 
+    /** Mejora 15: quien crea cuentas registra al empleado que falta; editarlo o darlo de baja sigue siendo de TI. */
+    public function testIamCreaLaPersonaQueFaltaPeroNoLaEdita(): void
+    {
+        $sede = D::crearSede('S '.D::sufijo());
+        $dep = (int) D::conexion()->fetchOne('SELECT MIN("DEP_Departamento") FROM "INV_DEPARTAMENTO"');
+        $car = (int) D::conexion()->fetchOne('SELECT MIN("CAR_Cargo") FROM "INV_CARGO"');
+        $persona = static fn (): array => ['PER_Primer_Nombre' => 'Nueva', 'PER_Primer_Apellido' => 'Empleada', 'SED_Sede' => $sede,
+            'PER_Email_Corporativo' => 'nueva.'.D::sufijo().'@pruebas.local', 'DEP_Departamento' => $dep, 'CAR_Cargo' => $car];
+
+        foreach (['SUPER_ADMIN', 'ADMIN_SEGURIDAD'] as $rol) {
+            $token = $this->token(D::crearUsuario(['rol' => $rol, 'global' => true]));
+            [$e, $p] = $this->pedir('POST', '/api/v1/org/personas', $token, $persona());
+            self::assertSame(201, $e, $rol);
+            self::assertSame($sede, $p['SED_Sede'], $rol);
+            // Queda disponible para darle la cuenta.
+            [, $disponibles] = $this->pedir('GET', '/api/v1/org/personas/disponibles', $token);
+            self::assertContains($p['PER_Persona'], array_column($disponibles, 'PER_Persona'), $rol);
+            self::assertSame(1, D::contar('SELECT COUNT(*) FROM "INV_AUDITORIA_SISTEMA" WHERE "AUD_Snapshot_JSON" LIKE :c', ['c' => '%'.$p['PER_Email_Corporativo'].'%']),
+                "{$rol}: el alta queda en la bitácora.");
+            self::assertSame([403, 'NOT_ENOUGH_PERMISSIONS'], $this->detalle('PATCH', "/api/v1/org/personas/{$p['PER_Persona']}", $token, ['PER_Primer_Nombre' => 'Otra']), $rol);
+            self::assertSame([403, 'NOT_ENOUGH_PERMISSIONS'], $this->detalle('DELETE', "/api/v1/org/personas/{$p['PER_Persona']}", $token), $rol);
+        }
+        foreach (['TECNICO', 'AUDITOR', 'COMPRAS'] as $rol) {
+            self::assertSame([403, 'NOT_ENOUGH_PERMISSIONS'], $this->detalle('POST', '/api/v1/org/personas', $this->token(D::crearUsuario(['rol' => $rol, 'sedes' => [$sede]])), $persona()), $rol);
+        }
+    }
+
     // ---- apoyo ---------------------------------------------------------
 
     /** @param array{username: string} $u */

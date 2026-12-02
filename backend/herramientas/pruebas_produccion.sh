@@ -25,7 +25,7 @@ RED="${RED_PRUEBAS:-inv_php_pruebas}"
 SUITE=inv_php_suite_produccion
 
 terminar() {
-  docker rm -f "$SUITE" mailpit minio-pruebas redis-pruebas samba-ad-pruebas >/dev/null 2>&1 || true
+  docker rm -f -v "$SUITE" mailpit minio-pruebas redis-pruebas samba-ad-pruebas >/dev/null 2>&1 || true
   # Cortada en medio de la suite: la base puede tener datos de prueba y se restaura igual.
   [ "$fase" = abierta ] && cerrar_ventana
   rm -rf "$TMP"
@@ -53,19 +53,26 @@ exencion quitar && echo "==> Dueño sin EXEMPT ACCESS POLICY durante la suite: e
 docker rm -f "$SUITE" >/dev/null 2>&1 || true
 # docker.exe (Windows) necesita la ruta nativa del archivo.
 ENV_SUITE="$(cygpath -w "$TMP/suite.env" 2>/dev/null || echo "$TMP/suite.env")"
-if docker create --name "$SUITE" --network "$RED" --env-file "$ENV_SUITE" -v "$RAIZ:/repo" -w /repo/api \
+VAR_LOCAL="$(cygpath -w "$RAIZ/api/var" 2>/dev/null || echo "$RAIZ/api/var")"
+# api/var (caché, adjuntos y el registro del sondeo) va en un volumen de Docker propio de esta corrida:
+# sobre la carpeta de Windows montada cada escritura cruza 9p y el sondeo bajaba a menos de una prueba
+# por minuto (mejora 17). El límite de memoria evita que la suite y Oracle llenen la RAM del equipo.
+if docker create --name "$SUITE" --network "$RED" --env-file "$ENV_SUITE" -v "$RAIZ:/repo" \
+  --mount type=volume,dst=/repo/api/var --memory "${SUITE_MEMORIA:-3g}" -w /repo/api \
   --user root --entrypoint php inventario-php-dev vendor/bin/phpunit "$@" >/dev/null \
+  && docker cp "$VAR_LOCAL/samba-ad-ca.pem" "$SUITE:/repo/api/var/samba-ad-ca.pem" \
   && docker network connect inventario_internal "$SUITE"; then
   rm -f "$TMP/suite.env"
   echo "==> Suite completa contra la base de producción…"
   docker start -a "$SUITE"
   rc=$?
+  [ "${SONDEO:-}" = SI ] && docker cp "$SUITE:/repo/api/var/sondeo-entradas.jsonl" "$VAR_LOCAL/sondeo-entradas.jsonl" 2>/dev/null
 else
   rm -f "$TMP/suite.env"
   echo "!! No se pudo preparar la suite." >&2
   rc=1
 fi
-docker rm -f "$SUITE" >/dev/null 2>&1 || true
+docker rm -f -v "$SUITE" >/dev/null 2>&1 || true
 cerrar_ventana
 [ "$fase" = restaurada ] || exit 3
 exit "$rc"

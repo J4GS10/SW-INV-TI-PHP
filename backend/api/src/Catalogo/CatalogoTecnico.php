@@ -168,6 +168,7 @@ final readonly class CatalogoTecnico
             'MOD_Modelo' => (int) $f['MOD_Modelo'], 'MOD_Nombre' => $f['MOD_Nombre'], 'MAR_Marca' => (int) $f['MAR_Marca'],
             'MAR_Nombre' => $f['MAR_Nombre'], 'TCN_Tipo_Conexion' => $entero($f['TCN_Tipo_Conexion']),
             'TAC_Tipo_Activo' => $entero($f['TAC_Tipo_Activo']), 'MOD_Anio_Lanzamiento' => $entero($f['MOD_Anio_Lanzamiento']),
+            'MOD_Fin_Soporte' => null === ($f['MOD_Fin_Soporte'] ?? null) ? null : substr((string) $f['MOD_Fin_Soporte'], 0, 10),
         ], $this->datos->modelosConMarca($tipo, $texto, $limite));
     }
 

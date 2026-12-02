@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Alert, DialogTitle, DialogContent, DialogActions, Autocomplete, Box, Button, TextField, CircularProgress, Typography, Stack, ToggleButton, ToggleButtonGroup } from '@mui/material';
+import { Alert, DialogTitle, DialogContent, DialogActions, Autocomplete, Box, Button, TextField, CircularProgress, MenuItem, Typography, Stack, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { MoneyField, SectionCard } from '../../components/ui';
 import { useSnackbar } from 'notistack';
 import { getApiErrorMessage } from '../../api/errors';
 import { consumableService } from './consumableService';
-import { Consumible, MovimientoConsumible, StockMovimientoCreate } from '../../types/consumables';
+import { Consumible, MotivoRetiro, MovimientoConsumible, StockMovimientoCreate } from '../../types/consumables';
 import { personService } from '../persons/personService';
 import { PersonaResumen } from '../../types/users';
 import { createSearchFilter } from '../../utils/autocomplete';
@@ -61,6 +61,12 @@ export const StockDialog = ({ open, modo, consumible, onClose }: Props) => {
     const [precio, setPrecio] = useState('');
     const [moneda, setMoneda] = useState<string>(DEFAULT_CURRENCY);
     const [bajoMinimo, setBajoMinimo] = useState<MovimientoConsumible | null>(null);
+    // Cartucho entregado a una impresora (mejora 11): el recargable pide con qué % queda.
+    const [nivelCartucho, setNivelCartucho] = useState('');
+    const [motivoReemplazo, setMotivoReemplazo] = useState<MotivoRetiro | ''>('');
+    const esCartucho = !!consumible?.CON_Tipo_Cartucho;
+    const pideNivel = modo === 'salida' && destino === 'equipo' && !!equipo && consumible?.CON_Tipo_Cartucho === 'RECARGABLE';
+    const nivelValido = !pideNivel || (nivelCartucho !== '' && Number(nivelCartucho) >= 0 && Number(nivelCartucho) <= 100);
     useEffect(() => {
         if (!open)
             return;
@@ -70,6 +76,8 @@ export const StockDialog = ({ open, modo, consumible, onClose }: Props) => {
         setDestino('persona');
         setBuscarEquipo('');
         setCompatibles([]);
+        setNivelCartucho('');
+        setMotivoReemplazo('');
         if (modo === 'salida' && consumible) {
             consumableService.compatibles(consumible.CON_Consumible)
                 .then((c) => { setCompatibles(c.map((x) => x.MOD_Modelo)); if (c.length) setDestino('equipo'); })
@@ -115,8 +123,11 @@ export const StockDialog = ({ open, modo, consumible, onClose }: Props) => {
             };
             if (modo === 'salida' && destino === 'persona' && persona)
                 payload.PER_Persona = persona;
-            if (modo === 'salida' && destino === 'equipo' && equipo)
+            if (modo === 'salida' && destino === 'equipo' && equipo) {
                 payload.ACT_Activo = equipo.ACT_Activo;
+                if (pideNivel) payload.nivel_cartucho = Number(nivelCartucho);
+                if (esCartucho && motivoReemplazo) payload.motivo_reemplazo = motivoReemplazo;
+            }
             if (modo === 'entrada' && precio !== '') {
                 payload.precio_unitario = precio;
                 payload.moneda = moneda;
@@ -185,6 +196,14 @@ export const StockDialog = ({ open, modo, consumible, onClose }: Props) => {
                 </Box>)}
               renderInput={(params) => (<TextField {...params} margin="dense" label={t('consumables.target_asset')}
                 helperText={equipo && compatibles.length > 0 && !compatibles.includes(equipo.MOD_Modelo) ? t('consumables.not_compatible') : undefined}/>)}/>)}
+          {pideNivel && (<TextField fullWidth margin="dense" type="number" required label={t('consumables.field_cartridge_level')} value={nivelCartucho}
+              onChange={(e) => setNivelCartucho(e.target.value)} inputProps={{ min: 0, max: 100, inputMode: 'numeric' }}
+              error={nivelCartucho !== '' && !nivelValido} helperText={t('consumables.field_cartridge_level_help')}/>)}
+          {modo === 'salida' && destino === 'equipo' && !!equipo && esCartucho && (<TextField select fullWidth margin="dense" label={t('consumables.field_replace_reason')}
+              value={motivoReemplazo} onChange={(e) => setMotivoReemplazo(e.target.value as MotivoRetiro | '')} helperText={t('consumables.field_replace_reason_help')}>
+              <MenuItem value="">—</MenuItem>
+              {(['AGOTADO', 'DANADO', 'CAMBIO'] as const).map((m) => <MenuItem key={m} value={m}>{t(`alerts.cartridges.reasons.${m}`)}</MenuItem>)}
+            </TextField>)}
           {modo === 'salida' && destino === 'persona' && (<Autocomplete fullWidth options={personas} value={personas.find((person) => person.PER_Persona === persona) ?? null} onChange={(_, person) => setPersona(person?.PER_Persona ?? '')} getOptionLabel={personLabel} filterOptions={personFilter} autoHighlight openOnFocus={false} isOptionEqualToValue={(option, selected) => option.PER_Persona === selected.PER_Persona} noOptionsText={t('common.type_to_search')} renderOption={(props, person) => (<Box component="li" {...props} key={person.PER_Persona}>
                   <Stack spacing={0.25} sx={{ minWidth: 0 }}>
                     <Typography variant="body2" sx={{ fontWeight: 700 }}>
@@ -202,7 +221,7 @@ export const StockDialog = ({ open, modo, consumible, onClose }: Props) => {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => onClose()} color="inherit">{t('common.cancel')}</Button>
-          <Button type="submit" variant="contained" disabled={loading} color={modo === 'salida' ? 'warning' : 'primary'}>
+          <Button type="submit" variant="contained" disabled={loading || !nivelValido} color={modo === 'salida' ? 'warning' : 'primary'}>
             {loading ? <CircularProgress size={24}/> : t('common.save')}
           </Button>
         </DialogActions>

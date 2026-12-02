@@ -111,7 +111,8 @@ test('cola de correos y gobierno: sin envíos FALLIDOS; configuración y auditor
   expect((await raiz.ctx.get('/api/v1/gov/config')).status()).toBe(200);
   // Marca pública (la usa el login sin sesión): solo llaves SYS_ de presentación, ningún secreto.
   const marca = await (await (await contextoApi()).get('/api/v1/gov/config')).json();
-  expect(Object.keys(marca).every((k) => k.startsWith('SYS_'))).toBe(true);
+  // Además de las SYS_, la dirección pública del servidor: la llevan los QR (fase 12), no es un secreto.
+  expect(Object.keys(marca).filter((k) => !k.startsWith('SYS_') && k !== 'url_publica_servidor')).toEqual([]);
   expect(JSON.stringify(marca)).not.toMatch(/password|secret|clave|smtp|token/i);
   expect((await tecnico.ctx.put('/api/v1/gov/config', { data: { SYS_Nombre_Empresa: 'x' } })).status()).toBe(403);
   const aud = await (await sesionApi('qa_auditor')).ctx.get('/api/v1/gov/auditoria/resumen');

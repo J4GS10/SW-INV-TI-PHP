@@ -22,6 +22,7 @@ import DarkModeIcon from '@mui/icons-material/DarkModeOutlined';
 import ContrastIcon from '@mui/icons-material/Contrast';
 import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
 import { useAuth } from '../context/auth-context';
+import { usePermissions } from '../hooks/usePermissions';
 import { usePreferencias } from '../context/preferencias-context';
 import type { TemaUsuario } from '../theme/theme';
 import { NotificationsBell } from './NotificationsBell';
@@ -33,6 +34,8 @@ import { useWorkspace } from '../context/workspace-context';
 import { normalizeLanguage } from '../types/language';
 import { ChangePasswordDialog } from '../features/auth/ChangePasswordDialog';
 import { AccountSecurityDialog } from '../features/auth/AccountSecurityDialog';
+import { AlertPreferencesDialog } from '../features/alerts/AlertPreferencesDialog';
+import NotificationsNoneIcon from '@mui/icons-material/NotificationsNone';
 import { ProfilePhotoMenu } from '../features/profile/ProfilePhotoMenu';
 import { useMyPhoto } from '../features/profile/useMyPhoto';
 import { UserAvatar } from './ui/UserAvatar';
@@ -77,6 +80,8 @@ export const Sidebar = ({ variant, collapsed = false, onToggleCollapse, open = f
   const location = useLocation();
   const [pwdOpen, setPwdOpen] = useState(false);
   const [securityOpen, setSecurityOpen] = useState(false);
+  const [alertPrefsOpen, setAlertPrefsOpen] = useState(false);
+  const { canReceiveAlerts } = usePermissions();
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const { abrirPaleta, abrirAtajos, favoritos, alternarFavorito } = useWorkspace();
   const [abiertos, setAbiertos] = useState<string[]>(() => {
@@ -220,7 +225,7 @@ export const Sidebar = ({ variant, collapsed = false, onToggleCollapse, open = f
           </ButtonBase>
         )}
         {/* El buscador cede ancho (minWidth: 0) para que el contador de la campana no se corte. */}
-        {esInventario && <Box sx={{ flexShrink: 0, pr: 0.5 }}><NotificationsBell /></Box>}
+        {(esInventario || canReceiveAlerts) && <Box sx={{ flexShrink: 0, pr: 0.5 }}><NotificationsBell showPending={esInventario} /></Box>}
       </Box>
 
       {/* Navegación */}
@@ -357,6 +362,12 @@ export const Sidebar = ({ variant, collapsed = false, onToggleCollapse, open = f
           <ListItemIcon><SecurityIcon fontSize="small" /></ListItemIcon>
           <ListItemText>{t('security.account.title')}</ListItemText>
         </MenuItem>
+        {canReceiveAlerts && (
+          <MenuItem dense onClick={() => { setAlertPrefsOpen(true); closeMenu(); }}>
+            <ListItemIcon><NotificationsNoneIcon fontSize="small" /></ListItemIcon>
+            <ListItemText>{t('alerts.prefs.menu')}</ListItemText>
+          </MenuItem>
+        )}
         <Divider />
         <MenuItem dense onClick={() => { closeMenu(); logout(); navigate('/login'); }}>
           <ListItemIcon><LogoutIcon fontSize="small" /></ListItemIcon>
@@ -372,6 +383,7 @@ export const Sidebar = ({ variant, collapsed = false, onToggleCollapse, open = f
       </Menu>
 
       <ChangePasswordDialog open={pwdOpen} onClose={() => setPwdOpen(false)} />
+      {alertPrefsOpen && <AlertPreferencesDialog open onClose={() => setAlertPrefsOpen(false)} />}
       <AccountSecurityDialog
         open={securityOpen}
         onClose={() => setSecurityOpen(false)}

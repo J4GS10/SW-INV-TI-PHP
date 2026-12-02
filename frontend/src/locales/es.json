@@ -83,7 +83,10 @@
         "note": "Nota",
         "expected_return": "Devolución prevista",
         "condition": "Estado en que llegó",
-        "conditions": { "BUENO": "En buen estado", "CON_DANO": "Con daño" },
+        "conditions": {
+            "BUENO": "En buen estado",
+            "CON_DANO": "Con daño"
+        },
         "sent_to_repair": "Se envió a reparación",
         "no_reason": "Sin motivo registrado.",
         "system": "El sistema",
@@ -304,7 +307,8 @@
         "catalog_center": "Centro de catálogos",
         "month_end": "Cierre mensual",
         "fixed_assets": "Activos fijos",
-        "accounting_categories": "Categorías contables"
+        "accounting_categories": "Categorías contables",
+        "alert_thresholds": "Avisos y umbrales"
     },
     "goods_receipt": {
         "common_data": "Datos comunes",
@@ -888,7 +892,9 @@
             "no_type": "Sin tipo",
             "name_placeholder": "p. ej., Latitude 7420",
             "connection_help": "Opcional",
-            "no_connection": "Ninguna"
+            "no_connection": "Ninguna",
+            "field_eos": "Fin de soporte del fabricante",
+            "field_eos_help": "Desde cuándo el fabricante deja de dar actualizaciones. Avisa antes de llegar."
         },
         "types": {
             "title": "Tipos de activo",
@@ -1514,7 +1520,24 @@
         "adjust_requested": "El ajuste quedó pendiente de aprobación de otro administrador de TI.",
         "compatible_title": "Compatibilidad",
         "compatible_help": "Modelos de equipo en que se usa (un tóner y sus impresoras).",
-        "compatible_models": "Modelos compatibles"
+        "compatible_models": "Modelos compatibles",
+        "thresholds_btn": "Mínimos y avisos",
+        "thresholds_title": "Mínimos y avisos de {{name}}",
+        "thresholds_saved": "Mínimos guardados",
+        "field_target": "Stock objetivo",
+        "field_target_help": "Cuánto le gusta tener. Necesario para fijar el mínimo en %.",
+        "field_min_percent": "Mínimo como % del objetivo",
+        "field_min_percent_help": "Si lo llena, manda sobre el mínimo fijo: 25 % de 20 avisa al llegar a 5.",
+        "min_effective": "Mínimo que rige: {{value}}",
+        "field_cartridge_type": "Cartucho de impresora",
+        "cartridge_none": "No es un cartucho",
+        "cartridge_type_help": "Dedicado: arranca al 100 % al instalarlo. Recargable: se anota con qué % queda al instalarlo y al recargarlo.",
+        "field_ink_alert": "Avisar con tinta al (%)",
+        "field_ink_alert_help": "Cuando un cartucho instalado de este consumible quede en este % o menos.",
+        "field_cartridge_level": "Nivel con que queda (%)",
+        "field_cartridge_level_help": "Es recargable: anote con qué % queda en la impresora.",
+        "field_replace_reason": "Si reemplaza a otro igual, el anterior sale por",
+        "field_replace_reason_help": "Solo cuenta si la impresora ya tenía un cartucho de este consumible."
     },
     "maintenance": {
         "sections": {
@@ -1763,7 +1786,15 @@
             "mantenimiento_cerrado": "Mantenimiento cerrado",
             "stock_bajo": "Existencias bajas de consumibles",
             "garantia_por_vencer": "Garantía por vencer",
-            "recepcion_diferencias": "Diferencias en la recepción de compras"
+            "recepcion_diferencias": "Diferencias en la recepción de compras",
+            "tinta_baja": "Tinta baja en impresoras",
+            "licencia_por_agotar": "Licencias por agotar",
+            "licencia_por_vencer": "Licencias por vencer",
+            "prestamo_vencido": "Préstamos vencidos",
+            "ticket_antiguo": "Mantenimientos abiertos hace mucho",
+            "depreciacion_completa": "Depreciación completa",
+            "fin_de_soporte": "Fin de soporte de modelos",
+            "equipo_obsoleto": "Equipos demasiado viejos"
         },
         "integration": {
             "title": "Cuenta de servicio y correo",
@@ -2347,7 +2378,21 @@
         "OPERATOR_CODE_FORMAT": "El código de operador son 6 dígitos.",
         "OPERATOR_CODE_TOO_WEAK": "Ese código es muy fácil de adivinar (repetido o en secuencia). Elija otro.",
         "OPERATOR_CODE_NOT_FOR_ROLE": "Su rol no usa código de operador.",
-        "OPERATOR_CODE_CANCELLED": "No se guardó: falta el código de operador."
+        "OPERATOR_CODE_CANCELLED": "No se guardó: falta el código de operador.",
+        "ALERT_KIND_NOT_ALLOWED": "Ese aviso no está disponible para su rol.",
+        "ALERT_LEAD_OUT_OF_RANGE": "La anticipación está fuera del rango permitido.",
+        "THRESHOLD_OUT_OF_RANGE": "El valor está fuera del rango permitido para ese umbral.",
+        "THRESHOLD_TARGET_INVALID": "Ese umbral no se fija de esa forma (general, por sede, por licencia o por tipo).",
+        "THRESHOLD_TARGET_NOT_FOUND": "La licencia o el tipo de activo ya no existe.",
+        "CONSUMABLE_TARGET_REQUIRED": "Para fijar el mínimo en % indique el stock objetivo.",
+        "CARTRIDGE_TYPE_INVALID": "El tipo de cartucho debe ser dedicado o recargable.",
+        "CARTRIDGE_LEVEL_REQUIRED": "Es un cartucho recargable: indique con qué % queda.",
+        "CARTRIDGE_NOT_FOUND": "El cartucho no existe o no es de sus sedes.",
+        "CARTRIDGE_ALREADY_REMOVED": "Ese cartucho ya se retiró.",
+        "CARTRIDGE_NOT_REFILLABLE": "Solo se recarga un cartucho recargable.",
+        "CARTRIDGE_REASON_INVALID": "Elija el motivo del retiro.",
+        "LEVEL_ABOVE_PREVIOUS": "El nivel no puede subir con una lectura; si lo recargó, use Recargar.",
+        "REFILL_BELOW_CURRENT": "Después de recargar, el nivel debe quedar por encima del actual."
     },
     "catalog": {
         "states": {
@@ -2389,7 +2434,8 @@
     },
     "security": {
         "gate": {
-            "signed_in_as": "Sesión iniciada como {{user}}"
+            "signed_in_as": "Sesión iniciada como {{user}}",
+            "step": "Paso {{current}} de {{total}}"
         },
         "password_gate": {
             "title": "Cambie su contraseña temporal",
@@ -2408,11 +2454,14 @@
             "require_lower": "Una letra minúscula",
             "require_digit": "Un número",
             "require_symbol": "Un símbolo",
+            "no_repeated": "Sin el mismo carácter 4 veces seguidas (aaaa)",
+            "no_sequence": "Sin secuencias de 4 (1234, abcd, qwer)",
+            "no_username": "Sin su nombre de usuario",
             "different": "Distinta de la contraseña actual",
             "same_as_current": "No puede ser igual a su contraseña actual.",
             "history": "No puede repetir su contraseña actual ni las {{total}} anteriores.",
             "match": "Las contraseñas coinciden",
-            "blocklist": "No debe contener su nombre, su usuario, palabras comunes ni secuencias (1234, abcd, qwer)."
+            "blocklist": "No debe contener su nombre ni palabras comunes."
         },
         "mfa_gate": {
             "title": "Configure la verificación en dos pasos",
@@ -2744,7 +2793,9 @@
             "LICENCIA_BAJA": "Baja de licencia",
             "LICENCIA_CREDENCIAL_ALTA": "Alta de credenciales",
             "LICENCIA_SECRETO_CAMBIADO": "Clave de cuenta cambiada",
-            "LICENCIA_SECRETO_VISTO": "Clave de cuenta consultada"
+            "LICENCIA_SECRETO_VISTO": "Clave de cuenta consultada",
+            "CARTUCHO_RECARGADO": "Recarga de cartucho",
+            "CARTUCHO_RETIRADO": "Retiro de cartucho"
         },
         "documentos": {
             "RECEPCION": "Recepción",
@@ -4430,6 +4481,154 @@
             "return_batch": "Devolver los equipos a bodega",
             "maintenance": "Reportar la falla del equipo",
             "evidence": "Adjuntar la evidencia del movimiento"
+        }
+    },
+    "alerts": {
+        "bell": {
+            "label": "Avisos",
+            "label_unread_one": "Avisos: {{count}} sin leer",
+            "label_unread_other": "Avisos: {{count}} sin leer",
+            "empty": "No tiene avisos. Le llegarán aquí cuando algo cruce su umbral.",
+            "mark_all": "Marcar todos como leídos",
+            "resolved": "Ya se resolvió",
+            "settings": "Elegir qué avisos recibo"
+        },
+        "kinds": {
+            "consumable_low": "Stock bajo de consumibles",
+            "ink_low": "Tinta baja en impresoras",
+            "license_seats": "Licencias por agotar",
+            "license_expiring": "Licencias por vencer",
+            "warranty_expiring": "Garantías por vencer",
+            "loan_overdue": "Préstamos vencidos",
+            "ticket_stale": "Mantenimientos abiertos hace mucho",
+            "depreciation_ending": "Depreciación completa",
+            "model_end_of_support": "Fin de soporte de modelos",
+            "asset_too_old": "Equipos demasiado viejos"
+        },
+        "kind_help": {
+            "consumable_low": "Cuando un consumible llega a su mínimo (cantidad fija o % de su stock objetivo).",
+            "ink_low": "Cuando un cartucho instalado queda en su % de aviso o por debajo.",
+            "license_seats": "Cuando una licencia alcanza el % de cupos usados fijado (80 % si no se cambió).",
+            "license_expiring": "Cuando una licencia vence dentro del plazo de aviso.",
+            "warranty_expiring": "Cuando la garantía de equipos vence dentro del plazo de aviso de su sede.",
+            "loan_overdue": "Cuando un préstamo pasa su fecha de devolución (más los días de gracia).",
+            "ticket_stale": "Cuando un mantenimiento sigue abierto más días de los permitidos.",
+            "depreciation_ending": "Antes de que activos terminen de depreciarse (con la anticipación que elija) y cuando terminan.",
+            "model_end_of_support": "Antes de que un modelo llegue al fin de soporte del fabricante.",
+            "asset_too_old": "Cuando hay equipos que superan la edad máxima de su tipo."
+        },
+        "title": {
+            "consumable_low": "Stock bajo: {{name}} ({{stock}}, mínimo {{minimum}})",
+            "ink_low": "Tinta baja: {{consumable}} en {{asset}} ({{level}} %)",
+            "license_seats": "Licencia por agotar: {{name}} ({{used}} de {{total}})",
+            "license_expiring": "Licencia por vencer: {{name}}, {{date}}",
+            "license_expired": "Licencia vencida: {{name}}, {{date}}",
+            "warranty_expiring": "{{count}} garantías vencen en {{month}}",
+            "warranty_expiring_site": "{{count}} garantías vencen en {{month}} en {{site}}",
+            "loan_overdue": "Préstamo vencido: {{asset}} debía volver el {{date}}",
+            "ticket_stale": "Mantenimiento de {{asset}} abierto desde el {{since}}",
+            "depreciation_ending": "{{count}} activos terminan de depreciarse en {{month}}",
+            "depreciation_done": "{{count}} activos terminaron de depreciarse en {{month}}",
+            "model_end_of_support": "Fin de soporte de {{model}}: {{date}} ({{count}} equipos)",
+            "model_end_of_support_past": "{{model}} sin soporte desde el {{date}} ({{count}} equipos)",
+            "asset_too_old": "{{count}} {{type}} con más de {{years}} años",
+            "digest_one": "Resumen semanal: {{count}} aviso sigue abierto",
+            "digest_other": "Resumen semanal: {{count}} avisos siguen abiertos"
+        },
+        "prefs": {
+            "menu": "Notificaciones",
+            "title": "Qué avisos recibo",
+            "intro": "Elija qué avisos quiere recibir y por dónde. Llegan una sola vez, al cruzar el umbral, y los lunes un resumen de lo que sigue igual. Solo verá lo de sus sedes.",
+            "enabled": "Recibir",
+            "email": "Correo",
+            "in_app": "En la app",
+            "lead": "Meses antes",
+            "lead_help": "Con cuántos meses de anticipación quiere el aviso (máximo {{max}}).",
+            "role_default": "Por defecto de su rol",
+            "custom": "Elegido por usted",
+            "reset": "Volver al valor de mi rol",
+            "saved": "Preferencias guardadas",
+            "no_email": "Su cuenta no tiene correo corporativo: los avisos por correo no le llegarán hasta que lo registren en su ficha."
+        },
+        "thresholds": {
+            "title": "Avisos y umbrales",
+            "help": "Cuándo avisa el sistema. Un valor por sede manda sobre el general; quitarlo vuelve al de arriba. Los mínimos de cada consumible y el % de aviso de tinta se fijan en el consumible, y el fin de soporte en el modelo.",
+            "help_technician": "Fije los plazos de aviso de sus sedes. Los valores generales los define TI.",
+            "general": "General",
+            "by_site": "Por sede",
+            "by_license": "Por licencia",
+            "by_type": "Por tipo de activo",
+            "site": "Sede",
+            "license": "Licencia",
+            "asset_type": "Tipo de activo",
+            "value": "Valor",
+            "default": "Por defecto: {{value}}",
+            "inherited": "Rige el general ({{value}})",
+            "add": "Agregar",
+            "remove": "Quitar",
+            "saved": "Umbral guardado",
+            "removed": "Se volvió al valor de arriba",
+            "none": "Sin valores propios",
+            "keys": {
+                "license_seats_percent": "Licencias: % de cupos usados",
+                "license_expiring_days": "Licencias: días antes del vencimiento",
+                "warranty_days": "Garantías: días antes del vencimiento",
+                "loan_grace_days": "Préstamos: días de gracia tras la fecha de devolución",
+                "ticket_stale_days": "Mantenimiento: días abierto antes de avisar",
+                "model_eos_days": "Modelos: días antes del fin de soporte",
+                "asset_max_age_years": "Edad máxima de los equipos (años)"
+            },
+            "units": {
+                "license_seats_percent": "%",
+                "license_expiring_days": "días",
+                "warranty_days": "días",
+                "loan_grace_days": "días",
+                "ticket_stale_days": "días",
+                "model_eos_days": "días",
+                "asset_max_age_years": "años"
+            }
+        },
+        "cartridges": {
+            "title": "Cartuchos instalados",
+            "help": "Lo que resta de cada cartucho, lo usado y cuándo entró y salió. Se instala al entregarle el consumible a esta impresora.",
+            "empty": "Sin cartuchos instalados. Se registran al dar salida a un cartucho compatible hacia esta impresora.",
+            "compatible": "Admite: {{names}}",
+            "level": "Nivel",
+            "alert_at": "Avisa al {{value}} %",
+            "used_total": "Usado: {{value}} %",
+            "installed_on": "Instalado el {{date}}",
+            "removed_on": "Retirado el {{date}} ({{reason}})",
+            "history": "Historial",
+            "previous": "Retirados",
+            "reading": "Anotar nivel",
+            "refill": "Recargar",
+            "remove": "Retirar",
+            "reading_title": "Anotar lo que resta",
+            "refill_title": "Recarga del cartucho",
+            "remove_title": "Retirar el cartucho",
+            "level_label": "Nivel restante (%)",
+            "level_help": "Lo que marca la impresora. No puede ser mayor que la lectura anterior (para subirlo, use Recargar).",
+            "refill_help": "Con qué % quedó después de recargarlo.",
+            "note": "Nota (opcional)",
+            "reason": "Motivo",
+            "saved": "Cartucho actualizado",
+            "reasons": {
+                "AGOTADO": "Agotado",
+                "DANADO": "Dañado",
+                "CAMBIO": "Cambio"
+            },
+            "kinds": {
+                "INSTALACION": "Instalación",
+                "LECTURA": "Lectura",
+                "RECARGA": "Recarga",
+                "RETIRO": "Retiro"
+            },
+            "types": {
+                "DEDICADO": "Dedicado (original)",
+                "RECARGABLE": "Recargable"
+            },
+            "reading_row": "{{kind}}: {{level}} %",
+            "reading_used": "usó {{used}} %"
         }
     }
 }

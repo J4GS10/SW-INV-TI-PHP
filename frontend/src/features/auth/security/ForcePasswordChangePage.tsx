@@ -12,6 +12,7 @@ import { authService } from '../authService';
 import { AuthGateLayout } from './AuthGateLayout';
 import { PasswordChecklist } from './PasswordChecklist';
 import { PasswordField } from './PasswordField';
+import { markPasswordStepDone } from './firstSignIn';
 
 type Phase = 'form' | 'signing_in' | 'second_factor';
 
@@ -24,7 +25,7 @@ export const ForcePasswordChangePage = () => {
   const { t } = useTranslation();
   const { enqueueSnackbar } = useSnackbar();
   const navigate = useNavigate();
-  const { user, login, logout } = useAuth();
+  const { user, login, logout, mfaEnrollPending } = useAuth();
   const [policy, setPolicy] = useState(DEFAULT_PASSWORD_POLICY);
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
@@ -38,7 +39,7 @@ export const ForcePasswordChangePage = () => {
   const matches = next.length > 0 && next === confirm;
   const differs = next.length > 0 && next !== current;
   const sameAsCurrent = next.length > 0 && next === current;
-  const canSubmit = current.length > 0 && meetsPolicy(next, policy) && matches && differs;
+  const canSubmit = current.length > 0 && meetsPolicy(next, policy, user?.sub) && matches && differs;
 
   // La contraseña ya cambió: si el re-login automático falla, se vuelve al login.
   const fallbackToLogin = () => {
@@ -76,6 +77,7 @@ export const ForcePasswordChangePage = () => {
       setPhase('form');
       return;
     }
+    if (mfaEnrollPending) markPasswordStepDone();
     await signInAgain(next);
   };
 
@@ -131,6 +133,7 @@ export const ForcePasswordChangePage = () => {
       icon={<LockResetIcon />}
       title={t('security.password_gate.title')}
       description={t('security.password_gate.description')}
+      step={mfaEnrollPending ? { current: 1, total: 3 } : undefined}
     >
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       <Box component="form" onSubmit={onSubmit} noValidate>
@@ -168,6 +171,7 @@ export const ForcePasswordChangePage = () => {
             password={next}
             showHistory
             policy={policy}
+            username={user?.sub}
             extra={[
               { label: t('security.password_rules.different'), ok: differs },
               { label: t('security.password_rules.match'), ok: matches },

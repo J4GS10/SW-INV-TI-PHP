@@ -52,6 +52,22 @@ export function pickText(bg: string, light = '#f8fafc', dark = '#0b1220'): strin
 }
 
 /**
+ * Fondo y texto legibles para una superficie de color (un botón de muestra): si ni el texto claro ni el
+ * oscuro alcanzan `target` sobre `bg`, el fondo se aclara u oscurece lo mínimo, alejándolo del texto elegido.
+ */
+export function readableSurface(bg: string, target = 4.5): { bg: string; text: string } {
+  const text = pickText(bg);
+  if (contrastRatio(text, bg) >= target) return { bg, text };
+  const away = relativeLuminance(text) > 0.5 ? '#000000' : '#ffffff';
+  let surface = bg;
+  for (let w = 0.05; w <= 1; w += 0.05) {
+    surface = mix(bg, away, w);
+    if (contrastRatio(text, surface) >= target) break;
+  }
+  return { bg: surface, text };
+}
+
+/**
  * Atenúa `fg` hacia `bg` lo máximo posible manteniendo el ratio ≥ target.
  * Útil para el texto secundario: lo más sutil posible pero aún legible.
  */

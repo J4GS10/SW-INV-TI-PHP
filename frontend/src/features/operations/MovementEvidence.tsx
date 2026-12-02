@@ -11,6 +11,8 @@ interface Props {
   /** Movimiento recién registrado (el de la entrega o el que se cerró con la devolución). */
   movimiento: string;
   tipo: MovementKind;
+  /** Código del equipo, cuando la operación tuvo varios (devolución en lote). */
+  etiqueta?: string;
 }
 
 /**
@@ -18,7 +20,7 @@ interface Props {
  * escaneada. Quedan en el evento del kardex y se ven después en el detalle del movimiento (Trazabilidad).
  * Es opcional: si el evento no se encuentra, la sección no se muestra.
  */
-export const MovementEvidence = ({ movimiento, tipo }: Props) => {
+export const MovementEvidence = ({ movimiento, tipo, etiqueta }: Props) => {
   const { t } = useTranslation();
   const { canOperateWithCode } = usePermissions();
   const [evento, setEvento] = useState<{ clave: string; id: number | null } | null>(null);
@@ -35,8 +37,8 @@ export const MovementEvidence = ({ movimiento, tipo }: Props) => {
   const id = evento?.clave === clave ? evento.id : null;
   if (id === null || !canOperateWithCode) return null;
   return (
-    <Box component="section" aria-label={t('attachments.evidence_title')} sx={{ mt: 2 }}>
-      <Typography variant="subtitle2">{t('attachments.evidence_title')}</Typography>
+    <Box component="section" aria-label={etiqueta ? `${t('attachments.evidence_title')} · ${etiqueta}` : t('attachments.evidence_title')} sx={{ mt: 2 }}>
+      <Typography variant="subtitle2">{t('attachments.evidence_title')}{etiqueta ? ` · ${etiqueta}` : ''}</Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>{t('attachments.evidence_hint')}</Typography>
       <AttachmentsSection owner={{ kind: 'eventos', id }} canUpload compact />
     </Box>

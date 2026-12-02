@@ -332,7 +332,10 @@ final class DirectorioTest extends PruebaApi
     {
         $reglas = $this->ok(200, 'GET', self::BASE.'/notificaciones/reglas', token: $this->super);
         self::assertSame(['asignacion', 'devolucion', 'transferencia', 'baja', 'offboarding', 'mantenimiento_abierto', 'mantenimiento_cerrado',
-            'stock_bajo', 'garantia_por_vencer', 'recepcion_diferencias', 'ingreso_registrado'], array_column($reglas, 'evento'));
+            'stock_bajo', 'garantia_por_vencer', 'recepcion_diferencias', 'ingreso_registrado',
+            // Avisos de umbral (mejora 11).
+            'tinta_baja', 'licencia_por_agotar', 'licencia_por_vencer', 'prestamo_vencido', 'ticket_antiguo', 'depreciacion_completa',
+            'fin_de_soporte', 'equipo_obsoleto'], array_column($reglas, 'evento'));
         self::assertSame(['activa' => true, 'notificar_afectado' => false, 'notificar_jefe' => false, 'copiar_admins' => true,
             'grupos_ad' => [], 'correos_extra' => [], 'evento' => 'baja', 'personalizada' => false], $reglas[3]);
 

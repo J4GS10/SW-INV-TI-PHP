@@ -7,6 +7,7 @@ import { useSnackbar } from 'notistack';
 import { EmptyState, PageHeader, SectionCard } from '../../components/ui';
 import { getApiErrorCode, getApiErrorMessage } from '../../api/errors';
 import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
+import { useLiveRefresh } from '../../hooks/useLiveRefresh';
 import { assetService } from '../assets/assetService';
 import { goodsReceiptService } from './goodsReceiptService';
 import type { PendingUnit, UnitSpecification } from './goodsReceiptService';
@@ -60,6 +61,9 @@ export const PendingUnitsPage = () => {
       .catch((error: unknown) => enqueueSnackbar(getApiErrorMessage(error, t('common.error_loading')), { variant: 'error' }))
       .finally(() => setLoading(false));
   }, [show, enqueueSnackbar, t]);
+  // En vivo: lo que otro técnico completó sale de la lista y lo recién confirmado entra; lo escrito aquí
+  // se conserva (show mantiene el borrador de cada unidad que sigue pendiente).
+  useLiveRefresh(() => goodsReceiptService.pendingUnits().then(show));
 
   const dirty = Object.values(drafts).some((d) => d.serial.trim() || d.hostname.trim());
   useUnsavedChanges(dirty, t('common.unsaved_leave'));

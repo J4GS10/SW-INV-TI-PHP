@@ -27,11 +27,13 @@ import LibraryBooksIcon from '@mui/icons-material/LibraryBooks';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import AccountBalanceIcon from '@mui/icons-material/AccountBalance';
 import PlaylistAddCheckIcon from '@mui/icons-material/PlaylistAddCheck';
+import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive';
 import type { SvgIconComponent } from '@mui/icons-material';
 import { UserRole } from '../types/auth';
 import {
   ADMIN_READER_ROLES, AUDIT_READER_ROLES, IAM_ROLES, INVENTORY_ADMIN_ROLES, INVENTORY_ROLES, PURCHASE_READ_ROLES,
   SCANNER_ROLES, SOFTWARE_PAGE_ROLES, STOCK_ROLES, FINANCE_EXPORT_ROLES, WARRANTY_ROLES, DIRECTORY_ROLES, GOODS_RECEIPT_ROLES, ACCOUNTING_ROLES,
+  OPERATOR_ROLES,
 } from '../utils/roles';
 
 export interface NavItem {
@@ -81,6 +83,7 @@ export const NAVIGATION_ITEMS: NavItem[] = [
   // ---------- Configuración (catálogos e importación) ----------
   { title: 'menu.import', path: '/config/importar', icon: UploadFileIcon, allowedRoles: INVENTORY_ADMIN_ROLES, group: 'SETTINGS' },
   { title: 'menu.catalog_center', path: '/config/catalogos', icon: LibraryBooksIcon, allowedRoles: INVENTORY_ADMIN_ROLES, group: 'SETTINGS' },
+  { title: 'menu.alert_thresholds', path: '/config/avisos', icon: NotificationsActiveIcon, allowedRoles: OPERATOR_ROLES, group: 'SETTINGS' },
   { hiddenInMenu: true, title: 'menu.brands', path: '/config/marcas', icon: CategoryIcon, allowedRoles: INVENTORY_ADMIN_ROLES, group: 'SETTINGS' },
   { hiddenInMenu: true, title: 'menu.models', path: '/config/modelos', icon: ViewListIcon, allowedRoles: INVENTORY_ADMIN_ROLES, group: 'SETTINGS' },
   { hiddenInMenu: true, title: 'menu.types', path: '/config/tipos', icon: CategoryIcon, allowedRoles: INVENTORY_ADMIN_ROLES, group: 'SETTINGS' },

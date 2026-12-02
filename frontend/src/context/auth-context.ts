@@ -16,6 +16,8 @@ export interface AuthContextType {
   mfaSkipped: boolean;
   /** La pantalla de configuración del MFA puede ofrecer omitirlo (solo la primera vez). */
   mfaCanSkip: boolean;
+  /** After the password, the role still has to set up the second factor (the first sign-in shows its steps). */
+  mfaEnrollPending?: boolean;
   /** Aplica un access token recién emitido (login, 2FA). */
   login: (accessToken: string, restriction?: SessionRestriction | null) => void;
   refreshSession: () => Promise<boolean>;

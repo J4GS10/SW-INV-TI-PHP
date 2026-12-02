@@ -283,7 +283,8 @@ export const DataTableShell = <T,>({
         >
           {loading && (
             <Box sx={{ mr: 'auto', pl: 1 }}>
-              <CircularProgress size={16} thickness={4} />
+              {/* Toda barra de progreso lleva nombre (axe aria-progressbar-name): el lector anuncia «Cargando…». */}
+              <CircularProgress size={16} thickness={4} aria-label={t('common.loading')} />
             </Box>
           )}
           <TablePagination

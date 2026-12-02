@@ -46,17 +46,38 @@ final class TareasTest extends KernelTestCase
         D::conexion()->executeStatement("UPDATE \"SYS_EMAIL_OUTBOX\" SET \"EOB_Estado\" = 'ENVIADO' WHERE \"EOB_Estado\" <> 'ENVIADO'");
     }
 
-    public function testElProgramaTieneLasCuatroTareasConSusIntervalos(): void
+    /**
+     * Cada tarea registrada está programada con su propio intervalo, sin lista fija que editar por cada
+     * tarea nueva (mejora 16). Las críticas no pueden faltar y su intervalo sí se fija.
+     */
+    public function testCadaTareaRegistradaEstaProgramadaConSuIntervalo(): void
     {
-        $intervalos = [];
+        $programados = [];
         foreach (self::servicio(ProgramaTareas::class)->getSchedule()->getRecurringMessages() as $m) {
             $trigger = $m->getTrigger();
             self::assertInstanceOf(PeriodicalTrigger::class, $trigger);
-            $intervalos[(string) $trigger] = true;
+            $programados[] = (string) $trigger;
         }
-        self::assertEqualsCanonicalizing(['email_outbox', 'purge_security', 'security_housekeeping', 'ad_sync', 'close_inventory_counts', 'operational_alerts'],
-            array_keys(self::servicio(EjecutorTareas::class)->tareas()));
-        self::assertEqualsCanonicalizing(['every 15 seconds', 'every 21600 seconds', 'every 60 seconds', 'every 300 seconds'], array_keys($intervalos));
+        $tareas = self::servicio(EjecutorTareas::class)->tareas();
+        self::assertCount(\count($tareas), $programados, 'Una entrada del programa por tarea registrada.');
+        $esperados = [];
+        foreach ($tareas as $nombre => $tarea) {
+            self::assertSame($nombre, $tarea->nombre());
+            self::assertGreaterThanOrEqual(1, $tarea->cadaSegundos(), $nombre);
+            self::assertLessThanOrEqual(86400, $tarea->cadaSegundos(), $nombre);
+            $esperados[] = "every {$tarea->cadaSegundos()} seconds";
+        }
+        self::assertEqualsCanonicalizing($esperados, $programados);
+
+        // Críticas: la seguridad cada 6 h y los avisos de umbral (mejora 11) cada 15 minutos. La cola de
+        // correo existe con el sondeo configurado (OUTBOX_POLL_SECONDS).
+        $criticas = ['purge_security' => 21600, 'security_housekeeping' => 21600, 'threshold_alerts' => 900];
+        foreach ($criticas as $nombre => $segundos) {
+            self::assertArrayHasKey($nombre, $tareas);
+            self::assertSame($segundos, $tareas[$nombre]->cadaSegundos(), $nombre);
+        }
+        self::assertArrayHasKey('email_outbox', $tareas);
+        self::assertSame(max(1, self::servicio(Ajustes::class)->outboxSondeoSegundos), $tareas['email_outbox']->cadaSegundos());
     }
 
     public function testPurgaYMantenimientoDeSeguridad(): void

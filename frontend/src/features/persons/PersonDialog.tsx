@@ -23,6 +23,7 @@ import { codeForIso } from '../../utils/phone';
 import { PhoneField } from '../../components/ui/PhoneField';
 import { Dialog } from '../../components/ui/Dialog';
 import { withRowVersion } from '../../api/rowVersion';
+import { usePermissions } from '../../hooks/usePermissions';
 interface Depto {
     DEP_Departamento: number;
     DEP_Nombre: string;
@@ -117,7 +118,9 @@ export const PersonDialog = ({ open, persona, onClose, onCreated, initialName, o
     const cargoId = watch('CAR_Cargo');
     const jefeId = watch('PER_Jefe');
     const suggestEnabled = !persona || depId !== (persona.DEP_Departamento ?? '');
-    const depCtx = useEntityContext(open && suggestEnabled ? depId : null, suggestionService.departamento);
+    // Las sugerencias del departamento leen el padrón y sus áreas: quien crea cuentas (IAM) no las pide.
+    const { canSeePeople } = usePermissions();
+    const depCtx = useEntityContext(open && suggestEnabled && canSeePeople ? depId : null, suggestionService.departamento);
     const pending = depCtx.loading ? undefined : null;
     const cargoSug = depCtx.data?.cargo_sugerido;
     const cargoHint = useSuggestion<number | ''>({

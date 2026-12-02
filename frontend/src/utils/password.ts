@@ -19,24 +19,52 @@ export const DEFAULT_PASSWORD_POLICY: PasswordPolicy = {
   history: 3,
 };
 
-export type PasswordRule = 'min_length' | 'require_upper' | 'require_lower' | 'require_digit' | 'require_symbol';
+export type PasswordRule =
+  | 'min_length' | 'require_upper' | 'require_lower' | 'require_digit' | 'require_symbol'
+  | 'no_repeated' | 'no_sequence' | 'no_username';
 
 export interface PasswordRuleCheck {
   rule: PasswordRule;
   ok: boolean;
 }
 
-export function checkPassword(password: string, policy: PasswordPolicy): PasswordRuleCheck[] {
+/** Same lists as the backend (`PoliticaContrasenas::SECUENCIAS`): 4 characters in a row are rejected. */
+const SEQUENCES = [
+  '0123456789', '9876543210', 'abcdefghijklmnopqrstuvwxyz', 'zyxwvutsrqponmlkjihgfedcba',
+  'qwertyuiop', 'asdfghjkl', 'zxcvbnm', 'poiuytrewq', 'lkjhgfdsa', 'mnbvcxz',
+];
+const RUN = 4;
+
+export const hasRepeatedRun = (password: string) => /(.)\1{3}/u.test(password);
+
+export function hasSequence(password: string): boolean {
+  const chars = Array.from(password.toLowerCase());
+  for (let i = 0; i + RUN <= chars.length; i += 1) {
+    const chunk = chars.slice(i, i + RUN).join('');
+    if (SEQUENCES.some((sequence) => sequence.includes(chunk))) return true;
+  }
+  return false;
+}
+
+/**
+ * Rules the backend always applies, shown before sending so nobody learns them from an error.
+ * The username rule only applies when it is known (3 characters or more, as in the backend).
+ */
+export function checkPassword(password: string, policy: PasswordPolicy, username?: string): PasswordRuleCheck[] {
   const checks: PasswordRuleCheck[] = [{ rule: 'min_length', ok: password.length >= policy.minLength }];
   if (policy.upper) checks.push({ rule: 'require_upper', ok: /\p{Lu}/u.test(password) });
   if (policy.lower) checks.push({ rule: 'require_lower', ok: /\p{Ll}/u.test(password) });
   if (policy.digit) checks.push({ rule: 'require_digit', ok: /\d/.test(password) });
   if (policy.symbol) checks.push({ rule: 'require_symbol', ok: /[^\p{L}\p{N}]/u.test(password) });
+  checks.push({ rule: 'no_repeated', ok: password.length > 0 && !hasRepeatedRun(password) });
+  checks.push({ rule: 'no_sequence', ok: password.length > 0 && !hasSequence(password) });
+  const user = username?.trim().toLowerCase() ?? '';
+  if (user.length >= 3) checks.push({ rule: 'no_username', ok: password.length > 0 && !password.toLowerCase().includes(user) });
   return checks;
 }
 
-export const meetsPolicy = (password: string, policy: PasswordPolicy) =>
-  checkPassword(password, policy).every((check) => check.ok);
+export const meetsPolicy = (password: string, policy: PasswordPolicy, username?: string) =>
+  checkPassword(password, policy, username).every((check) => check.ok);
 
 /**
  * Ajusta la política con el detalle de un error `PASSWORD_POLICY_VIOLATION:min_length:12,require_symbol`
@@ -82,14 +110,18 @@ const pick = (alphabet: string) => alphabet[randomInt(alphabet.length)];
 export function generateStrongPassword(length = 16, policy: PasswordPolicy = DEFAULT_PASSWORD_POLICY): string {
   const size = Math.max(length, policy.minLength, 12);
   const all = UPPER + LOWER + DIGITS + SYMBOLS;
-  const chars = [pick(UPPER), pick(LOWER), pick(DIGITS), pick(SYMBOLS)];
-  while (chars.length < size) chars.push(pick(all));
-  // Fisher-Yates con el mismo generador.
-  for (let i = chars.length - 1; i > 0; i -= 1) {
-    const j = randomInt(i + 1);
-    [chars[i], chars[j]] = [chars[j], chars[i]];
+  // Se repite hasta cumplir también «sin 4 iguales» y «sin secuencias», como el backend.
+  for (;;) {
+    const chars = [pick(UPPER), pick(LOWER), pick(DIGITS), pick(SYMBOLS)];
+    while (chars.length < size) chars.push(pick(all));
+    // Fisher-Yates con el mismo generador.
+    for (let i = chars.length - 1; i > 0; i -= 1) {
+      const j = randomInt(i + 1);
+      [chars[i], chars[j]] = [chars[j], chars[i]];
+    }
+    const candidate = chars.join('');
+    if (!hasRepeatedRun(candidate) && !hasSequence(candidate)) return candidate;
   }
-  return chars.join('');
 }
 
 /** Política desde el resumen de seguridad del backend (`politica`). */

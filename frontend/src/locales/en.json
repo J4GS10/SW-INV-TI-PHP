@@ -83,7 +83,10 @@
         "note": "Note",
         "expected_return": "Expected return",
         "condition": "Condition on arrival",
-        "conditions": { "BUENO": "In good condition", "CON_DANO": "Damaged" },
+        "conditions": {
+            "BUENO": "In good condition",
+            "CON_DANO": "Damaged"
+        },
         "sent_to_repair": "Sent to repair",
         "no_reason": "No reason recorded.",
         "system": "The system",
@@ -304,7 +307,8 @@
         "catalog_center": "Catalog center",
         "month_end": "Month-end close",
         "fixed_assets": "Fixed assets",
-        "accounting_categories": "Accounting categories"
+        "accounting_categories": "Accounting categories",
+        "alert_thresholds": "Alerts and thresholds"
     },
     "goods_receipt": {
         "common_data": "Shared data",
@@ -888,7 +892,9 @@
             "no_type": "No type",
             "name_placeholder": "e.g. Latitude 7420",
             "connection_help": "Optional",
-            "no_connection": "None"
+            "no_connection": "None",
+            "field_eos": "Manufacturer end of support",
+            "field_eos_help": "When the manufacturer stops providing updates. You are warned before it arrives."
         },
         "types": {
             "title": "Asset types",
@@ -1514,7 +1520,24 @@
         "adjust_requested": "The adjustment is awaiting approval by another IT administrator.",
         "compatible_title": "Compatibility",
         "compatible_help": "Device models it is used in (a toner and its printers).",
-        "compatible_models": "Compatible models"
+        "compatible_models": "Compatible models",
+        "thresholds_btn": "Minimums and alerts",
+        "thresholds_title": "Minimums and alerts of {{name}}",
+        "thresholds_saved": "Minimums saved",
+        "field_target": "Target stock",
+        "field_target_help": "How much you like to have. Needed to set the minimum as a %.",
+        "field_min_percent": "Minimum as % of the target",
+        "field_min_percent_help": "If filled, it overrides the fixed minimum: 25 % of 20 warns at 5.",
+        "min_effective": "Minimum in force: {{value}}",
+        "field_cartridge_type": "Printer cartridge",
+        "cartridge_none": "Not a cartridge",
+        "cartridge_type_help": "Dedicated: starts at 100 % when installed. Refillable: record the % it is left at when installing and refilling it.",
+        "field_ink_alert": "Warn when ink is at (%)",
+        "field_ink_alert_help": "When an installed cartridge of this consumable is at this % or below.",
+        "field_cartridge_level": "Level it is left at (%)",
+        "field_cartridge_level_help": "It is refillable: record the % it is left at in the printer.",
+        "field_replace_reason": "If it replaces an identical one, the old one comes out because",
+        "field_replace_reason_help": "Only applies if the printer already had a cartridge of this consumable."
     },
     "maintenance": {
         "sections": {
@@ -1763,7 +1786,15 @@
             "mantenimiento_cerrado": "Maintenance closed",
             "stock_bajo": "Low consumable stock",
             "garantia_por_vencer": "Warranty expiring",
-            "recepcion_diferencias": "Differences in purchase receipts"
+            "recepcion_diferencias": "Differences in purchase receipts",
+            "tinta_baja": "Low ink in printers",
+            "licencia_por_agotar": "Licences running out",
+            "licencia_por_vencer": "Licences about to expire",
+            "prestamo_vencido": "Overdue loans",
+            "ticket_antiguo": "Long-open maintenance",
+            "depreciacion_completa": "Depreciation complete",
+            "fin_de_soporte": "Model end of support",
+            "equipo_obsoleto": "Equipment too old"
         },
         "integration": {
             "title": "Service account and email",
@@ -2347,7 +2378,21 @@
         "OPERATOR_CODE_FORMAT": "The operator code is 6 digits.",
         "OPERATOR_CODE_TOO_WEAK": "That code is too easy to guess (repeated or in sequence). Choose another one.",
         "OPERATOR_CODE_NOT_FOR_ROLE": "Your role does not use an operator code.",
-        "OPERATOR_CODE_CANCELLED": "Not saved: the operator code is missing."
+        "OPERATOR_CODE_CANCELLED": "Not saved: the operator code is missing.",
+        "ALERT_KIND_NOT_ALLOWED": "That alert is not available for your role.",
+        "ALERT_LEAD_OUT_OF_RANGE": "The lead time is outside the allowed range.",
+        "THRESHOLD_OUT_OF_RANGE": "The value is outside the allowed range for that threshold.",
+        "THRESHOLD_TARGET_INVALID": "That threshold is not set that way (general, per site, per licence or per type).",
+        "THRESHOLD_TARGET_NOT_FOUND": "The licence or asset type no longer exists.",
+        "CONSUMABLE_TARGET_REQUIRED": "To set the minimum as a %, enter the target stock.",
+        "CARTRIDGE_TYPE_INVALID": "The cartridge type must be dedicated or refillable.",
+        "CARTRIDGE_LEVEL_REQUIRED": "It is a refillable cartridge: enter the % it is left at.",
+        "CARTRIDGE_NOT_FOUND": "The cartridge does not exist or is not from your sites.",
+        "CARTRIDGE_ALREADY_REMOVED": "That cartridge was already removed.",
+        "CARTRIDGE_NOT_REFILLABLE": "Only a refillable cartridge can be refilled.",
+        "CARTRIDGE_REASON_INVALID": "Choose why it is removed.",
+        "LEVEL_ABOVE_PREVIOUS": "A reading cannot raise the level; if you refilled it, use Refill.",
+        "REFILL_BELOW_CURRENT": "After refilling, the level must be above the current one."
     },
     "catalog": {
         "states": {
@@ -2389,7 +2434,8 @@
     },
     "security": {
         "gate": {
-            "signed_in_as": "Signed in as {{user}}"
+            "signed_in_as": "Signed in as {{user}}",
+            "step": "Step {{current}} of {{total}}"
         },
         "password_gate": {
             "title": "Change your temporary password",
@@ -2408,11 +2454,14 @@
             "require_lower": "A lowercase letter",
             "require_digit": "A number",
             "require_symbol": "A symbol",
+            "no_repeated": "No character 4 times in a row (aaaa)",
+            "no_sequence": "No 4-character sequences (1234, abcd, qwer)",
+            "no_username": "Not your username",
             "different": "Different from the current password",
             "same_as_current": "It cannot be the same as your current password.",
             "history": "It cannot repeat your current password or your previous {{total}}.",
             "match": "Passwords match",
-            "blocklist": "It must not contain your name, your username, common words or sequences (1234, abcd, qwer)."
+            "blocklist": "It must not contain your name or common words."
         },
         "mfa_gate": {
             "title": "Set up two-step verification",
@@ -2744,7 +2793,9 @@
             "LICENCIA_BAJA": "License removed",
             "LICENCIA_CREDENCIAL_ALTA": "Credentials added",
             "LICENCIA_SECRETO_CAMBIADO": "Account password changed",
-            "LICENCIA_SECRETO_VISTO": "Account password viewed"
+            "LICENCIA_SECRETO_VISTO": "Account password viewed",
+            "CARTUCHO_RECARGADO": "Cartridge refill",
+            "CARTUCHO_RETIRADO": "Cartridge removal"
         },
         "documentos": {
             "RECEPCION": "Receipt",
@@ -4430,6 +4481,154 @@
             "return_batch": "Return the devices to storage",
             "maintenance": "Report the device failure",
             "evidence": "Attach the evidence of the movement"
+        }
+    },
+    "alerts": {
+        "bell": {
+            "label": "Alerts",
+            "label_unread_one": "Alerts: {{count}} unread",
+            "label_unread_other": "Alerts: {{count}} unread",
+            "empty": "No alerts. They will show up here when something crosses its threshold.",
+            "mark_all": "Mark all as read",
+            "resolved": "Already resolved",
+            "settings": "Choose which alerts I get"
+        },
+        "kinds": {
+            "consumable_low": "Low consumable stock",
+            "ink_low": "Low ink in printers",
+            "license_seats": "Licences running out",
+            "license_expiring": "Licences about to expire",
+            "warranty_expiring": "Warranties about to end",
+            "loan_overdue": "Overdue loans",
+            "ticket_stale": "Long-open maintenance",
+            "depreciation_ending": "Depreciation complete",
+            "model_end_of_support": "Model end of support",
+            "asset_too_old": "Equipment too old"
+        },
+        "kind_help": {
+            "consumable_low": "When a consumable reaches its minimum (a fixed quantity or a % of its target stock).",
+            "ink_low": "When an installed cartridge is at or below its alert %.",
+            "license_seats": "When a licence reaches the set % of seats used (80 % unless changed).",
+            "license_expiring": "When a licence expires within the warning period.",
+            "warranty_expiring": "When equipment warranties end within the warning period of their site.",
+            "loan_overdue": "When a loan passes its return date (plus the grace days).",
+            "ticket_stale": "When a maintenance ticket stays open longer than allowed.",
+            "depreciation_ending": "Before assets finish depreciating (with the lead you choose) and when they do.",
+            "model_end_of_support": "Before a model reaches the manufacturer's end of support.",
+            "asset_too_old": "When equipment exceeds the maximum age of its type."
+        },
+        "title": {
+            "consumable_low": "Low stock: {{name}} ({{stock}}, minimum {{minimum}})",
+            "ink_low": "Low ink: {{consumable}} in {{asset}} ({{level}} %)",
+            "license_seats": "Licence running out: {{name}} ({{used}} of {{total}})",
+            "license_expiring": "Licence about to expire: {{name}}, {{date}}",
+            "license_expired": "Licence expired: {{name}}, {{date}}",
+            "warranty_expiring": "{{count}} warranties end in {{month}}",
+            "warranty_expiring_site": "{{count}} warranties end in {{month}} at {{site}}",
+            "loan_overdue": "Overdue loan: {{asset}} was due back on {{date}}",
+            "ticket_stale": "Maintenance of {{asset}} open since {{since}}",
+            "depreciation_ending": "{{count}} assets finish depreciating in {{month}}",
+            "depreciation_done": "{{count}} assets finished depreciating in {{month}}",
+            "model_end_of_support": "End of support of {{model}}: {{date}} ({{count}} units)",
+            "model_end_of_support_past": "{{model}} out of support since {{date}} ({{count}} units)",
+            "asset_too_old": "{{count}} {{type}} older than {{years}} years",
+            "digest_one": "Weekly digest: {{count}} alert is still open",
+            "digest_other": "Weekly digest: {{count}} alerts are still open"
+        },
+        "prefs": {
+            "menu": "Notifications",
+            "title": "Which alerts I get",
+            "intro": "Choose which alerts you want and how. Each one arrives once, when the threshold is crossed, and on Mondays you get a digest of what is still the same. You only see your own sites.",
+            "enabled": "Receive",
+            "email": "Email",
+            "in_app": "In the app",
+            "lead": "Months ahead",
+            "lead_help": "How many months in advance you want the alert (at most {{max}}).",
+            "role_default": "Your role's default",
+            "custom": "Your choice",
+            "reset": "Back to my role's default",
+            "saved": "Preferences saved",
+            "no_email": "Your account has no corporate email: email alerts will not reach you until one is registered in your record."
+        },
+        "thresholds": {
+            "title": "Alerts and thresholds",
+            "help": "When the system warns. A per-site value overrides the general one; removing it goes back to the one above. Each consumable's minimum and ink alert % are set on the consumable, and the end of support on the model.",
+            "help_technician": "Set the warning periods of your sites. IT sets the general values.",
+            "general": "General",
+            "by_site": "Per site",
+            "by_license": "Per licence",
+            "by_type": "Per asset type",
+            "site": "Site",
+            "license": "Licence",
+            "asset_type": "Asset type",
+            "value": "Value",
+            "default": "Default: {{value}}",
+            "inherited": "The general value applies ({{value}})",
+            "add": "Add",
+            "remove": "Remove",
+            "saved": "Threshold saved",
+            "removed": "Back to the value above",
+            "none": "No own values",
+            "keys": {
+                "license_seats_percent": "Licences: % of seats used",
+                "license_expiring_days": "Licences: days before expiry",
+                "warranty_days": "Warranties: days before they end",
+                "loan_grace_days": "Loans: grace days after the return date",
+                "ticket_stale_days": "Maintenance: days open before warning",
+                "model_eos_days": "Models: days before end of support",
+                "asset_max_age_years": "Maximum equipment age (years)"
+            },
+            "units": {
+                "license_seats_percent": "%",
+                "license_expiring_days": "days",
+                "warranty_days": "days",
+                "loan_grace_days": "days",
+                "ticket_stale_days": "days",
+                "model_eos_days": "days",
+                "asset_max_age_years": "years"
+            }
+        },
+        "cartridges": {
+            "title": "Installed cartridges",
+            "help": "What is left in each cartridge, what was used and when it went in and out. A cartridge is installed when the consumable is issued to this printer.",
+            "empty": "No cartridges installed. They are recorded when a compatible cartridge is issued to this printer.",
+            "compatible": "Takes: {{names}}",
+            "level": "Level",
+            "alert_at": "Warns at {{value}} %",
+            "used_total": "Used: {{value}} %",
+            "installed_on": "Installed on {{date}}",
+            "removed_on": "Removed on {{date}} ({{reason}})",
+            "history": "History",
+            "previous": "Removed",
+            "reading": "Record level",
+            "refill": "Refill",
+            "remove": "Remove",
+            "reading_title": "Record what is left",
+            "refill_title": "Cartridge refill",
+            "remove_title": "Remove the cartridge",
+            "level_label": "Level left (%)",
+            "level_help": "What the printer shows. It cannot be higher than the previous reading (to raise it, use Refill).",
+            "refill_help": "The % it was left at after refilling.",
+            "note": "Note (optional)",
+            "reason": "Reason",
+            "saved": "Cartridge updated",
+            "reasons": {
+                "AGOTADO": "Empty",
+                "DANADO": "Damaged",
+                "CAMBIO": "Swap"
+            },
+            "kinds": {
+                "INSTALACION": "Installation",
+                "LECTURA": "Reading",
+                "RECARGA": "Refill",
+                "RETIRO": "Removal"
+            },
+            "types": {
+                "DEDICADO": "Dedicated (original)",
+                "RECARGABLE": "Refillable"
+            },
+            "reading_row": "{{kind}}: {{level}} %",
+            "reading_used": "used {{used}} %"
         }
     }
 }

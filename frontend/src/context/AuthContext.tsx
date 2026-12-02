@@ -39,6 +39,7 @@ interface DecodedSession {
   mfaDue: number | null;
   mfaSkipped: boolean;
   mfaCanSkip: boolean;
+  mfaEnrollPending: boolean;
 }
 
 function decodeAndValidate(token: string | null): DecodedSession | null {
@@ -52,7 +53,8 @@ function decodeAndValidate(token: string | null): DecodedSession | null {
       : decoded.mfa_enroll ? 'MFA_ENROLLMENT_REQUIRED' : null;
     return { user: { sub: decoded.sub, role: decoded.role, exp: decoded.exp ?? 0 }, restriction,
       mfaDue: typeof decoded.mfa_due === 'number' ? decoded.mfa_due : null,
-      mfaSkipped: decoded.mfa_skipped === true, mfaCanSkip: decoded.mfa_can_skip === true };
+      mfaSkipped: decoded.mfa_skipped === true, mfaCanSkip: decoded.mfa_can_skip === true,
+      mfaEnrollPending: decoded.mfa_enroll === true };
   } catch {
     return null;
   }
@@ -66,6 +68,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   const [mfaDue, setMfaDue] = useState<number | null>(null);
   const [mfaSkipped, setMfaSkipped] = useState(false);
   const [mfaCanSkip, setMfaCanSkip] = useState(false);
+  const [mfaEnrollPending, setMfaEnrollPending] = useState(false);
 
   const applyToken = useCallback((accessToken: string | null, explicit?: SessionRestriction | null): boolean => {
     const decoded = decodeAndValidate(accessToken);
@@ -78,6 +81,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       setMfaDue(decoded.mfaDue);
       setMfaSkipped(decoded.mfaSkipped);
       setMfaCanSkip(decoded.mfaCanSkip);
+      setMfaEnrollPending(decoded.mfaEnrollPending);
       setIsAuthenticated(true);
       return true;
     }
@@ -88,6 +92,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     setMfaDue(null);
     setMfaSkipped(false);
     setMfaCanSkip(false);
+    setMfaEnrollPending(false);
     setIsAuthenticated(false);
     return false;
   }, []);
@@ -219,7 +224,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
   return (
     <AuthContext.Provider value={{
-      user, isAuthenticated, restriction, mfaDue, mfaSkipped, mfaCanSkip, login, refreshSession, renewSession, logout, logoutAll, isLoading,
+      user, isAuthenticated, restriction, mfaDue, mfaSkipped, mfaCanSkip, mfaEnrollPending, login, refreshSession, renewSession, logout, logoutAll, isLoading,
     }}>
       {children}
     </AuthContext.Provider>

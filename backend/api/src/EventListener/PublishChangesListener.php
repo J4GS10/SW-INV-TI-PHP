@@ -26,7 +26,8 @@ final readonly class PublishChangesListener
     // Signing in or out only concerns the browser that does it.
     private const array IGNORED = ['login', 'logout'];
 
-    public function __construct(private UpdatePublisher $publisher, private UsuarioActual $actual, private Ajustes $ajustes)
+    public function __construct(private UpdatePublisher $publisher, private UsuarioActual $actual, private Ajustes $ajustes,
+        private ?\App\Catalogo\VersionCatalogos $catalogos = null)
     {
     }
 
@@ -49,6 +50,8 @@ final readonly class PublishChangesListener
         }
         $origin = mb_substr((string) $request->headers->get(self::ORIGIN_HEADER, ''), 0, 64);
         $this->publisher->changed($resource, $origin);
+        // Lo que cambia para Mercure cambia también la versión de los catálogos (ETag de /catalogos/{clave}).
+        $this->catalogos?->subir();
 
         if (1 === preg_match('#^org/usuarios/([0-9a-fA-F-]{32,36})(/|$)#', $resource, $m) && Ident::esValido($m[1])) {
             $this->publisher->userChanged(Ident::aHex($m[1]), $origin);

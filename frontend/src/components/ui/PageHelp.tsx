@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Box, Button, DialogActions, DialogContent, DialogTitle, Link, MobileStepper, Typography } from '@mui/material';
 import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
 import { useTranslation } from 'react-i18next';
@@ -22,9 +22,21 @@ export const PageHelp = ({ modulo }: { modulo: ModuloAyuda }) => {
   const [open, setOpen] = useState(false);
   const [paso, setPaso] = useState(0);
 
+  // Las preferencias llegan del servidor y pueden tardar: si la persona ya empezó a trabajar en la
+  // pantalla (tocó o escribió), la guía no se abre encima de lo que hace. Queda en «¿Cómo se hace?»
+  // y se ofrece sola la próxima vez (no se marca como vista).
+  const interactuo = useRef(false);
+  useEffect(() => {
+    // «input» cubre lo que se escribe sin teclas: autocompletar del navegador, pegar o un lector.
+    const eventos = ['pointerdown', 'keydown', 'input'] as const;
+    const marcar = () => { interactuo.current = true; };
+    eventos.forEach((e) => document.addEventListener(e, marcar, true));
+    return () => eventos.forEach((e) => document.removeEventListener(e, marcar, true));
+  }, []);
+
   useEffect(() => {
     if (automatica) {
-      const id = window.setTimeout(() => setOpen(true), 600);
+      const id = window.setTimeout(() => { if (!interactuo.current) setOpen(true); }, 600);
       return () => window.clearTimeout(id);
     }
     return undefined;

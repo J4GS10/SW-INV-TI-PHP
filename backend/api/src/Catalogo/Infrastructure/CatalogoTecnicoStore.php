@@ -58,7 +58,7 @@ final readonly class CatalogoTecnicoStore
 
         return $this->conexion->fetchAllAssociative(
             'SELECT m."MOD_Modelo", m."MOD_Nombre", m."MAR_Marca", ma."MAR_Nombre", m."TCN_Tipo_Conexion", m."TAC_Tipo_Activo", '
-            .'m."MOD_Anio_Lanzamiento" FROM "INV_MODELO" m JOIN "INV_MARCA" ma ON ma."MAR_Marca" = m."MAR_Marca" WHERE '
+            .'m."MOD_Anio_Lanzamiento", m."MOD_Fin_Soporte" FROM "INV_MODELO" m JOIN "INV_MARCA" ma ON ma."MAR_Marca" = m."MAR_Marca" WHERE '
             .implode(' AND ', $donde).' ORDER BY ma."MAR_Nombre", m."MOD_Nombre" FETCH FIRST '.$limite.' ROWS ONLY',
             $parametros,
         );

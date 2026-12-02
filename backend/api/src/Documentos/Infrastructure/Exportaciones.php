@@ -187,9 +187,10 @@ final readonly class Exportaciones
             $p['q'] = '%'.mb_strtoupper($busqueda).'%';
         }
         if ($soloBajo) {
-            $alcance .= ' AND c."CON_Stock_Minimo" > 0 AND c."CON_Stock_Actual" <= c."CON_Stock_Minimo"';
+            $alcance .= ' AND '.\App\Alerts\Infrastructure\StockSql::low('c');
         }
-        $filas = $this->conexion->fetchAllAssociative('SELECT c."CON_Nombre", c."CON_Categoria", c."CON_Unidad", c."CON_Stock_Actual", c."CON_Stock_Minimo", '
+        $filas = $this->conexion->fetchAllAssociative('SELECT c."CON_Nombre", c."CON_Categoria", c."CON_Unidad", c."CON_Stock_Actual", '
+            .\App\Alerts\Infrastructure\StockSql::minimum('c').' "CON_Stock_Minimo", '
             .'c."CON_Activo" FROM "INV_CONSUMIBLE" c WHERE '.$alcance.' ORDER BY c."CON_Nombre"', $p);
 
         return $this->csv('consumibles', $idioma, array_map(static fn (array $c): array => [

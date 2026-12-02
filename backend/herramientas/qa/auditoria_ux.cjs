@@ -14,13 +14,30 @@ const CUENTAS = { barridoti: 'barridoti', tecnico: 'tecnico1', compras: 'compras
 const PATHS = ['/inicio', '/panel', '/activos', '/ingresos/por-completar', '/scanner', '/operaciones/movimientos', '/operaciones/alta-empleado', '/mantenimiento', '/consumibles', '/trazabilidad', '/inventario/tomas', '/aprobaciones', '/contabilidad/cierre', '/auditoria', '/ingresos', '/ingresos/nuevo', '/compras/stock', '/compras/proveedores', '/compras/garantias', '/software', '/empleados', '/departamentos', '/usuarios', '/config/importar', '/config/catalogos', '/config/directorio', '/config'];
 const RUTAS = {"tecnico":["/inicio","/panel","/activos","/ingresos/por-completar","/scanner","/operaciones/movimientos","/mantenimiento","/consumibles","/trazabilidad","/inventario/tomas","/ingresos"],"compras":["/inicio","/contabilidad/cierre","/ingresos","/ingresos/nuevo","/compras/stock","/compras/proveedores"],"auditor":["/inicio","/panel","/activos","/scanner","/operaciones/movimientos","/mantenimiento","/consumibles","/trazabilidad","/inventario/tomas","/aprobaciones","/contabilidad/cierre","/auditoria","/ingresos","/compras/stock","/compras/proveedores","/compras/garantias","/software","/empleados","/departamentos"],"consulta":["/inicio","/panel","/activos","/scanner","/operaciones/movimientos","/mantenimiento","/consumibles","/trazabilidad","/inventario/tomas","/ingresos"],"seguridad":["/auditoria","/usuarios"],"sysadmin":["/auditoria","/usuarios","/config/directorio","/config"]};
 const VIEWS = { d: { width: 1400, height: 900 }, m: { width: 390, height: 844 } };
+// El inicio de sesión tiene un límite por minuto (RATE_LIMIT_LOGIN, 5/minute por defecto): en la corrida del 2026-12-01
+// `auditor` y `sysadmin` recibieron 429. Se dejan como máximo LOGINS_POR_MINUTO inicios en cualquier ventana de 60 s.
+const LOGINS_POR_MINUTO = Number(process.env.LOGINS_POR_MINUTO || 4);
+const inicios = [];
+async function turnoDeLogin() {
+  for (;;) {
+    const ahora = Date.now();
+    while (inicios.length && ahora - inicios[0] >= 60000) inicios.shift();
+    if (inicios.length < LOGINS_POR_MINUTO) { inicios.push(ahora); return; }
+    const espera = 60000 - (ahora - inicios[0]) + 250;
+    console.log(`esperando ${Math.ceil(espera / 1000)} s por el límite de inicios de sesión`);
+    await new Promise((r) => setTimeout(r, espera));
+  }
+}
 const nav = (p, x) => p.evaluate((u) => { history.pushState({}, '', u); dispatchEvent(new PopStateEvent('popstate')); }, x);
 const metrics = () => {
   const main = document.querySelector('main') || document.body;
   const vis = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
   const interact = [...document.querySelectorAll('button,a[href],input:not([type=hidden]),[role=button],[role=tab],[role=checkbox],[role=switch]')].filter(vis);
   const small = interact.filter((e) => { const r = e.getBoundingClientRect(); return (r.width < 24 || r.height < 24) && e.tagName !== 'INPUT'; });
-  const unnamed = interact.filter((e) => !(e.innerText || '').trim() && !e.getAttribute('aria-label') && !e.getAttribute('title') && !e.getAttribute('aria-labelledby') && !(e.labels && e.labels.length) && !e.getAttribute('placeholder'));
+  // El <input> oculto de los Select de MUI (MuiSelect-nativeInput, aria-hidden) no es un control para el usuario:
+  // el nombre lo lleva el combobox visible. Contarlo daba «botones sin nombre» falsos.
+  const oculto = (e) => e.classList.contains('MuiSelect-nativeInput') || e.getAttribute('aria-hidden') === 'true' || !!e.closest('[aria-hidden=true]');
+  const unnamed = interact.filter((e) => !oculto(e)).filter((e) => !(e.innerText || '').trim() && !e.getAttribute('aria-label') && !e.getAttribute('title') && !e.getAttribute('aria-labelledby') && !(e.labels && e.labels.length) && !e.getAttribute('placeholder'));
   const trunc = [...main.querySelectorAll('*')].filter((e) => e.children.length === 0 && vis(e) && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow === 'hidden' && (e.innerText || '').trim()).map((e) => e.innerText.trim().slice(0, 50));
   const tables = [...main.querySelectorAll('table')].filter(vis).map((t) => ({ tabla: Math.round(t.scrollWidth), visible: Math.round(t.parentElement.clientWidth) }));
   const mainBtns = [...main.querySelectorAll('button')].filter(vis);
@@ -49,6 +66,7 @@ const metrics = () => {
 (async () => {
   const api = await request.newContext({ ignoreHTTPSErrors: true });
   const API = BASE + '/api/v1';
+  await turnoDeLogin();
   const sa = (await (await api.post(API + '/login/access-token', { form: { username: process.env.SA_USUARIO || CUENTAS.sysadmin, password: process.env.CLAVE } })).json()).access_token;
   const h = { Authorization: 'Bearer ' + sa };
   const usuarios = await (await api.get(API + '/org/usuarios', { headers: h })).json();
@@ -83,6 +101,7 @@ const metrics = () => {
       if (u === 'barridoti') await p.screenshot({ path: `/s/ux/login_${vk}.png` });
       await p.getByLabel('Usuario', { exact: true }).fill(CUENTAS[u]);
       await p.getByLabel('Contraseña', { exact: true }).fill(u === 'barridoti' ? claveTi : process.env.CLAVE);
+      await turnoDeLogin();
       await p.getByRole('button', { name: 'Iniciar sesión' }).click();
       try { await p.waitForFunction(() => !location.pathname.includes('/login'), null, { timeout: 12000 }); }
       catch { r.sinAcceso = (await p.locator('[role=alert]').allInnerTexts()).join(' | ') || 'sin mensaje'; await c.close(); break; }
@@ -119,7 +138,8 @@ const metrics = () => {
           await p.evaluate(axe);
           m.axe = await p.evaluate(async () => {
             const a = await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] });
-            return a.violations.map((v) => `${v.id}[${v.impact}]x${v.nodes.length}: ${v.nodes[0].target.join(' ').slice(0, 70)}`);
+            // El selector de Emotion (.css-xxxx) no dice qué es: se agrega el inicio del HTML del elemento.
+            return a.violations.map((v) => `${v.id}[${v.impact}]x${v.nodes.length}: ${v.nodes[0].target.join(' ').slice(0, 70)} ${(v.nodes[0].html || '').slice(0, 120)}`);
           });
         }
         r.paginas[path + ':' + vk] = m;

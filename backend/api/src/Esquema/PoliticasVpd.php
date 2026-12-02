@@ -101,6 +101,17 @@ final readonly class PoliticasVpd
             // restringe (toda acción debe quedar registrada); nunca se modifican.
             new PoliticaVpd('INV_KARDEX', PoliticaVpd::LECTURA, ['SELECT'], $kardex),
             new PoliticaVpd('INV_AUDITORIA_SISTEMA', PoliticaVpd::LECTURA, ['SELECT'], $auditoria),
+            // Avisos y umbrales (mejora 11). Los evalúa el sistema (sin contexto); cada usuario lee
+            // los avisos de sus sedes y los globales, y solo sus propias entregas y preferencias.
+            $lectura('CNS_CARTRIDGE', self::existe('INV_ACTIVO', 'a', 'a."ACT_Activo" = "CNS_CARTRIDGE"."CRT_ACT_ASSET"')),
+            $lectura('CNS_CARTRIDGE_READING', self::existe('CNS_CARTRIDGE', 'x', 'x."CRT_CARTRIDGE" = "CNS_CARTRIDGE_READING"."RDG_CRT_CARTRIDGE"')),
+            new PoliticaVpd('ALR_STATE', PoliticaVpd::LECTURA, ['SELECT'], '("ALR_STATE"."STA_SED_SITE" IS NULL OR '.$this->sede('"ALR_STATE"."STA_SED_SITE"').')'),
+            new PoliticaVpd('ALR_THRESHOLD', PoliticaVpd::LECTURA, ['SELECT'], '("ALR_THRESHOLD"."THR_SED_SITE" IS NULL OR '.$this->sede('"ALR_THRESHOLD"."THR_SED_SITE"').')'),
+            // Un valor global (sin sede) solo lo escribe quien tiene alcance global (sin predicado).
+            new PoliticaVpd('ALR_THRESHOLD', PoliticaVpd::ESCRITURA, ['INSERT', 'UPDATE', 'DELETE'], $this->sede('"ALR_THRESHOLD"."THR_SED_SITE"')),
+            $lectura('ALR_PREFERENCE', '"ALR_PREFERENCE"."PRF_USU_USER" = '.$this->usuario()),
+            new PoliticaVpd('ALR_NOTIFICATION', PoliticaVpd::LECTURA, ['SELECT'], '"ALR_NOTIFICATION"."NTF_USU_USER" = '.$this->usuario()),
+            new PoliticaVpd('ALR_NOTIFICATION', PoliticaVpd::ESCRITURA, ['UPDATE', 'DELETE'], '"ALR_NOTIFICATION"."NTF_USU_USER" = '.$this->usuario()),
         ];
     }
 

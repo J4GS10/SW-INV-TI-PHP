@@ -72,6 +72,15 @@ export const NOTIFICATION_EVENTS = [
   'stock_bajo',
   'garantia_por_vencer',
   'recepcion_diferencias',
+  // Avisos de umbral (mejora 11): el administrador puede apagarlos para todos o sumar copias.
+  'tinta_baja',
+  'licencia_por_agotar',
+  'licencia_por_vencer',
+  'prestamo_vencido',
+  'ticket_antiguo',
+  'depreciacion_completa',
+  'fin_de_soporte',
+  'equipo_obsoleto',
 ] as const;
 
 export type NotificationEvent = (typeof NOTIFICATION_EVENTS)[number];

@@ -89,6 +89,43 @@ final readonly class ConsumiblesController
         return new JsonResponse($this->consumibles->actualizar($id, $cambios, $this->actual->usuario()->id, ClienteHttp::ip($request)));
     }
 
+    /** Mínimos y avisos (mejora 11): TI y el técnico de la sede, sin tocar el resto del consumible. */
+    #[Route('/{id}/umbrales', methods: ['PATCH'])]
+    #[Versioned('INV_CONSUMIBLE', 'CON_Consumible')]
+    #[Autenticado(roles: Roles::OPERATIVO)]
+    #[Limite('60/minute')]
+    public function umbrales(int $id, Request $request): JsonResponse
+    {
+        $e = Peticion::json($request);
+        $cambios = [];
+        foreach ([Campo::entero('CON_Stock_Minimo', minimo: 0), ...self::camposUmbral()] as $campo) {
+            [$hay, $valor] = $e->campo($campo, false);
+            if ($hay) {
+                $cambios[$campo->nombre] = $valor;
+            }
+        }
+        $tipo = $e->presente('CON_Tipo_Cartucho') ? $e->crudo('CON_Tipo_Cartucho') : false;
+        if (false !== $tipo) {
+            if (null !== $tipo && !\in_array($tipo, \App\Alerts\Domain\CartridgeRules::TYPES, true)) {
+                $e->errorDeValor('CON_Tipo_Cartucho', 'CARTRIDGE_TYPE_INVALID', $tipo);
+            }
+            $cambios['CON_Tipo_Cartucho'] = $tipo;
+        }
+        $e->validar();
+
+        return new JsonResponse($this->consumibles->fijarUmbrales($id, $cambios, $this->actual->usuario()->id, ClienteHttp::ip($request)));
+    }
+
+    /** @return list<Campo> */
+    private static function camposUmbral(): array
+    {
+        return [
+            Campo::entero('CON_Stock_Objetivo', minimo: 1, maximo: 1000000),
+            Campo::entero('CON_Minimo_Porcentaje', minimo: 1, maximo: 100),
+            Campo::entero('CON_Aviso_Nivel', minimo: 1, maximo: 99),
+        ];
+    }
+
     #[Route('/{id}', methods: ['DELETE'])]
     #[Autenticado(roles: Roles::ADMIN)]
     public function eliminar(int $id, Request $request): Response
@@ -182,6 +219,7 @@ final readonly class ConsumiblesController
             Campo::entero('UME_Unidad'),
             Campo::entero('CON_Stock_Minimo', minimo: 0),
             Campo::entero('SED_Sede'),
+            ...self::camposUmbral(),
         ];
         $d = [];
         foreach ($definicion as $campo) {
@@ -190,11 +228,18 @@ final readonly class ConsumiblesController
                 $d[$campo->nombre] = $valor;
             }
         }
+        if ($e->presente('CON_Tipo_Cartucho') || $creacion) {
+            $tipo = $e->crudo('CON_Tipo_Cartucho');
+            if (null !== $tipo && !\in_array($tipo, \App\Alerts\Domain\CartridgeRules::TYPES, true)) {
+                $e->errorDeValor('CON_Tipo_Cartucho', 'CARTRIDGE_TYPE_INVALID', $tipo);
+            }
+            $d['CON_Tipo_Cartucho'] = $tipo;
+        }
 
         return $d;
     }
 
-    /** @return array{MOC_Cantidad: int, MOC_Motivo: ?string, PER_Persona: ?string, ACT_Activo: ?string, precio_unitario?: ?string, moneda?: ?string} */
+    /** @return array{MOC_Cantidad: int, MOC_Motivo: ?string, PER_Persona: ?string, ACT_Activo: ?string, nivel_cartucho: ?int, motivo_reemplazo: ?string, precio_unitario: ?string, moneda: ?string} */
     private function movimiento(Request $request): array
     {
         $e = Peticion::json($request);
@@ -204,10 +249,14 @@ final readonly class ConsumiblesController
         [, $activo] = $e->campo(new Campo('ACT_Activo', Campo::UUID), true);
         [$hayPrecio, $precio] = $e->campo(new Campo('precio_unitario', Campo::DECIMAL, max: 14, escala: 2, minimo: 0), true);
         $moneda = $e->moneda('moneda');
+        // Cartucho entregado a una impresora: % con que queda el recargable y motivo si reemplaza a otro.
+        [, $nivel] = $e->campo(Campo::entero('nivel_cartucho', minimo: 0, maximo: 100), true);
+        $reemplazo = $e->opcion('motivo_reemplazo', \App\Alerts\Domain\CartridgeRules::REMOVAL_REASONS);
         $e->validar();
         $m = ['MOC_Cantidad' => (int) $cantidad, 'MOC_Motivo' => $motivo,
             'PER_Persona' => null === $persona ? null : \App\Dominio\Ident::aHex((string) $persona),
-            'ACT_Activo' => null === $activo ? null : \App\Dominio\Ident::aHex((string) $activo)];
+            'ACT_Activo' => null === $activo ? null : \App\Dominio\Ident::aHex((string) $activo),
+            'nivel_cartucho' => null === $nivel ? null : (int) $nivel, 'motivo_reemplazo' => $reemplazo];
         if ($hayPrecio) {
             $m['precio_unitario'] = null === $precio ? null : (string) $precio;
         }

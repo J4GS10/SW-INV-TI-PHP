@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Inventario\Infrastructure;
 
+use App\Alerts\Domain\ThresholdKey;
+use App\Alerts\Infrastructure\AlertStore;
+use App\Alerts\Infrastructure\StockSql;
+use App\Alerts\Infrastructure\ThresholdSql;
 use App\Inventario\Movimientos;
 use App\Config\Ajustes;
 use App\Crud\Esquema;
@@ -27,11 +31,17 @@ final readonly class Reportes
         'COMPRAS' => ['STOCK_BAJO'],
         'CONSULTA' => [],
     ];
-    private const int ALERTA_LICENCIAS_DIAS = 60;
     private const int ROTACION_CUENTAS_DIAS = 180;
 
-    public function __construct(private Connection $conexion, private Alcance $alcance, private Kardex $kardex, private Ajustes $ajustes)
+    public function __construct(private Connection $conexion, private Alcance $alcance, private Kardex $kardex, private Ajustes $ajustes,
+        private AlertStore $umbrales)
     {
+    }
+
+    /** Global value of a threshold (the one ADMIN_TI set, else its default); sites may override it in the SQL. */
+    private function global(ThresholdKey $key): int
+    {
+        return $this->umbrales->threshold($key->value, null, null) ?? (int) $key->defaultValue();
     }
 
     // ------------------------------------------------------------------
@@ -424,11 +434,12 @@ final readonly class Reportes
         $agregar('PRESTAMO_VENCIDO', 'media', fn (): array => array_map(static fn (array $f): array => ['id' => Ident::aTexto((string) $f[0]), 'codigo' => $f[1], 'fecha' => substr((string) $f[2], 0, 10)],
             $this->conexion->fetchAllNumeric('SELECT m."MOV_Movimiento", a."ACT_Codigo_Interno", m."MOV_Fecha_Prevista_Devolucion" FROM "INV_MOVIMIENTO" m '
                 .'JOIN "INV_ACTIVO" a ON a."ACT_Activo" = m."ACT_Activo" WHERE m."MOV_Fecha_Devolucion" IS NULL AND m."MOV_Fecha_Prevista_Devolucion" IS NOT NULL '
-                ."AND m.\"MOV_Fecha_Prevista_Devolucion\" < TO_DATE(:hoy, 'YYYY-MM-DD') AND {$aMov}", [...$pMov, 'hoy' => $hoy])));
+                ."AND m.\"MOV_Fecha_Prevista_Devolucion\" + ".ThresholdSql::value(ThresholdKey::LOAN_GRACE_DAYS, $this->global(ThresholdKey::LOAN_GRACE_DAYS), 'a."SED_Sede"')
+                ." < TO_DATE(:hoy, 'YYYY-MM-DD') AND {$aMov}", [...$pMov, 'hoy' => $hoy])));
         [$aCon, $pCon] = $this->alcance->lectura('INV_CONSUMIBLE', 'c');
         $agregar('STOCK_BAJO', 'media', fn (): array => array_map(static fn (array $f): array => ['id' => (int) $f[0], 'nombre' => $f[1], 'stock' => (int) $f[2], 'minimo' => (int) $f[3]],
-            $this->conexion->fetchAllNumeric('SELECT c."CON_Consumible", c."CON_Nombre", c."CON_Stock_Actual", c."CON_Stock_Minimo" FROM "INV_CONSUMIBLE" c WHERE c."CON_Activo" = 1 '
-                ."AND c.\"CON_Stock_Minimo\" > 0 AND c.\"CON_Stock_Actual\" <= c.\"CON_Stock_Minimo\" AND {$aCon}", $pCon)));
+            $this->conexion->fetchAllNumeric('SELECT c."CON_Consumible", c."CON_Nombre", c."CON_Stock_Actual", '.StockSql::minimum('c').' FROM "INV_CONSUMIBLE" c WHERE c."CON_Activo" = 1 '
+                .'AND '.StockSql::low('c')." AND {$aCon}", $pCon)));
         [$aIng, $pIng] = $this->alcance->lectura('PUR_GOODS_RECEIPT', 'g');
         $agregar('INGRESO_POR_CONFIRMAR', 'media', fn (): array => array_map(static fn (array $f): array => ['id' => (int) $f[0], 'codigo' => $f[1], 'documento' => $f[2]],
             $this->conexion->fetchAllNumeric("SELECT g.GRC_GOODS_RECEIPT, g.GRC_CODE, g.GRC_DOCUMENT_NUMBER FROM PUR_GOODS_RECEIPT g WHERE g.GRC_STATUS = 'REGISTERED' AND {$aIng} ORDER BY g.GRC_GOODS_RECEIPT", $pIng)));
@@ -441,15 +452,20 @@ final readonly class Reportes
         $agregar('TICKET_ANTIGUO', 'media', fn (): array => array_map(fn (array $f): array => ['id' => Ident::aTexto((string) $f[0]), 'codigo' => $f[1],
             'desde' => Reloj::desdeBd((string) $f[2])?->setTimezone(new \DateTimeZone($this->ajustes->zonaHoraria))->format('Y-m-d')],
             $filas('SELECT m."MAN_Mantenimiento", a."ACT_Codigo_Interno", m."MAN_Fecha_Ingreso" FROM "INV_MANTENIMIENTO" m JOIN "INV_ACTIVO" a ON a."ACT_Activo" = m."ACT_Activo" '
-                ."WHERE m.\"MAN_Fecha_Cierre\" IS NULL AND m.\"MAN_Fecha_Ingreso\" < :limite AND {$aAct}", ['limite' => Reloj::aBd(Reloj::ahora()->modify('-15 days'))])));
+                .'WHERE m."MAN_Fecha_Cierre" IS NULL AND m."MAN_Fecha_Ingreso" + NUMTODSINTERVAL('
+                .ThresholdSql::value(ThresholdKey::TICKET_STALE_DAYS, $this->global(ThresholdKey::TICKET_STALE_DAYS), 'a."SED_Sede"')
+                .", 'DAY') < :ahora AND {$aAct}", ['ahora' => Reloj::aBd(Reloj::ahora())])));
         $vigentes = null === $baja ? '1 = 1' : 'a."EOP_Estado_Operativo" <> :baja';
         $pBaja = null === $baja ? [] : ['baja' => $baja];
         $agregar('GARANTIA_POR_VENCER', 'baja', fn (): array => $activos($vigentes." AND a.\"ACT_Fin_Garantia\" IS NOT NULL AND a.\"ACT_Fin_Garantia\" >= TO_DATE(:hoy, 'YYYY-MM-DD') "
-            ."AND a.\"ACT_Fin_Garantia\" <= TO_DATE(:hoy, 'YYYY-MM-DD') + 90", [...$pBaja, 'hoy' => $hoy]));
+            ."AND a.\"ACT_Fin_Garantia\" <= TO_DATE(:hoy, 'YYYY-MM-DD') + "
+            .ThresholdSql::value(ThresholdKey::WARRANTY_DAYS, $this->global(ThresholdKey::WARRANTY_DAYS), 'a."SED_Sede"'), [...$pBaja, 'hoy' => $hoy]));
         $agregar('LICENCIA_POR_VENCER', 'media', fn (): array => array_map(static fn (array $f): array => ['id' => (int) $f[0], 'nombre' => $f[1], 'fecha' => substr((string) $f[2], 0, 10),
             'vencida' => substr((string) $f[2], 0, 10) < $hoy], $this->conexion->fetchAllNumeric('SELECT l."LIC_Licencia", s."SOF_Nombre", l."LIC_Fecha_Vencimiento" FROM "INV_LICENCIA" l '
                 .'JOIN "INV_SOFTWARE" s ON s."SOF_Software" = l."SOF_Software" WHERE l."LIC_Fecha_Vencimiento" IS NOT NULL '
-                ."AND l.\"LIC_Fecha_Vencimiento\" <= TO_DATE(:hoy, 'YYYY-MM-DD') + :dias ORDER BY l.\"LIC_Fecha_Vencimiento\"", ['hoy' => $hoy, 'dias' => self::ALERTA_LICENCIAS_DIAS])));
+                ."AND l.\"LIC_Fecha_Vencimiento\" <= TO_DATE(:hoy, 'YYYY-MM-DD') + "
+                .ThresholdSql::value(ThresholdKey::LICENSE_EXPIRING_DAYS, $this->global(ThresholdKey::LICENSE_EXPIRING_DAYS), null, 'l."LIC_Licencia"')
+                .' ORDER BY l."LIC_Fecha_Vencimiento"', ['hoy' => $hoy])));
         $cuentas = fn (string $cond, array $p = []): array => array_map(static fn (array $f): array => ['id' => (int) $f[0], 'licencia' => (int) $f[1], 'usuario' => $f[2], 'nombre' => $f[3]],
             $this->conexion->fetchAllNumeric('SELECT c."LCL_Licencia_Clave", c."LIC_Licencia", c."LCL_Usuario", s."SOF_Nombre" FROM "INV_LICENCIA_CLAVE" c '
                 .'JOIN "INV_LICENCIA" l ON l."LIC_Licencia" = c."LIC_Licencia" JOIN "INV_SOFTWARE" s ON s."SOF_Software" = l."SOF_Software" '

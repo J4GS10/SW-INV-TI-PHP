@@ -16,9 +16,29 @@ export interface Consumible {
   CON_Moneda?: string | null;
   /** Bodega (sede) donde se almacena. */
   SED_Sede?: number | null;
+  /** Stock deseado; con CON_Minimo_Porcentaje el mínimo es ese % del objetivo. */
+  CON_Stock_Objetivo?: number | null;
+  CON_Minimo_Porcentaje?: number | null;
+  /** Cartucho de impresora: DEDICADO (arranca al 100 %) o RECARGABLE (se anota el %). */
+  CON_Tipo_Cartucho?: TipoCartucho | null;
+  /** % restante bajo el cual avisa la tinta de un cartucho instalado. */
+  CON_Aviso_Nivel?: number | null;
+  /** Mínimo que rige (fijo o % del objetivo). */
+  minimo_efectivo?: number;
 }
 
-export interface ConsumibleCreate {
+export type TipoCartucho = 'DEDICADO' | 'RECARGABLE';
+
+/** Campos de mínimos y avisos: los fija TI y el técnico de la sede. */
+export interface ConsumibleUmbrales {
+  CON_Stock_Minimo?: number;
+  CON_Stock_Objetivo?: number | null;
+  CON_Minimo_Porcentaje?: number | null;
+  CON_Tipo_Cartucho?: TipoCartucho | null;
+  CON_Aviso_Nivel?: number | null;
+}
+
+export interface ConsumibleCreate extends ConsumibleUmbrales {
   CON_Nombre: string;
   CON_Descripcion?: string;
   CON_Categoria?: string;
@@ -41,6 +61,8 @@ export interface MovimientoConsumible {
   /** La salida dejó el stock en el mínimo o por debajo. */
   bajo_minimo?: boolean;
   CON_Stock_Minimo?: number | null;
+  /** Cartucho que quedó instalado en la impresora (salida a un equipo). */
+  cartucho?: number | null;
   MOC_Motivo?: string | null;
   MOC_Fecha: string;
   CON_Consumible: number;
@@ -57,7 +79,13 @@ export interface StockMovimientoCreate {
   /** Solo en entradas: costo unitario y su moneda. */
   precio_unitario?: string;
   moneda?: string;
+  /** Cartucho recargable entregado a una impresora: % con que queda. */
+  nivel_cartucho?: number;
+  /** Si reemplaza a otro cartucho igual instalado: por qué sale el anterior. */
+  motivo_reemplazo?: MotivoRetiro;
 }
+
+export type MotivoRetiro = 'AGOTADO' | 'DANADO' | 'CAMBIO';
 
 export interface StockAjusteCreate {
   CON_Stock_Real: number;

@@ -18,6 +18,7 @@ import { configService } from './configService';
 import type { SystemConfig } from './configService';
 import { PageHeader, SectionCard as UiSectionCard } from '../../components/ui';
 import { PALETTE_PRESETS, createAppTheme, pickText } from '../../theme/theme';
+import { readableSurface } from '../../theme/contrast';
 import { MfaRequirementCard } from './MfaRequirementCard';
 import { directLogoUrl, isUploadedLogo, LOGO_BASE_HEIGHT, LOGO_MAX_BYTES, LOGO_SIZE_MAX, LOGO_SIZE_MIN, LOGO_TYPES, logoScale, logoSourceOf, type LogoSource } from './logoSource';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
@@ -161,7 +162,8 @@ const PaletteSelector = ({ activeIndex, onSelect }: {
                                     <Box sx={{ height: 5, width: '70%', borderRadius: 1, bgcolor: pickText(p.bg), opacity: 0.35 }}/>
                                     <Box sx={{ height: 5, width: '45%', borderRadius: 1, bgcolor: pickText(p.bg), opacity: 0.2 }}/>
                                     <Box sx={{ display: 'flex', gap: 0.5, mt: 0.25 }}>
-                                        <Box sx={{ px: 0.75, py: 0.25, borderRadius: 1, fontSize: 10, fontWeight: 700, lineHeight: 1.4, bgcolor: p.secondary, color: pickText(p.secondary) }}>
+                                        {/* Texto de 10 px: el botón de muestra garantiza 4,5:1 (la paleta Terracota quedaba en 4,47). */}
+                                        <Box sx={{ px: 0.75, py: 0.25, borderRadius: 1, fontSize: 10, fontWeight: 700, lineHeight: 1.4, bgcolor: readableSurface(p.secondary).bg, color: readableSurface(p.secondary).text }}>
                                             {t('config.palette.preview_button')}
                                         </Box>
                                         <Box sx={{ px: 0.75, py: 0.25, borderRadius: 1, fontSize: 10, fontWeight: 700, lineHeight: 1.4, border: `1px solid ${p.primary}`, color: pickText(p.bg) }}>

@@ -28,7 +28,8 @@ final readonly class Notificador
     public const array EFIMERAS = ['password_reset', '2fa_code'];
     /** Eventos con reglas de destinatarios configurables (jefes, afectado, administradores). */
     public const array CONFIGURABLES = ['asignacion', 'devolucion', 'transferencia', 'baja', 'offboarding',
-        'mantenimiento_abierto', 'mantenimiento_cerrado', 'stock_bajo', 'garantia_por_vencer', 'recepcion_diferencias', 'ingreso_registrado'];
+        'mantenimiento_abierto', 'mantenimiento_cerrado', 'stock_bajo', 'garantia_por_vencer', 'recepcion_diferencias', 'ingreso_registrado',
+        'tinta_baja', 'licencia_por_agotar', 'licencia_por_vencer', 'prestamo_vencido', 'ticket_antiguo', 'depreciacion_completa', 'fin_de_soporte', 'equipo_obsoleto'];
     private const int INTENTOS_EFIMEROS = 3;
 
     public function __construct(

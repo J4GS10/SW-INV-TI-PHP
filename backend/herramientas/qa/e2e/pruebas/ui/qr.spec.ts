@@ -7,7 +7,7 @@
  * cámara y teclado, verificada en Oracle; y el escáner en inglés e italiano.
  */
 import { test, expect, type Page } from '@playwright/test';
-import { consulta, iniciarSesionUi, sesionApi, SEDES, URL_QA, type Sesion } from '../soporte';
+import { conCerrojo, consulta, iniciarSesionUi, sesionApi, SEDES, URL_QA, type Sesion } from '../soporte';
 import { altaApi, area, persona, tipoMovimiento, tipoYModelo } from '../datos';
 
 import { leerQr, pdfAPng } from '../qr';
@@ -184,13 +184,17 @@ test('toma física desde la interfaz: lecturas por teclado y por cámara; result
   const porCamara = await altaApi(jefe, cat.modelo, cat.tipo);
   await asignar(porCamara.ACT_Activo, otraArea);
   const faltara = await altaApi(jefe, cat.modelo, cat.tipo);
-  // Se anulan tomas abiertas de la sede (corridas anteriores u otros navegadores).
+  await camaraFalsa(page, await etiqueta(porCamara.ACT_Activo));
+  await iniciarSesionUi(page, 'qa_tecnico_norte');
+  // Una sola toma abierta por sede: los cinco navegadores corren esta prueba a la vez en la Sede Norte y se
+  // anulaban o chocaban entre sí (INVENTORY_COUNT_ALREADY_OPEN → «#undefined» en iPhone). Se turnan.
+  test.setTimeout(420_000);
+  await conCerrojo('toma-sede-a', async () => {
+  // Se anulan tomas abiertas de la sede (corridas anteriores que se cortaron).
   const previas = await (await jefe.ctx.get('/api/v1/inventario/tomas')).json();
   for (const t of (Array.isArray(previas) ? previas : previas.items ?? []).filter((x: any) => x.TOM_Estado === 'ABIERTA' && x.SED_Sede === SEDES.A)) {
     await jefe.ctx.post(`/api/v1/inventario/tomas/${t.TOM_Toma}/anular`, { data: { motivo: 'QA' } });
   }
-  await camaraFalsa(page, await etiqueta(porCamara.ACT_Activo));
-  await iniciarSesionUi(page, 'qa_tecnico_norte');
   // WebKit puede informar «Frame load interrupted» si la SPA aún redirige: se reintenta una vez.
   await page.goto('/inventario/tomas').catch(() => page.goto('/inventario/tomas'));
   await page.getByRole('button', { name: 'Nueva toma' }).first().click();
@@ -198,7 +202,9 @@ test('toma física desde la interfaz: lecturas por teclado y por cámara; result
   await page.getByRole('option', { name: 'QA Sede Norte' }).click();
   const creada = page.waitForResponse((r) => r.url().endsWith('/inventario/tomas') && r.request().method() === 'POST');
   await page.getByRole('button', { name: 'Iniciar toma' }).click();
-  const toma = await (await creada).json();
+  const respuestaToma = await creada;
+  expect(respuestaToma.status(), await respuestaToma.text()).toBe(201);
+  const toma = await respuestaToma.json();
   await expect(page.getByText(`Toma de inventario #${toma.TOM_Toma}`)).toBeVisible();
   // Área donde se escanea: sin ella no se compara la ubicación (no habría OTRA_UBICACION).
   const nombreArea = (await consulta<any>('SELECT "ARE_Nombre" N FROM "INV_AREA" WHERE "ARE_Area" = :a', { a: areaToma }))[0].N;
@@ -231,6 +237,7 @@ test('toma física desde la interfaz: lecturas por teclado y por cámara; result
   expect(respuesta.status(), await respuesta.text()).toBe(200);
   const resumen = await respuesta.json();
   expect(resumen.resumen.faltantes.map((f: any) => f.codigo)).toContain(faltara.ACT_Codigo_Interno);
+  }, 240_000);
 });
 
 for (const [idioma, textos] of [['en', { camara: 'Start camera', codigo: 'Asset code', encontrado: 'Asset found', foto: 'Read from photo' }],

@@ -207,8 +207,12 @@ final readonly class OrganizacionController
         return new JsonResponse($this->padron->visible(Peticion::uuidDeRuta($r)));
     }
 
+    /**
+     * Alta de persona: TI y, desde la creación de cuentas, IAM (el empleado puede no estar registrado aún;
+     * mejora 15). Editarla o darla de baja sigue siendo solo de TI.
+     */
     #[Route('/personas', methods: ['POST'])]
-    #[Autenticado(roles: Roles::ADMIN)]
+    #[Autenticado(roles: [...Roles::ADMIN, ...Roles::IAM])]
     public function crearPersona(Request $r): JsonResponse
     {
         $d = $this->creacion(E::persona(), $r, array_values(array_diff(array_keys(E::persona()->campos), ['PER_Estado'])));

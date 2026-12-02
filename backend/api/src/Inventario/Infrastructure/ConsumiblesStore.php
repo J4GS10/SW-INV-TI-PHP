@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Inventario\Infrastructure;
 
+use App\Alerts\Infrastructure\StockSql;
 use App\Db\InsercionOracle;
 use App\Dominio\Reloj;
 use App\Seguridad\Alcance;
@@ -15,7 +16,7 @@ final readonly class ConsumiblesStore
 {
     private const string COLUMNAS = 'c."CON_Consumible", c."CON_Nombre", c."CON_Descripcion", c."CON_Categoria", c."CON_Unidad", '
         .'c."CCO_Categoria", c."UME_Unidad", c."CON_Stock_Actual", c."CON_Stock_Minimo", c."CON_Activo", c."SED_Sede", '
-        .'c."CON_Costo_Unitario", c."CON_Moneda", c."ROW_VERSION"';
+        .'c."CON_Costo_Unitario", c."CON_Moneda", c."CON_Stock_Objetivo", c."CON_Minimo_Porcentaje", c."CON_Tipo_Cartucho", c."CON_Aviso_Nivel", c."ROW_VERSION"';
 
     public function __construct(private Connection $conexion, private Alcance $alcance)
     {
@@ -34,7 +35,7 @@ final readonly class ConsumiblesStore
     public function visibles(bool $soloBajoStock): array
     {
         [$alcance, $p] = $this->alcance->lectura('INV_CONSUMIBLE', 'c');
-        $bajo = $soloBajoStock ? ' AND c."CON_Stock_Minimo" > 0 AND c."CON_Stock_Actual" <= c."CON_Stock_Minimo"' : '';
+        $bajo = $soloBajoStock ? ' AND '.StockSql::low('c') : '';
 
         return $this->conexion->fetchAllAssociative('SELECT '.self::COLUMNAS.' FROM "INV_CONSUMIBLE" c WHERE '
             .$alcance.$bajo.' ORDER BY c."CON_Nombre", c."CON_Consumible"', $p);
@@ -119,7 +120,7 @@ final readonly class ConsumiblesStore
     {
         [$alcance, $p] = $this->alcance->lectura('INV_ACTIVO', 'a');
 
-        return $this->conexion->fetchAssociative('SELECT a."ACT_Activo", a."ACT_Codigo_Interno", a."ARE_Area_Ubicacion", a."EOP_Estado_Operativo", a."MOD_Modelo" '
+        return $this->conexion->fetchAssociative('SELECT a."ACT_Activo", a."ACT_Codigo_Interno", a."ARE_Area_Ubicacion", a."EOP_Estado_Operativo", a."MOD_Modelo", a."SED_Sede" '
             .'FROM "INV_ACTIVO" a WHERE a."ACT_Activo" = :a AND '.$alcance, [...$p, 'a' => $activo]);
     }
 

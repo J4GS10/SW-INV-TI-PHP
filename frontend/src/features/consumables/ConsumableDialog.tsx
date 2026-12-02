@@ -20,11 +20,17 @@ import { CatalogField } from '../../components/CatalogField';
 import { useCatalogo } from '../../hooks/useCatalogo';
 import { Dialog } from '../../components/ui/Dialog';
 import { withRowVersion } from '../../api/rowVersion';
+import { ConsumableThresholdFields } from './ConsumableThresholdFields';
+import { EMPTY_THRESHOLDS, type ThresholdValues } from './consumableThresholds';
 interface Props {
     open: boolean;
     onClose: (refresh?: boolean) => void;
     toEdit?: Consumible | null;
 }
+const umbralesDe = (c?: Consumible | null): ThresholdValues => c ? {
+    CON_Stock_Objetivo: c.CON_Stock_Objetivo ?? null, CON_Minimo_Porcentaje: c.CON_Minimo_Porcentaje ?? null,
+    CON_Tipo_Cartucho: c.CON_Tipo_Cartucho ?? null, CON_Aviso_Nivel: c.CON_Aviso_Nivel ?? null,
+} : EMPTY_THRESHOLDS;
 interface ConsumibleFormValues {
     CON_Nombre: string;
     CON_Descripcion: string;
@@ -39,6 +45,7 @@ interface ConsumableDraft {
     costoInicial: string;
     moneda: string;
     compatibles: number[];
+    umbrales?: ThresholdValues;
 }
 export const ConsumableDialog = ({ open, onClose, toEdit }: Props) => {
     const { t } = useTranslation();
@@ -61,6 +68,8 @@ export const ConsumableDialog = ({ open, onClose, toEdit }: Props) => {
     // Modelos de equipo compatibles (tóner → impresoras): guían la salida a un equipo.
     const [modelos, setModelos] = useState<Modelo[]>([]);
     const [compatibles, setCompatibles] = useState<number[]>([]);
+    // Mínimo en % de un objetivo, cartucho y % de aviso de tinta (mejora 11).
+    const [umbrales, setUmbrales] = useState<ThresholdValues>(EMPTY_THRESHOLDS);
     const { sedes, loading: loadingSedes, unica } = useSedes(open);
     const sameCategory = useMemo(() => categoria === null ? [] : existing.filter((c) => c.CON_Activo !== false && c.CCO_Categoria === categoria), [categoria, existing]);
     const sedeOfCategory = mostCommon(sameCategory.map((c) => c.SED_Sede ?? null));
@@ -101,11 +110,12 @@ export const ConsumableDialog = ({ open, onClose, toEdit }: Props) => {
     const restored = useRef(false);
     const changedState = isEdit
         ? categoria !== (toEdit?.CCO_Categoria ?? null) || unidad !== (toEdit?.UME_Unidad ?? null) || sede !== (toEdit?.SED_Sede ?? '')
-        : costoInicial !== '' || compatibles.length > 0;
+            || JSON.stringify(umbrales) !== JSON.stringify(umbralesDe(toEdit))
+        : costoInicial !== '' || compatibles.length > 0 || JSON.stringify(umbrales) !== JSON.stringify(EMPTY_THRESHOLDS);
     const typed = isEdit ? isDirty : !!(dirtyFields.CON_Nombre || dirtyFields.CON_Descripcion || dirtyFields.CON_Stock_Actual);
     const draft = useFormDraft<ConsumableDraft>({
-        form: 'consumable', record: toEdit?.CON_Consumible, version: 1, active: open, dirty: !loading && (typed || changedState),
-        values: { form: watch(), categoria, unidad, sede, costoInicial, moneda, compatibles },
+        form: 'consumable', record: toEdit?.CON_Consumible, version: 2, active: open, dirty: !loading && (typed || changedState),
+        values: { form: watch(), categoria, unidad, sede, costoInicial, moneda, compatibles, umbrales },
         onRestore: (values) => {
             restored.current = true;
             reset(values.form, { keepDefaultValues: true });
@@ -115,6 +125,7 @@ export const ConsumableDialog = ({ open, onClose, toEdit }: Props) => {
             setCostoInicial(values.costoInicial);
             setMoneda(values.moneda);
             setCompatibles(values.compatibles);
+            setUmbrales(values.umbrales ?? EMPTY_THRESHOLDS);
         },
     });
     useEffect(() => {
@@ -125,6 +136,7 @@ export const ConsumableDialog = ({ open, onClose, toEdit }: Props) => {
         setCategoria(toEdit?.CCO_Categoria ?? null);
         setUnidad(toEdit?.UME_Unidad ?? null);
         setCompatibles([]);
+        setUmbrales(umbralesDe(toEdit));
         catalogService.getModelosFlat().then(setModelos).catch(() => setModelos([]));
         if (!toEdit) consumableService.list().then(setExisting).catch(() => setExisting([]));
         if (toEdit) {
@@ -165,6 +177,7 @@ export const ConsumableDialog = ({ open, onClose, toEdit }: Props) => {
                 CON_Stock_Minimo: Number(data.CON_Stock_Minimo),
                 CON_Stock_Actual: Number(data.CON_Stock_Actual ?? 0),
                 SED_Sede: sede === '' ? null : Number(sede),
+                ...umbrales,
             };
             if (!isEdit && costoInicial !== '' && Number(payload.CON_Stock_Actual) > 0) {
                 payload.CON_Costo_Unitario = costoInicial;
@@ -230,6 +243,7 @@ export const ConsumableDialog = ({ open, onClose, toEdit }: Props) => {
             {!isEdit && (<MoneyField fullWidth margin="dense" label={t('consumables.initial_cost')} helperText={t('consumables.initial_cost_help')}
                 value={costoInicial} onChange={setCostoInicial} currency={moneda} onCurrencyChange={setMoneda}/>)}
           </Stack>
+          <ConsumableThresholdFields value={umbrales} onChange={setUmbrales} fixedMinimum={Number(watch('CON_Stock_Minimo') ?? 0) || 0}/>
           </SectionCard>
           <SectionCard title={t('consumables.compatible_title')} subtitle={t('consumables.compatible_help')}>
             <Autocomplete multiple options={modelos} value={modelos.filter((m) => compatibles.includes(m.MOD_Modelo))}

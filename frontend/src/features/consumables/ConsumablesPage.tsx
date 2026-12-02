@@ -17,6 +17,8 @@ import { SearchInput } from '../../components/SearchInput';
 import { consumableService } from './consumableService';
 import { Consumible } from '../../types/consumables';
 import { ConsumableDialog } from './ConsumableDialog';
+import { ConsumableThresholdsDialog } from './ConsumableThresholdsDialog';
+import NotificationsActiveOutlinedIcon from '@mui/icons-material/NotificationsActiveOutlined';
 import { StockDialog, type StockModo } from './StockDialog';
 import { ConsumableHistoryDialog } from './ConsumableHistoryDialog';
 import { downloadCsv } from '../../api/downloadCsv';
@@ -28,7 +30,9 @@ import { useConfirm } from '../../components/confirm-context';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
 export const ConsumablesPage = () => {
     const { t, i18n } = useTranslation();
-    const { canOperate, canAdminInventory, canExportFinance: canExport, canSeeCosts } = usePermissions();
+    const { canOperate, canAdminInventory, canExportFinance: canExport, canSeeCosts, canSetThresholds } = usePermissions();
+    // El técnico fija mínimos y avisos de sus sedes; TI lo hace en la edición completa.
+    const [thresholdTarget, setThresholdTarget] = useState<Consumible | null>(null);
     const confirm = useConfirm();
     const { enqueueSnackbar } = useSnackbar();
     const [items, setItems] = useState<Consumible[]>([]);
@@ -102,13 +106,14 @@ export const ConsumablesPage = () => {
                 load();
         }}/>
       <ConsumableHistoryDialog open={!!histTarget} consumible={histTarget} onClose={() => setHistTarget(null)}/>
+      <ConsumableThresholdsDialog consumable={thresholdTarget} onClose={(r) => { setThresholdTarget(null); if (r) load(); }}/>
 
       <DataTableShell
         columns={[
           { key: 'name', label: t('consumables.field_name'), sortValue: (c: Consumible) => c.CON_Nombre },
           { key: 'category', label: t('consumables.field_category'), sortValue: (c: Consumible) => c.CON_Categoria },
           { key: 'stock', label: t('consumables.stock'), sortValue: (c: Consumible) => c.CON_Stock_Actual },
-          { key: 'min', label: t('consumables.field_min'), sortValue: (c: Consumible) => c.CON_Stock_Minimo },
+          { key: 'min', label: t('consumables.field_min'), sortValue: (c: Consumible) => c.minimo_efectivo ?? c.CON_Stock_Minimo },
           ...(canSeeCosts ? [{ key: 'cost', label: t('consumables.avg_cost'), align: 'right' as const, sortValue: (c: Consumible) => c.CON_Costo_Unitario }] : []),
           { key: 'actions', label: t('common.actions'), align: 'right' },
         ]}
@@ -121,7 +126,7 @@ export const ConsumablesPage = () => {
             <TableCell>
               <Chip icon={c.bajo_stock ? <WarningAmberIcon /> : undefined} label={`${c.CON_Stock_Actual} ${c.CON_Unidad}`} size="small" color={c.bajo_stock ? 'warning' : 'primary'} variant={c.bajo_stock ? 'filled' : 'outlined'}/>
             </TableCell>
-            <TableCell sx={{ color: 'text.secondary' }}>{c.CON_Stock_Minimo}</TableCell>
+            <TableCell sx={{ color: 'text.secondary' }}>{c.minimo_efectivo ?? c.CON_Stock_Minimo}</TableCell>
             {canSeeCosts && <TableCell align="right" sx={{ color: 'text.secondary' }}>{c.CON_Costo_Unitario != null ? formatMoney(c.CON_Costo_Unitario, c.CON_Moneda ?? 'GTQ', i18n.language) : '—'}</TableCell>}
             <TableCell align="right">
               {canOperate && (<>
@@ -136,6 +141,12 @@ export const ConsumablesPage = () => {
                 </IconButton>
               </Tooltip>
               </>)}
+              {canSetThresholds && !canAdminInventory && (
+              <Tooltip title={t('consumables.thresholds_btn')}>
+                <IconButton size="small" sx={{ color: 'info.main' }} aria-label={`${t('consumables.thresholds_btn')}: ${c.CON_Nombre}`} onClick={() => setThresholdTarget(c)}>
+                  <NotificationsActiveOutlinedIcon fontSize="small"/>
+                </IconButton>
+              </Tooltip>)}
               <Tooltip title={t('consumables.history') as string}>
                 <IconButton size="small" sx={{ color: 'text.secondary' }} onClick={() => setHistTarget(c)}>
                   <HistoryIcon fontSize="small"/>

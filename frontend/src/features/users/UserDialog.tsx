@@ -24,6 +24,8 @@ import { personContextLine, roleReason } from '../../utils/suggestionReasons';
 import { PasswordChecklist } from '../auth/security/PasswordChecklist';
 import { Dialog } from '../../components/ui/Dialog';
 import { withRowVersion } from '../../api/rowVersion';
+import { useInlinePersonCreate } from '../persons/useInlinePersonCreate';
+import { InlineCreateButton } from '../../components/ui/InlineCreateButton';
 
 interface Props {
   open: boolean;
@@ -147,6 +149,12 @@ export const UserDialog = ({ open, onClose, userToEdit, policy, personaInicial }
       : personCtx.loading || loadingSedes ? undefined : null,
   });
   const [personas, setPersonas] = useState<PersonaResumen[]>([]);
+  // El empleado aún no está registrado: se crea aquí mismo y queda elegido (mejora 15).
+  const [personText, setPersonText] = useState('');
+  const personCreate = useInlinePersonCreate((nueva) => {
+    setPersonas((all) => (all.some((p) => p.PER_Persona === nueva.PER_Persona) ? all : [...all, nueva]));
+    setValue('PER_Persona', nueva.PER_Persona, { shouldDirty: true, shouldValidate: true });
+  });
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
@@ -277,7 +285,10 @@ export const UserDialog = ({ open, onClose, userToEdit, policy, personaInicial }
                     openOnFocus={false}
                     disabled={isEdit}
                     isOptionEqualToValue={(option, selected) => option.PER_Persona === selected.PER_Persona}
-                    noOptionsText={t('common.type_to_search')}
+                    noOptionsText={!isEdit && personCreate.canCreate && personText.trim().length >= 2
+                      ? <InlineCreateButton label={t('inline_create.person', { name: personText.trim() })} onClick={() => personCreate.open(personText)} />
+                      : t('common.type_to_search')}
+                    onInputChange={(_, text, reason) => { if (reason === 'input' || reason === 'clear') setPersonText(text); }}
                     renderOption={(props, person) => (
                       <Box component="li" {...props} key={person.PER_Persona}>
                         <Stack spacing={0.25} sx={{ minWidth: 0 }}>
@@ -301,6 +312,12 @@ export const UserDialog = ({ open, onClose, userToEdit, policy, personaInicial }
                   />
                 )}
               />
+              {!isEdit && personCreate.canCreate && !personId && (
+                <Box sx={{ mt: -0.5 }}>
+                  <InlineCreateButton label={t('inline_create.person_new')} onClick={() => personCreate.open(personText)} />
+                </Box>
+              )}
+              {personCreate.dialog}
               {!isEdit && personLine && <ContextCaption>{personLine}</ContextCaption>}
               {!isEdit && existingUser && (
                 <ContextCaption tone="error" icon={ErrorOutlineIcon}>
@@ -458,7 +475,7 @@ export const UserDialog = ({ open, onClose, userToEdit, policy, personaInicial }
                         <Controller
                           name="USU_Password"
                           control={control}
-                          rules={{ validate: (value) => authMethod !== 'password' || meetsPolicy(value, passwordPolicy) }}
+                          rules={{ validate: (value) => authMethod !== 'password' || meetsPolicy(value, passwordPolicy, username) }}
                           render={({ field }) => (
                             <TextField
                               {...field}
@@ -500,7 +517,7 @@ export const UserDialog = ({ open, onClose, userToEdit, policy, personaInicial }
                       <Typography variant="caption" color="text.secondary">
                         {t('users.dialog.temporary_password_hint')}
                       </Typography>
-                      <PasswordChecklist password={password} policy={passwordPolicy} />
+                      <PasswordChecklist password={password} policy={passwordPolicy} username={username} />
                     </Stack>
                   ) : providerSelect}
                 </>

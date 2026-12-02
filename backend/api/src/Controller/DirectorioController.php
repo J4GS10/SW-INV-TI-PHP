@@ -59,6 +59,8 @@ final readonly class DirectorioController
     #[Autenticado(roles: [Roles::SUPER_ADMIN])]
     public function estado(): JsonResponse
     {
+        // Lo recién guardado en otro proceso (otro hilo de FrankenPHP) se ve al instante, no tras la caché de 30 s.
+        $this->fuente->invalidar();
         $ad = $this->fuente->obtener()->ad;
 
         return new JsonResponse([
@@ -78,6 +80,7 @@ final readonly class DirectorioController
     #[Limite('10/minute')]
     public function probar(): JsonResponse
     {
+        $this->fuente->invalidar();
         $directorio = $this->directorios->activo();
         if (null === $directorio) {
             return new JsonResponse(['ok' => false, 'message' => 'AD_DISABLED', 'usuarios_encontrados' => 0]);
@@ -101,6 +104,8 @@ final readonly class DirectorioController
         $simulacion = $e->campo(Campo::logico('dry_run'), false)[1];
         $forzar = $e->campo(Campo::logico('forzar_bajas'), false)[1];
         $e->validar();
+        // Sincronizar justo después de guardar la integración atendido por otro hilo daba AD_DISABLED (e2e de AD inestable).
+        $this->fuente->invalidar();
 
         return new JsonResponse($this->sincronizacion->sincronizar((bool) $simulacion, $this->actual->usuario()->id,
             ClienteHttp::ip($request), (bool) $forzar));

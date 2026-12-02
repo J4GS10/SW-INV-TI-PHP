@@ -7,9 +7,10 @@ namespace App\Inventario;
 use App\Validacion\Entrada;
 use App\Inventario\Infrastructure\ConsumiblesStore;
 use App\Inventario\Infrastructure\Kardex;
-use App\Inventario\Infrastructure\Operador;
+use App\Alerts\Application\AlertEvaluator;
+use App\Alerts\Application\Cartridges;
+use App\Alerts\Domain\StockRules;
 use App\Catalogo\CatalogoGenerico;
-use App\Correo\Notificador;
 use App\Crud\Esquema;
 use App\Db\Transaccion;
 use App\Dominio\Ident;
@@ -36,9 +37,9 @@ final readonly class Consumibles
         private CatalogoGenerico $catalogos,
         private EstadosActivo $estados,
         private Transaccion $transaccion,
-        private Notificador $notificador,
-        private Operador $operador,
         private \App\Db\LogicalDelete $borrado,
+        private AlertEvaluator $alertas,
+        private Cartridges $cartuchos,
     ) {
     }
 
@@ -50,7 +51,7 @@ final readonly class Consumibles
     public static function aApi(array $c): array
     {
         $actual = (int) $c['CON_Stock_Actual'];
-        $minimo = (int) $c['CON_Stock_Minimo'];
+        $minimo = self::minimoEfectivo($c);
 
         return [
             'CON_Consumible' => (int) $c['CON_Consumible'],
@@ -61,14 +62,74 @@ final readonly class Consumibles
             'CCO_Categoria' => null === $c['CCO_Categoria'] ? null : (int) $c['CCO_Categoria'],
             'UME_Unidad' => null === $c['UME_Unidad'] ? null : (int) $c['UME_Unidad'],
             'CON_Stock_Actual' => $actual,
-            'CON_Stock_Minimo' => $minimo,
+            'CON_Stock_Minimo' => (int) $c['CON_Stock_Minimo'],
+            'CON_Stock_Objetivo' => self::entero($c['CON_Stock_Objetivo'] ?? null),
+            'CON_Minimo_Porcentaje' => self::entero($c['CON_Minimo_Porcentaje'] ?? null),
+            'CON_Tipo_Cartucho' => $c['CON_Tipo_Cartucho'] ?? null,
+            'CON_Aviso_Nivel' => self::entero($c['CON_Aviso_Nivel'] ?? null),
+            'minimo_efectivo' => $minimo,
             'CON_Activo' => 1 === (int) $c['CON_Activo'],
             'SED_Sede' => null === $c['SED_Sede'] ? null : (int) $c['SED_Sede'],
             'CON_Costo_Unitario' => null === $c['CON_Costo_Unitario'] ? null : Esquema::decimal((string) $c['CON_Costo_Unitario'], 4),
             'CON_Moneda' => $c['CON_Moneda'],
-            'bajo_stock' => $minimo > 0 && $actual <= $minimo,
+            'bajo_stock' => StockRules::isLow($actual, $minimo),
             ...Esquema::version($c),
         ];
+    }
+
+    /**
+     * Mínimo que rige: cantidad fija o % del stock objetivo (App\Alerts\Domain\StockRules).
+     *
+     * @param array<string, mixed> $c
+     */
+    public static function minimoEfectivo(array $c): int
+    {
+        return StockRules::effectiveMinimum((int) $c['CON_Stock_Minimo'], self::entero($c['CON_Stock_Objetivo'] ?? null),
+            self::entero($c['CON_Minimo_Porcentaje'] ?? null));
+    }
+
+    private static function entero(mixed $v): ?int
+    {
+        return null === $v ? null : (int) $v;
+    }
+
+    /**
+     * El mínimo en % necesita un stock objetivo del que calcularse.
+     *
+     * @param array<string, mixed> $final la fila con los cambios aplicados
+     */
+    private static function exigirObjetivo(array $final): void
+    {
+        if (null !== ($final['CON_Minimo_Porcentaje'] ?? null) && null === ($final['CON_Stock_Objetivo'] ?? null)) {
+            throw ErrorDominio::invalido('CONSUMABLE_TARGET_REQUIRED');
+        }
+    }
+
+    /**
+     * Mínimos y avisos del consumible (cantidad, % de un objetivo, cartucho y % de aviso de tinta). Los fija
+     * TI y también el técnico, solo en las sedes de su alcance (decisión del usuario, 2026-12-01).
+     *
+     * @param array<string, mixed> $cambios
+     *
+     * @return array<string, mixed>
+     */
+    public function fijarUmbrales(int $id, array $cambios, string $usuario, ?string $ip): array
+    {
+        return $this->transaccion->ejecutar(function () use ($id, $cambios, $usuario, $ip): array {
+            $c = $this->filaO404($id, true);
+            $sede = null === $c['SED_Sede'] ? null : (int) $c['SED_Sede'];
+            $this->alcance->exigirPropio($sede);
+            self::exigirObjetivo([...$c, ...$cambios]);
+            if ([] !== $cambios) {
+                $this->datos->actualizar($id, $cambios);
+            }
+            $antes = array_intersect_key($c, $cambios);
+            $this->gobierno->registrarAuditoria('UPDATE_THRESHOLDS', 'INV_CONSUMIBLE', ['id' => $id, 'nombre' => $c['CON_Nombre'],
+                'antes' => (object) $antes, 'despues' => (object) $cambios], $usuario, $ip, sedeId: $sede);
+            $this->transaccion->alConfirmar(fn () => $this->alertas->consumable($id));
+
+            return self::aApi($this->filaO404($id));
+        });
     }
 
     /** @return array<string, mixed>|null */
@@ -119,6 +180,7 @@ final readonly class Consumibles
     {
         return $this->transaccion->ejecutar(function () use ($d, $usuario, $ip): array {
             $d['SED_Sede'] = $this->alcance->exigirSede($d['SED_Sede'], requerida: false);
+            self::exigirObjetivo($d);
             // El nombre es único en toda la empresa, no solo en el alcance.
             if ($this->alcance->elevado(fn (): bool => $this->datos->existeNombre($d['CON_Nombre']))) {
                 throw ErrorDominio::conflicto('CONSUMABLE_ALREADY_EXISTS');
@@ -132,6 +194,8 @@ final readonly class Consumibles
                 'CON_Unidad' => $d['CON_Unidad'], 'CCO_Categoria' => $d['CCO_Categoria'], 'UME_Unidad' => $d['UME_Unidad'],
                 'CON_Stock_Actual' => $d['CON_Stock_Actual'], 'CON_Stock_Minimo' => $d['CON_Stock_Minimo'], 'CON_Costo_Unitario' => $d['CON_Costo_Unitario'],
                 'CON_Moneda' => $d['CON_Moneda'], 'CON_Activo' => 1, 'SED_Sede' => $d['SED_Sede'],
+                'CON_Stock_Objetivo' => $d['CON_Stock_Objetivo'] ?? null, 'CON_Minimo_Porcentaje' => $d['CON_Minimo_Porcentaje'] ?? null,
+                'CON_Tipo_Cartucho' => $d['CON_Tipo_Cartucho'] ?? null, 'CON_Aviso_Nivel' => $d['CON_Aviso_Nivel'] ?? null,
             ]);
             if ($d['CON_Stock_Actual'] > 0) {
                 // Saldo inicial: el kardex del consumible cuadra desde cero.
@@ -162,8 +226,10 @@ final readonly class Consumibles
                 $cambios['SED_Sede'] = $this->alcance->exigirSede($cambios['SED_Sede'], requerida: false);
                 $sedeFinal = $cambios['SED_Sede'];
             }
+            self::exigirObjetivo([...$c, ...$cambios]);
             $snapshot = $cambios;
             $cambios = $this->textosDeCatalogo($cambios);
+            $this->transaccion->alConfirmar(fn () => $this->alertas->consumable($id));
             if ([] !== $cambios) {
                 $this->datos->actualizar($id, $cambios);
             }
@@ -206,7 +272,7 @@ final readonly class Consumibles
     /**
      * Entrada (compra, reabastecimiento) o salida (entrega a una persona o a un equipo).
      *
-     * @param array{MOC_Cantidad: int, MOC_Motivo: ?string, PER_Persona: ?string, ACT_Activo: ?string, precio_unitario: ?string, moneda: ?string} $m
+     * @param array{MOC_Cantidad: int, MOC_Motivo: ?string, PER_Persona: ?string, ACT_Activo: ?string, precio_unitario: ?string, moneda: ?string, nivel_cartucho?: ?int, motivo_reemplazo?: ?string} $m
      *
      * @return array<string, mixed> MovimientoConsumibleResponse
      */
@@ -229,7 +295,7 @@ final readonly class Consumibles
                 $equipo = $this->equipoParaConsumo($m['ACT_Activo']);
             }
             $antes = (int) $c['CON_Stock_Actual'];
-            $minimo = (int) $c['CON_Stock_Minimo'];
+            $minimo = self::minimoEfectivo($c);
             $promedio = null === $c['CON_Costo_Unitario'] ? null : (string) $c['CON_Costo_Unitario'];
             $moneda = $c['CON_Moneda'];
             $costo = $promedio;
@@ -253,16 +319,17 @@ final readonly class Consumibles
                 'cantidad' => $m['MOC_Cantidad'], 'stock_resultante' => $despues, 'motivo' => $m['MOC_Motivo'],
                 'equipo' => null === $equipo ? null : $equipo['ACT_Codigo_Interno']], $usuario, $ip, sedeId: $sede);
 
-            // Alerta de stock bajo: solo al CRUZAR el umbral (evita repetirla si ya estaba bajo).
-            if ($minimo > 0 && $antes > $minimo && $despues <= $minimo) {
-                $op = $this->operador->de($usuario);
-                $datos = ['codigo' => $c['CON_Nombre'], 'stock_actual' => $despues, 'stock_minimo' => $minimo, 'unidad' => $c['CON_Unidad'],
-                    'categoria' => $c['CON_Categoria'] ?? ''];
-                $this->transaccion->alConfirmar(fn () => $this->notificador->enviar('stock_bajo', $datos, responderA: $op['correo'],
-                    operador: $op['nombre'], rolOperador: $op['rol']));
+            // Un cartucho entregado a una impresora queda instalado en ella, con su nivel inicial.
+            $cartucho = null;
+            if ('SALIDA' === $tipo && null !== $equipo && null !== ($c['CON_Tipo_Cartucho'] ?? null) && null !== $usuario) {
+                $cartucho = $this->cartuchos->install((string) $equipo['ACT_Activo'], $c, $m['nivel_cartucho'] ?? null, $m['motivo_reemplazo'] ?? null,
+                    $usuario, $ip, null === $equipo['SED_Sede'] ? null : (int) $equipo['SED_Sede']);
             }
+            // Aviso de stock bajo: solo al cruzar el mínimo (App\Alerts no lo repite si ya estaba bajo).
+            $this->transaccion->alConfirmar(fn () => $this->alertas->consumable($id));
 
-            return [...$mov, 'bajo_minimo' => $minimo > 0 && $despues <= $minimo, 'CON_Stock_Minimo' => $minimo];
+            return [...$mov, 'bajo_minimo' => StockRules::isLow($despues, $minimo), 'CON_Stock_Minimo' => $minimo,
+                'cartucho' => null === $cartucho ? null : $cartucho['id']];
         });
     }
 
@@ -299,6 +366,7 @@ final readonly class Consumibles
                     'aprobacion' => array_map(static fn (mixed $v): string => (string) $v, $aprobacion)]);
             $this->gobierno->registrarAuditoria('STOCK_ADJUST', 'INV_CONSUMIBLE', ['id' => $id, 'nombre' => $c['CON_Nombre'], 'antes' => $antes,
                 'despues' => $real, 'motivo' => $motivo], $usuario, $ip, sedeId: $sede);
+            $this->transaccion->alConfirmar(fn () => $this->alertas->consumable($id));
 
             return [...$mov, 'bajo_minimo' => false, 'CON_Stock_Minimo' => null];
         });

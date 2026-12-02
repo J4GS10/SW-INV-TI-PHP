@@ -14,6 +14,7 @@ import { EntregaResultado } from './EntregaResultado';
 import { Dialog } from '../../components/ui/Dialog';
 import { useInstalledSoftware } from './useInstalledSoftware';
 import { ReturnSoftwareBatchChoice } from './ReturnSoftwareSection';
+import { MovementEvidence } from './MovementEvidence';
 
 
 interface Props {
@@ -80,7 +81,13 @@ export const DevolucionLoteDialog = ({ open, activos, onClose }: Props) => {
               software.items.length > (resultado.licencias_liberadas ?? 0)
                 ? t('returns.software.done_kept', { count: software.items.length - (resultado.licencias_liberadas ?? 0) }) : null]
               .filter(Boolean).join(' ')} />
-        ) : (
+        ) : null}
+        {/* Al terminar: foto del equipo recibido o acta firmada, por equipo (en el escáner, con el código del operador). */}
+        {resultado && resultado.items.map((it) => (
+          <MovementEvidence key={it.MOV_Movimiento} movimiento={it.MOV_Movimiento} tipo="DEVOLUCION"
+            etiqueta={resultado.items.length > 1 ? it.codigo : undefined} />
+        ))}
+        {resultado ? null : (
           <Stack spacing={2}>
             <Box>
               <Stack direction="row" useFlexGap flexWrap="wrap" gap={0.5}>

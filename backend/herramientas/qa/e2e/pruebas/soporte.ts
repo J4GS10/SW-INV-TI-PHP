@@ -46,7 +46,8 @@ export function claveAleatoria(prefijo: string, final: string): string {
   for (;;) {
     const clave = `${prefijo}${sufijo()}${sufijo()}${final}`;
     const t = clave.toLowerCase();
-    let valida = true;
+    // También cuatro caracteres iguales seguidos (PoliticaContrasenas::tieneRepeticion): un sufijo al azar daba repeated_chars.
+    let valida = !/(.)\1{3}/u.test(clave);
     for (let i = 0; valida && i + 4 <= t.length; i++) {
       if (SECUENCIAS.some((s) => s.includes(t.slice(i, i + 4)))) valida = false;
     }
@@ -110,12 +111,12 @@ const CERROJO_HUERFANO_MS = 90_000;
  * Cerrojo entre workers (mkdir es atómico): un solo inicio de sesión con 2FA por usuario a la vez. Si la
  * prueba que lo tenía se cortó a mitad (tiempo agotado), el cerrojo caduca y no arrastra a las siguientes.
  */
-export async function conCerrojo<T>(nombre: string, fn: () => Promise<T>): Promise<T> {
+export async function conCerrojo<T>(nombre: string, fn: () => Promise<T>, huerfanoMs = CERROJO_HUERFANO_MS): Promise<T> {
   const dir = `/tmp/cerrojo-${nombre}`;
   for (let i = 0; ; i++) {
     try { mkdirSync(dir); break; } catch {
       try {
-        if (Date.now() - statSync(dir).mtimeMs > CERROJO_HUERFANO_MS) rmSync(dir, { recursive: true, force: true });
+        if (Date.now() - statSync(dir).mtimeMs > huerfanoMs) rmSync(dir, { recursive: true, force: true });
       } catch { /* lo liberó otro worker entre tanto */ }
       if (i > 600) throw new Error(`Cerrojo ${nombre} ocupado`);
       await new Promise((r) => setTimeout(r, 500));
@@ -264,13 +265,19 @@ export async function irA(page: Page, url: string): Promise<void> {
   }
 }
 
-/** Recarga con el mismo criterio que `irA`: una navegación cortada por la aplicación se espera y se repite una vez. */
+/**
+ * Recarga con el mismo criterio que `irA`: una navegación cortada por la aplicación se espera y se repite.
+ * Firefox puede cortar también la segunda (la SPA redirige tras renovar la sesión): hasta tres intentos.
+ */
 export async function recargar(page: Page): Promise<void> {
-  try {
-    await page.reload();
-  } catch (err) {
-    if (!/interrupted|NS_BINDING_ABORTED|aborted/i.test(String(err))) throw err;
-    await page.waitForLoadState('networkidle');
-    await page.reload();
+  for (let intento = 1; ; intento++) {
+    try {
+      await page.reload();
+      return;
+    } catch (err) {
+      if (intento >= 3 || !/interrupted|NS_BINDING_ABORTED|aborted/i.test(String(err))) throw err;
+      await page.waitForLoadState('networkidle').catch(() => undefined);
+      await page.waitForTimeout(500);
+    }
   }
 }

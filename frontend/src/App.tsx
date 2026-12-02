@@ -63,6 +63,7 @@ const GoodsReceiptsPage = page(() => import('./features/goods-receipts/GoodsRece
 const GoodsReceiptFormPage = page(() => import('./features/goods-receipts/GoodsReceiptFormPage').then((m) => ({ default: m.GoodsReceiptFormPage })));
 const GoodsReceiptDetailPage = page(() => import('./features/goods-receipts/GoodsReceiptDetailPage').then((m) => ({ default: m.GoodsReceiptDetailPage })));
 const PendingUnitsPage = page(() => import('./features/goods-receipts/PendingUnitsPage').then((m) => ({ default: m.PendingUnitsPage })));
+const AlertThresholdsPage = page(() => import('./features/alerts/AlertThresholdsPage'));
 const StockReportPage = page(() => import('./features/reports/StockReportPage').then((m) => ({ default: m.StockReportPage })));
 const WarrantiesPage = page(() => import('./features/procurement/WarrantiesPage').then((m) => ({ default: m.WarrantiesPage })));
 const MaintenancePage = page(() => import('./features/maintenance/MaintenancePage').then((m) => ({ default: m.MaintenancePage })));
@@ -258,8 +259,9 @@ const ThemedApp = () => {
       <CssBaseline />
       <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale={idioma === 'en' ? 'en' : idioma === 'it' ? 'it' : 'es'}
         localeText={(idioma === 'en' ? pickersEn : idioma === 'it' ? pickersIt : pickersEs).components.MuiLocalizationProvider.defaultProps.localeText}>
-      {/* Arriba al centro: abajo a la derecha tapaba los botones Guardar/Cancelar de los diálogos. */}
-      <SnackbarProvider maxSnack={3} anchorOrigin={{ vertical: 'top', horizontal: 'center' }}>
+      {/* Arriba al centro: abajo a la derecha tapaba los botones Guardar/Cancelar de los diálogos.
+          preventDuplicate: el mismo aviso dos veces seguidas no se apila (p. ej. «Usuario creado» al crear dos cuentas). */}
+      <SnackbarProvider maxSnack={3} preventDuplicate anchorOrigin={{ vertical: 'top', horizontal: 'center' }}>
         <ConfirmProvider>
         <FilePreviewProvider>
         <AuthProvider>
@@ -322,6 +324,7 @@ const ThemedApp = () => {
                   </Route>
                   <Route element={<ProtectedRoute allowedRoles={OPERATOR_ROLES}/>}>
                     <Route path="/ingresos/por-completar" element={<PendingUnitsPage />}/>
+                    <Route path="/config/avisos" element={<AlertThresholdsPage />}/>
                   </Route>
                   <Route element={<ProtectedRoute allowedRoles={WARRANTY_ROLES}/>}>
                     <Route path="/compras/garantias" element={<WarrantiesPage />}/>

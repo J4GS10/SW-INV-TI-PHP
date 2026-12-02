@@ -130,7 +130,8 @@ final class EsquemaTest extends KernelTestCase
         self::assertGreaterThanOrEqual(0, (int) $app->fetchOne('SELECT COUNT(*) FROM "INV_ACTIVO"'));
         self::assertSame('0', (string) $app->fetchOne('SELECT COUNT(*) FROM "INV_KARDEX" WHERE 1 = 0'));
         // Los predicados se leen (primera capa del alcance y verificación del VPD), nunca se modifican.
-        self::assertSame(31, (int) $app->fetchOne('SELECT COUNT(*) FROM "INV_VPD_PREDICADO"'));
+        // 31 de antes y 8 de los avisos y cartuchos (mejora 11).
+        self::assertSame(39, (int) $app->fetchOne('SELECT COUNT(*) FROM "INV_VPD_PREDICADO"'));
         $rls = new ContextoRls($app, self::servicio(\App\Config\Ajustes::class), new \Psr\Log\NullLogger());
         self::assertSame([true, 'ok'], $rls->verificar(), 'Con el usuario de ejecución la capa VPD se detecta activa.');
         foreach ([

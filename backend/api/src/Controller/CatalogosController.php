@@ -33,6 +33,8 @@ final readonly class CatalogosController
         private Operaciones $crud,
         private \App\Catalogo\EspecificacionesPorTipo $especificaciones,
         private \App\Catalogo\KitsEstandar $kits,
+        private \App\Catalogo\VersionCatalogos $version,
+        private \App\Seguridad\UsuarioActual $actual,
     ) {
     }
 
@@ -125,13 +127,28 @@ final readonly class CatalogosController
     // ── Catálogos estándar ──────────────────────────────────────────────────
 
     #[Route('/{clave}', methods: ['GET'])]
-    public function listarItems(string $clave, Request $r): JsonResponse
+    public function listarItems(string $clave, Request $r): Response
     {
         $q = Peticion::consulta($r);
         [, $inactivos] = $q->campo(Campo::logico('inactivos'), false);
         $q->validar();
+        // Mejora 10: el navegador revalida con If-None-Match y, sin escrituras desde la última vez, recibe 304
+        // sin que la consulta llegue a Oracle (los picos eran pantallas cargando catálogos a la vez).
+        $etag = $this->version->etag($clave, (bool) $inactivos, $this->actual->usuario()->rol);
+        if (null !== $etag && \in_array("\"{$etag}\"", $r->getETags(), true)) {
+            $noModificado = new Response(null, 304);
+            $noModificado->setEtag($etag);
+            $noModificado->headers->set('Cache-Control', 'private, max-age=0, must-revalidate');
 
-        return new JsonResponse($this->catalogos->listar($clave, (bool) $inactivos));
+            return $noModificado;
+        }
+        $respuesta = new JsonResponse($this->catalogos->listar($clave, (bool) $inactivos));
+        if (null !== $etag) {
+            $respuesta->setEtag($etag);
+            $respuesta->headers->set('Cache-Control', 'private, max-age=0, must-revalidate');
+        }
+
+        return $respuesta;
     }
 
     #[Route('/{clave}', methods: ['POST'])]

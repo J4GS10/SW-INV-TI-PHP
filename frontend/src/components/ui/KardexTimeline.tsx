@@ -47,6 +47,8 @@ const ESTILO: Record<TipoEvento, { icon: SvgIconComponent; tono: Tono }> = {
   CONSUMIBLE_SALIDA: { icon: InventoryIcon, tono: 'warning' },
   CONSUMIBLE_AJUSTE: { icon: TuneIcon, tono: 'info' },
   CONSUMIBLE_TRASLADO: { icon: SwapHorizIcon, tono: 'info' },
+  CARTUCHO_RECARGADO: { icon: InventoryIcon, tono: 'success' },
+  CARTUCHO_RETIRADO: { icon: InventoryIcon, tono: 'warning' },
   LICENCIA_ALTA: { icon: KeyIcon, tono: 'success' },
   LICENCIA_ASIGNADA: { icon: KeyIcon, tono: 'primary' },
   LICENCIA_RETIRADA: { icon: KeyIcon, tono: 'secondary' },

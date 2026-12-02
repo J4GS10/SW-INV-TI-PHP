@@ -64,6 +64,29 @@ test('entrega con la persona y el área creadas desde sus selectores', async ({ 
   await entrega.getByRole('button', { name: /Entregar 1 equipo/ }).click();
   await expect(page.getByText(`Se entregó 1 equipo a ${nombre} ${apellido}`, { exact: false })).toBeVisible();
 
+  // --- Evidencia de la entrega (mejora 12): foto en «Evidencias (opcional)» y visible en Trazabilidad ---
+  const foto = `foto-entrega-${s}.png`;
+  // PNG de 1×1 real: el servidor revisa el tipo del contenido, no solo la extensión.
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+  const evidencias = page.getByRole('region', { name: 'Evidencias (opcional)' });
+  await expect(evidencias).toBeVisible();
+  const subida = page.waitForResponse((r) => r.url().includes('/adjuntos/eventos/') && r.request().method() === 'POST');
+  await evidencias.getByTestId('attachment-input').setInputFiles({ name: foto, mimeType: 'image/png', buffer: png });
+  const subidaHecha = await subida;
+  expect(subidaHecha.status(), await subidaHecha.text()).toBe(201);
+  await expect(evidencias.getByText(foto)).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Cerrar' }).last().click();
+
+  await irA(page, '/trazabilidad');
+  await page.getByPlaceholder('Buscar por código, nombre, motivo o documento').fill(equipo.ACT_Codigo_Interno);
+  const fila = page.getByRole('row').filter({ hasText: equipo.ACT_Codigo_Interno }).filter({ hasText: /Asignación/ }).first();
+  await expect(fila).toBeVisible();
+  await fila.click();
+  const detalle = page.getByRole('dialog');
+  await expect(detalle.getByText('Documentos')).toBeVisible();
+  await expect(detalle.getByText(foto)).toBeVisible();
+  await page.keyboard.press('Escape');
+
   // La persona quedó en la sede del alcance, el equipo asignado a ella en el área nueva, y el kardex lo registra.
   const [persona] = await consulta<{ ID: string; SEDE: number }>(
     // PER_Persona ya es el uuid en hex (CHAR 32): se compara tal cual.
@@ -73,5 +96,6 @@ test('entrega con la persona y el área creadas desde sus selectores', async ({ 
     'SELECT ar."ARE_Nombre" AREA FROM "INV_MOVIMIENTO" m JOIN "INV_AREA" ar ON ar."ARE_Area" = m."ARE_Area" '
     + 'WHERE m."ACT_Activo" = :e AND m."PER_Persona" = :p AND m."MOV_Fecha_Devolucion" IS NULL', { e: hex(equipo.ACT_Activo), p: persona.ID });
   expect(abiertos.map((m) => m.AREA)).toEqual([area]);
-  expect((await kardexDe(equipo.ACT_Activo)).map((k) => k.KDX_TIPO)).toEqual(['ALTA', 'ASIGNACION']);
+  // La toma física de qr.spec puede cerrarse en la misma sede mientras tanto y contar este equipo: no es de esta prueba.
+  expect((await kardexDe(equipo.ACT_Activo)).map((k) => k.KDX_TIPO).filter((t) => t !== 'INVENTARIO_FISICO')).toEqual(['ALTA', 'ASIGNACION']);
 });

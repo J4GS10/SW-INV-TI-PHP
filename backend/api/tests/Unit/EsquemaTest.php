@@ -79,9 +79,14 @@ final class EsquemaTest extends TestCase
     {
         $politicas = (new PoliticasVpd('INVENTARIO_CTX'))->todas();
 
-        self::assertCount(31, $politicas);
+        // 31 de antes y 8 de los avisos y cartuchos (mejora 11).
+        self::assertCount(39, $politicas);
         $nombres = array_map(static fn (PoliticaVpd $p): string => "{$p->tabla}/{$p->operacion}", $politicas);
         self::assertSame($nombres, array_values(array_unique($nombres)));
+        foreach (['CNS_CARTRIDGE/LECTURA', 'CNS_CARTRIDGE_READING/LECTURA', 'ALR_STATE/LECTURA', 'ALR_THRESHOLD/LECTURA', 'ALR_THRESHOLD/ESCRITURA',
+            'ALR_PREFERENCE/LECTURA', 'ALR_NOTIFICATION/LECTURA', 'ALR_NOTIFICATION/ESCRITURA'] as $nueva) {
+            self::assertContains($nueva, $nombres);
+        }
         foreach ($politicas as $p) {
             self::assertStringNotContainsString('{ctx}', $p->predicado);
             self::assertStringStartsWith(PoliticaVpd::PREFIJO, $p->nombre());

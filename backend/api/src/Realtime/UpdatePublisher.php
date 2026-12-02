@@ -59,6 +59,12 @@ final class UpdatePublisher implements ResetInterface
         $this->queue(self::userTopic($userHex), ['r' => 'me', 'o' => $origin ?? '']);
     }
 
+    /** A new alert for the user: only their bell reloads (their own topic, never the global one). */
+    public function userNotified(string $userHex): void
+    {
+        $this->queue(self::userTopic($userHex), ['r' => 'me/notificaciones', 'o' => '']);
+    }
+
     /** Subscriber JWT for the cookie: the global topic and the user's own one. */
     public function subscriberToken(string $userHex, int $seconds): ?string
     {

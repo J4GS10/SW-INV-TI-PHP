@@ -44,6 +44,8 @@ final class EntidadesTecnicas
             Campo::entero('MAR_Marca', true),
             Campo::entero('TCN_Tipo_Conexion'),
             Campo::entero('TAC_Tipo_Activo'),
+            // Fin de soporte del fabricante (mejora 11): se llena a mano y avisa antes de llegar.
+            new Campo('MOD_Fin_Soporte', Campo::FECHA),
         ]);
     }
 

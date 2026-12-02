@@ -18,7 +18,8 @@ use Symfony\Component\Routing\Attribute\Route;
 /** Productividad (búsqueda global, kit sugerido, ficha de persona, calidad de datos) y tablero (/stats). Importación desde Excel: fase 4. */
 final readonly class ProductividadController
 {
-    public function __construct(private Productividad $productividad, private UsuarioActual $actual)
+    public function __construct(private Productividad $productividad, private UsuarioActual $actual,
+        private \App\Inventario\IndicadoresPanel $indicadores)
     {
     }
 
@@ -63,6 +64,7 @@ final readonly class ProductividadController
     #[Autenticado(roles: Roles::LECTURA_EXISTENCIAS)]
     public function tablero(): JsonResponse
     {
-        return new JsonResponse($this->productividad->tablero($this->actual->usuario()->rol));
+        // Guardado por alcance mientras nadie escriba (mejora 10).
+        return JsonResponse::fromJsonString($this->indicadores->json($this->actual->usuario()->rol));
     }
 }

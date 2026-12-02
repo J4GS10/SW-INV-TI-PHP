@@ -1,0 +1,12 @@
+{{ style }}
+<div class="card">
+  <h1>Resumen semanal de avisos</h1>
+  <p>Estos <strong>{{ total }}</strong> avisos siguen abiertos:</p>
+  <table>
+    {% for it in items %}
+    <tr><td class="v">{{ it }}</td></tr>
+    {% endfor %}
+  </table>
+  <p>Puede cambiar qué avisos recibe en <em>Mi cuenta → Notificaciones</em>.</p>
+  <div class="footer">Sistema Inventario Lombardi · resumen semanal</div>
+</div>

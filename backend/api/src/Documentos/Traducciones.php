@@ -164,6 +164,8 @@ final class Traducciones
         'LICENCIA_AJUSTE' => ['es' => 'Ajuste de licencia', 'en' => 'License adjustment', 'it' => 'Rettifica della licenza'],
         'LICENCIA_BAJA' => ['es' => 'Baja de licencia', 'en' => 'License removed', 'it' => 'Licenza dismessa'],
         'CONSUMIBLE_TRASLADO' => ['es' => 'Traslado de bodega', 'en' => 'Storage transfer', 'it' => 'Trasferimento di magazzino'],
+        'CARTUCHO_RECARGADO' => ['es' => 'Recarga de cartucho', 'en' => 'Cartridge refill', 'it' => 'Ricarica della cartuccia'],
+        'CARTUCHO_RETIRADO' => ['es' => 'Retiro de cartucho', 'en' => 'Cartridge removal', 'it' => 'Rimozione della cartuccia'],
     ];
 
     public const array OBJETOS = [

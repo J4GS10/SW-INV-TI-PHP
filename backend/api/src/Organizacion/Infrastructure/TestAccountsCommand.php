@@ -38,6 +38,7 @@ final readonly class TestAccountsCommand
         'compras1' => [Roles::COMPRAS, 'Prueba', 'Compras Uno', ''],
         'auditor1' => [Roles::AUDITOR, 'Prueba', 'Auditor Uno', ''],
         'consulta1' => [Roles::CONSULTA, 'Prueba', 'Consulta Norte', 'Sede Prueba Norte'],
+        'escaner1' => [Roles::ESCANER, 'Prueba', 'Escáner Norte', 'Sede Prueba Norte'],
     ];
 
     public function __construct(private Connection $connection)
