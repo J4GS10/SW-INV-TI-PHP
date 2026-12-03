@@ -56,6 +56,8 @@ final class RowVersions implements ResetInterface
         'INV_UNIDAD_MEDIDA' => null,
         'INV_USUARIO' => ['USU_Username', 'USU_Rol', 'USU_Estado', 'USU_SSO_Habilitado', 'USU_SSO_Provider', 'USU_Alcance_Global',
             'PER_Persona', 'USU_MFA_Exento_Hasta', 'USU_MFA_Exento_Motivo', 'USU_Bloqueo_Admin_Motivo', 'USU_Bloqueo_Admin_Hasta'],
+        // Ingreso a bodega: su edición reemplaza las líneas completas (Version20261203000000).
+        'PUR_GOODS_RECEIPT' => null,
     ];
 
     /** @var array{0: string, 1: string, 2: int|string, 3: int}|null table, key column, key, expected version */

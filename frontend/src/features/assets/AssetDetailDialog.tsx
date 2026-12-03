@@ -1,5 +1,5 @@
 import type { ElementType, ReactNode } from 'react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Paper, Box, Button, Chip, CircularProgress, DialogActions, DialogContent, DialogTitle, IconButton, MenuItem, Stack, Tab, Tabs, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Tooltip, Typography } from '@mui/material';
 import type { ChipProps } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
@@ -196,6 +196,9 @@ export const AssetDetailDialog = ({ open, asset, marcas: marcasProp = SIN_DATOS,
     const [instalaciones, setInstalaciones] = useState<InstalacionDetalle[]>([]);
     const [historial, setHistorial] = useState<Movimiento[]>([]);
     const [loading, setLoading] = useState(false);
+    // El indicador de carga solo en la primera carga de cada equipo: una recarga en vivo cambiaba el historial
+    // por el indicador, desmontaba la lista y cerraba el detalle de evento que la persona tenía abierto.
+    const cargoEquipo = useRef<string | null>(null);
     const [adding, setAdding] = useState(false);
     const [softwareList, setSoftwareList] = useState<SoftwareItem[]>([]);
     const [licenciasList, setLicenciasList] = useState<LicenciaItem[]>([]);
@@ -268,7 +271,9 @@ export const AssetDetailDialog = ({ open, asset, marcas: marcasProp = SIN_DATOS,
     const loadAll = useCallback(async () => {
         if (!asset)
             return;
-        setLoading(true);
+        const primera = cargoEquipo.current !== asset.ACT_Activo;
+        if (primera)
+            setLoading(true);
         try {
             const [ins, hist, kdx, pend] = await Promise.all([
                 canSeePeople ? assetService.getInstalaciones(asset.ACT_Activo, true) : Promise.resolve([]),
@@ -283,6 +288,7 @@ export const AssetDetailDialog = ({ open, asset, marcas: marcasProp = SIN_DATOS,
             setInstalaciones(ins);
             setHistorial(hist);
             setKardex(kdx.items);
+            cargoEquipo.current = asset.ACT_Activo;
         }
         catch {
             enqueueSnackbar(t('common.error_loading'), { variant: 'error' });

@@ -58,7 +58,9 @@ final readonly class ReceiptPresenter
         return ['id' => (int) $r['GRC_GOODS_RECEIPT'], 'code' => $r['GRC_CODE'], 'status' => $r['GRC_STATUS'], 'supplier_id' => (int) $r['GRC_PRV_SUPPLIER'], 'supplier' => $r['SUPPLIER_NAME'],
             'document_number' => $r['GRC_DOCUMENT_NUMBER'], 'received_date' => $r['RECEIVED_DATE'], 'site_id' => (int) $r['GRC_SED_SITE'], 'site' => $r['SITE_NAME'], 'currency' => $r['GRC_CURRENCY'],
             'notes' => $r['GRC_NOTES'], 'difference_reason' => $r['GRC_DIFFERENCE_REASON'], 'approval_id' => ReceiptInput::intOrNull($r['GRC_APR_APPROVAL']), 'confirmed_at' => null === $when ? null : Reloj::iso($when),
-            'created_by' => null === $r['GRC_USU_CREATED_BY'] ? null : Ident::aTexto((string) $r['GRC_USU_CREATED_BY'])];
+            'created_by' => null === $r['GRC_USU_CREATED_BY'] ? null : Ident::aTexto((string) $r['GRC_USU_CREATED_BY']),
+            // La versión que la pantalla devuelve como If-Match al editar (App\Db\RowVersions).
+            'row_version' => isset($r['ROW_VERSION']) ? (int) $r['ROW_VERSION'] : null];
     }
 
     /**

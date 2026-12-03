@@ -215,8 +215,16 @@ final class ActivosTest extends PruebaApi
 
         // Equipo recién registrado: le faltan los dos, y figura en los pendientes.
         $equipo = $this->alta();
-        $faltan = fn (): array => array_column($this->ok(200, 'GET', "/api/v1/core/activos/{$equipo['ACT_Activo']}/componentes")['pendientes'], 'instalados', 'TAC_Tipo_Activo');
-        self::assertSame([$bateria => 0, $memoria => 0], $faltan());
+        // La lista viene por nombre del tipo (los de prueba tienen nombre al azar): se compara sin orden.
+        $faltan = function () use ($equipo): array {
+            $porTipo = array_column($this->ok(200, 'GET', "/api/v1/core/activos/{$equipo['ACT_Activo']}/componentes")['pendientes'], 'instalados', 'TAC_Tipo_Activo');
+            ksort($porTipo);
+
+            return $porTipo;
+        };
+        $esperado = [$bateria => 0, $memoria => 0];
+        ksort($esperado);
+        self::assertSame($esperado, $faltan());
         $enBandeja = function () use ($equipo): bool {
             foreach ($this->ok(200, 'GET', '/api/v1/inventario/atencion')['items'] as $item) {
                 if ('COMPONENTES_POR_REGISTRAR' === $item['clave']) {

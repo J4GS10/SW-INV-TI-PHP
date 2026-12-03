@@ -249,7 +249,7 @@ final readonly class Reportes
     /** @return list<array<string, mixed>> CustodiaItem */
     public function custodia(?string $fecha, ?string $persona, ?int $area, ?int $sede): array
     {
-        $corte = null === $fecha ? Reloj::aBd(Reloj::ahora()) : "{$fecha} 23:59:59.999999";
+        $corte = null === $fecha ? Reloj::aBd(Reloj::ahora()) : Reloj::finDiaLocal($fecha, $this->ajustes->zonaHoraria);
         [$aMov, $p] = $this->alcance->lectura('INV_MOVIMIENTO', 'm');
         $sql = 'm."MOV_Fecha_Asignacion" <= :corte AND (m."MOV_Fecha_Devolucion" IS NULL OR m."MOV_Fecha_Devolucion" > :corte) AND '.$aMov;
         $p['corte'] = $corte;
@@ -304,15 +304,16 @@ final readonly class Reportes
      */
     public function resumenMotivos(?string $desde, ?string $hasta, ?int $sede): array
     {
-        $rango = static function (string $col, array &$p) use ($desde, $hasta): string {
+        $zona = $this->ajustes->zonaHoraria;
+        $rango = static function (string $col, array &$p) use ($desde, $hasta, $zona): string {
             $s = '';
             if (null !== $desde) {
                 $s .= " AND {$col} >= :desde";
-                $p['desde'] = "{$desde} 00:00:00.000000";
+                $p['desde'] = Reloj::inicioDiaLocal($desde, $zona);
             }
             if (null !== $hasta) {
                 $s .= " AND {$col} <= :hasta";
-                $p['hasta'] = "{$hasta} 23:59:59.999999";
+                $p['hasta'] = Reloj::finDiaLocal($hasta, $zona);
             }
 
             return $s;

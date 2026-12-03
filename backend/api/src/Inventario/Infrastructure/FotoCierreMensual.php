@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Inventario\Infrastructure;
 
 use App\Crud\Esquema;
+use App\Dominio\Reloj;
 use App\Inventario\Valoracion;
 use App\Seguridad\Alcance;
 use Doctrine\DBAL\Connection;
@@ -18,7 +19,7 @@ use Doctrine\DBAL\ParameterType;
  */
 final readonly class FotoCierreMensual
 {
-    public function __construct(private Connection $conexion, private Alcance $alcance)
+    public function __construct(private Connection $conexion, private Alcance $alcance, private \App\Config\Ajustes $ajustes)
     {
     }
 
@@ -105,8 +106,10 @@ final readonly class FotoCierreMensual
         $inicio = \sprintf('%04d-%02d-01', $anio, $mes);
         $fin = (new \DateTimeImmutable($inicio))->modify('last day of this month')->format('Y-m-d');
         $anterior = (new \DateTimeImmutable($inicio))->modify('-1 day')->format('Y-m-d');
-        $inicioDt = "{$anterior} 23:59:59.999999";
-        $finDt = "{$fin} 23:59:59.999999";
+        // Cortes en días de la organización (ORG_TIMEZONE): un movimiento a las 20:00 del último día del mes,
+        // hora local, pertenece a ese mes aunque en UTC ya sea el día siguiente.
+        $inicioDt = Reloj::finDiaLocal($anterior, $this->ajustes->zonaHoraria);
+        $finDt = Reloj::finDiaLocal($fin, $this->ajustes->zonaHoraria);
         $sedes = [];
         foreach ($this->conexion->fetchAllNumeric('SELECT "SED_Sede", "SED_Nombre" FROM "INV_SEDE"') as [$id, $n]) {
             $sedes[(int) $id] = (string) $n;

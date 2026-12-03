@@ -158,7 +158,8 @@ test('1. el administrador del sistema crea una cuenta por rol desde Usuarios y a
     await expect(d).toBeVisible();
 
     await d.getByRole('combobox', { name: /^Empleado/ }).fill(c.apellido);
-    await page.getByRole('option').filter({ hasText: c.apellido }).first().click();
+    // admin1 y admin2 comparten apellido: se elige por nombre y apellido.
+    await page.getByRole('option').filter({ hasText: `${c.nombre} ${c.apellido}` }).first().click();
     await d.getByRole('textbox', { name: /^Usuario/ }).fill(c.username);
     await d.getByRole('combobox', { name: /^Rol/ }).click();
     await page.getByRole('option', { name: c.rolEtiqueta, exact: true }).click();
@@ -174,7 +175,8 @@ test('1. el administrador del sistema crea una cuenta por rol desde Usuarios y a
       if (!(await sugerida.count())) {
         await d.getByRole('combobox', { name: /^Sedes/ }).click();
         await page.getByRole('option', { name: /QA Sede Norte/ }).click();
-        await page.keyboard.press('Escape');
+        // Escape solo si la lista sigue abierta: con ella cerrada iría al diálogo («¿Descartar lo escrito?»).
+        if (await page.getByRole('listbox').isVisible().catch(() => false)) await page.keyboard.press('Escape');
       }
       await expect(sugerida).toBeVisible();
     }

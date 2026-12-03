@@ -1,11 +1,11 @@
 # Estado del trabajo
 
-Corte del 2026-11-25. Lo que sigue abierto a largo plazo está en [pendientes](PENDIENTES.md); aquí va lo de la última tanda de trabajo y cómo retomarla.
+Corte del 2026-12-02. Lo que sigue abierto a largo plazo está en [pendientes](PENDIENTES.md); aquí va lo de la última tanda de trabajo y cómo retomarla.
 
 ## Dónde está el sistema
 
-- Producción es el único entorno (proyecto compose `inventario`). Reinstalado de cero el 2026-11-25 con `sa`, las cuentas de prueba y los datos de muestra ([pruebas por rol](PRUEBAS_POR_ROL.md)).
-- GitHub `main` tiene todo lo de esta tanda (subido el 2026-11-25).
+- **Al 2026-12-02** (ver «Pruebas completas y mejoras 10 a 19» más abajo): producción en `https://192.168.7.105` con `sa` (clave temporal intacta), 10 cuentas de prueba por rol (`app:test-accounts`, incluida `escaner1`) y un juego pequeño de datos (`app:demo-data --registros=5`). GitHub `main` en `efb8ad0`, subido el 2026-12-02.
+- Producción es el único entorno (proyecto compose `inventario`). Reinstalado de cero el 2026-12-01 solo con `sa`; antes, el 2026-11-25 ([pruebas por rol](PRUEBAS_POR_ROL.md)).
 - Docker se limpió otra vez el 2026-11-25, a pedido: «solo lo reciente, lo formal».
   - Se borraron las imágenes de reversión `:anterior`, 166 volúmenes anónimos de pruebas viejas, la red `inv_php_pruebas` y 14,8 GB de caché de construcción.
   - Quedó solo el proyecto `inventario` con sus cinco volúmenes de datos (Oracle, MinIO, adjuntos y los dos de Caddy), más las imágenes de trabajo: `inventario-php-dev`, `inventario-frontend-check`, `inventario-qa-e2e`, `inventario-samba-ad-pruebas`, mailpit, shellcheck y graphify.
@@ -361,7 +361,53 @@ Pedido del usuario: «los movimientos si deben llevar evidencias, fotos, documen
   - De la auditoría: mediana de 161 ms por pantalla y p90 de 547 ms.
 - **Comprobado:** PHPStan sin errores, 170 unitarias, tsc, eslint y vitest 115. Falta la ventana: desplegar, correr `AdjuntosTest` y repetir la auditoría UX.
 
+### Pruebas completas y mejoras 10 a 19 (2026-12-02, desplegado y subido en `efb8ad0`)
+
+Pedido del usuario: probar el sistema desde cero en caja blanca, caja negra y lógica, con cuentas creadas en la interfaz, y validar el flujo completo desde el ingreso de un componente hasta su baja; luego implementar las mejoras halladas.
+
+- **Resultados:**
+  - Caja blanca: PHPStan sin errores, 181 unitarias del backend, y tsc, eslint y vitest con 127.
+  - Integración: 419 pruebas (1 fallo de la prueba, corregido); después, `TareasTest` y `OrganizacionTest` con 17 pruebas en verde.
+  - Navegador: 168 bien y 7 mal en la corrida completa, todo diagnosticado. Después, `movil` y `login` en los 5 navegadores (48 en verde) y el **recorrido nuevo** (`qa/e2e/pruebas/recorrido`) 8 de 8, con 6 cuentas creadas en la interfaz.
+  - Kardex del equipo del recorrido: RECEPCION → ESPECIFICACION ×3 → CAMBIO_DATOS → ASIGNACION → TRANSFERENCIA → MANTENIMIENTO_ENTRADA/SALIDA → DEVOLUCION → baja aprobada por otro ADMIN_TI.
+  - Cada ventana restauró la base con huella idéntica.
+- **Implementado** (detalle en [PLAN_MEJORAS.md](PLAN_MEJORAS.md), secciones 14 a 19):
+  - Campana y carga de tablas accesibles.
+  - Avisos sin duplicar.
+  - Alta del empleado desde «Nuevo usuario» por SUPER_ADMIN y ADMIN_SEGURIDAD (decisión del usuario; solo alta).
+  - «Paso N de 3» en el primer ingreso.
+  - Reglas de contraseña visibles.
+  - La guía de pantalla ya no tapa un formulario empezado.
+  - «Por completar» en vivo.
+  - `TareasTest` contra el programador.
+  - Suite con `var/` en un volumen de Docker y límite de memoria.
+  - `app:demo-data --registros=N`.
+  - Mejora 11 (avisos por umbral) incluida en el mismo commit.
+- **Seguridad:** la clave de las cuentas de prueba no está en el repositorio; el recorrido usa una aleatoria por corrida (`RECORRIDO_CLAVE` la fija).
+- **Auditoría ECC y verificación final (2026-12-02, noche):**
+  - Auditoría de producción con `production-audit` y `security-review`: 80/100, lanzable con salvedades.
+    - Sin rutas sin autenticación indebidas, sin FK sin índice, sin tablas sin PK, sin objetos inválidos.
+    - VPD en 34 tablas, cabeceras de seguridad completas, SQL parametrizado.
+  - Corregido:
+    - Versión de fila en el ingreso a bodega (`Version20261203000000`, 412 al editar con versión vieja).
+    - Dependencias con avisos: Symfony 8.1 y Twig 3.31 por parche, React Router 7.18.7 y `cross-spawn`. Queda i18next (moderado; el arreglo exige cambiar de versión mayor).
+    - El aviso de que una restauración manual corre el migrador antes que la API.
+  - Fallas reales que destapó la suite completa, corregidas:
+    - El detalle de un evento del historial se cerraba solo cuando llegaba una recarga en vivo.
+    - Los filtros «desde/hasta» de Trazabilidad y de los reportes, y los cortes del **cierre mensual**, tomaban días UTC y no los de `ORG_TIMEZONE`. Lo ocurrido de 18:00 a medianoche en Guatemala caía en el día o mes siguiente. Nuevo `Reloj::inicioDiaLocal/finDiaLocal` con `RelojTest`.
+  - Resultado:
+    - Integración: 425 pruebas en verde (12 de resistencia, aparte).
+    - Navegador: 176 bien y 6 mal en la corrida completa (las 3 fallas reales arriba; el resto, pruebas no aisladas o de Firefox). Tras las correcciones, el recorrido 8/8 y escáner, entrega y componentes en verde.
+    - Queda inestable `movil.spec` (entrega) en Chromium: la prueba inserta el área directo en la base y la pantalla tiene la lista en caché.
+    - Cada ventana restauró la base al estado de antes, con las cuentas de prueba y los datos de muestra del usuario.
+
 ## Lo que queda pendiente
+
+00. **De la tanda del 2026-12-02:**
+    - Sección 19 del plan: kardex por dato al completar una unidad, y la política de `ALR_NOTIFICATION` que no viaja en el respaldo.
+    - Suite masiva final.
+    - `resistencia.sh` y la auditoría UX.
+    - Antes del uso real, desactivar o cambiar la clave de las cuentas de prueba.
 
 0. **Plan de mejoras de la auditoría del 2026-11-27** (72/100, lanzable con salvedades): borradores, crear persona y área dentro del formulario, teléfono con código de país, detalle de cada movimiento en la trazabilidad, resistencia ante datos inválidos y ayudas en pantalla. Problema, solución y aceptación de cada una en [PLAN_MEJORAS.md](PLAN_MEJORAS.md). El DNS de `inventario.lombardi.group` sigue pendiente ([DNS_ACTIVE_DIRECTORY.md](DNS_ACTIVE_DIRECTORY.md)).
 

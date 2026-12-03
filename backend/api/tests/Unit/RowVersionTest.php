@@ -63,10 +63,11 @@ final class RowVersionTest extends TestCase
     {
         require_once \dirname(__DIR__, 2).'/migrations/Version20261124000000.php';
         require_once \dirname(__DIR__, 2).'/migrations/Version20261125000000.php';
+        require_once \dirname(__DIR__, 2).'/migrations/Version20261203000000.php';
         $existing = (new \ReflectionClassConstant(\Migraciones\Version20261124000000::class, 'TABLAS'))->getValue();
         self::assertIsArray($existing);
-        // Las tablas creadas después traen la columna desde su propio CREATE TABLE.
-        $tables = [...$existing, ...\Migraciones\Version20261125000000::VERSIONADAS];
+        // Las tablas creadas después traen la columna desde su propio CREATE TABLE; el ingreso, de su ALTER.
+        $tables = [...$existing, ...\Migraciones\Version20261125000000::VERSIONADAS, ...\Migraciones\Version20261203000000::VERSIONADAS];
         $expected = array_keys(RowVersions::TABLES);
         sort($expected);
         sort($tables);

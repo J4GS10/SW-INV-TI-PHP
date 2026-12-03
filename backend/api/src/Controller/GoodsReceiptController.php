@@ -18,6 +18,7 @@ use App\GoodsReceipt\Domain\GoodsReceiptStatus;
 use App\Http\ClienteHttp;
 use App\Validacion\Entrada;
 use App\Http\ErrorApi;
+use App\Http\Versioned;
 use App\Seguridad\Autenticado;
 use App\Seguridad\UsuarioActual;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -200,7 +201,9 @@ final readonly class GoodsReceiptController
         return new JsonResponse($this->presenter->present($id));
     }
 
+    /** Reemplaza las líneas completas: con If-Match, una edición sobre una versión vieja se rechaza (412). */
     #[Route('/{id}', methods: ['PATCH'])]
+    #[Versioned('PUR_GOODS_RECEIPT', 'GRC_GOODS_RECEIPT')]
     #[Autenticado(roles: self::REGISTRARS)]
     public function update(int $id, Request $request): JsonResponse
     {

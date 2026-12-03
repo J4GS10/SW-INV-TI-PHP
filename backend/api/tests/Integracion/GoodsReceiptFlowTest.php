@@ -57,6 +57,24 @@ final class GoodsReceiptFlowTest extends PruebaApi
         self::assertSame(403, $this->pedir('POST', '/api/v1/goods-receipts', $this->body('F-'.D::sufijo()), $this->technician)[0]);
     }
 
+    /** Dos personas de Compras editando el mismo ingreso: la segunda, con la versión que cargó, ya no pisa a la primera. */
+    public function testEditingWithAStaleVersionIsRefusedInsteadOfReplacingTheLines(): void
+    {
+        $receipt = $this->register('F-'.D::sufijo());
+        $version = $receipt['row_version'];
+        self::assertIsInt($version);
+        $route = "/api/v1/goods-receipts/{$receipt['id']}";
+
+        [$first, $saved] = $this->pedir('PATCH', $route, ['notes' => 'Primera'], $this->purchasing, ['If-Match' => "\"{$version}\""]);
+        self::assertSame(200, $first, (string) json_encode($saved, \JSON_UNESCAPED_UNICODE));
+        self::assertGreaterThan($version, $saved['row_version']);
+
+        [$stale, $answer] = $this->pedir('PATCH', $route, ['notes' => 'Segunda', 'lines' => []], $this->purchasing, ['If-Match' => "\"{$version}\""]);
+        self::assertSame([412, 'RECORD_CHANGED_BY_ANOTHER_USER'], [$stale, $answer['detail'] ?? null]);
+        $now = $this->ok(200, 'GET', $route, token: $this->purchasing);
+        self::assertSame(['Primera', 4], [$now['notes'], \count($now['lines'])], 'Ni las notas ni las líneas cambiaron.');
+    }
+
     public function testASupplierWithReceiptsCannotBeDeleted(): void
     {
         $this->register('F-'.D::sufijo());

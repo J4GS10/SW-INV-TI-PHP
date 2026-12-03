@@ -52,8 +52,12 @@ test('entrega con la persona y el área creadas desde sus selectores', async ({ 
   await page.getByRole('button', { name: `Crear área «${area}»` }).click();
   const altaArea = page.getByRole('dialog', { name: 'Crear área' });
   await expect(altaArea.getByLabel('Nombre del área')).toHaveValue(area);
-  await altaArea.getByLabel('Edificio').click();
-  await page.getByRole('option', { name: 'Otro edificio (escribir el nombre)' }).click();
+  // Sin edificios en la sede ya viene en «Otro edificio»; con alguno (otra prueba en paralelo), se elige.
+  const edificio = altaArea.getByRole('combobox', { name: /^Edificio/ });
+  if (!/Otro edificio/.test((await edificio.textContent()) ?? '')) {
+    await edificio.click();
+    await page.getByRole('option', { name: 'Otro edificio (escribir el nombre)' }).click();
+  }
   await altaArea.getByLabel('Nombre del edificio').fill(`Torre E2E ${s}`);
   await altaArea.getByLabel('Número de piso').fill('3');
   await altaArea.getByRole('button', { name: 'Crear área' }).click();

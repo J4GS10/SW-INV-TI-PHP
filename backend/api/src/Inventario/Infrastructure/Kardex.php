@@ -39,7 +39,8 @@ final readonly class Kardex
         .'k."KDX_Documento_Ref", k."KDX_Motivo", k."KDX_Detalle", k."USU_Usuario", k."SED_Sede", k."KDX_Migrado", '
         .'k."KDX_Secuencia", k."KDX_Hash"';
 
-    public function __construct(private Connection $conexion, private Alcance $alcance, private Delegacion $delegacion)
+    public function __construct(private Connection $conexion, private Alcance $alcance, private Delegacion $delegacion,
+        private \App\Config\Ajustes $ajustes)
     {
     }
 
@@ -259,11 +260,12 @@ final readonly class Kardex
         }
         if (null !== ($f['desde'] ?? null)) {
             $agregar('k."KDX_Fecha" >= :desde');
-            $p['desde'] = $f['desde'].' 00:00:00.000000';
+            // Días de la organización (ORG_TIMEZONE), no días UTC: lo de la tarde y noche local también cuenta.
+            $p['desde'] = Reloj::inicioDiaLocal((string) $f['desde'], $this->ajustes->zonaHoraria);
         }
         if (null !== ($f['hasta'] ?? null)) {
             $agregar('k."KDX_Fecha" <= :hasta');
-            $p['hasta'] = $f['hasta'].' 23:59:59.999999';
+            $p['hasta'] = Reloj::finDiaLocal((string) $f['hasta'], $this->ajustes->zonaHoraria);
         }
         // Quién: el usuario que lo registró o la cuenta desde la que se autorizó con código de operador.
         $usuario = mb_strtolower(trim((string) ($f['usuario'] ?? '')));

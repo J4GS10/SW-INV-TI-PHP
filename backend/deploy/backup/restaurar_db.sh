@@ -36,4 +36,7 @@ impdp parfile="$PARFILE" directory=RESPALDO dumpfile="$archivo" \
 invalidos="$(printf 'connect %s/"%s"@%s\nset heading off feedback off pagesize 0\nexec DBMS_UTILITY.COMPILE_SCHEMA(USER, FALSE)\nselect count(*) from user_objects where status <> %s;\nexit\n' \
   "$ORACLE_SCHEMA_OWNER" "$ORACLE_OWNER_PASSWORD" "$CONEXION" "'VALID'" | sqlplus -s /nolog | tr -d '[:space:]')"
 [ "$invalidos" = "0" ] || { echo "Quedaron objetos inválidos tras restaurar: $invalidos"; exit 1; }
-echo "Restauración terminada. Ejecute: docker compose up -d migrador api_php worker_php"
+# El migrador va SIEMPRE antes que la API: vuelve a crear las políticas VPD, disparadores y permisos que
+# Data Pump no trae completos (p. ej. INV_RLS_ESCRITURA de ALR_NOTIFICATION). Sin él, alguna tabla quedaría
+# sin su filtro por sede en la base.
+echo "Restauración terminada. Ejecute: docker compose up -d migrador api_php worker_php (el migrador primero: repone VPD y disparadores)"

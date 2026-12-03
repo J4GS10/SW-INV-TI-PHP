@@ -16,7 +16,7 @@ final readonly class PurchasingReports
 {
     private const int MAX_ROWS = 500;
 
-    public function __construct(private Connection $connection, private Alcance $scope, private Kardex $kardex)
+    public function __construct(private Connection $connection, private Alcance $scope, private Kardex $kardex, private \App\Config\Ajustes $settings)
     {
     }
 
@@ -53,11 +53,12 @@ final readonly class PurchasingReports
         $filters = '';
         if (null !== $from) {
             $filters .= ' AND m."MOV_Fecha_Asignacion" >= :from_date';
-            $params['from_date'] = "{$from} 00:00:00.000000";
+            // Days of the organization (ORG_TIMEZONE), not UTC days.
+            $params['from_date'] = Reloj::inicioDiaLocal($from, $this->settings->zonaHoraria);
         }
         if (null !== $to) {
             $filters .= ' AND m."MOV_Fecha_Asignacion" <= :to_date';
-            $params['to_date'] = "{$to} 23:59:59.999999";
+            $params['to_date'] = Reloj::finDiaLocal($to, $this->settings->zonaHoraria);
         }
         if (null !== $site) {
             $filters .= ' AND a."SED_Sede" = :site';

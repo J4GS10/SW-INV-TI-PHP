@@ -256,12 +256,17 @@ export async function ejecutar(sql: string, binds: Record<string, unknown> | unk
  * (Firefox: NS_BINDING_ABORTED; WebKit: «interrupted by another navigation»), espera y reintenta una vez.
  */
 export async function irA(page: Page, url: string): Promise<void> {
-  try {
-    await page.goto(url);
-  } catch (err) {
-    if (!/interrupted|NS_BINDING_ABORTED|aborted/i.test(String(err))) throw err;
-    await page.waitForLoadState('networkidle');
-    await page.goto(url);
+  // Justo después de entrar, la app redirige a /inicio y Firefox corta la navegación en curso
+  // (interrupted, NS_BINDING_ABORTED o NS_ERROR_FAILURE): se espera a que se asiente y se repite.
+  for (let intento = 1; ; intento++) {
+    try {
+      await page.goto(url);
+      return;
+    } catch (err) {
+      if (intento >= 3 || !/interrupted|NS_BINDING_ABORTED|NS_ERROR_FAILURE|aborted/i.test(String(err))) throw err;
+      await page.waitForLoadState('networkidle').catch(() => undefined);
+      await page.waitForTimeout(500);
+    }
   }
 }
 
