@@ -401,6 +401,21 @@ Pedido del usuario: probar el sistema desde cero en caja blanca, caja negra y l�
     - Queda inestable `movil.spec` (entrega) en Chromium: la prueba inserta el área directo en la base y la pantalla tiene la lista en caché.
     - Cada ventana restauró la base al estado de antes, con las cuentas de prueba y los datos de muestra del usuario.
 
+### Red, verificación previa, respaldos para llevar y MinIO de consulta (2026-12-04, en código; desplegar.sh sin correr)
+- `herramientas/instalacion.sh`:
+  - `verificar` corre al inicio de `desplegar.sh` y no deja seguir con errores. Revisa secretos, nombres de DOMAIN/CORS/FRONTEND_BASE_URL/TLS_DEFAULT_SNI, IP del equipo y DNS, puertos 80/443, BACKUP_DIR y réplica, memoria y CPU, y arranque automático de Docker.
+  - `sitio` deja coherentes de una vez los nombres de entrada. Con IP, TLS_DEFAULT_SNI = la IP, porque por IP el navegador no envía nombre.
+  - `red` corre al final del despliegue: entra por cada nombre y valida el certificado con openssl contra la raíz de Caddy (el curl de Git Bash usa Schannel y no acepta --cacert).
+  - `certificado`, `exportar <carpeta>` (respaldo verificado + adjuntos + sumas + LEEME), `restaurar-adjuntos`, `minio ver|descargar` y `minio consola`.
+- Usuario de MinIO de solo lectura (`MINIO_CONSULTA_USER`, política `inventario-consulta` = s3:Get*/s3:List*), creado por `minio_init`. Se probó: lista con mc y no puede subir. La consola del fork pgsty solo funciona con la cuenta raíz (la sesión STS de otros usuarios recibe 403 en todo), así que la consola completa queda detrás de `CONFIRMAR=SI`, solo en 127.0.0.1 y por 60 minutos.
+- `desplegar.sh restaurar <archivo>` respalda antes y luego restaura.
+- Probado:
+  - la verificación sobre producción y sobre una instalación falsa detecta el dominio de ejemplo, CORS incoherente, el puerto ocupado y la réplica ausente;
+  - `exportar` funciona con sumas correctas.
+- **Hallazgos en producción** (avisos, no errores):
+  - `DOMAIN`/`FRONTEND_BASE_URL` = 192.168.7.105 (Wi-Fi), pero hoy el equipo tiene 10.0.7.126 (cable) y el Wi-Fi apagado: desde la red no se entra por esa IP.
+  - Docker Desktop tiene `AutoStart: false`: tras un reinicio el sistema queda caído.
+
 ### Versiones instalables sin código (2026-12-04)
 - `herramientas/publicar_version.sh <x.y.z>` construye `inventario-php:<x.y.z>` e `inventario-frontend:<x.y.z>` desde un commit limpio, revisa que no lleven pruebas ni fuentes, y arma `dist/inventario-<x.y.z>.tar.gz` (imágenes, compose, scripts, `LEEME.md` = `docs/INSTALACION_CLIENTE.md`, `SHA256SUMS`). Con `REGISTRO` y `SUBIR=SI` también las sube a un registro privado.
 - `desplegar.sh` reconoce el paquete (no hay `docker/Dockerfile`): carga o baja las imágenes de `VERSION` y fija `IMAGEN_PHP`/`IMAGEN_FRONTEND` en `deploy/.env`. Nuevos `preparar` (solo paquete) y `restaurar <archivo>` (respalda antes).

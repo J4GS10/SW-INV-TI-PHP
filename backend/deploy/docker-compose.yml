@@ -243,6 +243,9 @@ services:
       # Bucket de antes de una migración (herramientas/migrar_bucket.sh): la API lo puede leer, no escribir,
       # para que un respaldo de la base anterior a la migración siga abriendo sus adjuntos.
       S3_BUCKET_ANTERIOR: ${S3_BUCKET_ANTERIOR:-}
+      # Usuario de solo lectura para la consola de MinIO (herramientas/instalacion.sh minio). Vacío: no se crea.
+      MINIO_CONSULTA_USER: ${MINIO_CONSULTA_USER:-}
+      MINIO_CONSULTA_PASSWORD: ${MINIO_CONSULTA_PASSWORD:-}
     # Bucket privado, versionado (un borrado no elimina el binario: queda la
     # versión anterior durante MINIO_VERSIONS_RETENTION_DAYS), cifrado en
     # reposo y un usuario de servicio limitado a ese bucket para la API.
@@ -274,6 +277,13 @@ services:
         mc admin policy create local inventario-adjuntos /tmp/politica.json
         mc admin user add local "$$MINIO_APP_USER" "$$MINIO_APP_PASSWORD"
         mc admin policy attach local inventario-adjuntos --user "$$MINIO_APP_USER" 2>/dev/null || true
+        # Usuario de consulta (herramientas/instalacion.sh minio): ve buckets y descarga, no sube ni borra.
+        if [ -n "$$MINIO_CONSULTA_USER" ] && [ -n "$$MINIO_CONSULTA_PASSWORD" ]; then
+          printf '%s' '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":["s3:Get*","s3:List*"],"Resource":["arn:aws:s3:::*","arn:aws:s3:::*/*"]}]}' > /tmp/consulta.json
+          mc admin policy create local inventario-consulta /tmp/consulta.json
+          mc admin user add local "$$MINIO_CONSULTA_USER" "$$MINIO_CONSULTA_PASSWORD"
+          mc admin policy attach local inventario-consulta --user "$$MINIO_CONSULTA_USER" 2>/dev/null || true
+        fi
         echo "MinIO listo: bucket privado, versionado, cifrado y usuario de servicio."
     depends_on:
       minio: { condition: service_healthy }

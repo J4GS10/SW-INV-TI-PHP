@@ -57,7 +57,7 @@ docker run --rm --entrypoint sh "inventario-frontend:$VERSION" -c '
 
 echo "==> Paquete"
 mkdir -p "$PAQ/herramientas" "$PAQ/deploy" "$PAQ/imagenes"
-cp "$AQUI/desplegar.sh" "$AQUI/generar_env.sh" "$AQUI/migrar_bucket.sh" "$PAQ/herramientas/"
+cp "$AQUI/desplegar.sh" "$AQUI/instalacion.sh" "$AQUI/generar_env.sh" "$AQUI/migrar_bucket.sh" "$PAQ/herramientas/"
 cp "$RAIZ/deploy/docker-compose.yml" "$RAIZ/deploy/Caddyfile" "$RAIZ/deploy/.env.example" "$RAIZ/deploy/.env.php.example" "$PAQ/deploy/"
 cp -r "$RAIZ/deploy/oracle" "$RAIZ/deploy/backup" "$PAQ/deploy/"
 cp "$REPO/docs/INSTALACION_CLIENTE.md" "$PAQ/LEEME.md"

@@ -23,7 +23,7 @@ bash herramientas/publicar_version.sh 1.0.0
 
 1. Construye `inventario-php:1.0.0` (target `prod`, sin `tests/`) e `inventario-frontend:1.0.0` (compilado, sin mapas de fuente) y revisa que no lleven código de más.
 2. Deja en `dist/`, fuera de Git:
-   - la carpeta `inventario-1.0.0/`: compose, Caddyfile, plantillas de `.env`, scripts de Oracle y respaldos, `desplegar.sh`, `generar_env.sh`, `migrar_bucket.sh`, `VERSION`, `LEEME.md`, `imagenes/*.tar` y `SHA256SUMS`;
+   - la carpeta `inventario-1.0.0/`: compose, Caddyfile, plantillas de `.env`, scripts de Oracle y respaldos, `desplegar.sh`, `instalacion.sh` (red, verificación, respaldos para llevar y MinIO), `generar_env.sh`, `migrar_bucket.sh`, `VERSION`, `LEEME.md`, `imagenes/*.tar` y `SHA256SUMS`;
    - el archivo `inventario-1.0.0.tar.gz`, que es lo que se entrega.
 
 El aviso de inactividad de la interfaz queda en 120 minutos, que es el valor por defecto de `SESSION_IDLE_TIMEOUT_MINUTES`. La API aplica el valor del cliente igual; solo el aviso previo de la pantalla queda fijo.

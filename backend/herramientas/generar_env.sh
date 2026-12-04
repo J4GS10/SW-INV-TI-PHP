@@ -31,6 +31,8 @@ declare -A valor=(
   [MINIO_ROOT_PASSWORD]="$(aleatorio 'A-Za-z0-9' 32)"
   [MINIO_APP_USER]="app-$(aleatorio 'a-z0-9' 8)"
   [MINIO_APP_PASSWORD]="$(aleatorio 'A-Za-z0-9' 32)"
+  [MINIO_CONSULTA_USER]="consulta-$(aleatorio 'a-z0-9' 8)"
+  [MINIO_CONSULTA_PASSWORD]="$(aleatorio 'A-Za-z0-9' 32)"
   # MinIO KMS: «nombre:clave de 32 bytes en base64».
   [MINIO_KMS_SECRET_KEY]="inventario-kms:$(base64_32)"
   [SECRET_KEY]="$(hex32)"

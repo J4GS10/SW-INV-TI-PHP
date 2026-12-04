@@ -126,6 +126,8 @@ respaldar() {
 
 case "${1:-subir}" in
   subir)
+    # Lo que haría fallar el arranque (nombres, puertos, carpetas, secretos, memoria) se detiene aquí, antes de tocar nada.
+    bash "$AQUI/instalacion.sh" verificar
     if [ "$ORIGEN" = codigo ]; then
       # La imagen en uso queda como inventario-php:anterior (reversión de imagen sin reconstruir).
       docker image inspect inventario-php:latest >/dev/null 2>&1 && docker tag inventario-php:latest inventario-php:anterior
@@ -153,6 +155,8 @@ case "${1:-subir}" in
     humo
     exigir_salud
     calentar
+    # Entra por cada nombre de DOMAIN como un equipo de la red (avisa; no revierte un despliegue sano).
+    bash "$AQUI/instalacion.sh" red || true
     ;;
   estado)
     "${stack[@]}" ps
