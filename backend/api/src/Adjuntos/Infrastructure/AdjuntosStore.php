@@ -36,6 +36,44 @@ final readonly class AdjuntosStore
         return false === $fila ? null : $fila;
     }
 
+    /**
+     * Every attachment kept in a bucket, archived ones included (their binary is kept too). Runs without a user
+     * (console): Oracle applies no site filter in system mode.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function enBucket(string $bucket): array
+    {
+        return $this->conArchivados(fn (): array => $this->conexion->fetchAllAssociative('SELECT '.self::COLUMNAS
+            .' FROM "INV_ADJUNTO" j WHERE j."ADJ_Storage_Backend" = \'s3\' AND j."ADJ_Bucket" = :b ORDER BY j."ADJ_Fecha_Subida"', ['b' => $bucket]));
+    }
+
+    /** @return int how many attachments now point to the new bucket, archived ones included */
+    public function cambiarBucket(string $desde, string $hacia): int
+    {
+        return $this->conArchivados(fn (): int => (int) $this->conexion->executeStatement(
+            'UPDATE "INV_ADJUNTO" SET "ADJ_Bucket" = :hacia WHERE "ADJ_Storage_Backend" = \'s3\' AND "ADJ_Bucket" = :desde',
+            ['hacia' => $hacia, 'desde' => $desde],
+        ));
+    }
+
+    /**
+     * @template T
+     *
+     * @param callable(): T $operacion
+     *
+     * @return T
+     */
+    private function conArchivados(callable $operacion): mixed
+    {
+        $this->conexion->executeStatement('ALTER SESSION SET ROW ARCHIVAL VISIBILITY = ALL');
+        try {
+            return $operacion();
+        } finally {
+            $this->conexion->executeStatement('ALTER SESSION SET ROW ARCHIVAL VISIBILITY = ACTIVE');
+        }
+    }
+
     /** @param array<string, mixed> $columnas column name => value */
     public function insertar(array $columnas): void
     {

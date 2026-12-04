@@ -52,6 +52,23 @@ En *Configuración*, use *Subir imagen* (PNG, JPG, WebP o GIF de hasta 2 MB). Ta
 - `BACKUP_REPLICA_DIR` apunta a otro disco (`D:`) de este equipo. Protege si falla el disco principal, no si se daña o se pierde el equipo.
 - Para restaurar: `CONFIRMAR=SI` con `deploy/backup/restaurar_db.sh <archivo.dmp>`; después se levantan `migrador`, `api_php` y `worker_php`.
 
+## Nombre del sistema
+
+En *Configuración › Identidad*, el SUPER_ADMIN escribe el nombre del sistema. Con el nombre de la empresa firma el pie y el asunto de los correos, la app autenticadora, el remitente (si la cuenta de servicio no fija uno) y la pestaña del navegador. Vacío: «Inventario TI». La app autenticadora toma el nombre nuevo solo en las cuentas que configuran el MFA después del cambio.
+
+## Cambiar el bucket de adjuntos
+
+Con una ventana aprobada, desde `backend`:
+
+```bash
+CONFIRMAR=SI OPERADOR="<quién>" bash herramientas/migrar_bucket.sh <bucket-nuevo>
+```
+
+- Hace un respaldo, detiene la API, el worker y el espejo de MinIO, crea el bucket nuevo, copia los archivos y compara el SHA-256 de cada uno. Solo si todos coinciden apunta los registros al bucket nuevo, en una transacción auditada.
+- Si algo falla antes de ese paso, vuelve solo como estaba. Queda una copia de `deploy/.env` (`.env.antes-bucket-<fecha>`, fuera de Git).
+- El bucket anterior queda intacto y la API solo lo lee (`S3_BUCKET_ANTERIOR`): así un respaldo de la base anterior a la migración sigue abriendo sus adjuntos. Se borra a mano cuando ya no haya respaldos que lo nombren.
+- El espejo de respaldo de MinIO pasa a la carpeta del bucket nuevo; la del anterior se conserva.
+
 ## Acceso de emergencia
 
 Se usa cuando nadie puede entrar como SUPER_ADMIN para restablecer un MFA: teléfono y códigos de recuperación perdidos, o todas esas cuentas bloqueadas. Cualquier otra cuenta la recupera un SUPER_ADMIN desde *Usuarios* (*Restablecer MFA*).

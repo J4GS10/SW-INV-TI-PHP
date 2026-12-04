@@ -26,4 +26,10 @@ trait Servicios
 
         return $servicio;
     }
+
+    /** "[<nombre del sistema configurado>] <resto>": the subject as it goes out today, whatever the SUPER_ADMIN named the system. */
+    protected static function asunto(string $resto): string
+    {
+        return self::servicio(\App\Organizacion\MarcaActual::class)->marca()->prefijoAsunto().' '.$resto;
+    }
 }

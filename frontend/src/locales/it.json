@@ -1384,6 +1384,11 @@
         "mfa_always_on": "Sempre attivo",
         "mfa_always_on_help": "Questo server non consente di disattivarlo: i ruoli amministrativi accedono sempre con il secondo fattore.",
         "company_name": "Nome dell'azienda",
+        "system_name": {
+            "label": "Nome del sistema",
+            "help": "Firma le email e il loro oggetto, l’app di autenticazione e la scheda del browser. Apparirà così: «{{firma}}». Vuoto: Inventario TI.",
+            "invalid": "Scriva da 2 a 60 caratteri, oppure lo lasci vuoto."
+        },
         "logo_url": "URL del logo",
         "logo_help": "Consigliato: 200 × 60 px, PNG con sfondo trasparente",
         "primary_color": "Colore del marchio",
@@ -1427,8 +1432,8 @@
             "title": "Indirizzo del sistema",
             "subtitle": "Con questo indirizzo si creano i QR delle etichette: scansionandoli con il telefono si apre la scheda del dispositivo.",
             "label": "Indirizzo pubblico (https)",
-            "help": "Usi il nome fisso della rete, per esempio https://inventario.lombardi.group: se l’IP del server cambia, le etichette stampate continuano a funzionare. Vuoto: si usa quello del server ({{server}}).",
-            "invalid": "Scriva un indirizzo https con un nome o un IP, senza percorso (per esempio https://inventario.lombardi.group).",
+            "help": "Usi il nome fisso della rete, per esempio https://inventario.azienda.it: se l’IP del server cambia, le etichette stampate continuano a funzionare. Vuoto: si usa quello del server ({{server}}).",
+            "invalid": "Scriva un indirizzo https con un nome o un IP, senza percorso (per esempio https://inventario.azienda.it).",
             "example": "Così appare il QR di un’etichetta: {{url}}",
             "dns_note": "Prima di cambiarlo, il team di rete deve creare il nome nel DNS puntando all’IP fisso del server, e il server deve rispondere a quel nome. Le etichette stampate dopo useranno il nuovo indirizzo; quelle già stampate mantengono il precedente."
         }

@@ -134,7 +134,7 @@ final class CriptografiaTest extends TestCase
             'Verano2026!' => ['too_common'],
             'P@ssw0rd2026' => ['too_common', 'contains_blocked_word'],
             'Abcd1234xyz' => ['sequential_chars'],
-            'Lombardi2026A' => ['contains_blocked_word'],
+            'Kowalski2026A' => [],
             'Ana.Perez99X' => ['contains_personal_data'],
             'Zx9!kLm2Qw7r' => [],
             'aaaaB1cdefgh' => ['repeated_chars', 'sequential_chars'],

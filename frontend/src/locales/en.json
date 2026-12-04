@@ -1384,6 +1384,11 @@
         "mfa_always_on": "Always on",
         "mfa_always_on_help": "This server does not allow turning it off: administrative roles always sign in with a second factor.",
         "company_name": "Company name",
+        "system_name": {
+            "label": "System name",
+            "help": "Signs emails and their subject, the authenticator app and the browser tab. It will read: “{{firma}}”. Empty: Inventario TI.",
+            "invalid": "Enter 2 to 60 characters, or leave it empty."
+        },
         "logo_url": "Logo URL",
         "logo_help": "Recommended: 200 × 60 px, PNG with a transparent background",
         "primary_color": "Brand color",
@@ -1427,8 +1432,8 @@
             "title": "System address",
             "subtitle": "Label QR codes are built with this address: scanning them with a phone opens the device record.",
             "label": "Public address (https)",
-            "help": "Use the network’s fixed name, for example https://inventario.lombardi.group: if the server IP changes, printed labels keep working. Empty: the server’s own address is used ({{server}}).",
-            "invalid": "Enter an https address with a name or an IP, without a path (for example https://inventario.lombardi.group).",
+            "help": "Use the network’s fixed name, for example https://inventario.company.com: if the server IP changes, printed labels keep working. Empty: the server’s own address is used ({{server}}).",
+            "invalid": "Enter an https address with a name or an IP, without a path (for example https://inventario.company.com).",
             "example": "This is how a label QR looks: {{url}}",
             "dns_note": "Before changing it, the network team must create the name in DNS pointing to the server’s fixed IP, and the server must answer that name. Labels printed afterwards will use the new address; those already printed keep the old one."
         }

@@ -10,7 +10,19 @@ export interface SystemConfig {
   SYS_Idioma_Defecto: string;
   /** Porcentaje del tamaño base del logo (50–250); la API puede enviarlo como texto. */
   SYS_Logo_Tamano?: number | string;
+  /** Nombre con que firma el sistema (correos, asunto, app autenticadora y pestaña); vacío: «Inventario TI». */
+  SYS_Nombre_Sistema?: string | null;
 }
+
+/** Nombre del sistema cuando el administrador no le dio uno (el mismo que App\Dominio\Marca). */
+export const DEFAULT_SYSTEM_NAME = 'Inventario TI';
+
+/** «Inventario TI · Empresa S.A.»: el título de la pestaña, como firma los correos. */
+export const systemTitle = (config: Pick<SystemConfig, 'SYS_Nombre_Sistema' | 'SYS_Nombre_Empresa'>): string => {
+  const sistema = config.SYS_Nombre_Sistema?.trim() || DEFAULT_SYSTEM_NAME;
+  const empresa = config.SYS_Nombre_Empresa?.trim();
+  return empresa && empresa !== sistema ? `${sistema} · ${empresa}` : sistema;
+};
 
 // Paleta "Neutro Cálido" (misma que el primer preset de theme.ts y el default de la BD).
 export const DEFAULT_CONFIG: SystemConfig = {

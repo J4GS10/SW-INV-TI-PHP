@@ -40,7 +40,8 @@ final readonly class Ajustes
     public int $bloqueoFactorGlobal;
     public int $resetExpiraMinutos;
     public int $resetEnfriamientoMinutos;
-    public string $emisor2fa;
+    /** TWO_FACTOR_ISSUER fija la etiqueta de la app autenticadora; vacía, sale de la marca configurada (AppDominioMarca). */
+    public ?string $emisor2fa;
     public int $otpCorreoMinutos;
     public int $desafio2faMinutos;
     public int $max2faIntentos;
@@ -101,7 +102,8 @@ final readonly class Ajustes
     public ?string $smtpPassword;
     public float $smtpTimeout;
     public string $smtpRemitente;
-    public string $smtpNombreRemitente;
+    /** SMTP_FROM_NAME; vacío, el remitente lleva la firma de la marca configurada. */
+    public ?string $smtpNombreRemitente;
     /** @var list<string> */
     public array $correosAdmin;
     public string $zonaHoraria;
@@ -179,7 +181,7 @@ final readonly class Ajustes
         $this->bloqueoFactorGlobal = $entero('ACCOUNT_LOCKOUT_GLOBAL_FACTOR', 4);
         $this->resetExpiraMinutos = $entero('PASSWORD_RESET_EXPIRE_MINUTES', 30);
         $this->resetEnfriamientoMinutos = $entero('PASSWORD_RESET_REQUEST_COOLDOWN_MINUTES', 2);
-        $this->emisor2fa = $texto('TWO_FACTOR_ISSUER', 'Inventario Lombardi');
+        $this->emisor2fa = $opcional('TWO_FACTOR_ISSUER');
         $this->otpCorreoMinutos = $entero('TWO_FACTOR_EMAIL_OTP_EXPIRE_MINUTES', 10);
         $this->desafio2faMinutos = $entero('TWO_FACTOR_CHALLENGE_EXPIRE_MINUTES', 5);
         $this->max2faIntentos = $entero('TWO_FACTOR_MAX_ATTEMPTS', 5);
@@ -220,7 +222,8 @@ final readonly class Ajustes
         $this->passwordPalabrasBloqueadas = array_values(array_filter(
             array_map(static fn (string $p): string => mb_strtolower(trim($p)), explode(',', $texto(
                 'PASSWORD_BLOCKED_WORDS',
-                'lombardi,inventario,password,contrasena,contraseña,admin,bienvenido,welcome',
+                // Las palabras del nombre de la empresa y del sistema se suman solas (PalabrasDeLaOrganizacion).
+                'inventario,password,contrasena,contraseña,admin,bienvenido,welcome',
             ))),
             static fn (string $p): bool => mb_strlen($p) >= 4,
         ));
@@ -244,8 +247,8 @@ final readonly class Ajustes
         $this->smtpUsuario = $opcional('SMTP_USER');
         $this->smtpPassword = $opcional('SMTP_PASSWORD');
         $this->smtpTimeout = (float) $texto('SMTP_TIMEOUT_SECONDS', '10');
-        $this->smtpRemitente = $texto('SMTP_FROM_EMAIL', 'noreply@lombardi.local');
-        $this->smtpNombreRemitente = $texto('SMTP_FROM_NAME', 'Sistema Inventario Lombardi');
+        $this->smtpRemitente = $texto('SMTP_FROM_EMAIL', 'noreply@localhost');
+        $this->smtpNombreRemitente = $opcional('SMTP_FROM_NAME');
         $this->correosAdmin = $lista('NOTIFY_ADMIN_EMAILS');
         $this->zonaHoraria = $texto('ORG_TIMEZONE', 'America/Guatemala');
         $this->outboxMaxIntentos = $entero('OUTBOX_MAX_ATTEMPTS', 7);
@@ -278,7 +281,7 @@ final readonly class Ajustes
         $this->s3Endpoint = $opcional('S3_ENDPOINT_URL');
         $this->s3Usuario = $opcional('S3_ACCESS_KEY');
         $this->s3Clave = $opcional('S3_SECRET_KEY');
-        $this->s3Bucket = $texto('S3_BUCKET', 'lombardi-adjuntos');
+        $this->s3Bucket = $texto('S3_BUCKET', 'inventario-adjuntos');
         $this->s3Region = $texto('S3_REGION', 'us-east-1');
         $this->almacenamientoTimeout = (float) $texto('STORAGE_TIMEOUT_SECONDS', '5');
         $this->mercureUrl = $opcional('MERCURE_HUB_URL');

@@ -11,8 +11,10 @@ export interface SystemConfig {
     SYS_Ciudad?: string;
     /** Porcentaje del tamaño base del logo (50–250). */
     SYS_Logo_Tamano?: number | string;
-    /** Dirección por la que se entra (https://inventario.lombardi.group): la usan los QR de las etiquetas. */
+    /** Dirección por la que se entra (https://inventario.empresa.com): la usan los QR de las etiquetas. */
     SYS_URL_Publica?: string | null;
+    /** Nombre con que firma el sistema: correos, su asunto, la app autenticadora y la pestaña. Vacío: «Inventario TI». */
+    SYS_Nombre_Sistema?: string | null;
     /** La dirección del servidor, que se usa mientras SYS_URL_Publica está vacía (solo lectura). */
     url_publica_servidor?: string;
 }

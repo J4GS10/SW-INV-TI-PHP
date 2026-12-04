@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import client from '../api/axios';
 import { useLiveRefresh } from '../hooks/useLiveRefresh';
-import { ConfigContext, DEFAULT_CONFIG } from './config-context';
+import { ConfigContext, DEFAULT_CONFIG, systemTitle } from './config-context';
 import type { SystemConfig } from './config-context';
 
 interface Props {
@@ -62,6 +62,11 @@ export const ConfigProvider = ({ children }: Props) => {
 
   // Colores, logo y nombre cambiados por otra persona: se aplican al instante, sin recargar.
   useLiveRefresh(load, { resources: ['gov/config'] });
+
+  // El título de la pestaña lleva el nombre que el administrador le dio al sistema.
+  useEffect(() => {
+    document.title = systemTitle(config);
+  }, [config]);
 
   return (
     <ConfigContext.Provider value={{ config, isLoaded, reload: load, apply }}>

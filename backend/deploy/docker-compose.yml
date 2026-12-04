@@ -97,8 +97,8 @@ x-entorno-php: &entorno_php
   SMTP_TLS: ${SMTP_TLS:-true}
   SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
   SMTP_TIMEOUT_SECONDS: ${SMTP_TIMEOUT_SECONDS:-10}
-  SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-noreply@lombardi.local}
-  SMTP_FROM_NAME: ${SMTP_FROM_NAME:-Sistema Inventario Lombardi}
+  SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-noreply@localhost}
+  SMTP_FROM_NAME: ${SMTP_FROM_NAME:-}
   NOTIFY_ADMIN_EMAILS: ${NOTIFY_ADMIN_EMAILS:-}
   EMAIL_ENABLED: ${EMAIL_ENABLED:-true}
   SESSION_IDLE_TIMEOUT_MINUTES: ${SESSION_IDLE_TIMEOUT_MINUTES:-120}
@@ -123,7 +123,7 @@ x-entorno-php: &entorno_php
   S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-http://minio:9000}
   S3_ACCESS_KEY: ${MINIO_APP_USER:?definir MINIO_APP_USER}
   S3_SECRET_KEY: ${MINIO_APP_PASSWORD:?definir MINIO_APP_PASSWORD}
-  S3_BUCKET: ${S3_BUCKET:-lombardi-adjuntos}
+  S3_BUCKET: ${S3_BUCKET:-inventario-adjuntos}
   S3_REGION: ${S3_REGION:-us-east-1}
   STORAGE_TIMEOUT_SECONDS: ${STORAGE_TIMEOUT_SECONDS:-5}
   UPLOAD_DIR: /app/uploads
@@ -238,8 +238,11 @@ services:
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
       MINIO_APP_USER: ${MINIO_APP_USER:?definir MINIO_APP_USER}
       MINIO_APP_PASSWORD: ${MINIO_APP_PASSWORD:?definir MINIO_APP_PASSWORD}
-      S3_BUCKET: ${S3_BUCKET:-lombardi-adjuntos}
+      S3_BUCKET: ${S3_BUCKET:-inventario-adjuntos}
       MINIO_VERSIONS_RETENTION_DAYS: ${MINIO_VERSIONS_RETENTION_DAYS:-90}
+      # Bucket de antes de una migración (herramientas/migrar_bucket.sh): la API lo puede leer, no escribir,
+      # para que un respaldo de la base anterior a la migración siga abriendo sus adjuntos.
+      S3_BUCKET_ANTERIOR: ${S3_BUCKET_ANTERIOR:-}
     # Bucket privado, versionado (un borrado no elimina el binario: queda la
     # versión anterior durante MINIO_VERSIONS_RETENTION_DAYS), cifrado en
     # reposo y un usuario de servicio limitado a ese bucket para la API.
@@ -248,25 +251,29 @@ services:
       - -c
       - |
         set -e
-        mc alias set lombardi http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"
-        mc mb --ignore-existing "lombardi/$$S3_BUCKET"
-        mc version enable "lombardi/$$S3_BUCKET"
+        mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"
+        mc mb --ignore-existing "local/$$S3_BUCKET"
+        mc version enable "local/$$S3_BUCKET"
         # La imagen de mc no trae grep: se busca la regla con `case`.
-        reglas="$$(mc ilm rule ls --json "lombardi/$$S3_BUCKET" 2>/dev/null || true)"
+        reglas="$$(mc ilm rule ls --json "local/$$S3_BUCKET" 2>/dev/null || true)"
         case "$$reglas" in
           *NoncurrentVersionExpiration*) ;;
-          *) mc ilm rule add --noncurrent-expire-days "$$MINIO_VERSIONS_RETENTION_DAYS" "lombardi/$$S3_BUCKET" ;;
+          *) mc ilm rule add --noncurrent-expire-days "$$MINIO_VERSIONS_RETENTION_DAYS" "local/$$S3_BUCKET" ;;
         esac
-        mc encrypt set sse-s3 "lombardi/$$S3_BUCKET"
+        mc encrypt set sse-s3 "local/$$S3_BUCKET"
+        anterior=""
+        if [ -n "$$S3_BUCKET_ANTERIOR" ] && [ "$$S3_BUCKET_ANTERIOR" != "$$S3_BUCKET" ]; then
+          anterior=",{\"Effect\":\"Allow\",\"Action\":[\"s3:GetObject\"],\"Resource\":[\"arn:aws:s3:::$$S3_BUCKET_ANTERIOR/*\"]}"
+        fi
         cat > /tmp/politica.json <<POLITICA
         {"Version":"2012-10-17","Statement":[
           {"Effect":"Allow","Action":["s3:GetBucketLocation","s3:ListBucket"],"Resource":["arn:aws:s3:::$$S3_BUCKET"]},
-          {"Effect":"Allow","Action":["s3:GetObject","s3:PutObject","s3:DeleteObject"],"Resource":["arn:aws:s3:::$$S3_BUCKET/*"]}
+          {"Effect":"Allow","Action":["s3:GetObject","s3:PutObject","s3:DeleteObject"],"Resource":["arn:aws:s3:::$$S3_BUCKET/*"]}$$anterior
         ]}
         POLITICA
-        mc admin policy create lombardi inventario-adjuntos /tmp/politica.json
-        mc admin user add lombardi "$$MINIO_APP_USER" "$$MINIO_APP_PASSWORD"
-        mc admin policy attach lombardi inventario-adjuntos --user "$$MINIO_APP_USER" 2>/dev/null || true
+        mc admin policy create local inventario-adjuntos /tmp/politica.json
+        mc admin user add local "$$MINIO_APP_USER" "$$MINIO_APP_PASSWORD"
+        mc admin policy attach local inventario-adjuntos --user "$$MINIO_APP_USER" 2>/dev/null || true
         echo "MinIO listo: bucket privado, versionado, cifrado y usuario de servicio."
     depends_on:
       minio: { condition: service_healthy }
@@ -437,7 +444,7 @@ services:
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
-      S3_BUCKET: ${S3_BUCKET:-lombardi-adjuntos}
+      S3_BUCKET: ${S3_BUCKET:-inventario-adjuntos}
       BACKUP_MINIO_CONTINUO: ${BACKUP_MINIO_CONTINUO:-1}
       BACKUP_INTERVAL_MINUTES: ${BACKUP_INTERVAL_MINUTES:-60}
     volumes:

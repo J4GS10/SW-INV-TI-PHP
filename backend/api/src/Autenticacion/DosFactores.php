@@ -9,6 +9,7 @@ use App\Correo\Notificador;
 use App\Dominio\Reloj;
 use App\Dominio\Usuario;
 use App\Dominio\ErrorDominio;
+use App\Organizacion\MarcaActual;
 use App\Repositorio\CredencialesRepositorio;
 use App\Repositorio\GobiernoRepositorio;
 use App\Repositorio\UsuarioRepositorio;
@@ -40,6 +41,7 @@ final readonly class DosFactores
         private PoliticaSesion $politica,
         private Notificador $notificador,
         private Ajustes $ajustes,
+        private MarcaActual $marca,
     ) {
     }
 
@@ -59,7 +61,8 @@ final readonly class DosFactores
         $u->dosFactoresSecreto = $this->cifrado->cifrar($secreto);
         $u->dosFactoresMetodo = null;
         $this->usuarios->guardarDosFactores($u);
-        $uri = Totp::uriAprovisionamiento($secreto, $u->username, $this->ajustes->emisor2fa);
+        // La etiqueta en la app autenticadora sale de la marca configurada, salvo que TWO_FACTOR_ISSUER la fije.
+        $uri = Totp::uriAprovisionamiento($secreto, $u->username, $this->ajustes->emisor2fa ?? $this->marca->marca()->emisorMfa());
 
         return ['secret' => $secreto, 'otpauth_uri' => $uri, 'qr_data_uri' => self::qr($uri)];
     }

@@ -46,7 +46,7 @@ final class CorreoTest extends KernelTestCase
             'ip' => '10.0.0.1',
         ]);
 
-        self::assertSame('[Inventario] Nuevo inicio de sesión en su cuenta', $asunto);
+        self::assertSame(self::asunto('Nuevo inicio de sesión en su cuenta'), $asunto);
         self::assertStringNotContainsString('<script>', $html);
         self::assertStringContainsString('&lt;script&gt;alert(1)&lt;/script&gt;Ana', $html);
         self::assertStringContainsString('27/10/2026 20:30', $html, 'UTC → America/Guatemala (UTC-6).');
@@ -56,7 +56,7 @@ final class CorreoTest extends KernelTestCase
         self::assertStringNotContainsString('font-family', $texto);
 
         [$asunto] = self::servicio(Plantillas::class)->renderizar('offboarding', ['persona_nombre' => "Ana\r\nBcc: x@y.z"]);
-        self::assertSame('[Inventario] Salida de empleado: Ana Bcc: x@y.z', $asunto, 'Sin saltos de línea en la cabecera.');
+        self::assertSame(self::asunto('Salida de empleado: Ana Bcc: x@y.z'), $asunto, 'Sin saltos de línea en la cabecera.');
     }
 
     public function testUnCorreoEfimeroSeEntregaPorSmtpTrasLaRespuestaYNoSeEncola(): void
@@ -73,7 +73,7 @@ final class CorreoTest extends KernelTestCase
 
         $mensajes = Mailpit::mensajes();
         self::assertCount(1, $mensajes);
-        self::assertSame('[Inventario] Restablecimiento de contraseña', $mensajes[0]['Subject']);
+        self::assertSame(self::asunto('Restablecimiento de contraseña'), $mensajes[0]['Subject']);
         self::assertSame(['ana@pruebas.local'], Mailpit::destinatarios($mensajes[0]), 'Nunca en copia a administradores.');
         $completo = Mailpit::mensaje($mensajes[0]['ID']);
         self::assertStringContainsString('TOKEN-SECRETO', (string) $completo['HTML']);
@@ -93,7 +93,7 @@ final class CorreoTest extends KernelTestCase
         );
         self::assertSame([
             'EOB_Plantilla' => 'password_changed',
-            'EOB_Asunto' => '[Inventario] Su contraseña fue cambiada',
+            'EOB_Asunto' => self::asunto('Su contraseña fue cambiada'),
             'EOB_Para' => json_encode([$marca]),
             'EOB_Afectados' => null,
             'EOB_Cc_Admins' => '0',

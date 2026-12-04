@@ -9,7 +9,7 @@
 # - BACKUP_MINIO_CONTINUO=0: un espejo completo cada BACKUP_INTERVAL_MINUTES.
 set -eu
 INTERVALO_MIN="${BACKUP_INTERVAL_MINUTES:-60}"
-BUCKET="${S3_BUCKET:-lombardi-adjuntos}"
+BUCKET="${S3_BUCKET:-inventario-adjuntos}"
 DEST="/backups/minio/$BUCKET"
 mkdir -p "$DEST"
 

@@ -6,15 +6,19 @@ namespace App\Integracion;
 
 use App\Config\Ajustes;
 use App\Correo\ConfigCorreo;
+use App\Organizacion\MarcaActual;
 
 /**
  * Construye la configuración efectiva desde valores planos (fila de la base ya
  * descifrada o formulario sin guardar) o desde las variables de entorno SMTP_* /
  * AD_*, con las mismas reglas que el backend anterior.
+ *
+ * Nombre del remitente: el de la cuenta de servicio, si no SMTP_FROM_NAME y, si tampoco, la firma de la marca
+ * configurada en *Configuración* (nunca un nombre escrito en el código).
  */
 final readonly class FabricaConfigIntegracion
 {
-    public function __construct(private Ajustes $ajustes)
+    public function __construct(private Ajustes $ajustes, private MarcaActual $marca)
     {
     }
 
@@ -32,7 +36,7 @@ final readonly class FabricaConfigIntegracion
             usuario: $cuenta,
             password: self::texto($v['cuenta_password'] ?? null),
             remitente: self::texto($v['cuenta_email'] ?? null) ?? $this->ajustes->smtpRemitente,
-            nombreRemitente: self::texto($v['nombre_remitente'] ?? null) ?? $this->ajustes->smtpNombreRemitente,
+            nombreRemitente: self::texto($v['nombre_remitente'] ?? null) ?? $this->nombreRemitentePorDefecto(),
             graphTenant: self::texto($v['graph_tenant_id'] ?? null),
             graphCliente: self::texto($v['graph_client_id'] ?? null),
             graphSecreto: self::texto($v['graph_client_secret'] ?? null),
@@ -68,7 +72,7 @@ final readonly class FabricaConfigIntegracion
             usuario: $a->smtpUsuario,
             password: $a->smtpPassword,
             remitente: $a->smtpRemitente,
-            nombreRemitente: $a->smtpNombreRemitente,
+            nombreRemitente: $this->nombreRemitentePorDefecto(),
             timeout: $a->smtpTimeout,
             fuente: ConfigIntegracion::FUENTE_ENTORNO,
         );
@@ -92,6 +96,12 @@ final readonly class FabricaConfigIntegracion
         };
 
         return new ConfigIntegracion(ConfigIntegracion::FUENTE_ENTORNO, $modo, $correo, $ad);
+    }
+
+    /** SMTP_FROM_NAME o, si está vacía, la firma de la marca configurada. */
+    public function nombreRemitentePorDefecto(): string
+    {
+        return $this->ajustes->smtpNombreRemitente ?? $this->marca->marca()->firma();
     }
 
     /**

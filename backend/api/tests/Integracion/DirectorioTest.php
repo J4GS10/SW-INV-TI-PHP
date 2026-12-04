@@ -148,7 +148,7 @@ final class DirectorioTest extends PruebaApi
         self::assertSame(['ok' => true, 'codigo' => 'OK', 'mensaje' => 'Correo enviado a destino@pruebas.local', 'usuarios_encontrados' => 0], $r);
         $mensajes = Mailpit::para('destino@pruebas.local');
         self::assertCount(1, $mensajes);
-        self::assertSame('[Inventario] Prueba de la cuenta de servicio', $mensajes[0]['Subject']);
+        self::assertSame(self::asunto('Prueba de la cuenta de servicio'), $mensajes[0]['Subject']);
         self::assertStringContainsString('Remitente: servicio@pruebas.local · Proveedor: SMTP', (string) $mensajes[0]['HTML']);
         self::assertSame(0, D::contar('SELECT COUNT(*) FROM "SYS_INTEGRACION_CORREO"'), 'La prueba no guarda la configuración.');
 

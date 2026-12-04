@@ -13,6 +13,7 @@ use App\Correo\ErrorEnvioCorreo;
 use App\Directorio\ErrorAutenticacionDirectorio;
 use App\Directorio\ErrorDirectorio;
 use App\Directorio\FabricaDirectorio;
+use App\Organizacion\MarcaActual;
 use App\Repositorio\GobiernoRepositorio;
 use App\Db\Transaccion;
 
@@ -23,12 +24,13 @@ use App\Db\Transaccion;
  */
 final readonly class ServicioIntegracion
 {
-    private const string ASUNTO_PRUEBA = '[Inventario] Prueba de la cuenta de servicio';
+    /** Tras el prefijo de la marca configurada («[Inventario TI] Prueba de…»). */
+    private const string ASUNTO_PRUEBA = 'Prueba de la cuenta de servicio';
     private const string HTML_PRUEBA = <<<'HTML'
 
         <div style="font-family:Segoe UI,Arial,sans-serif;color:#1f2937">
           <h2>Correo de prueba</h2>
-          <p>La cuenta de servicio del Sistema de Inventario TI puede enviar correos correctamente.</p>
+          <p>La cuenta de servicio de %s puede enviar correos correctamente.</p>
           <p style="color:#6b7280;font-size:12px">Remitente: %s · Proveedor: %s</p>
         </div>
 
@@ -50,6 +52,7 @@ final readonly class ServicioIntegracion
         private ColaCorreos $cola,
         private GobiernoRepositorio $gobierno,
         private Ajustes $ajustes,
+        private MarcaActual $marca,
     ) {
     }
 
@@ -119,8 +122,12 @@ final readonly class ServicioIntegracion
             return self::resultado(false, 'NOT_CONFIGURED', 'Modo desactivado o faltan datos del proveedor.');
         }
         try {
-            $this->entrega->entregar($config, [$destinatario], self::ASUNTO_PRUEBA,
-                \sprintf(self::HTML_PRUEBA, $config->remitente, $config->proveedor), usarCortacircuitos: false);
+            $marca = $this->marca->marca();
+            $html = \sprintf(self::HTML_PRUEBA, ...array_map(
+                static fn (?string $t): string => htmlspecialchars((string) $t, \ENT_QUOTES | \ENT_HTML5, 'UTF-8'),
+                [$marca->firma(), $config->remitente, $config->proveedor],
+            ));
+            $this->entrega->entregar($config, [$destinatario], $marca->prefijoAsunto().' '.self::ASUNTO_PRUEBA, $html, usarCortacircuitos: false);
         } catch (ErrorEnvioCorreo $e) {
             return self::resultado(false, $e->codigo, $e->detalle);
         }

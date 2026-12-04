@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Correo;
 
 use App\Config\Ajustes;
+use App\Organizacion\MarcaActual;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
@@ -14,9 +15,15 @@ use Twig\Markup;
  * Plantillas de correo (templates/correo/*.html.twig, Twig con autoescape HTML:
  * los datos del contexto nunca inyectan marcado). Mismos nombres, asuntos y
  * contenido que el backend anterior.
+ *
+ * El nombre con que firma el sistema no está escrito aquí: el PREFIJO de cada asunto se cambia por el de la marca
+ * configurada, y las plantillas reciben `firma_sistema` (App\Dominio\Marca, editada por el SUPER_ADMIN).
  */
 final class Plantillas
 {
+    /** Lo que cada asunto de ASUNTOS trae al inicio y se cambia por el prefijo de la marca. */
+    public const string PREFIJO = '[Inventario]';
+
     public const array ASUNTOS = [
         'asignacion' => '[Inventario] Activo asignado: {codigo}',
         'devolucion' => '[Inventario] Activo devuelto: {codigo}',
@@ -53,6 +60,7 @@ final class Plantillas
 
     public function __construct(
         private readonly Ajustes $ajustes,
+        private readonly MarcaActual $marca,
         #[Autowire('%kernel.project_dir%/templates/correo')] string $directorio,
         #[Autowire('%kernel.cache_dir%/twig_correo')] string $cache,
     ) {
@@ -74,15 +82,17 @@ final class Plantillas
             throw new \InvalidArgumentException("Plantilla desconocida: {$plantilla}");
         }
         $contexto = $this->fechasLegibles($contexto);
+        $marca = $this->marca->marca();
         $html = $this->twig->render("{$plantilla}.html.twig", [
             ...$contexto,
+            'firma_sistema' => $marca->firma(),
             'style' => new Markup($this->twig->render('_estilo.html.twig'), 'UTF-8'),
             'operator_block' => new Markup($this->twig->render('_operador.html.twig', $contexto), 'UTF-8'),
         ]);
         $asunto = (string) preg_replace_callback(
             '/\{([a-z_]+)\}/',
             static fn (array $m): string => \is_scalar($contexto[$m[1]] ?? null) ? (string) $contexto[$m[1]] : '',
-            self::ASUNTOS[$plantilla],
+            $marca->prefijoAsunto().substr(self::ASUNTOS[$plantilla], \strlen(self::PREFIJO)),
         );
 
         // Un asunto nunca lleva saltos de línea (cabecera de una sola línea).

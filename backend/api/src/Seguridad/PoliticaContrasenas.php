@@ -51,7 +51,8 @@ final readonly class PoliticaContrasenas
     private const array LEET = ['@' => 'a', '4' => 'a', '3' => 'e', '1' => 'i', '!' => 'i',
         '0' => 'o', '$' => 's', '5' => 's', '7' => 't'];
 
-    public function __construct(private Ajustes $ajustes)
+    /** @param PalabrasDeLaOrganizacion|null $organizacion the words of the configured company and system names (none in unit tests) */
+    public function __construct(private Ajustes $ajustes, private ?PalabrasDeLaOrganizacion $organizacion = null)
     {
     }
 
@@ -102,7 +103,7 @@ final readonly class PoliticaContrasenas
         if (null !== $username && mb_strlen($username) >= 3 && str_contains($bajo, mb_strtolower($username))) {
             $errores[] = 'contains_username';
         }
-        foreach ($a->passwordPalabrasBloqueadas as $palabra) {
+        foreach ([...$a->passwordPalabrasBloqueadas, ...($this->organizacion?->palabras() ?? [])] as $palabra) {
             if (str_contains($bajo, $palabra) || str_contains($sinLeet, $palabra)) {
                 $errores[] = 'contains_blocked_word';
                 break;

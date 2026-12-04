@@ -11,7 +11,7 @@ import QrCode2Icon from '@mui/icons-material/QrCode2';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import StyleIcon from '@mui/icons-material/Style';
 import { useTranslation } from 'react-i18next';
-import { useConfig } from '../../context/config-context';
+import { DEFAULT_SYSTEM_NAME, systemTitle, useConfig } from '../../context/config-context';
 import { useSnackbar } from 'notistack';
 import { getApiErrorMessage, getApiFieldErrors } from '../../api/errors';
 import { configService } from './configService';
@@ -207,6 +207,7 @@ export const ConfigPage = () => {
     const logoUrl = watch('SYS_Logo_URL');
     const logoFactor = logoScale(watch('SYS_Logo_Tamano'));
     const nombreEmpresa = watch('SYS_Nombre_Empresa');
+    const nombreSistema = watch('SYS_Nombre_Sistema');
     const urlPublica = watch('SYS_URL_Publica');
     const urlServidor = watch('url_publica_servidor');
     const activePresetIndex = findPresetIndex(colorFondo, colorPrimario, colorSecundario);
@@ -294,7 +295,9 @@ export const ConfigPage = () => {
             const { url_publica_servidor: _servidor, ...resto } = data;
             void _servidor;
             const saved = await configService.updateConfig({ ...resto, SYS_Logo_URL: logo,
-                SYS_URL_Publica: (data.SYS_URL_Publica ?? '').trim().replace(/\/+$/, '').toLowerCase() || null });
+                SYS_URL_Publica: (data.SYS_URL_Publica ?? '').trim().replace(/\/+$/, '').toLowerCase() || null,
+                // Vacío vuelve al nombre por defecto.
+                SYS_Nombre_Sistema: (data.SYS_Nombre_Sistema ?? '').trim() || null });
             // El tema, la marca y la paleta se aplican al instante (sin recargar).
             applyConfig(saved ?? data);
             enqueueSnackbar(t('config.success_save'), { variant: 'success' });
@@ -333,6 +336,11 @@ export const ConfigPage = () => {
                         <Stack direction={{ xs: 'column', md: 'row' }} spacing={3}>
                             <Stack flex={1} spacing={2}>
                                 <TextField fullWidth label={t('config.company_name')} placeholder="TechCorp S.A." {...register('SYS_Nombre_Empresa', { required: true, minLength: 2 })} error={!!errors.SYS_Nombre_Empresa} helperText={errors.SYS_Nombre_Empresa ? t('common.required') : ''}/>
+                                <TextField fullWidth label={t('config.system_name.label')} placeholder={DEFAULT_SYSTEM_NAME}
+                                    {...register('SYS_Nombre_Sistema', { validate: (v) => !(v ?? '').trim() || (v ?? '').trim().length >= 2 && (v ?? '').trim().length <= 60 || t('config.system_name.invalid') })}
+                                    error={!!errors.SYS_Nombre_Sistema}
+                                    helperText={errors.SYS_Nombre_Sistema?.message
+                                        ?? t('config.system_name.help', { firma: systemTitle({ SYS_Nombre_Sistema: nombreSistema, SYS_Nombre_Empresa: nombreEmpresa }) })}/>
                                 <ToggleButtonGroup exclusive fullWidth size="small" color="primary" aria-label={t('config.logo_source')} value={logoSource} onChange={(_, origen: LogoSource | null) => { if (origen) { elegirOrigenLogo(origen); } }}>
                                     <ToggleButton value="upload">{t('config.logo_source_upload')}</ToggleButton>
                                     <ToggleButton value="link">{t('config.logo_source_link')}</ToggleButton>
@@ -434,7 +442,7 @@ export const ConfigPage = () => {
                     {/* Dirección del sistema: con ella se arman los QR de las etiquetas. */}
                     <UiSectionCard icon={<LanguageIcon />} title={t('config.public_url.title')} subtitle={t('config.public_url.subtitle')}>
                         <Stack spacing={2}>
-                            <TextField fullWidth label={t('config.public_url.label')} placeholder="https://inventario.lombardi.group"
+                            <TextField fullWidth label={t('config.public_url.label')} placeholder="https://inventario.empresa.com"
                                 {...register('SYS_URL_Publica', {
                                     validate: (v) => !(v ?? '').trim() || /^https:\/\/[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:\d{1,5})?\/*$/i.test((v ?? '').trim()) || t('config.public_url.invalid'),
                                 })}

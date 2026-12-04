@@ -401,6 +401,16 @@ Pedido del usuario: probar el sistema desde cero en caja blanca, caja negra y l�
     - Queda inestable `movil.spec` (entrega) en Chromium: la prueba inserta el área directo en la base y la pantalla tiene la lista en caché.
     - Cada ventana restauró la base al estado de antes, con las cuentas de prueba y los datos de muestra del usuario.
 
+### Marca configurable por el SUPER_ADMIN (2026-12-03, desplegado el 2026-12-04)
+
+Pedido del usuario: que nada del cliente quede escrito en el código; el sistema se vende y el SUPER_ADMIN configura lo que va a las plantillas.
+
+- *Configuración › Identidad* tiene «Nombre del sistema» (`SYS_Nombre_Sistema`, migración `Version20261204000000`; vacío: «Inventario TI»). Con el nombre de la empresa forma la firma (`App\Dominio\Marca`, leída en cada uso por `MarcaActual`).
+- La usan: el pie de los 27 correos (`firma_sistema`), el prefijo del asunto («[Inventario TI] …»), el correo de prueba de la cuenta de servicio, la entrada de la app autenticadora (salvo que `TWO_FACTOR_ISSUER` la fije), el nombre del remitente (salvo el de la cuenta de servicio o `SMTP_FROM_NAME`) y el título de la pestaña.
+- Una contraseña con una palabra del nombre de la empresa o del sistema se rechaza (`contains_blocked_word`), sin listas escritas a mano.
+- Valores por defecto genéricos en `Ajustes`, `api/.env`, `docker-compose.yml` y los scripts de MinIO. `SMTP_FROM_NAME` quedó comentado en `deploy/.env`. `S3_BUCKET` de producción pasó de `lombardi-adjuntos` a `inventario-adjuntos` el 2026-12-04 con `herramientas/migrar_bucket.sh` (pedido del usuario; respaldo `inventario_20261204_152106.dmp`; el bucket anterior estaba vacío: 0 objetos, 0 registros). El script copia, compara el SHA-256 de cada archivo con `app:adjuntos:cambiar-bucket` y solo entonces apunta los registros, auditado; el bucket anterior queda de solo lectura (`S3_BUCKET_ANTERIOR`) para los respaldos viejos. Probado contra un MinIO desechable: la política se reemplaza, la API lee el anterior y no escribe en él.
+- Pruebas: `MarcaTest` (4) y los asuntos de `CorreoTest`, `DirectorioTest` y `TareasTest` calculados desde la marca. PHPStan sin errores, 189 unitarias, `lint:container`, tsc, eslint y vitest 127 en verde. Falta desplegar y la prueba de integración del correo en una ventana.
+
 ## Lo que queda pendiente
 
 00. **De la tanda del 2026-12-02:**

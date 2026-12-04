@@ -3,6 +3,8 @@
 .env.*.local
 backend/deploy/.env
 backend/deploy/.env.php
+# Copias de deploy/.env que deja herramientas/migrar_bucket.sh (llevan secretos).
+backend/deploy/.env.antes-*
 *.pem
 
 # Generados

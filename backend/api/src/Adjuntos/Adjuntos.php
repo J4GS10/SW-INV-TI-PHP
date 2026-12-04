@@ -177,7 +177,7 @@ final readonly class Adjuntos
      *
      * @param array<string, mixed> $f
      */
-    private static function clave(array $f): string
+    public static function clave(array $f): string
     {
         if (null !== $f['ADJ_Object_Key'] && '' !== $f['ADJ_Object_Key']) {
             return (string) $f['ADJ_Object_Key'];

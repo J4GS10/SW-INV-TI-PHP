@@ -4,7 +4,7 @@
 #   docker compose run --rm --entrypoint /bin/sh backup_minio /backup/restaurar_minio.sh
 # --entrypoint es obligatorio: el de backup_minio es respaldo_minio.sh.
 set -eu
-BUCKET="${S3_BUCKET:-lombardi-adjuntos}"
+BUCKET="${S3_BUCKET:-inventario-adjuntos}"
 ORIGEN="/backups/minio/$BUCKET"
 # Un bucket sin adjuntos no deja carpeta en el respaldo (ni en la réplica: rclone
 # no copia carpetas vacías). No es un error, pero se avisa por si BACKUP_DIR está mal.

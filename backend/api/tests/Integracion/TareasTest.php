@@ -109,7 +109,7 @@ final class TareasTest extends KernelTestCase
             ['u' => '%'.$inactiva['username'].'%']));
         // El aviso al titular pasa por la cola.
         self::servicio(ProcesadorCola::class)->drenar();
-        self::assertSame('[Inventario] Su cuenta fue desactivada por inactividad', Mailpit::para($inactiva['correo'])[0]['Subject'] ?? null);
+        self::assertSame(self::asunto('Su cuenta fue desactivada por inactividad'), Mailpit::para($inactiva['correo'])[0]['Subject'] ?? null);
     }
 
     public function testRetencionDeLaBitacoraUsaElModoPurgaDeOracle(): void
