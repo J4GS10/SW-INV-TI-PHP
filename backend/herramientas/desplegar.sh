@@ -76,7 +76,7 @@ fijar_env() {
 
 # Paquete: imágenes de la versión de VERSION, desde imagenes/ (sin red) o del registro privado.
 usar_version() {
-  local version prefijo="" registro img
+  local version prefijo="" registro img anterior
   version="$(tr -d ' \r\n' < "$RAIZ/VERSION")"
   [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "VERSION no es una versión válida: '$version'." >&2; exit 1; }
   if compgen -G "$RAIZ/imagenes/*-$version.tar*" >/dev/null; then
@@ -93,7 +93,8 @@ usar_version() {
   for img in inventario-php inventario-frontend; do
     docker image inspect "$prefijo$img:$version" >/dev/null 2>&1 || { echo "Falta la imagen $prefijo$img:$version." >&2; exit 1; }
   done
-  echo "Versión $version (antes: $(leer_env IMAGEN_PHP | sed 's/.*://' || true))."
+  anterior="$(leer_env IMAGEN_PHP | sed 's/.*://')"
+  echo "Versión $version${anterior:+ (antes: $anterior)}."
   fijar_env IMAGEN_PHP "${prefijo}inventario-php:$version"
   fijar_env IMAGEN_FRONTEND "${prefijo}inventario-frontend:$version"
 }
