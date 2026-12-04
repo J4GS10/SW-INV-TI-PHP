@@ -70,7 +70,7 @@ else
   done
 fi
 (cd "$PAQ" && find . -type f ! -name SHA256SUMS | sort | xargs sha256sum > SHA256SUMS)
-tar -czf "$PAQ.tar.gz" -C "$DIST" "inventario-$VERSION"
+(cd "$DIST" && tar -czf "inventario-$VERSION.tar.gz" "inventario-$VERSION")
 
 if [ "${SUBIR:-}" = SI ]; then
   [ -n "${REGISTRO:-}" ] || { echo "SUBIR=SI necesita REGISTRO." >&2; exit 2; }
