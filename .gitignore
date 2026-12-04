@@ -26,3 +26,6 @@ frontend/vite.config.d.ts
 
 # Grafo de conocimiento del código (graphify): se regenera con `graphify update .`
 graphify-out/
+
+# Paquetes de versión (herramientas/publicar_version.sh): llevan las imágenes, no se versionan.
+/dist/

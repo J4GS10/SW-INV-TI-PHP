@@ -21,9 +21,12 @@ bash herramientas/desplegar.sh estado       # contenedores y prueba de humo
 bash herramientas/desplegar.sh esquema      # verifica migraciones y VPD sin cambiar nada
 bash herramientas/desplegar.sh respaldar    # respaldo Data Pump verificado
 bash herramientas/desplegar.sh recargar     # recarga el Caddyfile sin cortar conexiones
+CONFIRMAR=SI bash herramientas/desplegar.sh restaurar <archivo.dmp>   # respalda y reemplaza la base
 ```
 
 Caddy envía `/api/*`, `/health` y `/.well-known/mercure` (avisos en vivo) a la API, bloquea `/metrics` y `/health/full`, y sirve lo demás desde el frontend.
+
+**Para un cliente** se publica una versión sin código: `bash herramientas/publicar_version.sh 1.0.0` arma las imágenes y el paquete `dist/inventario-1.0.0.tar.gz`, que el cliente instala con el mismo `desplegar.sh` ([publicar una versión](docs/PUBLICAR_VERSION.md), [instalación del cliente](docs/INSTALACION_CLIENTE.md), [versiones](docs/VERSIONES.md)).
 
 ## Probar
 

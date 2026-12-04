@@ -401,6 +401,12 @@ Pedido del usuario: probar el sistema desde cero en caja blanca, caja negra y l�
     - Queda inestable `movil.spec` (entrega) en Chromium: la prueba inserta el área directo en la base y la pantalla tiene la lista en caché.
     - Cada ventana restauró la base al estado de antes, con las cuentas de prueba y los datos de muestra del usuario.
 
+### Versiones instalables sin código (2026-12-04)
+- `herramientas/publicar_version.sh <x.y.z>` construye `inventario-php:<x.y.z>` e `inventario-frontend:<x.y.z>` desde un commit limpio, revisa que no lleven pruebas ni fuentes, y arma `dist/inventario-<x.y.z>.tar.gz` (imágenes, compose, scripts, `LEEME.md` = `docs/INSTALACION_CLIENTE.md`, `SHA256SUMS`). Con `REGISTRO` y `SUBIR=SI` también las sube a un registro privado.
+- `desplegar.sh` reconoce el paquete (no hay `docker/Dockerfile`): carga o baja las imágenes de `VERSION` y fija `IMAGEN_PHP`/`IMAGEN_FRONTEND` en `deploy/.env`. Nuevos `preparar` (solo paquete) y `restaurar <archivo>` (respalda antes).
+- `docker-compose.yml`: imágenes por `IMAGEN_PHP`/`IMAGEN_FRONTEND` (por defecto las `:latest` de siempre) y sin bloque `build` del frontend: lo construye `desplegar.sh`. En producción resuelve las mismas imágenes.
+- Documentos: `PUBLICAR_VERSION.md`, `INSTALACION_CLIENTE.md`, `VERSIONES.md`.
+
 ### Marca configurable por el SUPER_ADMIN (2026-12-03, desplegado el 2026-12-04)
 
 Pedido del usuario: que nada del cliente quede escrito en el código; el sistema se vende y el SUPER_ADMIN configura lo que va a las plantillas.

@@ -1,6 +1,6 @@
 # Puesta en marcha en el servidor formal
 
-Pasos para instalar Inventario TI en un servidor nuevo y dejarlo listo para el uso real. Para entender cada pieza está la [arquitectura](ARQUITECTURA.md); para el día a día, el [manual de operación](MANUAL_OPERACION.md).
+Pasos para instalar Inventario TI en un servidor nuevo y dejarlo listo para el uso real. Para entender cada pieza está la [arquitectura](ARQUITECTURA.md); para el día a día, el [manual de operación](MANUAL_OPERACION.md). Para instalar en un cliente sin entregar el código está el [paquete de una versión](PUBLICAR_VERSION.md).
 
 > Hasta hoy el sistema solo ha corrido en Windows con Docker Desktop. En Linux, los pasos marcados con **(Linux)** no se han probado: si algo falla, revise primero los permisos de las carpetas.
 

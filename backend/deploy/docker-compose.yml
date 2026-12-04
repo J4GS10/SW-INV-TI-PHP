@@ -284,7 +284,7 @@ services:
   # permisos del usuario de ejecución, cuenta raíz, catálogo mínimo y huellas.
   # Sobre una base al día no cambia nada.
   migrador:
-    image: inventario-php:latest
+    image: ${IMAGEN_PHP:-inventario-php:latest}
     restart: "no"
     command: ["php", "bin/console", "app:esquema:actualizar", "--no-interaction", "--no-ansi"]
     environment:
@@ -304,7 +304,7 @@ services:
     mem_limit: 512m
 
   api_php:
-    image: inventario-php:latest
+    image: ${IMAGEN_PHP:-inventario-php:latest}
     restart: unless-stopped
     environment: *entorno_php
     volumes:
@@ -331,7 +331,7 @@ services:
   # purga y mantenimiento de seguridad, sincronización con AD. Varias réplicas
   # son seguras (cerrojos lock:job:* en Redis y reclamo de la cola con SKIP LOCKED).
   worker_php:
-    image: inventario-php:latest
+    image: ${IMAGEN_PHP:-inventario-php:latest}
     restart: unless-stopped
     command: ["php", "bin/console", "messenger:consume", "scheduler_tareas", "--no-interaction", "--memory-limit=256M"]
     environment: *entorno_php
@@ -356,16 +356,11 @@ services:
       retries: 3
       start_period: 60s
 
-  # Interfaz (React servida por Nginx). Su imagen se construye desde el repositorio
-  # del frontend (FRONTEND_CONTEXT); la API no pasa por él: Caddy la envía directo a api_php.
+  # Interfaz (React servida por Nginx). La imagen la construye herramientas/desplegar.sh desde el
+  # frontend (FRONTEND_CONTEXT) o llega armada en el paquete de una versión (publicar_version.sh);
+  # la API no pasa por él: Caddy la envía directo a api_php.
   frontend:
-    image: inventario-frontend:latest
-    build:
-      context: ${FRONTEND_CONTEXT:-../../frontend}
-      dockerfile: Dockerfile
-      args:
-        VITE_API_URL: /api/v1
-        VITE_SESSION_IDLE_TIMEOUT_MINUTES: ${SESSION_IDLE_TIMEOUT_MINUTES:-120}
+    image: ${IMAGEN_FRONTEND:-inventario-frontend:latest}
     restart: unless-stopped
     <<: *endurecido
     networks: [salida]
