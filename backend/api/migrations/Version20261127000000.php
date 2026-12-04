@@ -9,7 +9,7 @@ use Doctrine\Migrations\AbstractMigration;
 
 /**
  * Dirección pública del sistema, configurable por su administrador: con ella se arman los QR de las
- * etiquetas (https://lombardi.inventario.group/activos/LAP00013). Vacía, se usa la del servidor
+ * etiquetas (https://inventario.empresa.com/activos/LAP00013). Vacía, se usa la del servidor
  * (FRONTEND_BASE_URL). Con un nombre fijo en el DNS, un cambio de IP no obliga a reimprimir.
  */
 final class Version20261127000000 extends AbstractMigration

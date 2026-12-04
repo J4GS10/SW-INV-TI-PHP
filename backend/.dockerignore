@@ -8,3 +8,5 @@ api/tests
 db
 docs
 herramientas
+api/phpstan.dist.neon
+api/phpunit.dist.xml
