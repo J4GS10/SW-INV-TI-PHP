@@ -14,6 +14,8 @@ import { usePermissions } from '../../hooks/usePermissions';
 import { catalogSlug } from '../../utils/catalogLabels';
 import { DEFAULT_CURRENCY } from '../../utils/currency';
 import { assetService } from './assetService';
+import { ComponentField } from '../component-catalog/ComponentField';
+import { useCatalogSpecTypes } from '../component-catalog/useComponents';
 import type { Activo, ActivoCreate, Marca, ModeloFlat, TipoActivo } from '../../types/inventory';
 
 interface Props {
@@ -43,6 +45,7 @@ const especificacionesRoute = (modelo: number) => `/goods-receipts/catalog/model
  */
 export const NuevoComponenteForm = ({ equipo, tipos, onDone, onCancel, onSaved, tipoInicial }: Props) => {
   const { t } = useTranslation();
+  const catalogTypes = useCatalogSpecTypes();
   const { enqueueSnackbar } = useSnackbar();
   const { canSeeCosts } = usePermissions();
   const [tipo, setTipo] = useState<number | ''>(tipoInicial ?? (tipos.length === 1 ? tipos[0].TAC_Tipo_Activo : ''));
@@ -197,6 +200,10 @@ export const NuevoComponenteForm = ({ equipo, tipos, onDone, onCancel, onSaved, 
                 const fabrica = deFabrica[id] != null && deFabrica[id] === valor;
                 const cambiar = (v: string) => setValores((x) => ({ ...x, [id]: v }));
                 const etiqueta = e.unidad ? `${e.nombre ?? ''} (${e.unidad})` : (e.nombre ?? '');
+                if (catalogTypes.has(id)) {
+                  return (<ComponentField key={id} specificationType={id} label={etiqueta} value={valor} onChange={cambiar} required={e.obligatoria}
+                    helperText={fabrica ? t('components.from_model') : undefined}/>);
+                }
                 return e.valores.length > 0 ? (
                   <TextField key={id} select size="small" required={e.obligatoria} label={etiqueta} value={valor}
                     onChange={(ev) => cambiar(ev.target.value)} helperText={fabrica ? t('components.from_model') : undefined}>

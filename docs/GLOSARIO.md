@@ -7,6 +7,7 @@ Un solo nombre para cada cosa, en español, inglés e italiano. Se aplica a text
 | Activo | Asset | Bene | Cualquier cosa registrada una por una en el inventario. Va en títulos, columnas, campos y filtros | «Componente» como tipo general |
 | equipo | device | dispositivo | Solo en frases naturales («Entregue un equipo»). No como nombre de campo o columna | |
 | Componente | Component | Componente | Activo instalado dentro de otro activo, como un disco o una memoria | |
+| Catálogo técnico | Technical catalog | Catalogo tecnico | Lista única de procesadores, sistemas operativos, tarjetas gráficas y demás características que se eligen en vez de escribirse (fabricante, familia, generación y modelo) | «Catálogo de componentes» (componente es otra cosa) |
 | Consumible | Consumable | Consumabile | Se controla por cantidad, no por unidad | |
 | Custodio | Custodian | Custode | Persona que responde por un activo | «Lo tiene», «Custodio actual» |
 | Sin custodio | No custodian | Nessun custode | El activo no está a cargo de nadie | «En almacén» |

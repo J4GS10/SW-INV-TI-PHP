@@ -15,22 +15,23 @@ import { useLiveTick } from '../../../hooks/useLiveRefresh';
 const ModelsPage = lazy(() => import('../models/ModelsPage').then((m) => ({ default: m.ModelsPage })));
 const AssetTypesPage = lazy(() => import('../types/AssetTypesPage').then((m) => ({ default: m.AssetTypesPage })));
 const LocationsPage = lazy(() => import('../../locations/LocationsPage').then((m) => ({ default: m.LocationsPage })));
+const ComponentsPage = lazy(() => import('../../component-catalog/ComponentsPage').then((m) => ({ default: m.ComponentsPage })));
 
 const GROUPS: CatalogoGrupo[] = ['ACTIVOS', 'MOVIMIENTOS', 'LICENCIAS', 'CONSUMIBLES', 'MANTENIMIENTO', 'UBICACIONES', 'DOCUMENTOS'];
 
 /** Entries that are not standard catalogs: they keep their own screen, shown inside this one. */
 const SPECIAL: Record<string, CatalogoGrupo> = {
-  'tipos-activo': 'ACTIVOS', modelos: 'ACTIVOS', kits: 'MOVIMIENTOS', ubicaciones: 'UBICACIONES',
+  'tipos-activo': 'ACTIVOS', modelos: 'ACTIVOS', componentes: 'ACTIVOS', kits: 'MOVIMIENTOS', ubicaciones: 'UBICACIONES',
 };
 /** Lo que un tipo pide (sus características y componentes) se configura dentro del tipo: los enlaces viejos llevan ahí. */
 const ALIAS: Record<string, string> = { 'especificaciones-tipo': 'tipos-activo' };
-const EMBEDDED: Record<string, ComponentType> = { modelos: ModelsPage, 'tipos-activo': AssetTypesPage, ubicaciones: LocationsPage };
+const EMBEDDED: Record<string, ComponentType> = { modelos: ModelsPage, componentes: ComponentsPage, 'tipos-activo': AssetTypesPage, ubicaciones: LocationsPage };
 
 /** Opens as a dialog over the current list. */
 const LICENSE_TYPES = 'tipos-licencia';
 
 /** Assets read in the order they are set up: what it is, what it asks for, who makes it. */
-const ASSETS_ORDER = ['tipos-activo', 'marcas', 'modelos', 'tipos-especificacion', 'unidades-medida', 'tipos-conexion'];
+const ASSETS_ORDER = ['tipos-activo', 'marcas', 'modelos', 'tipos-especificacion', 'componentes', 'unidades-medida', 'tipos-conexion'];
 const position = (key: string) => {
   const index = ASSETS_ORDER.indexOf(key);
   return index === -1 ? ASSETS_ORDER.length : index;

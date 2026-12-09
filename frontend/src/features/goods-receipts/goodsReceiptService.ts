@@ -91,7 +91,7 @@ export interface UnitSpecification {
   type_id: number;
   name: string;
   unit: string | null;
-  data_type: 'TEXT' | 'NUMBER' | 'LIST' | 'BOOLEAN';
+  data_type: 'TEXT' | 'NUMBER' | 'LIST' | 'BOOLEAN' | 'CATALOG';
   min: number | null;
   max: number | null;
   required: boolean;

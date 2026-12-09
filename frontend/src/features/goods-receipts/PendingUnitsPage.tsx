@@ -13,6 +13,8 @@ import { goodsReceiptService } from './goodsReceiptService';
 import type { PendingUnit, UnitSpecification } from './goodsReceiptService';
 import { groupPendingUnits, missingFields, purchasingTextDiffers, specProblem, type PendingGroup } from './pendingUnits';
 import { useFilePreview } from '../../components/file-preview/file-preview-context';
+import { ComponentField } from '../component-catalog/ComponentField';
+import { useCatalogSpecTypes } from '../component-catalog/useComponents';
 
 interface UnitDraft {
   serial: string;
@@ -33,6 +35,7 @@ const FIELD_GRID = { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, mi
 export const PendingUnitsPage = () => {
   const { t, i18n } = useTranslation();
   const { enqueueSnackbar } = useSnackbar();
+  const catalogTypes = useCatalogSpecTypes();
   const { showBlob } = useFilePreview();
   const [units, setUnits] = useState<PendingUnit[]>([]);
   const [drafts, setDrafts] = useState<Record<string, UnitDraft>>({});
@@ -155,6 +158,10 @@ export const PendingUnitsPage = () => {
 
   const specField = (spec: UnitSpecification, value: string, onChange: (next: string) => void) => {
     const problem = specProblem(spec, value);
+    // Processor, operating system…: picked from the master catalog, never typed.
+    if (catalogTypes.has(spec.type_id)) {
+      return (<ComponentField key={spec.type_id} specificationType={spec.type_id} label={spec.name} value={value} onChange={onChange} required={spec.required}/>);
+    }
     const options = spec.options?.length ? spec.options : spec.data_type === 'BOOLEAN' ? [t('goods_receipt.yes'), t('goods_receipt.no')] : null;
     return (<TextField key={spec.type_id} size="small" required={spec.required} select={!!options} label={spec.unit ? `${spec.name} (${spec.unit})` : spec.name} value={value}
         onChange={(e) => onChange(e.target.value)} error={!!problem}

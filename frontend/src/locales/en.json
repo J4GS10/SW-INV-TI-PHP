@@ -2443,7 +2443,14 @@
         "LEVEL_ABOVE_PREVIOUS": "A reading cannot raise the level; if you refilled it, use Refill.",
         "REFILL_BELOW_CURRENT": "After refilling, the level must be above the current one.",
         "HA_AGENT_UNAVAILABLE": "The high-availability agent is not responding, so the change cannot be applied. Deploy the system again.",
-        "HA_NOT_ENOUGH_RESOURCES": "This server does not have enough memory for that many copies."
+        "HA_NOT_ENOUGH_RESOURCES": "This server does not have enough memory for that many copies.",
+        "COMPONENT_ALREADY_EXISTS": "It is already in the technical catalog (even if spelled differently).",
+        "COMPONENT_INACTIVE": "It exists but is inactive: reactivate it in the technical catalog.",
+        "COMPONENT_NOT_FOUND": "Not found in the technical catalog.",
+        "COMPONENT_FIELDS_REQUIRED": "Enter at least the manufacturer and the family.",
+        "COMPONENT_MERGE_OTHER_TYPE": "Only entries of the same specification can be merged.",
+        "SPECIFICATION_NOT_A_CATALOG": "That specification is not picked from the technical catalog.",
+        "INVALID_LEVEL": "Invalid grouping."
     },
     "catalog": {
         "states": {
@@ -2682,11 +2689,13 @@
             "data_type_help": {
                 "TEXT": "Free text or from a list (DDR4, SSD…).",
                 "NUMBER": "A number, with its unit (16 GB).",
-                "BOOLEAN": "Yes or no (fingerprint reader?)."
+                "BOOLEAN": "Yes or no (fingerprint reader?).",
+                "CATALOG": "Picked from a catalog with manufacturer, family and model (sensor, battery, lens…), without duplicates."
             },
             "unit_field": "Unit",
             "create": "Create and add",
-            "created": "Characteristic “{{name}}” created and added."
+            "created": "Characteristic “{{name}}” created and added.",
+            "from_catalog": "Picked from the technical catalog."
         },
         "components": {
             "empty": "No internal components defined yet.",
@@ -3592,7 +3601,8 @@
         "data_types": {
             "TEXT": "Text",
             "NUMBER": "Number",
-            "BOOLEAN": "Yes or no"
+            "BOOLEAN": "Yes or no",
+            "CATALOG": "Technical catalog"
         },
         "title": "Catalog center",
         "subtitle": "Lists that standardize your data: reasons, disposals, units, faults and documents.",
@@ -3630,7 +3640,8 @@
             "modelos": "Models",
             "tipos-activo": "Asset types",
             "tipos-licencia": "License types",
-            "ubicaciones": "Locations"
+            "ubicaciones": "Locations",
+            "componentes": "Technical catalog"
         },
         "hints": {
             "tipos-activo": "Start here. Each type (Laptop, Monitor, Printer) is set up on a single screen: its code, what is recorded for each device and which internal components it has, and which ones are required when registering it. The Status column says whether it is ready to register assets.",
@@ -3642,7 +3653,8 @@
             "ubicaciones": "Country, site, building, level and area where the equipment is.",
             "motivos-movimiento": "Why equipment is assigned, lent, transferred or returned. “Applies to” limits where each reason is offered.",
             "motivos-baja": "The code is stored in the disposal history; system entries cannot be changed.",
-            "marcas": "Merge duplicated brands (for example “Kingstom” into “Kingston”): their models and assets move to the right brand."
+            "marcas": "Merge duplicated brands (for example “Kingstom” into “Kingston”): their models and assets move to the right brand.",
+            "componentes": "Each processor, operating system or graphics card is entered once and assets pick it from here, so reports (“how many people have an 11th-gen Core i7?”) never mix different spellings."
         },
         "name": "Name",
         "description": "Description",
@@ -4693,5 +4705,55 @@
             "reading_row": "{{kind}}: {{level}} %",
             "reading_used": "used {{used}} %"
         }
+    },
+    "component_catalog": {
+        "add": "Add to the catalog",
+        "add_missing": "Not in the list? Add it to the catalog",
+        "add_named": "Add “{{name}}” to the catalog",
+        "none_found": "No matches in the catalog.",
+        "saved": "Saved to the catalog: {{name}}",
+        "already_exists_picked": "It was already in the technical catalog under another spelling: the existing entry was selected.",
+        "new_title": "Add to the technical catalog: {{spec}}",
+        "edit_title": "Correct in the technical catalog: {{spec}}",
+        "form_help": "Enter each detail in its field. If it already exists, even spelled differently (capitals, spaces, hyphens, “11th” or “11.ª”), it is not duplicated.",
+        "rename_warning": "Used by {{assets}} asset(s) and {{models}} model(s): they will all take the corrected name.",
+        "manufacturer": "Manufacturer",
+        "manufacturer_help": "Intel, AMD, Microsoft, NVIDIA…",
+        "family": "Family",
+        "family_help": "Core i7, Ryzen 5, Windows 11, GeForce RTX…",
+        "generation": "Generation or series",
+        "generation_help": "Optional: 11, 5000 Series, 23H2…",
+        "model": "Exact model or edition",
+        "model_help": "Optional: i7-1185G7, RTX 3060, Pro…",
+        "name": "Name",
+        "assets": "Assets",
+        "people": "People",
+        "view": "View",
+        "view_list": "Catalog",
+        "view_usage": "Use in assets",
+        "show_inactive": "Show inactive",
+        "empty": "No entries match this filter.",
+        "no_types": "No specification is picked from the technical catalog.",
+        "merge": "Merge",
+        "merge_title": "Merge “{{name}}”",
+        "merge_into": "It is the same as…",
+        "merge_help": "Its {{count}} asset(s) move to the chosen entry and this one becomes inactive. Use it to join duplicates.",
+        "merged": "“{{from}}” was merged into “{{into}}” ({{count}} asset(s)).",
+        "merged_chip": "Merged",
+        "inactive_chip": "Inactive",
+        "deactivate": "Deactivate",
+        "reactivate": "Reactivate",
+        "deactivated": "“{{name}}” is no longer offered; assets that have it keep it.",
+        "reactivated": "“{{name}}” is offered again.",
+        "level": "Group by",
+        "levels": {
+            "manufacturer": "Manufacturer",
+            "family": "Family",
+            "generation": "Generation",
+            "model": "Exact model"
+        },
+        "usage_help": "Assets with each {{spec}} and the people who hold them today, in the sites you can see.",
+        "usage_empty": "No asset has this detail recorded with the catalog yet.",
+        "usage_totals": "Total: {{assets}} asset(s)."
     }
 }

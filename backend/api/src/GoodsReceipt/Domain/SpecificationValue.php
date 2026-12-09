@@ -38,6 +38,13 @@ final class SpecificationValue
                     return $option;
                 }
             }
+            // A closed list is also matched without spaces, hyphens or accents: «lpddr-4x» is «LPDDR4X».
+            $loose = \App\Components\Domain\ComponentKey::loose($value);
+            foreach ($allowed as $option) {
+                if ('' !== $loose && \App\Components\Domain\ComponentKey::loose($option) === $loose) {
+                    return $option;
+                }
+            }
 
             throw new \InvalidArgumentException('SPECIFICATION_VALUE_NOT_ALLOWED');
         }
@@ -45,7 +52,8 @@ final class SpecificationValue
         return match ($dataType) {
             'NUMBER' => self::number($min, $max, $value),
             'BOOLEAN' => self::boolean($value),
-            'LIST' => throw new \InvalidArgumentException('SPECIFICATION_VALUE_NOT_ALLOWED'),
+            // A catalog with nothing in it accepts nothing: the component is added to the catalog first.
+            'LIST', 'CATALOG' => throw new \InvalidArgumentException('SPECIFICATION_VALUE_NOT_ALLOWED'),
             default => mb_substr($value, 0, 255),
         };
     }

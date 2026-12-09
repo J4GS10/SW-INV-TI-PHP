@@ -18,6 +18,8 @@ import { EmptyState, SectionCard } from '../../components/ui';
 import { getApiErrorDetail, getApiErrorMessage } from '../../api/errors';
 import { assetService, type Especificacion, type TipoEspecificacion } from './assetService';
 import { normalizeName } from './assetDetailHelpers';
+import { ComponentField } from '../component-catalog/ComponentField';
+import { useCatalogSpecTypes } from '../component-catalog/useComponents';
 
 type SpecGroupKey = 'hardware' | 'system' | 'security' | 'network' | 'source' | 'other';
 
@@ -51,6 +53,7 @@ const specValue = (spec: Especificacion) => `${spec.ESP_Valor}${spec.TES_Unidad_
 /** The asset's specifications, grouped (hardware, system, security…), with adding and removing in place. */
 export const AssetSpecsSection = ({ assetId }: { assetId: string }) => {
     const { t } = useTranslation();
+    const catalogTypes = useCatalogSpecTypes();
     const confirm = useConfirm();
     const { enqueueSnackbar } = useSnackbar();
     const theme = useTheme();
@@ -151,8 +154,10 @@ export const AssetSpecsSection = ({ assetId }: { assetId: string }) => {
               {tp.TES_Nombre}{tp.TES_Unidad_Medida ? ` (${tp.TES_Unidad_Medida})` : ''}
             </MenuItem>))}
         </TextField>
-        <TextField size="small" label={t('assets.specs.value')} value={value} onChange={(e) => setValue(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter') void add(); }} placeholder={t('assets.specs.value_placeholder')} sx={{ minWidth: 180 }}/>
+        {typeSel !== '' && catalogTypes.has(typeSel)
+          ? <ComponentField specificationType={typeSel} label={t('assets.specs.value')} value={value} onChange={setValue} fullWidth={false}/>
+          : <TextField size="small" label={t('assets.specs.value')} value={value} onChange={(e) => setValue(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') void add(); }} placeholder={t('assets.specs.value_placeholder')} sx={{ minWidth: 180 }}/>}
         <Button variant="contained" startIcon={<AddIcon />} onClick={() => void add()} disabled={!typeSel || !value.trim() || saving}>
           {saving ? <CircularProgress size={18}/> : t('common.add')}
         </Button>

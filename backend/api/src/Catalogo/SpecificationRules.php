@@ -31,6 +31,10 @@ final readonly class SpecificationRules
     public function replaceOptions(int $assetType, int $specification, array $values): void
     {
         $this->store->clearAllowedValues($assetType, $specification);
+        // A catalog specification takes its options from the master catalog: no list of its own is kept.
+        if ('CATALOG' === ($this->store->specificationType($specification)['dataType'] ?? null)) {
+            return;
+        }
         $seen = [];
         $atomic = array_merge(...array_map(SpecificationValue::splitList(...), $values));
         foreach ($atomic as $order => $value) {
@@ -57,7 +61,11 @@ final readonly class SpecificationRules
     {
         $type = $this->store->specificationType($specification) ?? throw ErrorDominio::noEncontrado('SPECIFICATION_TYPE_NOT_FOUND');
         try {
-            return SpecificationValue::normalize($type['dataType'], $type['min'], $type['max'], $this->options($assetType, $specification), $value);
+            // A catalog value is checked against the whole master catalog, even on an asset whose type does not list
+            // that specification (it can still be added from the asset's own sheet).
+            $options = 'CATALOG' === $type['dataType'] ? $this->store->catalogNames($specification) : $this->options($assetType, $specification);
+
+            return SpecificationValue::normalize($type['dataType'], $type['min'], $type['max'], $options, $value);
         } catch (\InvalidArgumentException $e) {
             throw ErrorDominio::noProcesable($e->getMessage());
         }

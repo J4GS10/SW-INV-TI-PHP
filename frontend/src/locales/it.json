@@ -2443,7 +2443,14 @@
         "LEVEL_ABOVE_PREVIOUS": "Una lettura non può aumentare il livello; se l'ha ricaricata, usi Ricaricare.",
         "REFILL_BELOW_CURRENT": "Dopo la ricarica, il livello deve superare quello attuale.",
         "HA_AGENT_UNAVAILABLE": "L'agente di alta disponibilità non risponde: la modifica non può essere applicata. Ridistribuisca il sistema.",
-        "HA_NOT_ENOUGH_RESOURCES": "Questo server non ha memoria sufficiente per così tante copie."
+        "HA_NOT_ENOUGH_RESOURCES": "Questo server non ha memoria sufficiente per così tante copie.",
+        "COMPONENT_ALREADY_EXISTS": "È già nel catalogo tecnico (anche se scritto diversamente).",
+        "COMPONENT_INACTIVE": "Esiste ma è inattivo: lo riattivi nel catalogo tecnico.",
+        "COMPONENT_NOT_FOUND": "Non trovato nel catalogo tecnico.",
+        "COMPONENT_FIELDS_REQUIRED": "Indichi almeno il produttore e la famiglia.",
+        "COMPONENT_MERGE_OTHER_TYPE": "Si possono unire solo voci della stessa caratteristica.",
+        "SPECIFICATION_NOT_A_CATALOG": "Quella caratteristica non si sceglie dal catalogo tecnico.",
+        "INVALID_LEVEL": "Raggruppamento non valido."
     },
     "catalog": {
         "states": {
@@ -2682,11 +2689,13 @@
             "data_type_help": {
                 "TEXT": "Testo libero o da un elenco (DDR4, SSD…).",
                 "NUMBER": "Un numero, con la sua unità (16 GB).",
-                "BOOLEAN": "Sì o no (ha il lettore di impronte?)."
+                "BOOLEAN": "Sì o no (ha il lettore di impronte?).",
+                "CATALOG": "Si sceglie da un catalogo con produttore, famiglia e modello (sensore, batteria, obiettivo…), senza duplicati."
             },
             "unit_field": "Unità",
             "create": "Creare e aggiungere",
-            "created": "Caratteristica «{{name}}» creata e aggiunta."
+            "created": "Caratteristica «{{name}}» creata e aggiunta.",
+            "from_catalog": "Si sceglie dal catalogo tecnico."
         },
         "components": {
             "empty": "Nessun componente interno ancora definito.",
@@ -3592,7 +3601,8 @@
         "data_types": {
             "TEXT": "Testo",
             "NUMBER": "Numero",
-            "BOOLEAN": "Sì o no"
+            "BOOLEAN": "Sì o no",
+            "CATALOG": "Catalogo tecnico"
         },
         "title": "Centro cataloghi",
         "subtitle": "Elenchi che standardizzano i dati: motivi, dismissioni, unità, guasti e documenti.",
@@ -3630,7 +3640,8 @@
             "modelos": "Modelli",
             "tipos-activo": "Tipi di bene",
             "tipos-licencia": "Tipi di licenza",
-            "ubicaciones": "Ubicazioni"
+            "ubicaciones": "Ubicazioni",
+            "componentes": "Catalogo tecnico"
         },
         "hints": {
             "tipos-activo": "Cominci da qui. Ogni tipo (Laptop, Monitor, Stampante) si configura in una sola schermata: il suo codice, cosa si annota di ogni apparecchio e quali componenti interni ha, e quali sono obbligatori alla registrazione. La colonna Stato dice se è pronto per registrare beni.",
@@ -3642,7 +3653,8 @@
             "ubicaciones": "Paese, sede, edificio, livello e area in cui si trovano i beni.",
             "motivos-movimiento": "Perché un apparecchio viene assegnato, prestato, trasferito o restituito. «Si applica a» limita dove viene proposto.",
             "motivos-baja": "Il codice viene salvato nello storico della dismissione; quelli di sistema non si possono modificare.",
-            "marcas": "Unisca le marche duplicate (ad es. «Kingstom» in «Kingston»): modelli e beni passano alla marca corretta."
+            "marcas": "Unisca le marche duplicate (ad es. «Kingstom» in «Kingston»): modelli e beni passano alla marca corretta.",
+            "componentes": "Ogni processore, sistema operativo o scheda grafica si registra una sola volta e i beni lo scelgono da qui: così i report («quante persone hanno un Core i7 di 11ª generazione?») non mescolano grafie diverse."
         },
         "name": "Nome",
         "description": "Descrizione",
@@ -4693,5 +4705,55 @@
             "reading_row": "{{kind}}: {{level}} %",
             "reading_used": "usato {{used}} %"
         }
+    },
+    "component_catalog": {
+        "add": "Aggiungi al catalogo",
+        "add_missing": "Non è nell’elenco? Lo aggiunga al catalogo",
+        "add_named": "Aggiungi «{{name}}» al catalogo",
+        "none_found": "Nessuna corrispondenza nel catalogo.",
+        "saved": "Salvato nel catalogo: {{name}}",
+        "already_exists_picked": "Era già nel catalogo tecnico con un’altra grafia: è stata scelta la voce esistente.",
+        "new_title": "Aggiungi al catalogo tecnico: {{spec}}",
+        "edit_title": "Correggi nel catalogo tecnico: {{spec}}",
+        "form_help": "Inserisca ogni dato nel suo campo. Se esiste già, anche scritto diversamente (maiuscole, spazi, trattini, «11th» o «11ª»), non viene duplicato.",
+        "rename_warning": "Lo usano {{assets}} bene/i e {{models}} modello/i: prenderanno tutti il nome corretto.",
+        "manufacturer": "Produttore",
+        "manufacturer_help": "Intel, AMD, Microsoft, NVIDIA…",
+        "family": "Famiglia",
+        "family_help": "Core i7, Ryzen 5, Windows 11, GeForce RTX…",
+        "generation": "Generazione o serie",
+        "generation_help": "Facoltativo: 11, 5000 Series, 23H2…",
+        "model": "Modello esatto o edizione",
+        "model_help": "Facoltativo: i7-1185G7, RTX 3060, Pro…",
+        "name": "Nome",
+        "assets": "Beni",
+        "people": "Persone",
+        "view": "Vista",
+        "view_list": "Catalogo",
+        "view_usage": "Uso nei beni",
+        "show_inactive": "Mostra inattivi",
+        "empty": "Nessuna voce con questo filtro.",
+        "no_types": "Nessuna caratteristica si sceglie dal catalogo tecnico.",
+        "merge": "Unisci",
+        "merge_title": "Unisci «{{name}}»",
+        "merge_into": "È lo stesso di…",
+        "merge_help": "I suoi {{count}} bene/i passano alla voce scelta e questa diventa inattiva. La usi per unire i duplicati.",
+        "merged": "«{{from}}» è stato unito a «{{into}}» ({{count}} bene/i).",
+        "merged_chip": "Unito",
+        "inactive_chip": "Inattivo",
+        "deactivate": "Disattiva",
+        "reactivate": "Riattiva",
+        "deactivated": "«{{name}}» non viene più proposto; i beni che lo hanno lo conservano.",
+        "reactivated": "«{{name}}» viene proposto di nuovo.",
+        "level": "Raggruppa per",
+        "levels": {
+            "manufacturer": "Produttore",
+            "family": "Famiglia",
+            "generation": "Generazione",
+            "model": "Modello esatto"
+        },
+        "usage_help": "Beni con ogni {{spec}} e persone che li hanno assegnati oggi, nelle sedi che vede.",
+        "usage_empty": "Nessun bene ha ancora questo dato registrato con il catalogo.",
+        "usage_totals": "Totale: {{assets}} bene/i."
     }
 }

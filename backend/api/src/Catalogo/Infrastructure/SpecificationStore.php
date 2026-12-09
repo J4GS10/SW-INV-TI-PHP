@@ -19,11 +19,29 @@ final readonly class SpecificationStore
     public function allowedValues(int $assetType): array
     {
         $options = [];
-        foreach ($this->connection->fetchAllAssociative('SELECT ASV_TES_SPECIFICATION_TYPE, ASV_VALUE FROM CAT_SPEC_ALLOWED_VALUE WHERE ASV_TAC_ASSET_TYPE = :t ORDER BY ASV_SORT_ORDER, ASV_ALLOWED_VALUE', ['t' => $assetType]) as $row) {
+        // A specification kept as a catalog offers the active components of the master catalog (CAT_COMPONENT)
+        // instead of a list of its own, the same for every asset type that asks for it.
+        foreach ($this->connection->fetchAllAssociative('SELECT ASV_TES_SPECIFICATION_TYPE, ASV_VALUE FROM (
+                SELECT a.ASV_TES_SPECIFICATION_TYPE, a.ASV_VALUE, 0 AS GRUPO, a.ASV_SORT_ORDER AS ORDEN, a.ASV_VALUE AS NOMBRE, a.ASV_ALLOWED_VALUE AS ID
+                FROM CAT_SPEC_ALLOWED_VALUE a JOIN "INV_TIPO_ESPECIFICACION" s ON s."TES_Tipo_Especificacion" = a.ASV_TES_SPECIFICATION_TYPE
+                WHERE a.ASV_TAC_ASSET_TYPE = :t AND s."TES_Data_Type" <> \'CATALOG\'
+                UNION ALL
+                SELECT c.CMP_TES_SPECIFICATION_TYPE, c.CMP_NAME, 1, 0, c.CMP_NAME, c.CMP_COMPONENT
+                FROM CAT_COMPONENT c JOIN "INV_TIPO_ESPECIFICACION" s ON s."TES_Tipo_Especificacion" = c.CMP_TES_SPECIFICATION_TYPE AND s."TES_Data_Type" = \'CATALOG\'
+                JOIN "INV_ESPECIFICACION_TIPO_ACTIVO" e ON e."TES_Tipo_Especificacion" = c.CMP_TES_SPECIFICATION_TYPE AND e."TAC_Tipo_Activo" = :t
+                WHERE c.CMP_ACTIVE = 1
+            ) ORDER BY GRUPO, ORDEN, NOMBRE, ID', ['t' => $assetType]) as $row) {
             $options[(int) $row['ASV_TES_SPECIFICATION_TYPE']][] = (string) $row['ASV_VALUE'];
         }
 
         return $options;
+    }
+
+    /** @return list<string> the names of the active components of a catalog specification */
+    public function catalogNames(int $specification): array
+    {
+        return array_map('strval', $this->connection->fetchFirstColumn('SELECT CMP_NAME FROM CAT_COMPONENT WHERE CMP_TES_SPECIFICATION_TYPE = :s AND CMP_ACTIVE = 1 ORDER BY CMP_NAME',
+            ['s' => $specification]));
     }
 
     public function clearAllowedValues(int $assetType, ?int $specification = null): void

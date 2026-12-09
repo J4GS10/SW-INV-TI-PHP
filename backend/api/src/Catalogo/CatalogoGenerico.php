@@ -468,7 +468,7 @@ final class CatalogoGenerico
                     $valor = self::textoOpcional($valor);
                     break;
                 case 'tipo_dato':
-                    \in_array($valor, ['TEXT', 'NUMBER', 'LIST', 'BOOLEAN'], true) || throw $invalido;
+                    \in_array($valor, ['TEXT', 'NUMBER', 'LIST', 'BOOLEAN', 'CATALOG'], true) || throw $invalido;
                     break;
                 case 'numero':
                     if (null !== $valor && !is_numeric($valor)) {

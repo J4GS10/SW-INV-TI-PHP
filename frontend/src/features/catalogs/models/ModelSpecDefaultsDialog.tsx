@@ -5,12 +5,14 @@ import { useSnackbar } from 'notistack';
 import client from '../../../api/axios';
 import { getApiErrorMessage } from '../../../api/errors';
 import { Dialog } from '../../../components/ui/Dialog';
+import { ComponentField } from '../../component-catalog/ComponentField';
+import { useCatalogSpecTypes } from '../../component-catalog/useComponents';
 
 interface SpecDefault {
   type_id: number;
   name: string;
   unit: string | null;
-  data_type: 'TEXT' | 'NUMBER' | 'LIST' | 'BOOLEAN';
+  data_type: 'TEXT' | 'NUMBER' | 'LIST' | 'BOOLEAN' | 'CATALOG';
   min: number | null;
   max: number | null;
   options: string[];
@@ -34,6 +36,7 @@ const errorOf = (spec: SpecDefault, value: string): 'not_a_number' | 'out_of_ran
 /** Factory values of a model: whoever completes a unit of this model finds them already filled in. */
 export const ModelSpecDefaultsDialog = ({ model, onClose }: Props) => {
   const { t } = useTranslation();
+  const catalogTypes = useCatalogSpecTypes();
   const { enqueueSnackbar } = useSnackbar();
   const [specs, setSpecs] = useState<SpecDefault[] | null>(null);
   const [values, setValues] = useState<Record<number, string>>({});
@@ -79,6 +82,10 @@ export const ModelSpecDefaultsDialog = ({ model, onClose }: Props) => {
                 const value = values[spec.type_id] ?? '';
                 const error = errorOf(spec, value);
                 const list = spec.options.length > 0;
+                if (catalogTypes.has(spec.type_id)) {
+                  return (<ComponentField key={spec.type_id} specificationType={spec.type_id} label={spec.name} value={value}
+                    onChange={(next) => setValues((prev) => ({ ...prev, [spec.type_id]: next }))}/>);
+                }
                 return (<TextField key={spec.type_id} select={list} size="small" label={spec.unit ? `${spec.name} (${spec.unit})` : spec.name} value={value} error={!!error}
                     onChange={(e) => setValues((prev) => ({ ...prev, [spec.type_id]: e.target.value }))} inputProps={spec.data_type === 'NUMBER' ? { inputMode: 'decimal' } : undefined}
                     helperText={error ? t(`catalogs.models.defaults_${error}`, { min: spec.min, max: spec.max }) : undefined}>

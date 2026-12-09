@@ -2443,7 +2443,14 @@
         "LEVEL_ABOVE_PREVIOUS": "El nivel no puede subir con una lectura; si lo recargó, use Recargar.",
         "REFILL_BELOW_CURRENT": "Después de recargar, el nivel debe quedar por encima del actual.",
         "HA_AGENT_UNAVAILABLE": "El agente de alta disponibilidad no responde: no se puede aplicar el cambio. Vuelva a desplegar el sistema.",
-        "HA_NOT_ENOUGH_RESOURCES": "Este servidor no tiene memoria suficiente para tantas copias."
+        "HA_NOT_ENOUGH_RESOURCES": "Este servidor no tiene memoria suficiente para tantas copias.",
+        "COMPONENT_ALREADY_EXISTS": "Ya está en el catálogo técnico (aunque esté escrito distinto).",
+        "COMPONENT_INACTIVE": "Existe pero está inactivo: reactívelo en el catálogo técnico.",
+        "COMPONENT_NOT_FOUND": "No se encontró en el catálogo técnico.",
+        "COMPONENT_FIELDS_REQUIRED": "Indique al menos el fabricante y la familia.",
+        "COMPONENT_MERGE_OTHER_TYPE": "Solo se fusionan registros de la misma característica.",
+        "SPECIFICATION_NOT_A_CATALOG": "Esa característica no se elige del catálogo técnico.",
+        "INVALID_LEVEL": "Agrupación no válida."
     },
     "catalog": {
         "states": {
@@ -2682,11 +2689,13 @@
             "data_type_help": {
                 "TEXT": "Texto libre o de una lista (DDR4, SSD…).",
                 "NUMBER": "Un número, con su unidad (16 GB).",
-                "BOOLEAN": "Sí o no (¿tiene lector de huella?)."
+                "BOOLEAN": "Sí o no (¿tiene lector de huella?).",
+                "CATALOG": "Se elige de un catálogo con fabricante, familia y modelo (sensor, batería, lente…), sin duplicados."
             },
             "unit_field": "Unidad",
             "create": "Crear y agregar",
-            "created": "Característica «{{name}}» creada y agregada."
+            "created": "Característica «{{name}}» creada y agregada.",
+            "from_catalog": "Se elige del catálogo técnico."
         },
         "components": {
             "empty": "Todavía no se definieron componentes internos.",
@@ -3592,7 +3601,8 @@
         "data_types": {
             "TEXT": "Texto",
             "NUMBER": "Número",
-            "BOOLEAN": "Sí o no"
+            "BOOLEAN": "Sí o no",
+            "CATALOG": "Catálogo técnico"
         },
         "title": "Centro de catálogos",
         "subtitle": "Listas que estandarizan los datos: motivos, bajas, unidades, fallas y documentos.",
@@ -3630,7 +3640,8 @@
             "modelos": "Modelos",
             "tipos-activo": "Tipos de activo",
             "tipos-licencia": "Tipos de licencia",
-            "ubicaciones": "Ubicaciones"
+            "ubicaciones": "Ubicaciones",
+            "componentes": "Catálogo técnico"
         },
         "hints": {
             "tipos-activo": "Empiece aquí. Cada tipo (Laptop, Monitor, Impresora) se configura en una sola pantalla: su código, qué se anota de cada equipo y qué componentes internos lleva, y cuáles se exigen al registrarlo. La columna Estado dice si ya sirve para registrar activos.",
@@ -3642,7 +3653,8 @@
             "ubicaciones": "País, sede, edificio, nivel y área donde están los equipos.",
             "motivos-movimiento": "Por qué se asigna, presta, transfiere o devuelve un equipo. «Aplica a» limita en qué movimiento se ofrece.",
             "motivos-baja": "El código se guarda en el historial de la baja; los de sistema no se pueden cambiar.",
-            "marcas": "Fusione las marcas duplicadas (p. ej. «Kingstom» en «Kingston»): sus modelos y equipos pasan a la marca correcta."
+            "marcas": "Fusione las marcas duplicadas (p. ej. «Kingstom» en «Kingston»): sus modelos y equipos pasan a la marca correcta.",
+            "componentes": "Cada procesador, sistema operativo o tarjeta gráfica se registra una sola vez y los activos lo eligen de aquí. Así los reportes («¿cuántas personas tienen un Core i7 de 11.ª generación?») no mezclan escrituras distintas."
         },
         "name": "Nombre",
         "description": "Descripción",
@@ -4693,5 +4705,55 @@
             "reading_row": "{{kind}}: {{level}} %",
             "reading_used": "usó {{used}} %"
         }
+    },
+    "component_catalog": {
+        "add": "Agregar al catálogo",
+        "add_missing": "¿No está en la lista? Agréguelo al catálogo",
+        "add_named": "Agregar «{{name}}» al catálogo",
+        "none_found": "No hay coincidencias en el catálogo.",
+        "saved": "Guardado en el catálogo: {{name}}",
+        "already_exists_picked": "Ya estaba en el catálogo técnico con otra escritura: se eligió el existente.",
+        "new_title": "Agregar al catálogo técnico: {{spec}}",
+        "edit_title": "Corregir en el catálogo técnico: {{spec}}",
+        "form_help": "Escriba cada dato en su campo. Si ya existe aunque esté escrito distinto (mayúsculas, espacios, guiones, «11th» o «11.ª»), el sistema no lo duplica.",
+        "rename_warning": "Lo usan {{assets}} activo(s) y {{models}} modelo(s): todos tomarán el nombre corregido.",
+        "manufacturer": "Fabricante",
+        "manufacturer_help": "Intel, AMD, Microsoft, NVIDIA…",
+        "family": "Familia",
+        "family_help": "Core i7, Ryzen 5, Windows 11, GeForce RTX…",
+        "generation": "Generación o serie",
+        "generation_help": "Opcional: 11, 5000 Series, 23H2…",
+        "model": "Modelo exacto o edición",
+        "model_help": "Opcional: i7-1185G7, RTX 3060, Pro…",
+        "name": "Nombre",
+        "assets": "Activos",
+        "people": "Personas",
+        "view": "Vista",
+        "view_list": "Catálogo",
+        "view_usage": "Uso en activos",
+        "show_inactive": "Mostrar inactivos",
+        "empty": "No hay registros con ese filtro.",
+        "no_types": "Ninguna característica se elige del catálogo técnico.",
+        "merge": "Fusionar",
+        "merge_title": "Fusionar «{{name}}»",
+        "merge_into": "Es lo mismo que…",
+        "merge_help": "Sus {{count}} activo(s) pasan al registro elegido y este queda inactivo. Úselo para unir duplicados.",
+        "merged": "«{{from}}» se unió a «{{into}}» ({{count}} activo(s)).",
+        "merged_chip": "Fusionado",
+        "inactive_chip": "Inactivo",
+        "deactivate": "Desactivar",
+        "reactivate": "Reactivar",
+        "deactivated": "«{{name}}» ya no se ofrece; los activos que lo tienen lo conservan.",
+        "reactivated": "«{{name}}» se ofrece otra vez.",
+        "level": "Agrupar por",
+        "levels": {
+            "manufacturer": "Fabricante",
+            "family": "Familia",
+            "generation": "Generación",
+            "model": "Modelo exacto"
+        },
+        "usage_help": "Activos con cada {{spec}} y personas que los tienen asignados hoy, en las sedes que usted ve.",
+        "usage_empty": "Ningún activo tiene todavía este dato registrado con el catálogo.",
+        "usage_totals": "Total: {{assets}} activo(s)."
     }
 }

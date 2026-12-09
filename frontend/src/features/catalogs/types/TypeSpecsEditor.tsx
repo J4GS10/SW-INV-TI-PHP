@@ -14,6 +14,7 @@ import { apiCache } from '../../../api/cache';
 import { AtomicValuesField } from '../../../components/AtomicValuesField';
 import { CatalogField } from '../../../components/CatalogField';
 import { catalogService } from '../catalogService';
+import { useCatalogSpecTypes } from '../../component-catalog/useComponents';
 import type { TipoEspecificacion } from '../../../types/catalogs';
 
 /** Una característica que se pide al registrar un equipo del tipo. */
@@ -43,8 +44,9 @@ export const TypeSpecsEditor = ({ rows, onChange, disabled = false }: Props) => 
   const { enqueueSnackbar } = useSnackbar();
   const [catalogo, setCatalogo] = useState<TipoEspecificacion[]>([]);
   const [sugerencias, setSugerencias] = useState<Map<number, string[]>>(new Map());
-  const [nueva, setNueva] = useState<{ nombre: string; tipo: 'TEXT' | 'NUMBER' | 'BOOLEAN'; unidad: number | null } | null>(null);
+  const [nueva, setNueva] = useState<{ nombre: string; tipo: 'TEXT' | 'NUMBER' | 'BOOLEAN' | 'CATALOG'; unidad: number | null } | null>(null);
   const [creando, setCreando] = useState(false);
+  const catalogTypes = useCatalogSpecTypes();
 
   useEffect(() => {
     catalogService.getTiposEspecificacion().then(setCatalogo).catch(() => setCatalogo([]));
@@ -108,9 +110,11 @@ export const TypeSpecsEditor = ({ rows, onChange, disabled = false }: Props) => 
                 control={<Switch size="small" checked={r.obligatoria} onChange={(ev) => cambiar(i, { obligatoria: ev.target.checked })} />}
                 label={<Typography variant="body2">{t('asset_type_setup.specs.required')}</Typography>} />
               <Box sx={{ flex: 1, minWidth: 0 }}>
-                <AtomicValuesField value={r.valores} disabled={disabled} suggestions={sugerencias.get(r.TES_Tipo_Especificacion)}
+                {catalogTypes.has(r.TES_Tipo_Especificacion)
+                  ? <Typography variant="body2" color="text.secondary">{t('asset_type_setup.specs.from_catalog')}</Typography>
+                  : <AtomicValuesField value={r.valores} disabled={disabled} suggestions={sugerencias.get(r.TES_Tipo_Especificacion)}
                   placeholder={t('asset_type_setup.specs.values_placeholder')} ariaLabel={t('asset_type_setup.specs.values_of', { name: e?.TES_Nombre ?? '' })}
-                  onChange={(v) => cambiar(i, { valores: v })} />
+                  onChange={(v) => cambiar(i, { valores: v })} />}
               </Box>
               {!disabled && (
                 <Stack direction="row" sx={{ flexShrink: 0 }}>
@@ -157,8 +161,8 @@ export const TypeSpecsEditor = ({ rows, onChange, disabled = false }: Props) => 
               onChange={(e) => setNueva({ ...nueva, nombre: e.target.value })} />
             <TextField select size="small" label={t('asset_type_setup.specs.data_type')} value={nueva.tipo} sx={{ minWidth: 170 }}
               helperText={t(`asset_type_setup.specs.data_type_help.${nueva.tipo}`)}
-              onChange={(e) => setNueva({ ...nueva, tipo: e.target.value as 'TEXT' | 'NUMBER' | 'BOOLEAN' })}>
-              {(['TEXT', 'NUMBER', 'BOOLEAN'] as const).map((d) => <MenuItem key={d} value={d}>{t(`catalog_center.data_types.${d}`)}</MenuItem>)}
+              onChange={(e) => setNueva({ ...nueva, tipo: e.target.value as 'TEXT' | 'NUMBER' | 'BOOLEAN' | 'CATALOG' })}>
+              {(['TEXT', 'NUMBER', 'BOOLEAN', 'CATALOG'] as const).map((d) => <MenuItem key={d} value={d}>{t(`catalog_center.data_types.${d}`)}</MenuItem>)}
             </TextField>
             {nueva.tipo === 'NUMBER' && (
               <Box sx={{ minWidth: 170 }}>

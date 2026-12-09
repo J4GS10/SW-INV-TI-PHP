@@ -41,9 +41,9 @@ final readonly class SemillaMinima
             ['TES_Nombre' => 'Tipo de RAM'],
             ['TES_Nombre' => 'Almacenamiento', 'TES_Unidad_Medida' => 'GB', 'TES_Data_Type' => 'NUMBER', 'TES_Min_Value' => 1, 'TES_Max_Value' => 1048576],
             ['TES_Nombre' => 'Tipo de disco'],
-            ['TES_Nombre' => 'Procesador'],
-            ['TES_Nombre' => 'Tarjeta Gráfica'],
-            ['TES_Nombre' => 'Sistema Operativo'],
+            ['TES_Nombre' => 'Procesador', 'TES_Data_Type' => 'CATALOG'],
+            ['TES_Nombre' => 'Tarjeta Gráfica', 'TES_Data_Type' => 'CATALOG'],
+            ['TES_Nombre' => 'Sistema Operativo', 'TES_Data_Type' => 'CATALOG'],
             ['TES_Nombre' => 'Tamaño Pantalla', 'TES_Unidad_Medida' => 'pulgadas', 'TES_Data_Type' => 'NUMBER', 'TES_Min_Value' => 1, 'TES_Max_Value' => 200],
         ]],
         'INV_TIPO_EVIDENCIA' => ['TEV_Nombre', [
