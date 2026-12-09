@@ -51,7 +51,7 @@ x-entorno-php: &entorno_php
   APP_ENV: prod
   APP_DEBUG: "0"
   APP_SECRET: ${APP_SECRET:?definir APP_SECRET en deploy/.env.php}
-  FRANKENPHP_WORKERS: ${FRANKENPHP_WORKERS:-4}
+  FRANKENPHP_WORKERS: ${FRANKENPHP_WORKERS:-8}
   PROJECT_NAME: ${PROJECT_NAME:-Sistema Inventario TI}
   ENVIRONMENT: production
   LOG_LEVEL: ${LOG_LEVEL:-INFO}
@@ -62,7 +62,7 @@ x-entorno-php: &entorno_php
   SECRET_KEY: ${SECRET_KEY:?definir SECRET_KEY}
   # Avisos en vivo: la API y el worker publican en el hub Mercure de api_php.
   MERCURE_JWT_SECRET: ${MERCURE_JWT_SECRET:?definir MERCURE_JWT_SECRET}
-  MERCURE_HUB_URL: ${MERCURE_HUB_URL:-http://api_php:8000/.well-known/mercure}
+  MERCURE_HUB_URL: ${MERCURE_HUB_URL:-http://mercure:8000/.well-known/mercure}
   HMAC_KEYS: ${HMAC_KEYS:?definir HMAC_KEYS}
   FIELD_ENCRYPTION_KEY: ${FIELD_ENCRYPTION_KEY:?definir FIELD_ENCRYPTION_KEY}
   ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-15}
@@ -77,6 +77,7 @@ x-entorno-php: &entorno_php
   BACKEND_CORS_ORIGINS: ${BACKEND_CORS_ORIGINS:-["https://localhost"]}
   FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:-https://localhost}
   RATE_LIMIT_LOGIN: ${RATE_LIMIT_LOGIN:-5/minute}
+  RATE_LIMIT_LOGIN_IP: ${RATE_LIMIT_LOGIN_IP:-30/minute}
   RATE_LIMIT_REFRESH: ${RATE_LIMIT_REFRESH:-30/minute}
   RATE_LIMIT_DEFAULT: ${RATE_LIMIT_DEFAULT:-100/minute}
   PAGINATION_MAX_LIMIT: ${PAGINATION_MAX_LIMIT:-200}
@@ -167,6 +168,9 @@ services:
     shm_size: 1g
     mem_limit: 3g
     cpus: 2.0
+    # `shutdown immediate` de una instancia ocupada puede pasar de los 10 s por defecto: con SIGKILL,
+    # cada despliegue que recrea Oracle forzaría una recuperación de instancia y cortaría un Data Pump.
+    stop_grace_period: 120s
     healthcheck:
       # Sana = base abierta Y usuarios/directorio creados (oracle/init/01_usuarios.sh).
       test: ["CMD-SHELL", "healthcheck.sh && test -f /opt/oracle/oradata/.inventario_init_ok"]
@@ -178,20 +182,26 @@ services:
   redis:
     image: redis:7-alpine
     restart: unless-stopped
-    command:
-      - "redis-server"
-      - "--save"
-      - ""
-      - "--appendonly"
-      - "no"
-      - "--maxmemory"
-      - "128mb"
-      - "--maxmemory-policy"
-      - "allkeys-lru"
-      - "--requirepass"
-      - "${REDIS_PASSWORD:?definir REDIS_PASSWORD}"
+    # La clave va en un archivo de configuración dentro del contenedor, no en la línea de comandos (en Linux,
+    # `ps` del host muestra los argumentos a cualquier usuario). volatile-lru: con la memoria llena solo se
+    # desalojan claves con caducidad (todas las de la aplicación la tienen: cerrojos, límites y caché).
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        umask 077
+        {
+          echo 'save ""'
+          echo 'appendonly no'
+          echo 'maxmemory 128mb'
+          echo 'maxmemory-policy volatile-lru'
+          printf 'requirepass %s\n' "$$REDIS_PASSWORD"
+        } > /tmp/redis.conf
+        chown redis:redis /tmp/redis.conf
+        exec docker-entrypoint.sh redis-server /tmp/redis.conf
     environment:
-      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?definir REDIS_PASSWORD}
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
     <<: *endurecido
     # El entrypoint pasa de root al usuario redis (su-exec): solo esas capacidades.
     cap_drop: [ALL]
@@ -200,7 +210,7 @@ services:
     cpus: 0.5
     pids_limit: 128
     healthcheck:
-      test: ["CMD-SHELL", "redis-cli -a $$REDIS_PASSWORD --no-auth-warning ping"]
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
       interval: 5s
       timeout: 3s
       retries: 5
@@ -231,7 +241,7 @@ services:
       retries: 10
 
   minio_init:
-    image: pgsty/mc@sha256:cfc83108c3abb371f8fb84d99c1fdc88f8c237e022409b0081fb7c0a3be634dd  # RELEASE.2026-09-16T00-00-00Z
+    image: pgsty/mc@sha256:a06865b0188e26e91e710f38ade6025c71de209a90035607822f1518f949e6b9  # RELEASE.2026-12-07T07-00-00Z
     restart: "no"
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
@@ -276,13 +286,25 @@ services:
         POLITICA
         mc admin policy create local inventario-adjuntos /tmp/politica.json
         mc admin user add local "$$MINIO_APP_USER" "$$MINIO_APP_PASSWORD"
-        mc admin policy attach local inventario-adjuntos --user "$$MINIO_APP_USER" 2>/dev/null || true
-        # Usuario de consulta (herramientas/instalacion.sh minio): ve buckets y descarga, no sube ni borra.
+        asignar() { # asignar <política> <usuario>: tolera solo «ya asignada»; otra falla detiene minio_init
+          if ! salida="$$(mc admin policy attach local "$$1" --user "$$2" 2>&1)"; then
+            case "$$salida" in *already*|*"no changes"*|*"not changed"*) ;; *) echo "$$salida" >&2; exit 1 ;; esac
+          fi
+        }
+        asignar inventario-adjuntos "$$MINIO_APP_USER"
+        # Usuario de consulta (herramientas/instalacion.sh minio): ve y descarga los adjuntos del bucket, no sube
+        # ni borra. Nunca los de licencias (pueden traer la activación: en el sistema solo los ve ADMIN_TI).
         if [ -n "$$MINIO_CONSULTA_USER" ] && [ -n "$$MINIO_CONSULTA_PASSWORD" ]; then
-          printf '%s' '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":["s3:Get*","s3:List*"],"Resource":["arn:aws:s3:::*","arn:aws:s3:::*/*"]}]}' > /tmp/consulta.json
+          cat > /tmp/consulta.json <<CONSULTA
+        {"Version":"2012-10-17","Statement":[
+          {"Effect":"Allow","Action":["s3:GetBucketLocation","s3:ListBucket"],"Resource":["arn:aws:s3:::$$S3_BUCKET"]},
+          {"Effect":"Allow","Action":["s3:GetObject"],"Resource":["arn:aws:s3:::$$S3_BUCKET/*"]},
+          {"Effect":"Deny","Action":["s3:GetObject"],"Resource":["arn:aws:s3:::$$S3_BUCKET/licencias/*"]}
+        ]}
+        CONSULTA
           mc admin policy create local inventario-consulta /tmp/consulta.json
           mc admin user add local "$$MINIO_CONSULTA_USER" "$$MINIO_CONSULTA_PASSWORD"
-          mc admin policy attach local inventario-consulta --user "$$MINIO_CONSULTA_USER" 2>/dev/null || true
+          asignar inventario-consulta "$$MINIO_CONSULTA_USER"
         fi
         echo "MinIO listo: bucket privado, versionado, cifrado y usuario de servicio."
     depends_on:
@@ -313,22 +335,33 @@ services:
     cap_drop: [ALL]
     mem_limit: 512m
 
+  # Copias de la API (alta disponibilidad): API_COPIAS la fija el agente ha_agente según lo que
+  # elija el administrador del sistema en Configuración; desplegar.sh la lee del volumen ha_estado.
+  # Caddy reparte entre las copias y deja de enviar a la que falla.
   api_php:
     image: ${IMAGEN_PHP:-inventario-php:latest}
     restart: unless-stopped
-    environment: *entorno_php
+    deploy:
+      replicas: ${API_COPIAS:-1}
+    environment:
+      <<: *entorno_php
+      HA_STATE_DIR: /app/var/ha
     volumes:
       - adjuntos_data:/app/uploads
+      - ha_estado:/app/var/ha
     depends_on:
       migrador: { condition: service_completed_successfully }
       minio_init: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
+      mercure: { condition: service_healthy }
     <<: *endurecido
     # internal: Oracle, Redis y MinIO. salida: Caddy, SMTP/Graph y proveedores SSO.
     networks: [internal, salida]
     cap_drop: [ALL]
-    mem_limit: 1g
-    cpus: 2.0
+    # 8 hilos de FrankenPHP con 4 CPU: medido con herramientas/resistencia.sh (RESISTENCIA_HILOS y RESISTENCIA_CPUS),
+    # da el doble que 4 hilos con 2 CPU; más hilos no mejoran porque el límite pasa a Oracle XE (2 CPU por licencia).
+    mem_limit: 1536m
+    cpus: 4.0
     pids_limit: 512
     healthcheck:
       test: ["CMD-SHELL", "curl --fail --silent http://127.0.0.1:8000/health || exit 1"]
@@ -336,6 +369,56 @@ services:
       timeout: 5s
       retries: 3
       start_period: 20s
+
+  # Hub de avisos en vivo (Mercure), fuera de la API para que todas sus copias publiquen en el
+  # mismo (docker/Mercure.Caddyfile). Si se reinicia, los navegadores se reconectan y recargan.
+  mercure:
+    image: ${IMAGEN_PHP:-inventario-php:latest}
+    restart: unless-stopped
+    command: ["--config", "/etc/frankenphp/Mercure.Caddyfile", "--adapter", "caddyfile"]
+    environment:
+      MERCURE_JWT_SECRET: ${MERCURE_JWT_SECRET:?definir MERCURE_JWT_SECRET}
+    <<: *endurecido
+    # salida: lo alcanzan Caddy (suscripciones) y las copias de la API (publicación).
+    networks: [salida]
+    cap_drop: [ALL]
+    mem_limit: 256m
+    cpus: 1.0
+    pids_limit: 128
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail --silent http://127.0.0.1:8000/salud || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
+  # Agente de alta disponibilidad: aplica en Docker lo que el administrador del sistema eligió en
+  # Configuración (número de copias de la API y del frontend) y escribe el estado que la pantalla
+  # muestra. La API nunca toca Docker: solo deja el pedido en ha_estado (deploy/ha/agente.sh).
+  # Sin red (network_mode: none), sistema de archivos de solo lectura y solo acepta 1 a 4 copias.
+  # El socket de Docker equivale a control del servidor: por eso no tiene red ni otra entrada.
+  ha_agente:
+    # CLI de Docker 29.10.1 con Compose v5.8.0, fijada por digest (Trivy: sin críticas; las altas que
+    # quedan son de OpenSSL QUIC y BusyBox de red, y el agente no tiene red).
+    image: docker:29.10.1-cli@sha256:4e60c31615e83523afbb59773b25d055c0da9edcd5f80a4c6a6eebad49de1a25
+    restart: unless-stopped
+    network_mode: none
+    command: ["sh", "/deploy/ha/agente.sh"]
+    environment:
+      HA_UID: "1001"
+      # Huella de ha/agente.sh (la pone desplegar.sh): si el script cambia, el contenedor se recrea.
+      HA_AGENTE_HUELLA: ${HA_AGENTE_HUELLA:-}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./:/deploy:ro
+      - ha_estado:/ha
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    logging: *logs
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 64
 
   # Tareas en segundo plano (Symfony Scheduler + Messenger): cola de correos,
   # purga y mantenimiento de seguridad, sincronización con AD. Varias réplicas
@@ -372,6 +455,8 @@ services:
   frontend:
     image: ${IMAGEN_FRONTEND:-inventario-frontend:latest}
     restart: unless-stopped
+    deploy:
+      replicas: ${API_COPIAS:-1}
     <<: *endurecido
     networks: [salida]
     # Maestro de Nginx como root (puerto 80) que baja a `nginx` en los workers: solo esas capacidades.
@@ -391,13 +476,16 @@ services:
     image: caddy:2-alpine
     restart: unless-stopped
     ports:
-      - "${HTTP_PORT:-80}:80"
+      # 80 solo responde 308 hacia https (nada se sirve ni viaja por él: cookies Secure y HSTS).
+      # HTTP_ESCUCHA=127.0.0.1 lo cierra a la red: entonces solo se entra escribiendo https://.
+      - "${HTTP_ESCUCHA:-0.0.0.0}:${HTTP_PORT:-80}:80"
       - "${HTTPS_PORT:-443}:443"
     environment:
       DOMAIN: ${DOMAIN:-localhost}
       TLS_DEFAULT_SNI: ${TLS_DEFAULT_SNI:-localhost}
       ACME_EMAIL: ${ACME_EMAIL:-admin@example.com}
       TLS_EMISOR: ${TLS_EMISOR:-internal}
+      EDGE_TRUSTED_PROXIES: ${EDGE_TRUSTED_PROXIES:-127.0.0.1/32}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
@@ -405,6 +493,7 @@ services:
     depends_on:
       frontend: { condition: service_healthy }
       api_php: { condition: service_healthy }
+      mercure: { condition: service_healthy }
     <<: *endurecido
     networks: [salida]
     # Solo abre 80/443; certificados y estado en sus volúmenes.
@@ -443,7 +532,7 @@ services:
     mem_limit: 512m
 
   backup_minio:
-    image: pgsty/mc@sha256:cfc83108c3abb371f8fb84d99c1fdc88f8c237e022409b0081fb7c0a3be634dd  # RELEASE.2026-09-16T00-00-00Z
+    image: pgsty/mc@sha256:a06865b0188e26e91e710f38ade6025c71de209a90035607822f1518f949e6b9  # RELEASE.2026-12-07T07-00-00Z
     restart: unless-stopped
     entrypoint: ["/bin/sh", "/backup/respaldo_minio.sh"]
     environment:
@@ -459,11 +548,17 @@ services:
       minio_init: { condition: service_completed_successfully }
     <<: *endurecido
     mem_limit: 256m
+    healthcheck:
+      # Enfermo si el último espejo completo correcto tiene más de un día (o dos intervalos, si es mayor).
+      test: ["CMD-SHELL", "test $$(( $$(date -u +%s) - $$(cat /backups/minio/.ultimo_ok 2>/dev/null || echo 0) )) -lt $$(( 86400 > $${BACKUP_INTERVAL_MINUTES:-60} * 120 ? 86400 : $${BACKUP_INTERVAL_MINUTES:-60} * 120 ))"]
+      interval: 5m
+      timeout: 5s
+      start_period: 30m
 
   # Réplica de BACKUP_DIR fuera del servidor (otro disco, NAS, otro equipo o un
   # remoto rclone). Se activa con COMPOSE_PROFILES=replica en deploy/.env.
   backup_replica:
-    image: rclone/rclone:1.68.2
+    image: rclone/rclone:1.76.0
     profiles: ["replica"]
     restart: unless-stopped
     entrypoint: ["/bin/sh", "/config/replicar.sh"]
@@ -471,6 +566,8 @@ services:
       BACKUP_REPLICA_REMOTE: ${BACKUP_REPLICA_REMOTE:-}
       BACKUP_REPLICA_INTERVAL_SECONDS: ${BACKUP_REPLICA_INTERVAL_SECONDS:-60}
       BACKUP_REPLICA_RETENTION_DAYS: ${BACKUP_REPLICA_RETENTION_DAYS:-30}
+      # Clave del cifrado de la réplica (rclone crypt). Viaja dentro de la configuración cifrada.
+      BACKUP_REPLICA_CRYPT_PASSWORD: ${BACKUP_REPLICA_CRYPT_PASSWORD:-}
     volumes:
       - ./backup:/config:ro
       - ${BACKUP_DIR}:/origen:ro
@@ -492,16 +589,23 @@ networks:
   salida:
     driver: bridge
 
-# Los mismos volúmenes del stack anterior (nombres explícitos: nunca se crea uno
-# vacío por error si cambia el nombre del proyecto).
+# Volúmenes con nombre fijo y externos: los crea desplegar.sh y compose nunca los borra
+# (ni con `docker compose down -v`), ni crea uno vacío si cambia el nombre del proyecto.
 volumes:
   oracle_data:
     name: inventario_oracle_data
+    external: true
   caddy_data:
     name: inventario_caddy_data
+    external: true
   caddy_config:
     name: inventario_caddy_config
+    external: true
   adjuntos_data:
     name: inventario_adjuntos_data
+    external: true
   minio_data:
     name: inventario_minio_data
+    external: true
+  # Pedido y estado de la alta disponibilidad (pequeño; si se borra, vuelve a una copia).
+  ha_estado:

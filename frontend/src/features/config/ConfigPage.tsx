@@ -20,6 +20,7 @@ import { PageHeader, SectionCard as UiSectionCard } from '../../components/ui';
 import { PALETTE_PRESETS, createAppTheme, pickText } from '../../theme/theme';
 import { readableSurface } from '../../theme/contrast';
 import { MfaRequirementCard } from './MfaRequirementCard';
+import { HighAvailabilityCard } from './HighAvailabilityCard';
 import { directLogoUrl, isUploadedLogo, LOGO_BASE_HEIGHT, LOGO_MAX_BYTES, LOGO_SIZE_MAX, LOGO_SIZE_MIN, LOGO_TYPES, logoScale, logoSourceOf, type LogoSource } from './logoSource';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
 // Presets de fondo (oscuros, nunca negro puro) para guiar al usuario.
@@ -465,5 +466,6 @@ export const ConfigPage = () => {
                 </Box>
             </form>
             <Box mt={3}><MfaRequirementCard /></Box>
+            <Box mt={3}><HighAvailabilityCard /></Box>
         </Box>);
 };

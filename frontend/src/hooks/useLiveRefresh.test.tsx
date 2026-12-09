@@ -95,3 +95,28 @@ test('after a cut every screen reloads once, and a closed stream is reopened', (
   });
   expect(reload).toHaveBeenCalledTimes(1);
 });
+
+test('while the session is open, an expired listening cookie is renewed and the stream reopens at once', async () => {
+  liveUpdates.stop();
+  const renew = vi.fn().mockResolvedValue(true);
+  liveUpdates.start(renew);
+  const first = FakeEventSource.last!;
+  await act(async () => {
+    first.readyState = FakeEventSource.CLOSED;
+    first.onerror?.();
+    await Promise.resolve();
+  });
+  expect(renew).toHaveBeenCalledTimes(1);
+  const second = FakeEventSource.last!;
+  expect(second).not.toBe(first);
+
+  // A hub that keeps closing the stream does not cause a refresh every few seconds: one per minute.
+  await act(async () => {
+    second.readyState = FakeEventSource.CLOSED;
+    second.onerror?.();
+    await Promise.resolve();
+    vi.advanceTimersByTime(5_000);
+  });
+  expect(renew).toHaveBeenCalledTimes(1);
+  expect(FakeEventSource.last).not.toBe(second);
+});

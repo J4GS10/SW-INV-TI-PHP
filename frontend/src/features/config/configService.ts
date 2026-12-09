@@ -43,6 +43,14 @@ export const configService = {
         return response.data.required;
     },
 
+    /** Alta disponibilidad: copias de la API y del frontend, y estado de cada contenedor (lo escribe el agente). */
+    getHighAvailability: async (): Promise<HighAvailabilityState> =>
+        (await client.get<HighAvailabilityState>('/gov/ha')).data,
+
+    /** Cambia el número de copias; pide de nuevo la contraseña del administrador del sistema. */
+    setHighAvailability: async (copies: number, password: string): Promise<HighAvailabilityState> =>
+        (await client.post<HighAvailabilityState>('/gov/ha', { copies, password })).data,
+
     /**
      * Actualiza la configuración del sistema (requiere rol SUPER_ADMIN)
      */
@@ -51,3 +59,25 @@ export const configService = {
         return response.data;
     }
 };
+
+export interface HighAvailabilityContainer { name: string; state: string; detail: string; healthy: boolean }
+
+export interface HighAvailabilityService {
+    service: string;
+    /** Sigue el número de copias elegido (API y frontend); los demás son uno solo. */
+    scaled: boolean;
+    expected: number;
+    healthy: number;
+    containers: HighAvailabilityContainer[];
+}
+
+export interface HighAvailabilityState {
+    agent: { alive: boolean; last_seen: number | null };
+    host: { cpus: number | null; memory_bytes: number | null; max_copies: number; engine: string | null; client_ip_visible: boolean | null };
+    copies: number;
+    limits: { min: number; max: number };
+    /** El agente todavía no aplicó la última elección. */
+    pending: boolean;
+    applied: { ok: boolean; copies: number; at: number; message: string | null; current: boolean } | null;
+    services: HighAvailabilityService[];
+}

@@ -10,8 +10,10 @@ import { apiCache } from './cache';
  * closed session, a role change or an MFA exemption.
  *
  * The hub authorizes with an HttpOnly cookie that the API sets on sign-in and
- * on every token refresh. EventSource reconnects by itself; after a reconnect
- * every screen reloads once, since changes during the cut were not received.
+ * on every token refresh. It is short-lived; when the hub closes the stream
+ * because it expired, the session is renewed and the stream reopened.
+ * EventSource reconnects by itself; after a reconnect every screen reloads
+ * once, since changes during the cut were not received.
  */
 export interface LiveChange {
   /** API path without /api/v1 (e.g. `core/activos/…`), `me`, or `*` after a reconnect. */
@@ -22,6 +24,8 @@ type Listener = (change: LiveChange) => void;
 
 const HUB_URL = '/.well-known/mercure?match=*';
 const RETRY_MS = 5_000;
+/** A hub that is down must not turn into a refresh every few seconds. */
+const RENEW_GAP_MS = 60_000;
 
 /** Identifies this tab in the writes it sends (X-Client-Id). */
 export const CLIENT_ID: string =
@@ -32,6 +36,9 @@ let source: EventSource | null = null;
 let retryTimer: number | undefined;
 let wasConnected = false;
 let wanted = false;
+/** Renews the session (and with it the listening cookie); true if it is still valid. */
+let renew: (() => Promise<boolean>) | null = null;
+let lastRenew = 0;
 
 function emit(change: LiveChange): void {
   apiCache.clear();
@@ -57,23 +64,43 @@ function connect(): void {
     }
   };
   es.onerror = () => {
-    // A network cut is retried by EventSource itself; a closed stream (401 because the
-    // cookie expired, hub restarting) is reopened here a moment later.
+    // A network cut is retried by EventSource itself. A closed stream means the hub refused or
+    // dropped it: most often the listening cookie expired (it is short-lived on purpose), or the
+    // hub restarted. While the session is open, the cookie is renewed with the session and the
+    // stream reopened at once, so notices keep arriving in a hidden or idle tab too.
     if (es.readyState === EventSource.CLOSED) {
       source = null;
       window.clearTimeout(retryTimer);
-      retryTimer = window.setTimeout(connect, RETRY_MS);
+      void reopen();
     }
   };
 }
 
+/** Renews the listening cookie (at most once per RENEW_GAP_MS) and reconnects. */
+async function reopen(): Promise<void> {
+  const now = Date.now();
+  if (renew && now - lastRenew >= RENEW_GAP_MS) {
+    lastRenew = now;
+    const renewed = await renew().catch(() => false);
+    if (renewed && wanted) {
+      connect();
+      return;
+    }
+  }
+  if (wanted) retryTimer = window.setTimeout(connect, RETRY_MS);
+}
+
 export const liveUpdates = {
-  start(): void {
+  /** Starts listening. `renewSession` renews the session when the hub closes the stream (expired cookie). */
+  start(renewSession?: () => Promise<boolean>): void {
+    renew = renewSession ?? null;
+    lastRenew = 0;
     wanted = true;
     connect();
   },
   stop(): void {
     wanted = false;
+    renew = null;
     wasConnected = false;
     window.clearTimeout(retryTimer);
     source?.close();

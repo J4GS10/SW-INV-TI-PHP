@@ -85,19 +85,38 @@ final class UpdatePublisher implements ResetInterface
         if (!$this->enabled()) {
             return;
         }
+        // Con el hub caído o colgado, cada petición esperaba 2 s por aviso y retenía un hilo de la API: tras una
+        // falla se deja de publicar 30 s en este proceso (los navegadores recargan solos al reconectarse).
+        if ($this->pausadoHasta > time()) {
+            return;
+        }
         $jwt = $this->token('publish', ['*'], 'api', 60);
-        foreach ($pending as $update) {
-            try {
-                $this->http->request('POST', (string) $this->ajustes->mercureUrl, [
+        // Todas a la vez (el cliente HTTP es asíncrono): una escritura masiva espera lo que tarde la más lenta,
+        // no la suma de todas.
+        $respuestas = [];
+        try {
+            foreach ($pending as $update) {
+                $respuestas[] = [$update['topic'], $this->http->request('POST', (string) $this->ajustes->mercureUrl, [
                     'headers' => ['Authorization' => 'Bearer '.$jwt],
                     'body' => ['topic' => $update['topic'], 'data' => json_encode($update['data'], \JSON_THROW_ON_ERROR), 'private' => 'on'],
                     'timeout' => 2,
-                ])->getStatusCode();
-            } catch (\Throwable $e) {
-                $this->logger->warning('realtime.publish_failed', ['topic' => $update['topic'], 'error' => mb_substr($e->getMessage(), 0, 200)]);
+                    'max_duration' => 3,
+                ])];
             }
+            foreach ($respuestas as [, $respuesta]) {
+                $respuesta->getStatusCode();
+            }
+        } catch (\Throwable $e) {
+            foreach ($respuestas as [, $otra]) {
+                $otra->cancel();
+            }
+            $this->pausadoHasta = time() + 30;
+            $this->logger->warning('realtime.publish_failed', ['error' => mb_substr($e->getMessage(), 0, 200), 'paused_seconds' => 30]);
         }
     }
+
+    /** Hasta cuándo no se publica (en este proceso) tras una falla del hub. */
+    private int $pausadoHasta = 0;
 
     /** @return list<array{topic: string, data: array<string, string>}> queued updates (tests) */
     public function queued(): array
