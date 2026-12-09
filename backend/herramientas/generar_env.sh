@@ -27,6 +27,7 @@ declare -A valor=(
   [ORACLE_SYS_PASSWORD]="P$(aleatorio 'A-Za-z0-9' 27)"
   [ORACLE_OWNER_PASSWORD]="P$(aleatorio 'A-Za-z0-9' 27)"
   [ORACLE_APP_PASSWORD]="P$(aleatorio 'A-Za-z0-9' 27)"
+  [ORACLE_READ_PASSWORD]="P$(aleatorio 'A-Za-z0-9' 27)"
   [REDIS_PASSWORD]="$(aleatorio 'A-Za-z0-9' 32)"
   [MINIO_ROOT_USER]="raiz-$(aleatorio 'a-z0-9' 8)"
   [MINIO_ROOT_PASSWORD]="$(aleatorio 'A-Za-z0-9' 32)"

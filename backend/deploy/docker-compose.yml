@@ -325,6 +325,8 @@ services:
       ORACLE_PASSWORD: ${ORACLE_OWNER_PASSWORD}
       ORACLE_SCHEMA_OWNER: ${ORACLE_SCHEMA_OWNER:-INVENTARIO}
       ORACLE_APP_USER: ${ORACLE_APP_USER:-INVENTARIO_APP}
+      # Cuenta de consulta (solo SELECT, sin secretos): la crea desplegar.sh y aquí recibe sus permisos.
+      ORACLE_READ_USER: ${ORACLE_READ_USER:-}
       SUPER_ADMIN_USERNAME: ${SUPER_ADMIN_USERNAME:-sa}
       SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL:-admin@example.com}
       SUPER_ADMIN_PASSWORD: ${SUPER_ADMIN_PASSWORD:-}

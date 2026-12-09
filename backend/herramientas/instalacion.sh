@@ -19,6 +19,8 @@
 #   bash herramientas/instalacion.sh minio descargar <ruta> <carpeta>   # copia de adjuntos, solo lectura
 #   CONFIRMAR=SI bash herramientas/instalacion.sh minio consola   # consola web con la cuenta raíz (soporte), 60 min
 #   bash herramientas/instalacion.sh minio cerrar
+#   bash herramientas/instalacion.sh oracle consulta  # Oracle para SQL Developer o DBeaver con la cuenta de consulta, 60 min
+#   bash herramientas/instalacion.sh oracle cerrar
 #
 # No imprime secretos.
 set -euo pipefail
@@ -406,6 +408,35 @@ minio() {
   esac
 }
 
+# Oracle para consultas (SQL Developer, DBeaver) con la cuenta de consulta: solo SELECT, todas las sedes y
+# sin secretos (App\Esquema\PermisosLectura). Un proxy TCP temporal en 127.0.0.1 durante 60 minutos; Oracle
+# sigue sin puertos publicados y en su red sin salida. Desde otro equipo, por un túnel SSH.
+oracle() {
+  local nombre=inventario-consulta-oracle puerto usuario servicio
+  case "${1:-consulta}" in
+    consulta)
+      usuario="$(leer_env ORACLE_READ_USER)"
+      [ -n "$usuario" ] && [ -n "$(leer_env ORACLE_READ_PASSWORD)" ] \
+        || { echo "Falta la cuenta de consulta: defina ORACLE_READ_USER y ORACLE_READ_PASSWORD en deploy/.env y despliegue (desplegar.sh la crea)." >&2; exit 1; }
+      puerto="$(leer_env ORACLE_CONSULTA_PUERTO)"; puerto="${puerto:-1521}"
+      servicio="$(leer_env ORACLE_SERVICE_NAME)"; servicio="${servicio:-XEPDB1}"
+      docker rm -f "$nombre" >/dev/null 2>&1 || true
+      # nginx (stream) como usuario sin privilegios; se conecta a la red interna antes de arrancar para resolver «oracle».
+      docker create --rm --name "$nombre" --network inventario_salida -p "127.0.0.1:$puerto:1521" --user 101:101 \
+        --security-opt no-new-privileges:true --cap-drop ALL --entrypoint sh nginx:1.30.7-alpine -c \
+        "printf 'pid /tmp/nginx.pid;\nerror_log /dev/stderr warn;\nevents {}\nstream { server { listen 1521; proxy_pass oracle:1521; proxy_timeout 1h; } }\n' > /tmp/n.conf && exec timeout 3600 nginx -c /tmp/n.conf -g 'daemon off;'" >/dev/null
+      docker network connect inventario_internal "$nombre"
+      docker start "$nombre" >/dev/null
+      echo "Oracle para consultas por 60 minutos, solo en este servidor: localhost:$puerto, servicio $servicio"
+      echo "  Usuario: $usuario. Clave: ORACLE_READ_PASSWORD de deploy/.env. Ve todas las sedes, sin secretos (tablas con secretos: vistas LEC_*)."
+      echo "  Desde otro equipo: ssh -L $puerto:127.0.0.1:$puerto <usuario>@<servidor>, y conecte a localhost:$puerto"
+      echo "  Cerrar antes: bash herramientas/instalacion.sh oracle cerrar" ;;
+    cerrar)
+      docker rm -f "$nombre" >/dev/null 2>&1 || true; echo "Acceso de consulta a Oracle cerrado." ;;
+    *) echo "Uso: $0 oracle [consulta | cerrar]" >&2; exit 2 ;;
+  esac
+}
+
 # IPv4 con la que este equipo sale a la red (la de la puerta de enlace), no la de adaptadores virtuales.
 ip_principal() {
   local ip=""
@@ -736,5 +767,6 @@ case "${1:-}" in
   exportar) exportar "${2:-}" ;;
   restaurar-adjuntos) restaurar_adjuntos ;;
   minio) shift; minio "$@" ;;
+  oracle) shift; oracle "$@" ;;
   *) sed -n '2,/^# No imprime/p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
 esac

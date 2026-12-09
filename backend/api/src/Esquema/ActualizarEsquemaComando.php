@@ -54,6 +54,16 @@ final readonly class ActualizarEsquemaComando
             $salida->writeln('==> Permisos: ORACLE_APP_USER no definido (la API usa el usuario del dueño).');
         }
 
+        $usuarioConsulta = self::entorno('ORACLE_READ_USER');
+        if (null !== $usuarioConsulta) {
+            $cambios = $this->migrador->concederLectura($usuarioConsulta);
+            if (null === $cambios) {
+                $salida->writeln("==> Permisos de {$usuarioConsulta}: la cuenta aún no existe (la crea desplegar.sh).");
+            } else {
+                $this->informar($salida, "Permisos de {$usuarioConsulta} (solo lectura)", $cambios);
+            }
+        }
+
         if (!$sinDatos) {
             $datos = $this->migrador->datosMinimos(
                 self::entorno('SUPER_ADMIN_USERNAME') ?? 'sa',

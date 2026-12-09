@@ -248,6 +248,8 @@ Los archivos se guardan como `<tipo>/<dueño>/<nombre almacenado>`, con tipo `ac
 
 La consola web de MinIO solo entra con la cuenta raíz, que puede borrar archivos sin pasar por el sistema. Queda reservada para soporte: `CONFIRMAR=SI bash herramientas/instalacion.sh minio consola`. Atiende solo en el servidor, en `http://localhost:9001`; desde otro equipo, por un túnel SSH. Se cierra sola a los 60 minutos, o antes con `minio cerrar`.
 
+**Consultas a la base (SQL Developer, DBeaver):** `bash herramientas/instalacion.sh oracle consulta` abre Oracle por 60 minutos solo en el servidor (`localhost:1521`, servicio `XEPDB1`), con la cuenta `INVENTARIO_LECTURA` (clave: `ORACLE_READ_PASSWORD` de `deploy/.env`). Desde otro equipo, por un túnel SSH. Solo lee, ve todas las sedes y no ve secretos: las tablas con contraseñas, claves o códigos se leen por sus vistas `LEC_*`, sin esas columnas. La crea `desplegar.sh` y el migrador mantiene sus permisos; se cierra con `oracle cerrar`.
+
 ## 9. Actualizar a una versión nueva
 
 1. Antes de la ventana, extraiga el paquete nuevo **encima** de la carpeta de instalación. No trae `deploy/.env` ni `deploy/.env.php`, así que la configuración se conserva. Luego cargue las imágenes sin tocar lo que corre:

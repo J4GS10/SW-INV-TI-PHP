@@ -122,6 +122,39 @@ calentar() {
   echo "API en caliente: conexiones a la base abiertas."
 }
 
+# Cuenta de consulta de Oracle (ORACLE_READ_USER, p. ej. INVENTARIO_LECTURA): solo CREATE SESSION. El migrador
+# le concede SELECT sin secretos (App\Esquema\PermisosLectura). Se crea aquí, como sysdba, porque el dueño
+# del esquema no puede crear usuarios; si ya existe, toma la clave de deploy/.env (la fuente de verdad).
+# La clave viaja por stdin a sqlplus: no aparece en la lista de procesos. Sin las dos variables, no hace nada.
+cuenta_consulta() {
+  local usuario clave servicio existe sql
+  usuario="$(leer_env ORACLE_READ_USER)"; clave="$(leer_env ORACLE_READ_PASSWORD)"
+  [ -n "$usuario" ] && [ -n "$clave" ] || return 0
+  [[ "$usuario" =~ ^[A-Za-z][A-Za-z0-9_]{0,29}$ ]] || { echo "Aviso: ORACLE_READ_USER no es un nombre válido de Oracle; no se crea la cuenta de consulta." >&2; return 0; }
+  [[ "$clave" =~ ^[A-Za-z][A-Za-z0-9]{11,29}$ ]] || { echo "Aviso: ORACLE_READ_PASSWORD debe tener de 12 a 30 letras y números y empezar con letra; no se crea la cuenta de consulta." >&2; return 0; }
+  servicio="$(leer_env ORACLE_SERVICE_NAME)"; servicio="${servicio:-XEPDB1}"
+  existe="$(printf 'set heading off feedback off pagesize 0\nalter session set container=%s;\nselect count(*) from dba_users where username = upper(%s);\nexit\n' \
+    "$servicio" "'$usuario'" | docker exec -i inventario-oracle-1 sqlplus -s / as sysdba | tr -d '[:space:]')" || existe=""
+  [[ "$existe" =~ ^[0-9]+$ ]] || { echo "Aviso: Oracle no respondió; la cuenta de consulta se revisa en el próximo despliegue." >&2; return 0; }
+  if [ "$existe" = 0 ]; then
+    sql="create user $usuario identified by \"$clave\" profile INVENTARIO_SERVICIO;
+grant create session to $usuario;"
+  else
+    sql="alter user $usuario identified by \"$clave\" account unlock;"
+  fi
+  if ! printf 'whenever sqlerror exit 1\nalter session set container=%s;\n%s\nexit\n' "$servicio" "$sql" \
+      | docker exec -i inventario-oracle-1 sqlplus -s / as sysdba >/dev/null; then
+    echo "Aviso: no se pudo crear o actualizar la cuenta de consulta $usuario." >&2; return 0
+  fi
+  if [ "$existe" = 0 ]; then
+    # Recién creada: el migrador (idempotente) le concede los permisos ahora, no en el próximo despliegue.
+    "${stack[@]}" run --rm --no-deps migrador 2>/dev/null | grep -E "Permisos de $usuario" || true
+    echo "Cuenta de consulta $usuario creada (solo lectura, sin secretos). Para usarla: bash herramientas/instalacion.sh oracle consulta"
+  else
+    echo "Cuenta de consulta $usuario al día."
+  fi
+}
+
 # Respaldo Data Pump inmediato con el servicio de respaldos en marcha, verificado por su log.
 # Oracle escribe los respaldos como su usuario (uid 54321) en BACKUP_DIR/oracle. Docker Desktop ignora
 # los dueños de las carpetas compartidas; Docker Engine en Linux no: sin esto, Data Pump no puede escribir
@@ -292,6 +325,7 @@ case "${1:-subir}" in
     exigir_salud
     rm -f "$DEPLOY/.instalacion_en_curso"
     calentar
+    cuenta_consulta
     # Entra por cada nombre de DOMAIN como un equipo de la red (avisa; no revierte un despliegue sano).
     bash "$AQUI/instalacion.sh" red || true
     # Claves, ajustes y CA privada, cifrados junto a los respaldos: con ellos se recupera en otro servidor.
