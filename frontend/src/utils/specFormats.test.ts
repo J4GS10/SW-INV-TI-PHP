@@ -10,6 +10,7 @@ describe('formatted specifications', () => {
     expect(formatProblem('MAC', 'aa-bb-cc-dd-ee-0f')).toBeNull();
     expect(formatProblem('MAC', 'aabb.ccdd.ee0f')).toBeNull();
     expect(formatProblem('IMEI', '49 015420 323751 8')).toBeNull();
+    expect(formatProblem('PHONE', '+502 5555-1234')).toBeNull();
   });
 
   it('warns about a malformed value while it is typed', () => {
@@ -17,6 +18,7 @@ describe('formatted specifications', () => {
     expect(formatProblem('MAC', 'AA:BB:CC')).toBe('spec_mac');
     expect(formatProblem('MAC', '00:00:00:00:00:00')).toBe('spec_mac');
     expect(formatProblem('IMEI', '490154203237519')).toBe('spec_imei');
+    expect(formatProblem('PHONE', '5555')).toBe('spec_phone');
   });
 
   it('leaves alone empty values and types without a format', () => {
@@ -25,7 +27,7 @@ describe('formatted specifications', () => {
   });
 
   it('knows which data types belong to one unit', () => {
-    expect(['IP', 'MAC', 'IMEI'].every(isPerUnit)).toBe(true);
+    expect(['IP', 'MAC', 'IMEI', 'PHONE'].every(isPerUnit)).toBe(true);
     expect(isPerUnit('NUMBER')).toBe(false);
     expect(isPerUnit(undefined)).toBe(false);
   });

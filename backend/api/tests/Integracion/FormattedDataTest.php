@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Integracion;
 
+use App\Dominio\NitGuatemala;
 use App\Tests\Soporte\DatosPrueba as D;
 use App\Tests\Soporte\Inventario as I;
 use App\Tests\Soporte\PruebaApi;
@@ -80,11 +81,18 @@ final class FormattedDataTest extends PruebaApi
     public function testASupplierIsNotRepeatedByNameOrTaxIdSpelledDifferently(): void
     {
         $suffix = substr(D::sufijo(), -6);
-        $nit = random_int(1000000, 9999999);
-        $this->ok(201, 'POST', '/api/v1/compras/proveedores', ['PRV_Nombre' => "Intelaf {$suffix}, S.A.", 'PRV_Identificacion_Fiscal' => "{$nit}-K"], $this->admin);
+        $number = (string) random_int(1000000, 9999999);
+        $nit = $number.NitGuatemala::verificador($number);
+        $created = $this->ok(201, 'POST', '/api/v1/compras/proveedores', ['PRV_Nombre' => "Intelaf {$suffix}, S.A.", 'PRV_Identificacion_Fiscal' => $nit], $this->admin);
+        self::assertSame($number.'-'.substr($nit, -1), $created['PRV_Identificacion_Fiscal'], 'Se guarda como 1234567-8.');
+        self::assertSame([400, 'SUPPLIER_TAX_ID_INVALID'], $this->detalle('POST', '/api/v1/compras/proveedores',
+            ['PRV_Nombre' => "Mal {$suffix}", 'PRV_Identificacion_Fiscal' => $number.((int) substr($nit, -1) + 1) % 10], $this->admin));
+        // A foreign supplier keeps its own tax id.
+        $this->ok(201, 'POST', '/api/v1/compras/proveedores', ['PRV_Nombre' => "Proveedor MX {$suffix}", 'PRV_Identificacion_Fiscal' => 'XAXX010101'.substr($suffix, 0, 3),
+            'PRV_Telefono_Pais' => '52', 'PRV_Telefono_Numero' => '5512345678'], $this->admin);
         self::assertSame([409, 'SUPPLIER_ALREADY_EXISTS'], $this->detalle('POST', '/api/v1/compras/proveedores', ['PRV_Nombre' => "INTELAF {$suffix} SA"], $this->admin));
         self::assertSame([409, 'SUPPLIER_TAX_ID_ALREADY_EXISTS'], $this->detalle('POST', '/api/v1/compras/proveedores',
-            ['PRV_Nombre' => "Otro {$suffix}", 'PRV_Identificacion_Fiscal' => "{$nit}k"], $this->admin));
+            ['PRV_Nombre' => "Otro {$suffix}", 'PRV_Identificacion_Fiscal' => $number.' '.substr($nit, -1)], $this->admin));
     }
 
     private function specification(string $dataType): int

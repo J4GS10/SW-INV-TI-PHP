@@ -437,7 +437,8 @@
             "warranty_invalid": "From 0 to 600 months.",
             "spec_ip": "Not a valid IP address (192.168.1.20).",
             "spec_mac": "Not a valid MAC address (AA:BB:CC:DD:EE:FF).",
-            "spec_imei": "An IMEI has 15 digits and the last one is a check digit; please check it."
+            "spec_imei": "An IMEI has 15 digits and the last one is a check digit; please check it.",
+            "spec_phone": "Not a valid phone number (+502 5555 1234)."
         },
         "purchase_section": "What Purchasing registered",
         "purchase_section_help": "Document, notes and files the receipt arrived with.",
@@ -2463,7 +2464,10 @@
         "IMEI_ALREADY_EXISTS": "Another device in service already has that IMEI.",
         "SPECIFICATION_VALUE_PER_UNIT": "IP, MAC and IMEI belong to each unit: they are not saved as a factory value of the model.",
         "INVALID_HOSTNAME": "A network name only allows letters, digits, hyphens and dots, no spaces (PC-SALES01).",
-        "SUPPLIER_TAX_ID_ALREADY_EXISTS": "A supplier with that tax ID already exists."
+        "SUPPLIER_TAX_ID_ALREADY_EXISTS": "A supplier with that tax ID already exists.",
+        "SPECIFICATION_VALUE_INVALID_PHONE": "Not a valid phone number (+502 5555 1234).",
+        "PHONE_LINE_ALREADY_EXISTS": "Another device in service already has that phone line.",
+        "SUPPLIER_TAX_ID_INVALID": "Invalid NIT: check the number and its check digit (1234567-8). For a supplier from another country, set the country of its phone."
     },
     "catalog": {
         "states": {
@@ -2706,7 +2710,8 @@
                 "CATALOG": "Picked from a catalog with manufacturer, family and model (sensor, battery, lens…), without duplicates.",
                 "IP": "An IP address (192.168.1.20). Not repeated between devices in service at the same site.",
                 "MAC": "A MAC address, stored as AA:BB:CC:DD:EE:FF. Not repeated between devices in service.",
-                "IMEI": "The 15-digit IMEI with its check digit. Not repeated between devices in service."
+                "IMEI": "The 15-digit IMEI with its check digit. Not repeated between devices in service.",
+                "PHONE": "A phone number, stored with its country (+50255551234). Not repeated between devices in service."
             },
             "unit_field": "Unit",
             "create": "Create and add",
@@ -3622,7 +3627,8 @@
             "LIST": "Closed list",
             "IP": "IP address",
             "MAC": "MAC address",
-            "IMEI": "IMEI"
+            "IMEI": "IMEI",
+            "PHONE": "Phone"
         },
         "title": "Catalog center",
         "subtitle": "Lists that standardize your data: reasons, disposals, units, faults and documents.",

@@ -9,6 +9,7 @@ use App\Crud\Esquema;
 use App\Db\RecordInUse;
 use App\Db\Transaccion;
 use App\Dominio\ErrorDominio;
+use App\Dominio\NitGuatemala;
 use App\Dominio\Ident;
 use App\Dominio\Telefono;
 use App\Inventario\Puertos\GarantiasActivos;
@@ -77,6 +78,26 @@ final readonly class Compras
     }
 
     /**
+     * Un proveedor de Guatemala (su teléfono es del 502, o no tiene otro país) lleva un NIT con su dígito
+     * verificador, guardado como «1234567-8». El de otro país conserva su identificación fiscal tal cual.
+     *
+     * @param array<string, mixed>      $d
+     * @param array<string, mixed>|null $actual el proveedor antes del cambio; null al crearlo
+     *
+     * @return array<string, mixed>
+     */
+    private static function conNitValido(array $d, ?array $actual): array
+    {
+        $pais = \array_key_exists('PRV_Telefono_Pais', $d) ? $d['PRV_Telefono_Pais'] : ($actual['PRV_Telefono_Pais'] ?? null);
+        $guatemala = null === $pais || '' === $pais || Telefono::PAIS_POR_DEFECTO === (string) $pais;
+        if ($guatemala && \is_string($d['PRV_Identificacion_Fiscal'] ?? null)) {
+            $d['PRV_Identificacion_Fiscal'] = NitGuatemala::normalizar($d['PRV_Identificacion_Fiscal']);
+        }
+
+        return $d;
+    }
+
+    /**
      * Un proveedor por nombre y por NIT, aunque cambie una mayúscula, un punto o un guion.
      *
      * @param array<string, mixed> $d
@@ -109,6 +130,7 @@ final readonly class Compras
         $d = self::normalizarProveedor(Telefono::normalizarCampos($d, 'PRV'));
 
         return $this->transaccion->ejecutar(function () use ($d, $usuario, $ip): array {
+            $d = self::conNitValido($d, null);
             $this->exigirProveedorUnico($d, null);
             $id = $this->proveedores->crear($d);
             $this->gobierno->registrarAuditoria('CREATE', 'INV_PROVEEDOR', ['nombre' => $d['PRV_Nombre']], $usuario, $ip);
@@ -127,7 +149,8 @@ final readonly class Compras
         $cambios = self::normalizarProveedor(Telefono::normalizarCampos($cambios, 'PRV'));
 
         return $this->transaccion->ejecutar(function () use ($id, $cambios, $usuario, $ip): array {
-            $this->proveedor($id);
+            $actual = $this->proveedores->porId($id) ?? throw ErrorDominio::noEncontrado('SUPPLIER_NOT_FOUND');
+            $cambios = self::conNitValido($cambios, $actual);
             $this->exigirProveedorUnico($cambios, $id);
             $this->proveedores->actualizar($id, $cambios);
             $this->gobierno->registrarAuditoria('UPDATE', 'INV_PROVEEDOR', ['id' => $id, 'cambios' => (object) $cambios], $usuario, $ip);

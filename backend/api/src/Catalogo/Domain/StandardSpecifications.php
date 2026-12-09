@@ -40,6 +40,7 @@ final class StandardSpecifications
         'Dirección IP' => ['IP', null, null, null, null],
         'Dirección MAC' => ['MAC', null, null, null, null],
         'Número de IMEI' => ['IMEI', null, null, null, null],
+        'Número de línea' => ['PHONE', null, null, null, null],
         'Puertos' => ['NUMBER', 'puertos', 1, 1024, null],
         'Potencia' => ['NUMBER', 'VA', 1, 1000000, null],
         'Potencia de salida' => ['NUMBER', 'W', 1, 5000, null],

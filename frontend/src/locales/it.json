@@ -437,7 +437,8 @@
             "warranty_invalid": "Da 0 a 600 mesi.",
             "spec_ip": "Non è un indirizzo IP valido (192.168.1.20).",
             "spec_mac": "Non è un indirizzo MAC valido (AA:BB:CC:DD:EE:FF).",
-            "spec_imei": "L’IMEI ha 15 cifre e l’ultima è di controllo; lo verifichi."
+            "spec_imei": "L’IMEI ha 15 cifre e l’ultima è di controllo; lo verifichi.",
+            "spec_phone": "Non è un numero di telefono valido (+502 5555 1234)."
         },
         "purchase_section": "Cosa ha registrato Acquisti",
         "purchase_section_help": "Documento, note e file con cui è arrivato l'ingresso.",
@@ -2463,7 +2464,10 @@
         "IMEI_ALREADY_EXISTS": "Un altro dispositivo in servizio ha già quell’IMEI.",
         "SPECIFICATION_VALUE_PER_UNIT": "IP, MAC e IMEI sono di ogni unità: non si salvano come valore di fabbrica del modello.",
         "INVALID_HOSTNAME": "Il nome di rete ammette solo lettere, numeri, trattini e punti, senza spazi (PC-VENDITE01).",
-        "SUPPLIER_TAX_ID_ALREADY_EXISTS": "Esiste già un fornitore con quel codice fiscale."
+        "SUPPLIER_TAX_ID_ALREADY_EXISTS": "Esiste già un fornitore con quel codice fiscale.",
+        "SPECIFICATION_VALUE_INVALID_PHONE": "Non è un numero di telefono valido (+502 5555 1234).",
+        "PHONE_LINE_ALREADY_EXISTS": "Un altro dispositivo in servizio ha già quel numero di linea.",
+        "SUPPLIER_TAX_ID_INVALID": "NIT non valido: verifichi il numero e la cifra di controllo (1234567-8). Per un fornitore di un altro paese, indichi il paese del suo telefono."
     },
     "catalog": {
         "states": {
@@ -2706,7 +2710,8 @@
                 "CATALOG": "Si sceglie da un catalogo con produttore, famiglia e modello (sensore, batteria, obiettivo…), senza duplicati.",
                 "IP": "Un indirizzo IP (192.168.1.20). Non si ripete tra dispositivi in servizio della stessa sede.",
                 "MAC": "Un indirizzo MAC, salvato come AA:BB:CC:DD:EE:FF. Non si ripete tra dispositivi in servizio.",
-                "IMEI": "L’IMEI di 15 cifre con la cifra di controllo. Non si ripete tra dispositivi in servizio."
+                "IMEI": "L’IMEI di 15 cifre con la cifra di controllo. Non si ripete tra dispositivi in servizio.",
+                "PHONE": "Un numero di telefono, salvato con il suo paese (+50255551234). Non si ripete tra dispositivi in servizio."
             },
             "unit_field": "Unità",
             "create": "Creare e aggiungere",
@@ -3622,7 +3627,8 @@
             "LIST": "Elenco chiuso",
             "IP": "Indirizzo IP",
             "MAC": "Indirizzo MAC",
-            "IMEI": "IMEI"
+            "IMEI": "IMEI",
+            "PHONE": "Telefono"
         },
         "title": "Centro cataloghi",
         "subtitle": "Elenchi che standardizzano i dati: motivi, dismissioni, unità, guasti e documenti.",

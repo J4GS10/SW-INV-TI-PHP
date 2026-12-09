@@ -437,7 +437,8 @@
             "warranty_invalid": "De 0 a 600 meses.",
             "spec_ip": "No es una dirección IP válida (192.168.1.20).",
             "spec_mac": "No es una dirección MAC válida (AA:BB:CC:DD:EE:FF).",
-            "spec_imei": "El IMEI tiene 15 dígitos y el último es de control; revíselo."
+            "spec_imei": "El IMEI tiene 15 dígitos y el último es de control; revíselo.",
+            "spec_phone": "No es un número de teléfono válido (+502 5555 1234)."
         },
         "purchase_section": "Lo que registró Compras",
         "purchase_section_help": "Documento, notas y archivos con los que llegó el ingreso.",
@@ -2463,7 +2464,10 @@
         "IMEI_ALREADY_EXISTS": "Otro equipo en servicio ya tiene ese IMEI.",
         "SPECIFICATION_VALUE_PER_UNIT": "La IP, la MAC y el IMEI son de cada unidad: no se guardan como valor de fábrica del modelo.",
         "INVALID_HOSTNAME": "El nombre de red solo admite letras, números, guiones y puntos, sin espacios (PC-VENTAS01).",
-        "SUPPLIER_TAX_ID_ALREADY_EXISTS": "Ya existe un proveedor con esa identificación fiscal."
+        "SUPPLIER_TAX_ID_ALREADY_EXISTS": "Ya existe un proveedor con esa identificación fiscal.",
+        "SPECIFICATION_VALUE_INVALID_PHONE": "No es un número de teléfono válido (+502 5555 1234).",
+        "PHONE_LINE_ALREADY_EXISTS": "Otro equipo en servicio ya tiene ese número de línea.",
+        "SUPPLIER_TAX_ID_INVALID": "El NIT no es válido: revise el número y su dígito verificador (1234567-8). Si el proveedor es de otro país, indique el país de su teléfono."
     },
     "catalog": {
         "states": {
@@ -2706,7 +2710,8 @@
                 "CATALOG": "Se elige de un catálogo con fabricante, familia y modelo (sensor, batería, lente…), sin duplicados.",
                 "IP": "Una dirección IP (192.168.1.20). No se repite entre equipos en servicio de la misma sede.",
                 "MAC": "Una dirección MAC; se guarda como AA:BB:CC:DD:EE:FF. No se repite entre equipos en servicio.",
-                "IMEI": "El IMEI de 15 dígitos, con su dígito de control. No se repite entre equipos en servicio."
+                "IMEI": "El IMEI de 15 dígitos, con su dígito de control. No se repite entre equipos en servicio.",
+                "PHONE": "Un número de teléfono; se guarda con su país (+50255551234). No se repite entre equipos en servicio."
             },
             "unit_field": "Unidad",
             "create": "Crear y agregar",
@@ -3622,7 +3627,8 @@
             "LIST": "Lista cerrada",
             "IP": "Dirección IP",
             "MAC": "Dirección MAC",
-            "IMEI": "IMEI"
+            "IMEI": "IMEI",
+            "PHONE": "Teléfono"
         },
         "title": "Centro de catálogos",
         "subtitle": "Listas que estandarizan los datos: motivos, bajas, unidades, fallas y documentos.",

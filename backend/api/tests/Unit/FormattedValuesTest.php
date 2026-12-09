@@ -7,6 +7,7 @@ namespace App\Tests\Unit;
 use App\Catalogo\Domain\StandardSpecifications;
 use App\Dominio\ErrorDominio;
 use App\Dominio\IdentificadoresActivo;
+use App\Dominio\NitGuatemala;
 use App\GoodsReceipt\Domain\SpecificationValue;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -24,6 +25,8 @@ final class FormattedValuesTest extends TestCase
         yield 'MAC without separators' => ['MAC', 'AABBCCDDEE0F', 'AA:BB:CC:DD:EE:0F'];
         yield 'IMEI with spaces' => ['IMEI', '49 015420 323751 8', '490154203237518'];
         yield 'yes in English' => ['BOOLEAN', 'yes', 'Sí'];
+        yield 'local phone line' => ['PHONE', '5555-1234', '+50255551234'];
+        yield 'foreign phone line' => ['PHONE', '+52 55 1234 5678', '+525512345678'];
         yield 'page counter' => ['NUMBER', '125000', '125000'];
     }
 
@@ -44,6 +47,7 @@ final class FormattedValuesTest extends TestCase
         yield 'IMEI with a wrong check digit' => ['IMEI', '490154203237519', 'SPECIFICATION_VALUE_INVALID_IMEI'];
         yield 'IMEI too short' => ['IMEI', '49015420323751', 'SPECIFICATION_VALUE_INVALID_IMEI'];
         yield 'power with its unit' => ['NUMBER', '1500 VA', 'SPECIFICATION_VALUE_NOT_A_NUMBER'];
+        yield 'short phone line' => ['PHONE', '5555', 'SPECIFICATION_VALUE_INVALID_PHONE'];
     }
 
     #[DataProvider('refused')]
@@ -64,11 +68,11 @@ final class FormattedValuesTest extends TestCase
     public function testEveryStandardDefinitionIsConsistent(): void
     {
         foreach (StandardSpecifications::DEFINITIONS as $name => [$type, , $min, $max, $list]) {
-            self::assertContains($type, ['TEXT', 'NUMBER', 'LIST', 'BOOLEAN', 'CATALOG', 'IP', 'MAC', 'IMEI'], $name);
+            self::assertContains($type, ['TEXT', 'NUMBER', 'LIST', 'BOOLEAN', 'CATALOG', 'IP', 'MAC', 'IMEI', 'PHONE'], $name);
             self::assertSame('LIST' === $type, null !== $list, "{$name}: only a list has values");
             self::assertSame('NUMBER' === $type, null !== $min && null !== $max, "{$name}: only a number has a range");
         }
-        self::assertSame(['IP', 'MAC', 'IMEI'], SpecificationValue::PER_UNIT);
+        self::assertSame(['IP', 'MAC', 'IMEI', 'PHONE'], SpecificationValue::PER_UNIT);
     }
 
     public function testAHostnameIsUpperCaseAndAValidNetworkName(): void
@@ -81,6 +85,22 @@ final class FormattedValuesTest extends TestCase
                 self::fail("«{$wrong}» is not a hostname");
             } catch (ErrorDominio $e) {
                 self::assertSame('INVALID_HOSTNAME', $e->detalle);
+            }
+        }
+    }
+
+    public function testAGuatemalanNitHasItsCheckDigitAndOneSpelling(): void
+    {
+        self::assertSame('0', NitGuatemala::verificador('123456'));
+        self::assertSame('K', NitGuatemala::verificador('6'));
+        self::assertSame('123456-0', NitGuatemala::normalizar(' 1.234.56-0 '));
+        self::assertSame('6-K', NitGuatemala::normalizar('6k'));
+        foreach (['123456-1', 'CF', 'B1234567', ''] as $wrong) {
+            try {
+                NitGuatemala::normalizar($wrong);
+                self::fail("«{$wrong}» is not a NIT");
+            } catch (ErrorDominio $e) {
+                self::assertSame('SUPPLIER_TAX_ID_INVALID', $e->detalle);
             }
         }
     }

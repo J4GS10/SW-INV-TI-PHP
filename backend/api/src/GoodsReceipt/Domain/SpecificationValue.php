@@ -55,6 +55,7 @@ final class SpecificationValue
             'IP' => self::ipAddress($value),
             'MAC' => self::macAddress($value),
             'IMEI' => self::imei($value),
+            'PHONE' => self::phoneLine($value),
             // A catalog with nothing in it accepts nothing: the component is added to the catalog first.
             'LIST', 'CATALOG' => throw new \InvalidArgumentException('SPECIFICATION_VALUE_NOT_ALLOWED'),
             default => mb_substr($value, 0, 255),
@@ -76,7 +77,13 @@ final class SpecificationValue
     }
 
     /** Data types that identify one unit: never a factory value of a model, and never repeated between assets in service. */
-    public const array PER_UNIT = ['IP', 'MAC', 'IMEI'];
+    public const array PER_UNIT = ['IP', 'MAC', 'IMEI', 'PHONE'];
+
+    /** «5555-1234», «+502 5555 1234» or «(502) 55551234» → «+50255551234» (E.164, the same as people's phones). */
+    private static function phoneLine(string $value): string
+    {
+        return \App\Dominio\Telefono::desdeTexto($value)?->e164() ?? throw new \InvalidArgumentException('SPECIFICATION_VALUE_INVALID_PHONE');
+    }
 
     /** «192.168.001.010» → «192.168.1.10»; an IPv6 address in its short lower-case form. */
     private static function ipAddress(string $value): string

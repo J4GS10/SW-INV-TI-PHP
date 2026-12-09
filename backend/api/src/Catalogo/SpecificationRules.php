@@ -80,7 +80,7 @@ final readonly class SpecificationRules
 
     /**
      * The value of one asset: besides its format, an IP, MAC or IMEI may not be repeated by another asset still in
-     * service (the MAC and the IMEI in the whole company; the IP within the site, whose network is its own).
+     * service (the MAC, the IMEI and the phone line in the whole company; the IP within the site, whose network is its own).
      *
      * @param string|null $asset the asset being written, which may keep its own value; null when it is being created
      *
@@ -97,6 +97,7 @@ final readonly class SpecificationRules
                 throw ErrorDominio::conflicto(match ($dataType) {
                     'IP' => 'IP_ADDRESS_ALREADY_EXISTS',
                     'MAC' => 'MAC_ADDRESS_ALREADY_EXISTS',
+                    'PHONE' => 'PHONE_LINE_ALREADY_EXISTS',
                     default => 'IMEI_ALREADY_EXISTS',
                 });
             }
