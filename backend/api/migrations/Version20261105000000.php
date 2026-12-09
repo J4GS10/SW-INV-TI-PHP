@@ -6,13 +6,13 @@ namespace Migraciones;
 
 use App\Esquema\SpecificationNormalization;
 use Doctrine\DBAL\Schema\Schema;
-use Doctrine\Migrations\AbstractMigration;
+use App\Esquema\MigracionOracle;
 
 /**
  * Especificaciones atómicas: los valores permitidos pasan del JSON a una tabla, cada especificación conocida
  * declara su tipo de dato y el texto como «16GB DDR4» se separa en número y clase.
  */
-final class Version20261105000000 extends AbstractMigration
+final class Version20261105000000 extends MigracionOracle
 {
     private const array NUMBERS = [
         ['RAM', 1, 4096], ['Almacenamiento', 1, 1048576], ['Tamaño Pantalla', 1, 200], ['Potencia', 1, 1000000],

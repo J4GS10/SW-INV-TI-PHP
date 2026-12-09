@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Migraciones;
 
 use Doctrine\DBAL\Schema\Schema;
-use Doctrine\Migrations\AbstractMigration;
+use App\Esquema\MigracionOracle;
 
 /** Alertas de operación: un problema, una fila; recuerda cuándo se abrió, cuándo se avisó y cuándo se cerró. */
-final class Version20261105000100 extends AbstractMigration
+final class Version20261105000100 extends MigracionOracle
 {
     public function getDescription(): string
     {

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Migraciones;
 
 use Doctrine\DBAL\Schema\Schema;
-use Doctrine\Migrations\AbstractMigration;
+use App\Esquema\MigracionOracle;
 
 /**
  * Rol «Escáner» y código de operador.
@@ -14,7 +14,7 @@ use Doctrine\Migrations\AbstractMigration;
  * - Código de operador (TI y técnicos): 6 dígitos con hash; con él, el cambio queda a nombre de su dueño.
  *   Se bloquea tras 5 intentos fallidos.
  */
-final class Version20261128000000 extends AbstractMigration
+final class Version20261128000000 extends MigracionOracle
 {
     /** Los roles vigentes desde Version20261104000100. */
     private const string ROLES_ANTES = "'SUPER_ADMIN', 'ADMIN_SEGURIDAD', 'ADMIN_TI', 'TECNICO', 'AUDITOR', 'CONSULTA', 'COMPRAS'";

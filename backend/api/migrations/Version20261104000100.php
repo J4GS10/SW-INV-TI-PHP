@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Migraciones;
 
 use Doctrine\DBAL\Schema\Schema;
-use Doctrine\Migrations\AbstractMigration;
+use App\Esquema\MigracionOracle;
 
 /**
  * Unifica roles (decisión del 2026-11-04): JEFE_TI pasa a ADMIN_TI y CONTABILIDAD a COMPRAS. La restricción se
  * retira antes de actualizar las cuentas y vuelve sin los roles retirados. El kardex y la bitácora no se modifican.
  */
-final class Version20261104000100 extends AbstractMigration
+final class Version20261104000100 extends MigracionOracle
 {
     private const string ROLES_ANTES = "'SUPER_ADMIN', 'ADMIN_SEGURIDAD', 'JEFE_TI', 'ADMIN_TI', 'TECNICO', 'AUDITOR', 'CONSULTA', 'COMPRAS', 'CONTABILIDAD'";
     private const string ROLES_AHORA = "'SUPER_ADMIN', 'ADMIN_SEGURIDAD', 'ADMIN_TI', 'TECNICO', 'AUDITOR', 'CONSULTA', 'COMPRAS'";

@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Migraciones;
 
 use Doctrine\DBAL\Schema\Schema;
-use Doctrine\Migrations\AbstractMigration;
+use App\Esquema\MigracionOracle;
 
 /** «Disponible» y «En Bodega» eran el mismo estado: queda solo «En Bodega». El kardex conserva su historia tal cual. */
-final class Version20261106000000 extends AbstractMigration
+final class Version20261106000000 extends MigracionOracle
 {
     public function getDescription(): string
     {

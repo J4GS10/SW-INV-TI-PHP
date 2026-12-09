@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace Migraciones;
 
 use Doctrine\DBAL\Schema\Schema;
-use Doctrine\Migrations\AbstractMigration;
+use App\Esquema\MigracionOracle;
 
 /**
  * Componentes internos obligatorios: el tipo de equipo dice cuáles de los componentes que admite
  * deben registrarse (una laptop pide su memoria, su disco y su batería) y cuántos como mínimo.
  * Las filas que ya existen quedan como opcionales: nada cambia hasta que se configure.
  */
-final class Version20261126000000 extends AbstractMigration
+final class Version20261126000000 extends MigracionOracle
 {
     public function getDescription(): string
     {

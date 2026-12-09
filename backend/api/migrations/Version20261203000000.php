@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Migraciones;
 
 use Doctrine\DBAL\Schema\Schema;
-use Doctrine\Migrations\AbstractMigration;
+use App\Esquema\MigracionOracle;
 
 /**
  * Versión de fila en el ingreso a bodega (auditoría del 2026-12-02): la edición de un ingreso reemplaza sus
@@ -15,7 +15,7 @@ use Doctrine\Migrations\AbstractMigration;
  *
  * ADD con DEFAULT y NOT NULL es solo de diccionario en Oracle 21c: no reescribe filas ni bloquea la tabla.
  */
-final class Version20261203000000 extends AbstractMigration
+final class Version20261203000000 extends MigracionOracle
 {
     /** Tablas que reciben ROW_VERSION aquí (App\Db\RowVersions::TABLES; lo comprueba RowVersionTest). */
     public const array VERSIONADAS = ['PUR_GOODS_RECEIPT'];

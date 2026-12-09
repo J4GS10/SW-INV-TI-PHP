@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Migraciones;
 
 use Doctrine\DBAL\Schema\Schema;
-use Doctrine\Migrations\AbstractMigration;
+use App\Esquema\MigracionOracle;
 
 /**
  * Categorías contables de activo fijo: cómo se deprecia cada clase de bien (método, tasa anual,
@@ -15,7 +15,7 @@ use Doctrine\Migrations\AbstractMigration;
  * Libro I, artículo 28), con código de país: otro país agrega las suyas desde el catálogo.
  * Los tipos existentes reciben una categoría según su clase; contabilidad puede cambiarla.
  */
-final class Version20261125000000 extends AbstractMigration
+final class Version20261125000000 extends MigracionOracle
 {
     /** Tablas nuevas con ROW_VERSION (App\Db\RowVersions::TABLES). */
     public const array VERSIONADAS = ['FIN_ASSET_CATEGORY'];
@@ -90,8 +90,10 @@ final class Version20261125000000 extends AbstractMigration
         $this->addSql("COMMENT ON COLUMN \"INV_TIPO_ACTIVO\".\"FAC_ASSET_CATEGORY\" IS 'Categoría contable con que se deprecian los activos del tipo'");
 
         foreach (self::GUATEMALA as [$code, $name, $method, $rate]) {
-            $this->addSql('INSERT INTO "FIN_ASSET_CATEGORY" ("FAC_CODE", "FAC_NAME", "FAC_COUNTRY", "FAC_METHOD", "FAC_ANNUAL_RATE", "FAC_LEGAL_BASIS") VALUES (?, ?, ?, ?, ?, ?)',
-                [$code, $name, 'GT', $method, $rate, self::BASE_GT]);
+            // Condicional: si la migración se repite tras cortarse, no duplica la categoría.
+            $this->addSql('INSERT INTO "FIN_ASSET_CATEGORY" ("FAC_CODE", "FAC_NAME", "FAC_COUNTRY", "FAC_METHOD", "FAC_ANNUAL_RATE", "FAC_LEGAL_BASIS")
+                SELECT ?, ?, ?, ?, ?, ? FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM "FIN_ASSET_CATEGORY" WHERE "FAC_COUNTRY" = ? AND "FAC_CODE" = ?)',
+                [$code, $name, 'GT', $method, $rate, self::BASE_GT, 'GT', $code]);
         }
         foreach (self::POR_CLASE as $class => $code) {
             $this->addSql('UPDATE "INV_TIPO_ACTIVO" SET "FAC_ASSET_CATEGORY" = (SELECT "FAC_ASSET_CATEGORY" FROM "FIN_ASSET_CATEGORY" WHERE "FAC_COUNTRY" = ? AND "FAC_CODE" = ?) WHERE "TAC_Clase" = ? AND "FAC_ASSET_CATEGORY" IS NULL',

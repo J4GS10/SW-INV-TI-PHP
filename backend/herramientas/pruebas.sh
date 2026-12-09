@@ -39,6 +39,10 @@ docker build -q "${ca[@]}" -f "$RAIZ/docker/Dockerfile" --target dev -t inventar
 source "$AQUI/dobles_pruebas.sh"
 docker run --rm --network "$RED" -v "$RAIZ:/repo" -w /repo/api -e APP_ENV=test inventario-php-dev sh -c \
   '[ -d vendor ] || composer install --no-interaction --no-progress -q'
+# Las pruebas unitarias no arman el contenedor de servicios: un servicio que no se puede inyectar solo
+# aparecería al desplegar (el migrador no arranca). Se valida aquí, en todas las modalidades.
+docker run --rm --network "$RED" -v "$RAIZ:/repo" -w /repo/api -e APP_ENV=test inventario-php-dev \
+  php bin/console lint:container --env=test
 if [ "$imagen" != inventario-php-dev ]; then
   docker build -q "${ca[@]}" -f "$RAIZ/docker/Dockerfile" --target prod -t "$imagen" "$RAIZ" >/dev/null
 fi

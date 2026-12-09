@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Migraciones;
 
 use Doctrine\DBAL\Schema\Schema;
-use Doctrine\Migrations\AbstractMigration;
+use App\Esquema\MigracionOracle;
 
 /**
  * Borrado lógico con Oracle In-Database Archiving (App\Db\LogicalDelete) y bloqueo
@@ -15,7 +15,7 @@ use Doctrine\Migrations\AbstractMigration;
  * archivada no la ve ninguna consulta, pero conserva sus datos y referencias, y
  * Data Pump la respalda y restaura con su estado.
  */
-final class Version20261111000000 extends AbstractMigration
+final class Version20261111000000 extends MigracionOracle
 {
     /** Registros de negocio que se pueden «eliminar» y los que se van con ellos (ON DELETE CASCADE). */
     private const array TABLAS = [

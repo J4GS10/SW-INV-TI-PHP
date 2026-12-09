@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Migraciones;
 
 use Doctrine\DBAL\Schema\Schema;
-use Doctrine\Migrations\AbstractMigration;
+use App\Esquema\MigracionOracle;
 
 /**
  * Ingreso a bodega (fase 9): Compras registra lo recibido; TI clasifica y confirma; el activo nace por completar.
  * Tablas nuevas con el estándar dba-ddl-21c, sin comillas (decisión 10). Las FK apuntan a las tablas actuales.
  */
-final class Version20261104000200 extends AbstractMigration
+final class Version20261104000200 extends MigracionOracle
 {
     private const string KARDEX = "'ALTA', 'RECEPCION', 'ASIGNACION', 'PRESTAMO', 'DEVOLUCION', 'TRANSFERENCIA', 'TRASLADO_SEDE', 'MANTENIMIENTO_ENTRADA', "
         ."'MANTENIMIENTO_SALIDA', 'COMPONENTE_INSTALADO', 'COMPONENTE_RETIRADO', 'ESPECIFICACION', 'CAMBIO_ESTADO', 'BAJA', 'INVENTARIO_FISICO', 'INSTALACION_AREA', "

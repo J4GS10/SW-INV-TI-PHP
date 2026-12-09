@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Migraciones;
 
 use Doctrine\DBAL\Schema\Schema;
-use Doctrine\Migrations\AbstractMigration;
+use App\Esquema\MigracionOracle;
 
 /** El logo se puede subir como imagen: un enlace para compartir (Drive, OneDrive) no es una imagen. */
-final class Version20261104000500 extends AbstractMigration
+final class Version20261104000500 extends MigracionOracle
 {
     public function getDescription(): string
     {

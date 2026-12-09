@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Migraciones;
 
 use Doctrine\DBAL\Schema\Schema;
-use Doctrine\Migrations\AbstractMigration;
+use App\Esquema\MigracionOracle;
 
 /**
  * Mejora 11, avisos y umbrales definidos por el usuario:
@@ -17,7 +17,7 @@ use Doctrine\Migrations\AbstractMigration;
  * - kardex: recarga y retiro de cartucho.
  * Tablas nuevas con el estándar dba-ddl-21c (sin comillas, FK aparte e índice en toda FK).
  */
-final class Version20261202000000 extends AbstractMigration
+final class Version20261202000000 extends MigracionOracle
 {
     private const string KARDEX_ANTES = "'ALTA', 'RECEPCION', 'ASIGNACION', 'PRESTAMO', 'DEVOLUCION', 'TRANSFERENCIA', 'TRASLADO_SEDE', 'MANTENIMIENTO_ENTRADA', "
         ."'MANTENIMIENTO_SALIDA', 'COMPONENTE_INSTALADO', 'COMPONENTE_RETIRADO', 'ESPECIFICACION', 'CAMBIO_ESTADO', 'BAJA', 'INVENTARIO_FISICO', 'INSTALACION_AREA', "

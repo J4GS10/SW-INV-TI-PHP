@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Migraciones;
 
 use Doctrine\DBAL\Schema\Schema;
-use Doctrine\Migrations\AbstractMigration;
+use App\Esquema\MigracionOracle;
 
 /** Cierre mensual congelado y estado CERRANDO de las tomas grandes (fase 9). */
-final class Version20261104000400 extends AbstractMigration
+final class Version20261104000400 extends MigracionOracle
 {
     public function getDescription(): string
     {

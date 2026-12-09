@@ -3,6 +3,7 @@ parameters:
     excluir_de_servicios: &excluir
         - '../src/Kernel.php'
         - '../src/Security/Mfa/MfaCannotBeDisabled.php'
+        - '../src/HighAvailability/{HaPlan,HaAgentReport,HaAgentUnavailable,HaNotEnoughResources}.php'
         - '../src/*/Domain/'
         - '../src/Dominio/'
         - '../src/Correo/ConfigCorreo.php'
@@ -34,6 +35,8 @@ parameters:
         - '../src/Db/{FalloBd,TipoFalloBd,RowChangedByAnotherUser}.php'
         - '../src/Http/Versioned.php'
         - '../src/Directorio/Infrastructure/CatalogosPersona.php'
+        # Modalidad de trabajo de la persona: enum.
+        - '../src/Organizacion/WorkMode.php'
 
 services:
     _defaults:
@@ -46,6 +49,9 @@ services:
 
     App\Config\Ajustes:
         factory: ['App\Config\Ajustes', 'desdeEntorno']
+
+    # «Hoy» en la zona de la organización. Dominio/ queda fuera de los servicios (valores puros); este sí se inyecta.
+    App\Dominio\Calendario: ~
 
     App\Http\Limitador:
         arguments:

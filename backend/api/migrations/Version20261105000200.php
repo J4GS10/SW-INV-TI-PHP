@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Migraciones;
 
 use Doctrine\DBAL\Schema\Schema;
-use Doctrine\Migrations\AbstractMigration;
+use App\Esquema\MigracionOracle;
 
 /** Especificaciones antiguas guardaban la unidad solo como texto: se enlazan con el catálogo de unidades. */
-final class Version20261105000200 extends AbstractMigration
+final class Version20261105000200 extends MigracionOracle
 {
     public function getDescription(): string
     {

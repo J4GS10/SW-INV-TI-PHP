@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Migraciones;
 
 use Doctrine\DBAL\Schema\Schema;
-use Doctrine\Migrations\AbstractMigration;
+use App\Esquema\MigracionOracle;
 
 /**
  * Concurrencia optimista en la edición de registros: cada tabla editable recibe ROW_VERSION, que
@@ -15,7 +15,7 @@ use Doctrine\Migrations\AbstractMigration;
  *
  * ADD con DEFAULT y NOT NULL es solo de diccionario en Oracle 21c: no reescribe las filas ni bloquea la tabla.
  */
-final class Version20261124000000 extends AbstractMigration
+final class Version20261124000000 extends MigracionOracle
 {
     private const array TABLAS = [
         'INV_ACCION_MANTENIMIENTO', 'INV_ACTIVO', 'INV_AREA', 'INV_CARGO', 'INV_CATEGORIA_CONSUMIBLE', 'INV_CONSUMIBLE',

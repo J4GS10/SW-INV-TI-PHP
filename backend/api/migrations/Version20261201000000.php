@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace Migraciones;
 
 use Doctrine\DBAL\Schema\Schema;
-use Doctrine\Migrations\AbstractMigration;
+use App\Esquema\MigracionOracle;
 
 /**
  * Evidencias por movimiento: un adjunto (foto, acta firmada, reporte…) puede pertenecer a un evento del
  * kardex, así cualquier movimiento de la trazabilidad lleva sus propios archivos. Es un dueño más del
  * adjunto (sigue habiendo exactamente uno). El sello encadenado del kardex no cambia: el evento no se toca.
  */
-final class Version20261201000000 extends AbstractMigration
+final class Version20261201000000 extends MigracionOracle
 {
     private const string DUENOS_ANTES = 'CASE WHEN "ACT_Activo" IS NOT NULL THEN 1 ELSE 0 END + CASE WHEN "OCO_Orden" IS NOT NULL THEN 1 ELSE 0 END '
         .'+ CASE WHEN "LIC_Licencia" IS NOT NULL THEN 1 ELSE 0 END + CASE WHEN "GRC_Goods_Receipt" IS NOT NULL THEN 1 ELSE 0 END';

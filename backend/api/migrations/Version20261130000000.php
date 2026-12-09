@@ -6,7 +6,7 @@ namespace Migraciones;
 
 use App\Dominio\Telefono;
 use Doctrine\DBAL\Schema\Schema;
-use Doctrine\Migrations\AbstractMigration;
+use App\Esquema\MigracionOracle;
 
 /**
  * Teléfono atómico (plan de mejoras, punto 3): el código de país y el número van en columnas separadas y la
@@ -14,7 +14,7 @@ use Doctrine\Migrations\AbstractMigration;
  * Los teléfonos que ya había se separan con las reglas del dominio (App\Dominio\Telefono); uno que no se
  * pueda separar detiene la migración antes de cambiar nada, para no perderlo. La columna vieja se retira.
  */
-final class Version20261130000000 extends AbstractMigration
+final class Version20261130000000 extends MigracionOracle
 {
     /** Tabla => prefijo de sus columnas, su clave como texto (RAW o número) y el largo de la columna vieja (para la reversa). */
     private const array TABLAS = [

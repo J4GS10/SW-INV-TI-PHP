@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Migraciones;
 
 use Doctrine\DBAL\Schema\Schema;
-use Doctrine\Migrations\AbstractMigration;
+use App\Esquema\MigracionOracle;
 
 /**
  * Nombre del sistema configurable (2026-12-03): los correos, su asunto, la entrada de la aplicación autenticadora y el
@@ -14,7 +14,7 @@ use Doctrine\Migrations\AbstractMigration;
  *
  * ADD de una columna que admite vacío: solo diccionario, no reescribe filas.
  */
-final class Version20261204000000 extends AbstractMigration
+final class Version20261204000000 extends MigracionOracle
 {
     public function getDescription(): string
     {

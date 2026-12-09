@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace Migraciones;
 
 use Doctrine\DBAL\Schema\Schema;
-use Doctrine\Migrations\AbstractMigration;
+use App\Esquema\MigracionOracle;
 
 /**
  * Dirección pública del sistema, configurable por su administrador: con ella se arman los QR de las
  * etiquetas (https://inventario.empresa.com/activos/LAP00013). Vacía, se usa la del servidor
  * (FRONTEND_BASE_URL). Con un nombre fijo en el DNS, un cambio de IP no obliga a reimprimir.
  */
-final class Version20261127000000 extends AbstractMigration
+final class Version20261127000000 extends MigracionOracle
 {
     public function getDescription(): string
     {

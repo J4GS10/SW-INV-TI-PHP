@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Migraciones;
 
 use Doctrine\DBAL\Schema\Schema;
-use Doctrine\Migrations\AbstractMigration;
+use App\Esquema\MigracionOracle;
 
 /** Un nombre de host no se repite entre activos vigentes (decisión 6 de la fase 9). */
-final class Version20261104000300 extends AbstractMigration
+final class Version20261104000300 extends MigracionOracle
 {
     public function getDescription(): string
     {
