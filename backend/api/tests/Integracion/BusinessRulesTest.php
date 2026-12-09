@@ -50,8 +50,8 @@ final class BusinessRulesTest extends PruebaApi
         self::assertStringContainsString('100', (string) $cost['DETALLE']);
         self::assertStringContainsString('250.5', (string) $cost['DETALLE']);
         $data = (string) D::conexion()->fetchOne("SELECT DBMS_LOB.SUBSTR(\"KDX_Detalle\", 800, 1) FROM \"INV_KARDEX\" WHERE \"KDX_Tipo\" = 'CAMBIO_DATOS' AND \"ACT_Activo\" = :a", ['a' => $hex]);
-        self::assertStringContainsString($serial, $data);
-        self::assertStringContainsString($host, $data);
+        self::assertStringContainsString(strtoupper($serial), $data, 'La serie se guarda en mayúsculas y sin espacios.');
+        self::assertStringContainsString(strtoupper($host), $data);
         self::assertTrue(I::cadenaKardexIntegra());
 
         // Saving the same values leaves no new event.

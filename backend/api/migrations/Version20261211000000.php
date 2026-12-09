@@ -21,7 +21,7 @@ use Doctrine\DBAL\Schema\Schema;
  */
 final class Version20261211000000 extends MigracionOracle
 {
-    /** Trae ROW_VERSION en su CREATE TABLE (AppDbRowVersions). */
+    /** Trae ROW_VERSION en su CREATE TABLE (App\Db\RowVersions). */
     public const array VERSIONADAS = ['CAT_COMPONENT'];
 
     private const array CATALOG_SPECS = ['Procesador', 'Sistema Operativo', 'Tarjeta Gráfica'];

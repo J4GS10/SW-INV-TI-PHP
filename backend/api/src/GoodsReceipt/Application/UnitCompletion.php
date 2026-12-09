@@ -7,9 +7,10 @@ namespace App\GoodsReceipt\Application;
 use App\Db\Transaccion;
 use App\Dominio\ErrorDominio;
 use App\Dominio\Ident;
+use App\Dominio\IdentificadoresActivo;
+use App\Dominio\MotivoError;
 use App\Dominio\Reloj;
 use App\GoodsReceipt\Domain\ReceiptInput;
-use App\GoodsReceipt\Domain\SpecificationValue;
 use App\GoodsReceipt\Infrastructure\GoodsReceiptRepository;
 use App\GoodsReceipt\Infrastructure\ReceivedInventoryStore;
 use App\Inventario\Activos;
@@ -56,11 +57,12 @@ final readonly class UnitCompletion
             if (null === $receipt || 1 !== (int) $row['ACT_Pending_Completion']) {
                 throw ErrorDominio::conflicto('ASSET_NOT_PENDING_COMPLETION');
             }
-            $serial = ReceiptInput::requiredText($input['serial'] ?? null, 100, 'SERIAL_NUMBER_REQUIRED');
+            $serial = IdentificadoresActivo::serie(ReceiptInput::requiredText($input['serial'] ?? null, 100, 'SERIAL_NUMBER_REQUIRED'));
             if ($this->serialExists($serial, $asset)) {
                 throw ErrorDominio::conflicto('SERIAL_NUMBER_ALREADY_EXISTS');
             }
             $hostname = ReceiptInput::optionalText($input['hostname'] ?? null, 100, 'hostname');
+            $hostname = null === $hostname ? null : IdentificadoresActivo::hostname($hostname);
             if (null !== $hostname && $this->hostnameExists($hostname, $asset)) {
                 throw ErrorDominio::conflicto('HOSTNAME_ALREADY_EXISTS');
             }
@@ -125,7 +127,7 @@ final readonly class UnitCompletion
     public function serialExists(string $serial, ?string $except = null): bool
     {
         // Checked without site scope: an asset elsewhere also counts. Only yes or no goes back.
-        return $this->scope->elevado(fn (): bool => $this->inventory->serialTaken($serial, $except));
+        return $this->scope->elevado(fn (): bool => $this->inventory->serialTaken(IdentificadoresActivo::serie($serial), $except));
     }
 
     public function hostnameExists(string $hostname, ?string $except = null): bool
@@ -155,10 +157,10 @@ final readonly class UnitCompletion
             $value = $values[$type] ?? null;
             if (null !== $value && '' !== trim($value)) {
                 try {
-                    $normal = SpecificationValue::normalize((string) $spec['TES_Data_Type'], null === $spec['TES_Min_Value'] ? null : (float) $spec['TES_Min_Value'],
-                        null === $spec['TES_Max_Value'] ? null : (float) $spec['TES_Max_Value'], $this->specificationRules->options((int) $asset['TAC_Tipo_Activo'], $type), $value);
-                } catch (\InvalidArgumentException $e) {
-                    throw ErrorDominio::invalido("{$e->getMessage()}:{$spec['TES_Nombre']}");
+                    $normal = $this->specificationRules->normalizeForAsset((int) $asset['TAC_Tipo_Activo'], $type, $value, $id,
+                        null === $asset['SED_Sede'] ? null : (int) $asset['SED_Sede']);
+                } catch (ErrorDominio $e) {
+                    throw MotivoError::Conflicto === $e->motivo ? $e : ErrorDominio::invalido("{$e->detalle}:{$spec['TES_Nombre']}");
                 }
                 $this->saveSpecification($id, $type, $spec['CURRENT_VALUE'], $normal, $user, $ip);
                 continue;

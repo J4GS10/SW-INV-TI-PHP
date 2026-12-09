@@ -1,3 +1,4 @@
+import { CONFIGURABLE_DATA_TYPES, type ConfigurableDataType } from '../../../utils/specFormats';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Autocomplete, Box, Button, FormControlLabel, IconButton, MenuItem, Paper, Stack, Switch, TextField, Tooltip, Typography,
@@ -44,7 +45,7 @@ export const TypeSpecsEditor = ({ rows, onChange, disabled = false }: Props) => 
   const { enqueueSnackbar } = useSnackbar();
   const [catalogo, setCatalogo] = useState<TipoEspecificacion[]>([]);
   const [sugerencias, setSugerencias] = useState<Map<number, string[]>>(new Map());
-  const [nueva, setNueva] = useState<{ nombre: string; tipo: 'TEXT' | 'NUMBER' | 'BOOLEAN' | 'CATALOG'; unidad: number | null } | null>(null);
+  const [nueva, setNueva] = useState<{ nombre: string; tipo: ConfigurableDataType; unidad: number | null } | null>(null);
   const [creando, setCreando] = useState(false);
   const catalogTypes = useCatalogSpecTypes();
 
@@ -161,8 +162,8 @@ export const TypeSpecsEditor = ({ rows, onChange, disabled = false }: Props) => 
               onChange={(e) => setNueva({ ...nueva, nombre: e.target.value })} />
             <TextField select size="small" label={t('asset_type_setup.specs.data_type')} value={nueva.tipo} sx={{ minWidth: 170 }}
               helperText={t(`asset_type_setup.specs.data_type_help.${nueva.tipo}`)}
-              onChange={(e) => setNueva({ ...nueva, tipo: e.target.value as 'TEXT' | 'NUMBER' | 'BOOLEAN' | 'CATALOG' })}>
-              {(['TEXT', 'NUMBER', 'BOOLEAN', 'CATALOG'] as const).map((d) => <MenuItem key={d} value={d}>{t(`catalog_center.data_types.${d}`)}</MenuItem>)}
+              onChange={(e) => setNueva({ ...nueva, tipo: e.target.value as ConfigurableDataType })}>
+              {CONFIGURABLE_DATA_TYPES.map((d) => <MenuItem key={d} value={d}>{t(`catalog_center.data_types.${d}`)}</MenuItem>)}
             </TextField>
             {nueva.tipo === 'NUMBER' && (
               <Box sx={{ minWidth: 170 }}>

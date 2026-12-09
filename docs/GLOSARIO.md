@@ -8,6 +8,8 @@ Un solo nombre para cada cosa, en español, inglés e italiano. Se aplica a text
 | equipo | device | dispositivo | Solo en frases naturales («Entregue un equipo»). No como nombre de campo o columna | |
 | Componente | Component | Componente | Activo instalado dentro de otro activo, como un disco o una memoria | |
 | Catálogo técnico | Technical catalog | Catalogo tecnico | Lista única de procesadores, sistemas operativos, tarjetas gráficas y demás características que se eligen en vez de escribirse (fabricante, familia, generación y modelo) | «Catálogo de componentes» (componente es otra cosa) |
+| Lista cerrada | Closed list | Elenco chiuso | Característica que solo admite los valores de su lista (Tipo de RAM: DDR4, DDR5…) | «Desplegable» |
+| Dirección IP, Dirección MAC, IMEI | IP address, MAC address, IMEI | Indirizzo IP, Indirizzo MAC, IMEI | Datos que identifican una unidad: con formato fijo y sin repetirse entre equipos en servicio | |
 | Consumible | Consumable | Consumabile | Se controla por cantidad, no por unidad | |
 | Custodio | Custodian | Custode | Persona que responde por un activo | «Lo tiene», «Custodio actual» |
 | Sin custodio | No custodian | Nessun custode | El activo no está a cargo de nadie | «En almacén» |

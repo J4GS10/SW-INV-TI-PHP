@@ -50,7 +50,8 @@ final readonly class EspecificacionesDeActivo
             if (!$this->datosComunes->existeTipoEspecificacion($tipo)) {
                 throw ErrorDominio::noEncontrado('SPECIFICATION_TYPE_NOT_FOUND');
             }
-            $valor = $this->specificationRules->normalize((int) $activo['TAC_Tipo_Activo'], $tipo, $valor);
+            $valor = $this->specificationRules->normalizeForAsset((int) $activo['TAC_Tipo_Activo'], $tipo, $valor, $activoId,
+                null === $activo['SED_Sede'] ? null : (int) $activo['SED_Sede']);
             $this->datosComunes->agregarEspecificacion($activoId, $tipo, $valor);
             $this->kardex->registrar('ESPECIFICACION', activo: $activo, usuario: $usuario, motivo: $motivo,
                 detalle: ['tipo' => $tipo, 'antes' => null, 'despues' => mb_substr($valor, 0, 120)]);
@@ -82,7 +83,9 @@ final readonly class EspecificacionesDeActivo
     {
         $this->transaccion->ejecutar(function () use ($id, $valor, $motivo, $usuario, $ip): void {
             $e = $this->especificacionBloqueada($id);
-            $valor = $this->specificationRules->normalize((int) ($this->activos->fila((string) $e['ACT_Activo']) ?? throw \App\Dominio\ErrorDominio::noEncontrado('ASSET_NOT_FOUND'))['TAC_Tipo_Activo'], (int) $e['TES_Tipo_Especificacion'], $valor);
+            $activo = $this->activos->fila((string) $e['ACT_Activo']) ?? throw ErrorDominio::noEncontrado('ASSET_NOT_FOUND');
+            $valor = $this->specificationRules->normalizeForAsset((int) $activo['TAC_Tipo_Activo'], (int) $e['TES_Tipo_Especificacion'], $valor, (string) $e['ACT_Activo'],
+                null === $activo['SED_Sede'] ? null : (int) $activo['SED_Sede']);
             $this->datosComunes->cambiarEspecificacion($id, $valor);
             if ($e['ESP_Valor'] !== $valor) {
                 $this->kardex->registrar('ESPECIFICACION', activo: $this->activos->fila((string) $e['ACT_Activo']), usuario: $usuario, motivo: $motivo,

@@ -63,7 +63,8 @@
         "max_value": "Al massimo {{n}}.",
         "date": "Data non valida.",
         "not_future": "Non può essere una data futura.",
-        "phone": "Il numero non ha le cifre del paese scelto."
+        "phone": "Il numero non ha le cifre del paese scelto.",
+        "hostname": "Solo lettere, numeri, trattini e punti, senza spazi (PC-VENDITE01)."
     },
     "kardex_detail": {
         "title": "Dettaglio del movimento",
@@ -433,7 +434,10 @@
             "spec_number": "Scriva solo il numero, senza unità.",
             "spec_range": "Deve essere tra {{min}} e {{max}}.",
             "supplier_required": "Scelga il fornitore.",
-            "warranty_invalid": "Da 0 a 600 mesi."
+            "warranty_invalid": "Da 0 a 600 mesi.",
+            "spec_ip": "Non è un indirizzo IP valido (192.168.1.20).",
+            "spec_mac": "Non è un indirizzo MAC valido (AA:BB:CC:DD:EE:FF).",
+            "spec_imei": "L’IMEI ha 15 cifre e l’ultima è di controllo; lo verifichi."
         },
         "purchase_section": "Cosa ha registrato Acquisti",
         "purchase_section_help": "Documento, note e file con cui è arrivato l'ingresso.",
@@ -2080,7 +2084,7 @@
         "TOO_MANY_LABELS_REQUESTED": "Selezioni al massimo 200 beni.",
         "BRAND_ALREADY_EXISTS": "Esiste già una marca con questo nome.",
         "DEPARTMENT_ALREADY_EXISTS": "Esiste già un reparto con questo nome.",
-        "SUPPLIER_ALREADY_EXISTS": "Esiste già un fornitore con questo nome.",
+        "SUPPLIER_ALREADY_EXISTS": "Esiste già un fornitore con quel nome (anche se scritto diversamente).",
         "CONSUMABLE_ALREADY_EXISTS": "Esiste già un materiale di consumo con questo nome.",
         "CANNOT_DELETE_BRAND_IN_USE": "Impossibile eliminare la marca perché è in uso.",
         "CANNOT_DELETE_MODEL_IN_USE": "Impossibile eliminare il modello perché è in uso.",
@@ -2303,7 +2307,7 @@
         "SYSTEM_CONFIG_ERROR_MISSING_MOVEMENT_TYPE": "Nella configurazione del sistema manca un tipo di movimento.",
         "CATALOG_NOT_FOUND": "Il catalogo non esiste.",
         "CATALOG_ITEM_NOT_FOUND": "La voce del catalogo non esiste o è inattiva.",
-        "CATALOG_ITEM_ALREADY_EXISTS": "Esiste già una voce con questo nome.",
+        "CATALOG_ITEM_ALREADY_EXISTS": "Esiste già una voce con quel nome (anche con maiuscole, accenti o segni diversi).",
         "CATALOG_SYSTEM_ITEM": "È una voce di sistema: non si può rinominare, disattivare né unire.",
         "CATALOG_ITEM_MERGED": "La voce è già stata unita a un'altra.",
         "CATALOG_MERGE_INCOMPATIBLE": "Non si possono unire: contengono dati diversi. Si uniscono solo specifiche con lo stesso tipo di dato e unità.",
@@ -2450,7 +2454,16 @@
         "COMPONENT_FIELDS_REQUIRED": "Indichi almeno il produttore e la famiglia.",
         "COMPONENT_MERGE_OTHER_TYPE": "Si possono unire solo voci della stessa caratteristica.",
         "SPECIFICATION_NOT_A_CATALOG": "Quella caratteristica non si sceglie dal catalogo tecnico.",
-        "INVALID_LEVEL": "Raggruppamento non valido."
+        "INVALID_LEVEL": "Raggruppamento non valido.",
+        "SPECIFICATION_VALUE_INVALID_IP": "Non è un indirizzo IP valido (192.168.1.20).",
+        "SPECIFICATION_VALUE_INVALID_MAC": "Non è un indirizzo MAC valido (AA:BB:CC:DD:EE:FF).",
+        "SPECIFICATION_VALUE_INVALID_IMEI": "IMEI non valido: ha 15 cifre e l’ultima è di controllo.",
+        "IP_ADDRESS_ALREADY_EXISTS": "Un altro dispositivo in servizio di questa sede ha già quell’indirizzo IP.",
+        "MAC_ADDRESS_ALREADY_EXISTS": "Un altro dispositivo in servizio ha già quell’indirizzo MAC.",
+        "IMEI_ALREADY_EXISTS": "Un altro dispositivo in servizio ha già quell’IMEI.",
+        "SPECIFICATION_VALUE_PER_UNIT": "IP, MAC e IMEI sono di ogni unità: non si salvano come valore di fabbrica del modello.",
+        "INVALID_HOSTNAME": "Il nome di rete ammette solo lettere, numeri, trattini e punti, senza spazi (PC-VENDITE01).",
+        "SUPPLIER_TAX_ID_ALREADY_EXISTS": "Esiste già un fornitore con quel codice fiscale."
     },
     "catalog": {
         "states": {
@@ -2690,7 +2703,10 @@
                 "TEXT": "Testo libero o da un elenco (DDR4, SSD…).",
                 "NUMBER": "Un numero, con la sua unità (16 GB).",
                 "BOOLEAN": "Sì o no (ha il lettore di impronte?).",
-                "CATALOG": "Si sceglie da un catalogo con produttore, famiglia e modello (sensore, batteria, obiettivo…), senza duplicati."
+                "CATALOG": "Si sceglie da un catalogo con produttore, famiglia e modello (sensore, batteria, obiettivo…), senza duplicati.",
+                "IP": "Un indirizzo IP (192.168.1.20). Non si ripete tra dispositivi in servizio della stessa sede.",
+                "MAC": "Un indirizzo MAC, salvato come AA:BB:CC:DD:EE:FF. Non si ripete tra dispositivi in servizio.",
+                "IMEI": "L’IMEI di 15 cifre con la cifra di controllo. Non si ripete tra dispositivi in servizio."
             },
             "unit_field": "Unità",
             "create": "Creare e aggiungere",
@@ -3602,7 +3618,11 @@
             "TEXT": "Testo",
             "NUMBER": "Numero",
             "BOOLEAN": "Sì o no",
-            "CATALOG": "Catalogo tecnico"
+            "CATALOG": "Catalogo tecnico",
+            "LIST": "Elenco chiuso",
+            "IP": "Indirizzo IP",
+            "MAC": "Indirizzo MAC",
+            "IMEI": "IMEI"
         },
         "title": "Centro cataloghi",
         "subtitle": "Elenchi che standardizzano i dati: motivi, dismissioni, unità, guasti e documenti.",

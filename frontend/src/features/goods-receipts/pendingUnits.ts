@@ -1,4 +1,5 @@
 import type { PendingUnit, UnitSpecification } from './goodsReceiptService';
+import { formatProblem } from '../../utils/specFormats';
 
 export interface PendingGroup {
   key: string;
@@ -19,8 +20,9 @@ export const groupPendingUnits = (units: PendingUnit[]): PendingGroup[] => {
   return [...groups].map(([key, members]) => ({ key, units: members }));
 };
 
-export const specProblem = (spec: UnitSpecification, value: string): 'spec_number' | 'spec_range' | null => {
-  if (!value.trim() || spec.data_type !== 'NUMBER') return null;
+export const specProblem = (spec: UnitSpecification, value: string): 'spec_number' | 'spec_range' | 'spec_ip' | 'spec_mac' | 'spec_imei' | null => {
+  if (!value.trim()) return null;
+  if (spec.data_type !== 'NUMBER') return formatProblem(spec.data_type, value);
   if (!/^\d+(\.\d+)?$/.test(value.trim())) return 'spec_number';
   const n = Number(value);
   return (spec.min !== null && n < spec.min) || (spec.max !== null && n > spec.max) ? 'spec_range' : null;

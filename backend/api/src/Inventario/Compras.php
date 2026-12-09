@@ -57,6 +57,40 @@ final readonly class Compras
         return array_map(self::proveedorAApi(...), $this->proveedores->todos($soloActivos));
     }
 
+    /**
+     * NIT en mayúsculas y sin espacios; correo en minúsculas: una sola escritura de cada dato.
+     *
+     * @param array<string, mixed> $d
+     *
+     * @return array<string, mixed>
+     */
+    private static function normalizarProveedor(array $d): array
+    {
+        if (\is_string($d['PRV_Identificacion_Fiscal'] ?? null)) {
+            $d['PRV_Identificacion_Fiscal'] = '' === trim($d['PRV_Identificacion_Fiscal']) ? null : strtoupper((string) preg_replace('/\s+/u', '', $d['PRV_Identificacion_Fiscal']));
+        }
+        if (\is_string($d['PRV_Email'] ?? null)) {
+            $d['PRV_Email'] = '' === trim($d['PRV_Email']) ? null : mb_strtolower(trim($d['PRV_Email']));
+        }
+
+        return $d;
+    }
+
+    /**
+     * Un proveedor por nombre y por NIT, aunque cambie una mayúscula, un punto o un guion.
+     *
+     * @param array<string, mixed> $d
+     */
+    private function exigirProveedorUnico(array $d, ?int $excepto): void
+    {
+        if (\is_string($d['PRV_Nombre'] ?? null) && $this->proveedores->existeNombre($d['PRV_Nombre'], $excepto)) {
+            throw ErrorDominio::conflicto('SUPPLIER_ALREADY_EXISTS');
+        }
+        if (\is_string($d['PRV_Identificacion_Fiscal'] ?? null) && $this->proveedores->existeIdentificacionFiscal($d['PRV_Identificacion_Fiscal'], $excepto)) {
+            throw ErrorDominio::conflicto('SUPPLIER_TAX_ID_ALREADY_EXISTS');
+        }
+    }
+
     /** @return array<string, mixed> */
     public function proveedor(int $id): array
     {
@@ -72,12 +106,10 @@ final readonly class Compras
      */
     public function crearProveedor(array $d, string $usuario, ?string $ip): array
     {
-        $d = Telefono::normalizarCampos($d, 'PRV');
+        $d = self::normalizarProveedor(Telefono::normalizarCampos($d, 'PRV'));
 
         return $this->transaccion->ejecutar(function () use ($d, $usuario, $ip): array {
-            if ($this->proveedores->existeNombre((string) $d['PRV_Nombre'])) {
-                throw ErrorDominio::conflicto('SUPPLIER_ALREADY_EXISTS');
-            }
+            $this->exigirProveedorUnico($d, null);
             $id = $this->proveedores->crear($d);
             $this->gobierno->registrarAuditoria('CREATE', 'INV_PROVEEDOR', ['nombre' => $d['PRV_Nombre']], $usuario, $ip);
 
@@ -92,10 +124,11 @@ final readonly class Compras
      */
     public function cambiarProveedor(int $id, array $cambios, string $usuario, ?string $ip): array
     {
-        $cambios = Telefono::normalizarCampos($cambios, 'PRV');
+        $cambios = self::normalizarProveedor(Telefono::normalizarCampos($cambios, 'PRV'));
 
         return $this->transaccion->ejecutar(function () use ($id, $cambios, $usuario, $ip): array {
             $this->proveedor($id);
+            $this->exigirProveedorUnico($cambios, $id);
             $this->proveedores->actualizar($id, $cambios);
             $this->gobierno->registrarAuditoria('UPDATE', 'INV_PROVEEDOR', ['id' => $id, 'cambios' => (object) $cambios], $usuario, $ip);
 

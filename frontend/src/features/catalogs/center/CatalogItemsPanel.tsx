@@ -1,3 +1,4 @@
+import { CONFIGURABLE_DATA_TYPES } from '../../../utils/specFormats';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Box, Button, Chip, FormControlLabel, Link, MenuItem, Stack, Switch, TableCell, TableRow, TextField, Tooltip,
@@ -215,7 +216,7 @@ export const CatalogItemsPanel = ({ def }: Props) => {
       return (
         <TextField select size="small" sx={{ minWidth: 130 }} disabled={bloqueado} label={t(`catalog_center.extras.${e.columna}`)} value={(valor as string) ?? 'TEXT'}
           onChange={(ev) => void guardar(item, { extras: { [e.columna]: ev.target.value } })}>
-          {['TEXT', 'NUMBER', 'BOOLEAN', 'CATALOG'].map((tipo) => <MenuItem key={tipo} value={tipo}>{t(`catalog_center.data_types.${tipo}`)}</MenuItem>)}
+          {[...CONFIGURABLE_DATA_TYPES, 'LIST'].map((tipo) => <MenuItem key={tipo} value={tipo}>{t(`catalog_center.data_types.${tipo}`)}</MenuItem>)}
         </TextField>
       );
     }

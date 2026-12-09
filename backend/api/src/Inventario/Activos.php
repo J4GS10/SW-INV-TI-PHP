@@ -13,6 +13,7 @@ use App\Crud\Esquema;
 use App\Db\Transaccion;
 use App\Dominio\Ident;
 use App\Dominio\ErrorDominio;
+use App\Dominio\IdentificadoresActivo;
 use App\Repositorio\GobiernoRepositorio;
 use App\Seguridad\Alcance;
 
@@ -263,6 +264,7 @@ final readonly class Activos
      */
     public function crear(array $d, array $especificaciones, string $usuario, ?array $nuevoModelo = null, bool $recordarFabrica = false): array
     {
+        $d = IdentificadoresActivo::normalizar($d);
         return $this->transaccion->ejecutar(function () use ($d, $especificaciones, $usuario, $nuevoModelo, $recordarFabrica): array {
             $tipo = $this->datos->tipo($d['TAC_Tipo_Activo']) ?: throw ErrorDominio::noEncontrado('ASSET_TYPE_NOT_FOUND');
             // Los insumos se registran como consumibles (por cantidad), no como activos.
@@ -319,7 +321,7 @@ final readonly class Activos
             $this->insertar($id, $d);
             // Lo que no se escribió lo pone el modelo (sus valores de fábrica): nadie teclea «16 GB» en cada RAM igual.
             $escritas = array_map(static fn (array $e): int => (int) $e['TES_Tipo_Especificacion'], $especificaciones);
-            $nuevasDeFabrica = $recordarFabrica ? $escritas : [];
+            $nuevasDeFabrica = $recordarFabrica ? array_values(array_filter($escritas, fn (int $t): bool => !$this->specificationRules->isPerUnit($t))) : [];
             foreach ($this->datos->valoresDeFabrica((int) $d['MOD_Modelo'], (int) $d['TAC_Tipo_Activo']) as $f) {
                 if (!\in_array((int) $f['TES_Tipo_Especificacion'], $escritas, true)) {
                     $especificaciones[] = ['TES_Tipo_Especificacion' => (int) $f['TES_Tipo_Especificacion'], 'ESP_Valor' => $f['VALOR']];
@@ -327,7 +329,8 @@ final readonly class Activos
             }
             $recordadas = [];
             foreach ($especificaciones as $e) {
-                $valor = $this->specificationRules->normalize((int) $d['TAC_Tipo_Activo'], (int) $e['TES_Tipo_Especificacion'], (string) $e['ESP_Valor']);
+                $valor = $this->specificationRules->normalizeForAsset((int) $d['TAC_Tipo_Activo'], (int) $e['TES_Tipo_Especificacion'], (string) $e['ESP_Valor'], $id,
+                    null === $d['SED_Sede'] ? null : (int) $d['SED_Sede']);
                 $this->datosComunes->agregarEspecificacion($id, $e['TES_Tipo_Especificacion'], $valor);
                 if (\in_array((int) $e['TES_Tipo_Especificacion'], $nuevasDeFabrica, true) &&$this->datos->agregarValorDeFabrica((int) $d['MOD_Modelo'], (int) $e['TES_Tipo_Especificacion'], $valor)) {
                     $recordadas[(int) $e['TES_Tipo_Especificacion']] = $valor;
@@ -398,6 +401,7 @@ final readonly class Activos
      */
     public function actualizar(string $id, array $cambios, string $usuario): array
     {
+        $cambios = IdentificadoresActivo::normalizar($cambios);
         return $this->transaccion->ejecutar(function () use ($id, $cambios, $usuario): array {
             // Bloqueada antes de leer: una edición, una entrega o una baja a la vez sobre el mismo activo.
             $this->bloquearEnOrden([$id]);

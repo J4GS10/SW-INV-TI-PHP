@@ -205,7 +205,7 @@ final readonly class ActivosStore
      */
     public function existeValor(string $columna, string $valor, ?string $excepto = null): bool
     {
-        return false !== $this->conexion->fetchOne('SELECT 1 FROM "INV_ACTIVO" WHERE "'.$columna.'" = :v'
+        return false !== $this->conexion->fetchOne('SELECT 1 FROM "INV_ACTIVO" WHERE LOWER(TRIM("'.$columna.'")) = LOWER(TRIM(:v))'
             .(null === $excepto ? '' : ' AND "ACT_Activo" <> :e').' FETCH FIRST 1 ROWS ONLY',
             null === $excepto ? ['v' => $valor] : ['v' => $valor, 'e' => $excepto]);
     }

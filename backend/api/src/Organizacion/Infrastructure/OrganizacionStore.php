@@ -50,7 +50,7 @@ final readonly class OrganizacionStore
     /** Whether a person has that corporate e-mail (run it elevated to check the whole company). */
     public function existeCorreo(mixed $correo): bool
     {
-        return false !== $this->conexion->fetchOne('SELECT 1 FROM "INV_PERSONA" WHERE "PER_Email_Corporativo" = :c', ['c' => $correo]);
+        return false !== $this->conexion->fetchOne('SELECT 1 FROM "INV_PERSONA" WHERE LOWER(TRIM("PER_Email_Corporativo")) = LOWER(TRIM(:c))', ['c' => $correo]);
     }
 
     /** @return array<mixed, mixed> department => visible active people */

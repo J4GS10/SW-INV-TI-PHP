@@ -63,7 +63,8 @@
         "max_value": "At most {{n}}.",
         "date": "Invalid date.",
         "not_future": "It cannot be a future date.",
-        "phone": "The number does not have the digits of the chosen country."
+        "phone": "The number does not have the digits of the chosen country.",
+        "hostname": "Only letters, digits, hyphens and dots, no spaces (PC-SALES01)."
     },
     "kardex_detail": {
         "title": "Movement detail",
@@ -433,7 +434,10 @@
             "spec_number": "Type the number only, no unit.",
             "spec_range": "Must be between {{min}} and {{max}}.",
             "supplier_required": "Choose the supplier.",
-            "warranty_invalid": "From 0 to 600 months."
+            "warranty_invalid": "From 0 to 600 months.",
+            "spec_ip": "Not a valid IP address (192.168.1.20).",
+            "spec_mac": "Not a valid MAC address (AA:BB:CC:DD:EE:FF).",
+            "spec_imei": "An IMEI has 15 digits and the last one is a check digit; please check it."
         },
         "purchase_section": "What Purchasing registered",
         "purchase_section_help": "Document, notes and files the receipt arrived with.",
@@ -2080,7 +2084,7 @@
         "TOO_MANY_LABELS_REQUESTED": "Select 200 assets or fewer.",
         "BRAND_ALREADY_EXISTS": "A brand with that name already exists.",
         "DEPARTMENT_ALREADY_EXISTS": "A department with that name already exists.",
-        "SUPPLIER_ALREADY_EXISTS": "A supplier with that name already exists.",
+        "SUPPLIER_ALREADY_EXISTS": "A supplier with that name already exists (even if spelled differently).",
         "CONSUMABLE_ALREADY_EXISTS": "A consumable with that name already exists.",
         "CANNOT_DELETE_BRAND_IN_USE": "The brand cannot be deleted because it is in use.",
         "CANNOT_DELETE_MODEL_IN_USE": "The model cannot be deleted because it is in use.",
@@ -2303,7 +2307,7 @@
         "SYSTEM_CONFIG_ERROR_MISSING_MOVEMENT_TYPE": "A movement type is missing from the system configuration.",
         "CATALOG_NOT_FOUND": "The catalog does not exist.",
         "CATALOG_ITEM_NOT_FOUND": "The catalog entry does not exist or is inactive.",
-        "CATALOG_ITEM_ALREADY_EXISTS": "An entry with that name already exists.",
+        "CATALOG_ITEM_ALREADY_EXISTS": "An entry with that name already exists (even with different capitals, accents or punctuation).",
         "CATALOG_SYSTEM_ITEM": "It is a system entry: it cannot be renamed, deactivated or merged.",
         "CATALOG_ITEM_MERGED": "The entry has already been merged into another one.",
         "CATALOG_MERGE_INCOMPATIBLE": "They cannot be merged: they hold different data. Only specifications of the same data type and unit can join.",
@@ -2450,7 +2454,16 @@
         "COMPONENT_FIELDS_REQUIRED": "Enter at least the manufacturer and the family.",
         "COMPONENT_MERGE_OTHER_TYPE": "Only entries of the same specification can be merged.",
         "SPECIFICATION_NOT_A_CATALOG": "That specification is not picked from the technical catalog.",
-        "INVALID_LEVEL": "Invalid grouping."
+        "INVALID_LEVEL": "Invalid grouping.",
+        "SPECIFICATION_VALUE_INVALID_IP": "Not a valid IP address (192.168.1.20).",
+        "SPECIFICATION_VALUE_INVALID_MAC": "Not a valid MAC address (AA:BB:CC:DD:EE:FF).",
+        "SPECIFICATION_VALUE_INVALID_IMEI": "Invalid IMEI: it has 15 digits and the last one is a check digit.",
+        "IP_ADDRESS_ALREADY_EXISTS": "Another device in service at this site already has that IP address.",
+        "MAC_ADDRESS_ALREADY_EXISTS": "Another device in service already has that MAC address.",
+        "IMEI_ALREADY_EXISTS": "Another device in service already has that IMEI.",
+        "SPECIFICATION_VALUE_PER_UNIT": "IP, MAC and IMEI belong to each unit: they are not saved as a factory value of the model.",
+        "INVALID_HOSTNAME": "A network name only allows letters, digits, hyphens and dots, no spaces (PC-SALES01).",
+        "SUPPLIER_TAX_ID_ALREADY_EXISTS": "A supplier with that tax ID already exists."
     },
     "catalog": {
         "states": {
@@ -2690,7 +2703,10 @@
                 "TEXT": "Free text or from a list (DDR4, SSD…).",
                 "NUMBER": "A number, with its unit (16 GB).",
                 "BOOLEAN": "Yes or no (fingerprint reader?).",
-                "CATALOG": "Picked from a catalog with manufacturer, family and model (sensor, battery, lens…), without duplicates."
+                "CATALOG": "Picked from a catalog with manufacturer, family and model (sensor, battery, lens…), without duplicates.",
+                "IP": "An IP address (192.168.1.20). Not repeated between devices in service at the same site.",
+                "MAC": "A MAC address, stored as AA:BB:CC:DD:EE:FF. Not repeated between devices in service.",
+                "IMEI": "The 15-digit IMEI with its check digit. Not repeated between devices in service."
             },
             "unit_field": "Unit",
             "create": "Create and add",
@@ -3602,7 +3618,11 @@
             "TEXT": "Text",
             "NUMBER": "Number",
             "BOOLEAN": "Yes or no",
-            "CATALOG": "Technical catalog"
+            "CATALOG": "Technical catalog",
+            "LIST": "Closed list",
+            "IP": "IP address",
+            "MAC": "MAC address",
+            "IMEI": "IMEI"
         },
         "title": "Catalog center",
         "subtitle": "Lists that standardize your data: reasons, disposals, units, faults and documents.",

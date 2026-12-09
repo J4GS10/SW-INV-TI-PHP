@@ -70,7 +70,7 @@ final class EntradasBordeTest extends PruebaApi
         $serie = 'Ñ'.substr(D::sufijo(), 0, 6).str_repeat('Ä', 93);
         self::assertSame(100, mb_strlen($serie));
         $creado = $this->ok(201, 'POST', '/api/v1/core/activos', $this->activo(['ACT_Serie_Fabricante' => $serie, 'ACT_Costo' => '0.00']));
-        self::assertSame($serie, $creado['ACT_Serie_Fabricante']);
+        self::assertSame(mb_strtoupper($serie), $creado['ACT_Serie_Fabricante']);
     }
 
     public function testPersonasYProveedoresEspaciosLimitesYUnicode(): void

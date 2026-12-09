@@ -63,7 +63,8 @@
         "max_value": "Como máximo {{n}}.",
         "date": "Fecha no válida.",
         "not_future": "No puede ser una fecha futura.",
-        "phone": "El número no tiene los dígitos del país elegido."
+        "phone": "El número no tiene los dígitos del país elegido.",
+        "hostname": "Solo letras, números, guiones y puntos, sin espacios (PC-VENTAS01)."
     },
     "kardex_detail": {
         "title": "Detalle del movimiento",
@@ -433,7 +434,10 @@
             "spec_number": "Escriba solo el número, sin unidad.",
             "spec_range": "Debe estar entre {{min}} y {{max}}.",
             "supplier_required": "Elija el proveedor.",
-            "warranty_invalid": "De 0 a 600 meses."
+            "warranty_invalid": "De 0 a 600 meses.",
+            "spec_ip": "No es una dirección IP válida (192.168.1.20).",
+            "spec_mac": "No es una dirección MAC válida (AA:BB:CC:DD:EE:FF).",
+            "spec_imei": "El IMEI tiene 15 dígitos y el último es de control; revíselo."
         },
         "purchase_section": "Lo que registró Compras",
         "purchase_section_help": "Documento, notas y archivos con los que llegó el ingreso.",
@@ -2080,7 +2084,7 @@
         "TOO_MANY_LABELS_REQUESTED": "Seleccione 200 activos o menos.",
         "BRAND_ALREADY_EXISTS": "Ya existe una marca con ese nombre.",
         "DEPARTMENT_ALREADY_EXISTS": "Ya existe un departamento con ese nombre.",
-        "SUPPLIER_ALREADY_EXISTS": "Ya existe un proveedor con ese nombre.",
+        "SUPPLIER_ALREADY_EXISTS": "Ya existe un proveedor con ese nombre (aunque esté escrito distinto).",
         "CONSUMABLE_ALREADY_EXISTS": "Ya existe un consumible con ese nombre.",
         "CANNOT_DELETE_BRAND_IN_USE": "No se puede eliminar la marca porque está en uso.",
         "CANNOT_DELETE_MODEL_IN_USE": "No se puede eliminar el modelo porque está en uso.",
@@ -2303,7 +2307,7 @@
         "SYSTEM_CONFIG_ERROR_MISSING_MOVEMENT_TYPE": "Falta un tipo de movimiento en la configuración del sistema.",
         "CATALOG_NOT_FOUND": "El catálogo no existe.",
         "CATALOG_ITEM_NOT_FOUND": "El registro del catálogo no existe o está inactivo.",
-        "CATALOG_ITEM_ALREADY_EXISTS": "Ya existe un registro con ese nombre.",
+        "CATALOG_ITEM_ALREADY_EXISTS": "Ya existe un registro con ese nombre (aunque cambie una mayúscula, un acento o un signo).",
         "CATALOG_SYSTEM_ITEM": "Es un registro del sistema: no se puede renombrar, desactivar ni fusionar.",
         "CATALOG_ITEM_MERGED": "El registro ya se fusionó en otro.",
         "CATALOG_MERGE_INCOMPATIBLE": "No se pueden fusionar: guardan datos distintos. Solo se unen especificaciones del mismo tipo de dato y unidad.",
@@ -2450,7 +2454,16 @@
         "COMPONENT_FIELDS_REQUIRED": "Indique al menos el fabricante y la familia.",
         "COMPONENT_MERGE_OTHER_TYPE": "Solo se fusionan registros de la misma característica.",
         "SPECIFICATION_NOT_A_CATALOG": "Esa característica no se elige del catálogo técnico.",
-        "INVALID_LEVEL": "Agrupación no válida."
+        "INVALID_LEVEL": "Agrupación no válida.",
+        "SPECIFICATION_VALUE_INVALID_IP": "No es una dirección IP válida (192.168.1.20).",
+        "SPECIFICATION_VALUE_INVALID_MAC": "No es una dirección MAC válida (AA:BB:CC:DD:EE:FF).",
+        "SPECIFICATION_VALUE_INVALID_IMEI": "El IMEI no es válido: tiene 15 dígitos y el último es de control.",
+        "IP_ADDRESS_ALREADY_EXISTS": "Otro equipo en servicio de esta sede ya tiene esa dirección IP.",
+        "MAC_ADDRESS_ALREADY_EXISTS": "Otro equipo en servicio ya tiene esa dirección MAC.",
+        "IMEI_ALREADY_EXISTS": "Otro equipo en servicio ya tiene ese IMEI.",
+        "SPECIFICATION_VALUE_PER_UNIT": "La IP, la MAC y el IMEI son de cada unidad: no se guardan como valor de fábrica del modelo.",
+        "INVALID_HOSTNAME": "El nombre de red solo admite letras, números, guiones y puntos, sin espacios (PC-VENTAS01).",
+        "SUPPLIER_TAX_ID_ALREADY_EXISTS": "Ya existe un proveedor con esa identificación fiscal."
     },
     "catalog": {
         "states": {
@@ -2690,7 +2703,10 @@
                 "TEXT": "Texto libre o de una lista (DDR4, SSD…).",
                 "NUMBER": "Un número, con su unidad (16 GB).",
                 "BOOLEAN": "Sí o no (¿tiene lector de huella?).",
-                "CATALOG": "Se elige de un catálogo con fabricante, familia y modelo (sensor, batería, lente…), sin duplicados."
+                "CATALOG": "Se elige de un catálogo con fabricante, familia y modelo (sensor, batería, lente…), sin duplicados.",
+                "IP": "Una dirección IP (192.168.1.20). No se repite entre equipos en servicio de la misma sede.",
+                "MAC": "Una dirección MAC; se guarda como AA:BB:CC:DD:EE:FF. No se repite entre equipos en servicio.",
+                "IMEI": "El IMEI de 15 dígitos, con su dígito de control. No se repite entre equipos en servicio."
             },
             "unit_field": "Unidad",
             "create": "Crear y agregar",
@@ -3602,7 +3618,11 @@
             "TEXT": "Texto",
             "NUMBER": "Número",
             "BOOLEAN": "Sí o no",
-            "CATALOG": "Catálogo técnico"
+            "CATALOG": "Catálogo técnico",
+            "LIST": "Lista cerrada",
+            "IP": "Dirección IP",
+            "MAC": "Dirección MAC",
+            "IMEI": "IMEI"
         },
         "title": "Centro de catálogos",
         "subtitle": "Listas que estandarizan los datos: motivos, bajas, unidades, fallas y documentos.",

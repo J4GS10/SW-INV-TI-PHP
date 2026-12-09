@@ -141,7 +141,7 @@ final class ImportacionTest extends PruebaApi
 
         $activo = D::conexion()->fetchAssociative('SELECT a."ACT_Serie_Fabricante", a."ACT_Costo", a."ACT_Moneda", a."ACT_Fecha_Compra", a."ARE_Area_Ubicacion", a."SED_Sede", '
             .'e."EOP_Nombre" FROM "INV_ACTIVO" a JOIN "INV_ESTADO_OPERATIVO" e ON e."EOP_Estado_Operativo" = a."EOP_Estado_Operativo" WHERE a."ACT_Codigo_Interno" = :c', ['c' => $auto]) ?: self::fail('El activo importado no está.');
-        self::assertSame([$serie, 'USD', '2026-03-15', 'En Bodega', $this->sede], [$activo['ACT_Serie_Fabricante'], $activo['ACT_Moneda'],
+        self::assertSame([strtoupper($serie), 'USD', '2026-03-15', 'En Bodega', $this->sede], [$activo['ACT_Serie_Fabricante'], $activo['ACT_Moneda'],
             substr((string) $activo['ACT_Fecha_Compra'], 0, 10), $activo['EOP_Nombre'], (int) $activo['SED_Sede']]);
         self::assertSame('1250.5', rtrim(rtrim((string) $activo['ACT_Costo'], '0'), '.'), '1,250.505 → 1250.50 (redondeo bancario).');
         self::assertNotNull($activo['ARE_Area_Ubicacion']);

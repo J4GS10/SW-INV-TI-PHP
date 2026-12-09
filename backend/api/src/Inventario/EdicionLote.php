@@ -179,7 +179,8 @@ final readonly class EdicionLote
                 throw ErrorDominio::noEncontrado('SPECIFICATION_TYPE_NOT_FOUND');
             }
             $valor = trim((string) ($s['valor'] ?? ''));
-            $valor = '' === $valor ? null : $this->specificationRules->normalize((int) $activo['TAC_Tipo_Activo'], (int) $tipo, $valor);
+            $valor = '' === $valor ? null : $this->specificationRules->normalizeForAsset((int) $activo['TAC_Tipo_Activo'], (int) $tipo, $valor, (string) $activo['ACT_Activo'],
+                null === $activo['SED_Sede'] ? null : (int) $activo['SED_Sede']);
             $actual = $this->datos->especificacionDe($activo['ACT_Activo'], $tipo);
             $antes = false === $actual ? null : $actual['ESP_Valor'];
             if ($antes === $valor) {

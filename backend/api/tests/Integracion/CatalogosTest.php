@@ -40,7 +40,7 @@ final class CatalogosTest extends WebTestCase
 
         [, $especificaciones] = $this->pedir('GET', "/api/v1/catalogos/especificaciones-tipo/{$tipo['TAC_Tipo_Activo']}");
         self::assertSame(['Tecnología de impresión', 'Impresión a color', 'Dirección IP', 'Dirección MAC', 'Contador de páginas'], array_column($especificaciones, 'nombre'));
-        self::assertSame(['Sí', 'No'], $especificaciones[1]['valores']);
+        self::assertSame([], $especificaciones[1]['valores'], 'Impresión a color es sí/no por su tipo de dato, sin lista.');
         self::assertSame([10, 20, 30, 40, 50], array_column($especificaciones, 'orden'));
 
         self::assertSame([422, 'VALIDATION_ERROR'], $this->detalle('POST', '/api/v1/cat/tipos-activo', ['TAC_Nombre' => 'X1', 'TAC_Clase' => 'NAVE']));

@@ -17,6 +17,8 @@ z.config({ jitless: true });
 export const PERSON_NAME = /^[\p{L}\p{M}][\p{L}\p{M} .'’-]*$/u;
 /** Serials, codes and host names (Campo::IDENTIFICADOR). */
 export const IDENTIFIER = /^[\p{L}\p{N}][\p{L}\p{N} ._/#+:()-]*$/u;
+/** Network name: labels of letters, digits and hyphens separated by dots (IdentificadoresActivo::hostname, RFC 1123). */
+export const HOSTNAME = /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/i;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MONEY = /^\d{1,12}(\.\d{1,2})?$/;
 
@@ -135,7 +137,7 @@ export const providerSchema = z.object({
 export const assetSchema = z.object({
   ACT_Codigo_Interno: text({ min: 3, max: 50, pattern: IDENTIFIER }),
   ACT_Serie_Fabricante: text({ min: 3, max: 100, required: true, pattern: IDENTIFIER }),
-  ACT_Hostname: text({ max: 100, pattern: IDENTIFIER }),
+  ACT_Hostname: text({ max: 100, pattern: HOSTNAME, patternKey: 'validation.hostname' }),
   ACT_Fecha_Compra: pastDate(true),
   ACT_Fin_Garantia: z.string().nullish(),
   ACT_Costo: money(),

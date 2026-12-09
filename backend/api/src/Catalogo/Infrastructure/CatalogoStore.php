@@ -50,7 +50,7 @@ final readonly class CatalogoStore
     /** Whether an item other than `$excepto` has that name, whatever its case and outer spaces. */
     public function existeNombre(string $tabla, string $prefijo, string $pk, string $nombre, ?int $excepto): bool
     {
-        $sql = "SELECT 1 FROM \"{$tabla}\" WHERE LOWER(TRIM(\"{$prefijo}_Nombre\")) = LOWER(TRIM(:n))";
+        $sql = "SELECT 1 FROM \"{$tabla}\" WHERE ".\App\Db\ClaveFlexible::igual("\"{$prefijo}_Nombre\"", ':n');
         $parametros = ['n' => $nombre];
         if (null !== $excepto) {
             $sql .= " AND \"{$pk}\" <> :e";

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repositorio;
 
+use App\Db\ClaveFlexible;
 use App\Db\InsercionOracle;
 use App\Db\LogicalDelete;
 use App\Dominio\Reloj;
@@ -34,9 +35,20 @@ final readonly class ProveedoresOracle implements Proveedores, GarantiasActivos
         return false === $fila ? null : $fila;
     }
 
-    public function existeNombre(string $nombre): bool
+    public function existeNombre(string $nombre, ?int $excepto = null): bool
     {
-        return false !== $this->conexion->fetchOne('SELECT 1 FROM "INV_PROVEEDOR" WHERE "PRV_Nombre" = :n FETCH FIRST 1 ROWS ONLY', ['n' => $nombre]);
+        return $this->existe('"PRV_Nombre"', $nombre, $excepto);
+    }
+
+    public function existeIdentificacionFiscal(string $identificacion, ?int $excepto = null): bool
+    {
+        return $this->existe('"PRV_Identificacion_Fiscal"', $identificacion, $excepto);
+    }
+
+    private function existe(string $columna, string $valor, ?int $excepto): bool
+    {
+        return false !== $this->conexion->fetchOne('SELECT 1 FROM "INV_PROVEEDOR" WHERE '.ClaveFlexible::igual($columna, ':v')
+            .(null === $excepto ? '' : ' AND "PRV_Proveedor" <> :e').' FETCH FIRST 1 ROWS ONLY', ['v' => $valor, ...(null === $excepto ? [] : ['e' => $excepto])]);
     }
 
     public function crear(array $datos): int

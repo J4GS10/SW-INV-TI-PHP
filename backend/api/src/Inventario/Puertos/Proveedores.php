@@ -20,7 +20,11 @@ interface Proveedores
     /** @return array<string, mixed>|null */
     public function porId(int $id): ?array;
 
-    public function existeNombre(string $nombre): bool;
+    /** Otro proveedor con ese nombre, sin distinguir mayúsculas, acentos, espacios ni signos («Intelaf, S.A.» = «INTELAF SA»). */
+    public function existeNombre(string $nombre, ?int $excepto = null): bool;
+
+    /** Otro proveedor con esa identificación fiscal, sin espacios, puntos ni guiones («1234567-8» = «12345678»). */
+    public function existeIdentificacionFiscal(string $identificacion, ?int $excepto = null): bool;
 
     /**
      * @param array<string, mixed> $datos

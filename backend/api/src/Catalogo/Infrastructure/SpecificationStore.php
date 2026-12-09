@@ -37,6 +37,31 @@ final readonly class SpecificationStore
         return $options;
     }
 
+    /** Whether another asset still in service (not decommissioned) has that value, optionally only in one site. */
+    public function valueInUse(int $specification, string $value, ?string $exceptAsset, ?int $site): bool
+    {
+        $sql = 'SELECT 1 FROM "INV_ESPECIFICACION" e JOIN "INV_ACTIVO" a ON a."ACT_Activo" = e."ACT_Activo"
+            WHERE e."TES_Tipo_Especificacion" = :t AND UPPER(e."ESP_Valor") = UPPER(:v) AND a."ACT_Baja_Fecha" IS NULL';
+        $params = ['t' => $specification, 'v' => $value];
+        if (null !== $exceptAsset) {
+            $sql .= ' AND a."ACT_Activo" <> :a';
+            $params['a'] = \App\Dominio\Ident::aHex($exceptAsset);
+        }
+        if (null !== $site) {
+            $sql .= ' AND a."SED_Sede" = :s';
+            $params['s'] = $site;
+        }
+
+        return false !== $this->connection->fetchOne($sql.' FETCH FIRST 1 ROWS ONLY', $params);
+    }
+
+    /** @return list<string> every value some asset type allows for that specification, without repeating */
+    public function allowedValuesOfAnyType(int $specification): array
+    {
+        return array_map('strval', $this->connection->fetchFirstColumn('SELECT ASV_VALUE FROM CAT_SPEC_ALLOWED_VALUE WHERE ASV_TES_SPECIFICATION_TYPE = :s
+            GROUP BY ASV_VALUE ORDER BY MIN(ASV_SORT_ORDER), ASV_VALUE', ['s' => $specification]));
+    }
+
     /** @return list<string> the names of the active components of a catalog specification */
     public function catalogNames(int $specification): array
     {
@@ -62,15 +87,15 @@ final readonly class SpecificationStore
 
     // ---------------- Specification types ----------------
 
-    /** @return array{dataType: string, min: float|null, max: float|null}|null */
+    /** @return array{name: string, dataType: string, min: float|null, max: float|null}|null */
     public function specificationType(int $specification): ?array
     {
-        $type = $this->connection->fetchAssociative('SELECT "TES_Data_Type", "TES_Min_Value", "TES_Max_Value" FROM "INV_TIPO_ESPECIFICACION" WHERE "TES_Tipo_Especificacion" = :t', ['t' => $specification]);
+        $type = $this->connection->fetchAssociative('SELECT "TES_Nombre", "TES_Data_Type", "TES_Min_Value", "TES_Max_Value" FROM "INV_TIPO_ESPECIFICACION" WHERE "TES_Tipo_Especificacion" = :t', ['t' => $specification]);
         if (false === $type) {
             return null;
         }
 
-        return ['dataType' => (string) $type['TES_Data_Type'], 'min' => null === $type['TES_Min_Value'] ? null : (float) $type['TES_Min_Value'],
+        return ['name' => (string) $type['TES_Nombre'], 'dataType' => (string) $type['TES_Data_Type'], 'min' => null === $type['TES_Min_Value'] ? null : (float) $type['TES_Min_Value'],
             'max' => null === $type['TES_Max_Value'] ? null : (float) $type['TES_Max_Value']];
     }
 
@@ -83,11 +108,12 @@ final readonly class SpecificationStore
     }
 
     /** Creates a specification type; its unit of measure is taken from the unit with that code, if any. */
-    public function createSpecificationType(string $name, ?string $unitCode): void
+    /** The unit is written as its symbol and linked to the unit of measure with that symbol, when there is one. */
+    public function createSpecificationType(string $name, string $dataType, ?string $unit, int|float|null $min, int|float|null $max): void
     {
-        $unit = null === $unitCode ? false : $this->connection->fetchAssociative('SELECT "UME_Unidad", "UME_Simbolo" FROM "INV_UNIDAD_MEDIDA" WHERE "UME_Codigo" = :c', ['c' => $unitCode]);
-        $this->connection->executeStatement('INSERT INTO "INV_TIPO_ESPECIFICACION" ("TES_Nombre", "TES_Unidad_Medida", "UME_Unidad") VALUES (:n, :s, :u)',
-            ['n' => $name, 's' => false === $unit ? null : $unit['UME_Simbolo'], 'u' => false === $unit ? null : $unit['UME_Unidad']]);
+        $unitId = null === $unit ? false : $this->connection->fetchOne('SELECT "UME_Unidad" FROM "INV_UNIDAD_MEDIDA" WHERE "UME_Simbolo" = :s FETCH FIRST 1 ROWS ONLY', ['s' => $unit]);
+        $this->connection->executeStatement('INSERT INTO "INV_TIPO_ESPECIFICACION" ("TES_Nombre", "TES_Unidad_Medida", "UME_Unidad", "TES_Data_Type", "TES_Min_Value", "TES_Max_Value") '
+            .'VALUES (:n, :s, :u, :d, :mn, :mx)', ['n' => $name, 's' => $unit, 'u' => false === $unitId ? null : $unitId, 'd' => $dataType, 'mn' => $min, 'mx' => $max]);
     }
 
     // ---------------- Specifications of an asset type ----------------

@@ -1,3 +1,4 @@
+import type { SpecDataType } from '../../utils/specFormats';
 import type { Adjunto } from '../attachments/attachmentService';
 import client from '../../api/axios';
 import type { Pagina, PedidoPagina } from '../../types/paging';
@@ -91,7 +92,7 @@ export interface UnitSpecification {
   type_id: number;
   name: string;
   unit: string | null;
-  data_type: 'TEXT' | 'NUMBER' | 'LIST' | 'BOOLEAN' | 'CATALOG';
+  data_type: SpecDataType;
   min: number | null;
   max: number | null;
   required: boolean;

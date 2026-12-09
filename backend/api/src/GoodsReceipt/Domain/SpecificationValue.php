@@ -52,6 +52,9 @@ final class SpecificationValue
         return match ($dataType) {
             'NUMBER' => self::number($min, $max, $value),
             'BOOLEAN' => self::boolean($value),
+            'IP' => self::ipAddress($value),
+            'MAC' => self::macAddress($value),
+            'IMEI' => self::imei($value),
             // A catalog with nothing in it accepts nothing: the component is added to the catalog first.
             'LIST', 'CATALOG' => throw new \InvalidArgumentException('SPECIFICATION_VALUE_NOT_ALLOWED'),
             default => mb_substr($value, 0, 255),
@@ -70,6 +73,63 @@ final class SpecificationValue
         }
 
         return $value;
+    }
+
+    /** Data types that identify one unit: never a factory value of a model, and never repeated between assets in service. */
+    public const array PER_UNIT = ['IP', 'MAC', 'IMEI'];
+
+    /** «192.168.001.010» → «192.168.1.10»; an IPv6 address in its short lower-case form. */
+    private static function ipAddress(string $value): string
+    {
+        if (1 === preg_match('/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/', $value, $octets)) {
+            $parts = array_map('intval', \array_slice($octets, 1));
+            foreach ($parts as $octet) {
+                if ($octet > 255) {
+                    throw new \InvalidArgumentException('SPECIFICATION_VALUE_INVALID_IP');
+                }
+            }
+
+            return implode('.', $parts);
+        }
+        if (false !== filter_var($value, \FILTER_VALIDATE_IP, \FILTER_FLAG_IPV6)) {
+            $packed = inet_pton($value);
+            $short = false === $packed ? false : inet_ntop($packed);
+            if (false !== $short) {
+                return strtolower($short);
+            }
+        }
+
+        throw new \InvalidArgumentException('SPECIFICATION_VALUE_INVALID_IP');
+    }
+
+    /** «aa-bb-cc-dd-ee-ff», «aabb.ccdd.eeff» or «AABBCCDDEEFF» → «AA:BB:CC:DD:EE:FF». */
+    private static function macAddress(string $value): string
+    {
+        $hex = strtoupper((string) preg_replace('/[\s:.\-]/', '', $value));
+        if (1 !== preg_match('/^[0-9A-F]{12}$/', $hex) || '000000000000' === $hex || 'FFFFFFFFFFFF' === $hex) {
+            throw new \InvalidArgumentException('SPECIFICATION_VALUE_INVALID_MAC');
+        }
+
+        return implode(':', str_split($hex, 2));
+    }
+
+    /** 15 digits whose last one is the Luhn check digit, as printed on the box or shown by *#06#. */
+    private static function imei(string $value): string
+    {
+        $digits = (string) preg_replace('/[\s\-\/.]/', '', $value);
+        if (1 !== preg_match('/^\d{15}$/', $digits)) {
+            throw new \InvalidArgumentException('SPECIFICATION_VALUE_INVALID_IMEI');
+        }
+        $sum = 0;
+        foreach (str_split(strrev($digits)) as $i => $digit) {
+            $n = (int) $digit * (1 === $i % 2 ? 2 : 1);
+            $sum += $n > 9 ? $n - 9 : $n;
+        }
+        if (0 !== $sum % 10) {
+            throw new \InvalidArgumentException('SPECIFICATION_VALUE_INVALID_IMEI');
+        }
+
+        return $digits;
     }
 
     private static function boolean(string $value): string

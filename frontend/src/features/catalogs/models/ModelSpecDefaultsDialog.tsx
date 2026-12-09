@@ -7,12 +7,13 @@ import { getApiErrorMessage } from '../../../api/errors';
 import { Dialog } from '../../../components/ui/Dialog';
 import { ComponentField } from '../../component-catalog/ComponentField';
 import { useCatalogSpecTypes } from '../../component-catalog/useComponents';
+import { isPerUnit, type SpecDataType } from '../../../utils/specFormats';
 
 interface SpecDefault {
   type_id: number;
   name: string;
   unit: string | null;
-  data_type: 'TEXT' | 'NUMBER' | 'LIST' | 'BOOLEAN' | 'CATALOG';
+  data_type: SpecDataType;
   min: number | null;
   max: number | null;
   options: string[];
@@ -78,7 +79,7 @@ export const ModelSpecDefaultsDialog = ({ model, onClose }: Props) => {
         {specs === null ? <CircularProgress aria-label={t('common.loading')}/> : specs.length === 0
           ? <Typography>{t('catalogs.models.defaults_empty')}</Typography>
           : (<Stack spacing={2}>
-              {specs.map((spec) => {
+              {specs.filter((spec) => !isPerUnit(spec.data_type)).map((spec) => {
                 const value = values[spec.type_id] ?? '';
                 const error = errorOf(spec, value);
                 const list = spec.options.length > 0;

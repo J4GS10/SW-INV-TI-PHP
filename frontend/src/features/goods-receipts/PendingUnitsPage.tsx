@@ -15,6 +15,7 @@ import { groupPendingUnits, missingFields, purchasingTextDiffers, specProblem, t
 import { useFilePreview } from '../../components/file-preview/file-preview-context';
 import { ComponentField } from '../component-catalog/ComponentField';
 import { useCatalogSpecTypes } from '../component-catalog/useComponents';
+import { FORMAT_EXAMPLES } from '../../utils/specFormats';
 
 interface UnitDraft {
   serial: string;
@@ -164,7 +165,7 @@ export const PendingUnitsPage = () => {
     }
     const options = spec.options?.length ? spec.options : spec.data_type === 'BOOLEAN' ? [t('goods_receipt.yes'), t('goods_receipt.no')] : null;
     return (<TextField key={spec.type_id} size="small" required={spec.required} select={!!options} label={spec.unit ? `${spec.name} (${spec.unit})` : spec.name} value={value}
-        onChange={(e) => onChange(e.target.value)} error={!!problem}
+        onChange={(e) => onChange(e.target.value)} error={!!problem} placeholder={FORMAT_EXAMPLES[spec.data_type]}
         helperText={problem ? t(`goods_receipt.errors.${problem}`, { min: spec.min, max: spec.max }) : spec.data_type === 'NUMBER' ? t('goods_receipt.spec_number_help') : undefined}>
         {options?.map((o) => <MenuItem key={o} value={o}>{o}</MenuItem>)}
       </TextField>);

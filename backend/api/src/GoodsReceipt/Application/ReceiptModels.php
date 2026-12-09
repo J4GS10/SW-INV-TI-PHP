@@ -59,6 +59,10 @@ final readonly class ReceiptModels
             $defaults = [];
             foreach ($values as $type => $value) {
                 if ('' !== trim($value)) {
+                    // An IP, MAC or IMEI belongs to one unit: as a factory value it would be copied to every unit of the model.
+                    if ($this->specificationRules->isPerUnit((int) $type)) {
+                        throw ErrorDominio::noProcesable('SPECIFICATION_VALUE_PER_UNIT');
+                    }
                     $defaults[(int) $type] = $this->specificationRules->normalize($assetType, (int) $type, $value);
                 }
             }

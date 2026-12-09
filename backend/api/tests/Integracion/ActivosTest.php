@@ -75,7 +75,7 @@ final class ActivosTest extends PruebaApi
         $id = $a['ACT_Activo'];
         $host = 'PC-'.D::sufijo();
         $editado = $this->ok(200, 'PATCH', "/api/v1/core/activos/{$id}", ['EOP_Estado_Operativo' => I::estado('En Bodega'), 'ACT_Hostname' => $host]);
-        self::assertSame([I::estado('En Bodega'), $host], [$editado['EOP_Estado_Operativo'], $editado['ACT_Hostname']]);
+        self::assertSame([I::estado('En Bodega'), strtoupper($host)], [$editado['EOP_Estado_Operativo'], $editado['ACT_Hostname']]);
         self::assertSame(0, D::contar("SELECT COUNT(*) FROM \"INV_KARDEX\" WHERE \"ACT_Activo\" = :a AND \"KDX_Tipo\" = 'CAMBIO_ESTADO'", ['a' => str_replace('-', '', $id)]));
         self::assertSame([400, 'STATE_CHANGE_REQUIRES_OPERATION'], $this->detalle('PATCH', "/api/v1/core/activos/{$id}", ['EOP_Estado_Operativo' => I::estado('Asignado')]));
         self::assertSame([400, 'SEDE_REQUIRED'], $this->detalle('PATCH', "/api/v1/core/activos/{$id}", ['SED_Sede' => null]));
@@ -116,7 +116,8 @@ final class ActivosTest extends PruebaApi
 
     public function testEspecificacionesYComponentes(): void
     {
-        $tes = (int) D::conexion()->fetchOne('SELECT MIN("TES_Tipo_Especificacion") FROM "INV_TIPO_ESPECIFICACION"') ?: $this->tipoEspecificacion();
+        // Una característica de texto propia: las del catálogo mínimo son número, lista o catálogo y no aceptan «16 GB».
+        $tes = $this->tipoEspecificacion();
         $equipo = $this->alta(['especificaciones' => [['TES_Tipo_Especificacion' => $tes, 'ESP_Valor' => '16 GB']]]);
         self::assertSame('16 GB', $equipo['especificaciones'][0]['ESP_Valor']);
         $id = $equipo['ACT_Activo'];
