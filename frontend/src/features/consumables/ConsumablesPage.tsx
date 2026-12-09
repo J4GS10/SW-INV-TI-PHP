@@ -28,6 +28,7 @@ import { usePermissions } from '../../hooks/usePermissions';
 import { CollapsibleToolbar } from '../../components/CollapsibleToolbar';
 import { useConfirm } from '../../components/confirm-context';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { useLatestRequest } from '../../hooks/useLatestRequest';
 export const ConsumablesPage = () => {
     const { t, i18n } = useTranslation();
     const { canOperate, canAdminInventory, canExportFinance: canExport, canSeeCosts, canSetThresholds } = usePermissions();
@@ -44,18 +45,21 @@ export const ConsumablesPage = () => {
     const [stockModo, setStockModo] = useState<StockModo | null>(null);
     const [stockTarget, setStockTarget] = useState<Consumible | null>(null);
     const [histTarget, setHistTarget] = useState<Consumible | null>(null);
+    const latestLoad = useLatestRequest();
     const load = useCallback(async () => {
+        const isLatest = latestLoad();
         setLoading(true);
         try {
             setItems(await consumableService.list(soloBajo));
+            if (!isLatest()) return;
         }
         catch {
             enqueueSnackbar(t('common.error_loading'), { variant: 'error' });
         }
         finally {
-            setLoading(false);
+            if (isLatest()) setLoading(false);
         }
-    }, [enqueueSnackbar, soloBajo, t]);
+    }, [latestLoad, enqueueSnackbar, soloBajo, t]);
     useEffect(() => { load(); }, [load]);
     useLiveRefresh(load);
     const handleDelete = async (c: Consumible) => {
@@ -131,12 +135,12 @@ export const ConsumablesPage = () => {
             <TableCell align="right">
               {canOperate && (<>
               <Tooltip title={t('consumables.entry_title') as string}>
-                <IconButton size="small" sx={{ color: 'success.main' }} onClick={() => { setStockTarget(c); setStockModo('entrada'); }}>
+                <IconButton aria-label={t('consumables.entry_title') as string} size="small" sx={{ color: 'success.main' }} onClick={() => { setStockTarget(c); setStockModo('entrada'); }}>
                   <ArrowUpwardIcon fontSize="small"/>
                 </IconButton>
               </Tooltip>
               <Tooltip title={t('consumables.exit_title') as string}>
-                <IconButton size="small" sx={{ color: 'warning.main' }} onClick={() => { setStockTarget(c); setStockModo('salida'); }}>
+                <IconButton aria-label={t('consumables.exit_title') as string} size="small" sx={{ color: 'warning.main' }} onClick={() => { setStockTarget(c); setStockModo('salida'); }}>
                   <ArrowDownwardIcon fontSize="small"/>
                 </IconButton>
               </Tooltip>
@@ -148,23 +152,23 @@ export const ConsumablesPage = () => {
                 </IconButton>
               </Tooltip>)}
               <Tooltip title={t('consumables.history') as string}>
-                <IconButton size="small" sx={{ color: 'text.secondary' }} onClick={() => setHistTarget(c)}>
+                <IconButton aria-label={t('consumables.history') as string} size="small" sx={{ color: 'text.secondary' }} onClick={() => setHistTarget(c)}>
                   <HistoryIcon fontSize="small"/>
                 </IconButton>
               </Tooltip>
               {canAdminInventory && (<>
               <Tooltip title={t('consumables.adjust_title')}>
-                <IconButton size="small" sx={{ color: 'info.main' }} onClick={() => { setStockTarget(c); setStockModo('ajuste'); }}>
+                <IconButton aria-label={t('consumables.adjust_title')} size="small" sx={{ color: 'info.main' }} onClick={() => { setStockTarget(c); setStockModo('ajuste'); }}>
                   <TuneIcon fontSize="small"/>
                 </IconButton>
               </Tooltip>
               <Tooltip title={t('common.edit')}>
-                <IconButton size="small" sx={{ color: 'primary.main' }} onClick={() => { setToEdit(c); setDialogOpen(true); }}>
+                <IconButton aria-label={t('common.edit')} size="small" sx={{ color: 'primary.main' }} onClick={() => { setToEdit(c); setDialogOpen(true); }}>
                   <EditIcon fontSize="small"/>
                 </IconButton>
               </Tooltip>
               <Tooltip title={t('common.delete')}>
-                <IconButton size="small" sx={{ color: 'error.main' }} onClick={() => handleDelete(c)}>
+                <IconButton aria-label={t('common.delete')} size="small" sx={{ color: 'error.main' }} onClick={() => handleDelete(c)}>
                   <DeleteIcon fontSize="small"/>
                 </IconButton>
               </Tooltip>

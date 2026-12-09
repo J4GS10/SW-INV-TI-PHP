@@ -1,10 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Autocomplete, Box, Button, CircularProgress, DialogActions, DialogContent, DialogTitle, FormControlLabel, IconButton, InputAdornment, MenuItem, Radio, RadioGroup, Stack, Switch, TextField, Tooltip, Typography } from '@mui/material';
-import AutorenewIcon from '@mui/icons-material/Autorenew';
+import { Autocomplete, Box, Button, CircularProgress, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
-import ContentCopyIcon from '@mui/icons-material/ContentCopy';
-import { Visibility, VisibilityOff } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import { useSnackbar } from 'notistack';
 import { userService } from './userService';
@@ -13,7 +10,7 @@ import { useAuth } from '../../context/auth-context';
 import { UserRole } from '../../types/auth';
 import { getApiErrorMessage } from '../../api/errors';
 import { createSearchFilter } from '../../utils/autocomplete';
-import { DEFAULT_PASSWORD_POLICY, generateStrongPassword, meetsPolicy, policyFromSummary } from '../../utils/password';
+import { DEFAULT_PASSWORD_POLICY, generateStrongPassword, policyFromSummary } from '../../utils/password';
 import { ALWAYS_GLOBAL_ROLES, grantableRoles } from '../../utils/roles';
 import { useSedes } from '../../hooks/useSedes';
 import { ContextCaption, SectionCard, SuggestionHint } from '../../components/ui';
@@ -21,11 +18,13 @@ import { useEntityContext } from '../../hooks/useEntityContext';
 import { useSuggestion } from '../../hooks/useSuggestion';
 import { suggestionService } from '../../api/suggestionService';
 import { personContextLine, roleReason } from '../../utils/suggestionReasons';
-import { PasswordChecklist } from '../auth/security/PasswordChecklist';
 import { Dialog } from '../../components/ui/Dialog';
 import { withRowVersion } from '../../api/rowVersion';
 import { useInlinePersonCreate } from '../persons/useInlinePersonCreate';
 import { InlineCreateButton } from '../../components/ui/InlineCreateButton';
+import { emptyUserForm, type UserFormValues } from './userForm';
+import { UserScopeSection } from './UserScopeSection';
+import { UserAuthSection } from './UserAuthSection';
 
 interface Props {
   open: boolean;
@@ -37,35 +36,6 @@ interface Props {
   personaInicial?: string;
 }
 
-type AuthMethod = 'password' | 'sso';
-type SsoProvider = '' | 'microsoft' | 'google';
-
-interface FormValues {
-  PER_Persona: string;
-  USU_Username: string;
-  USU_Password: string;
-  /** Vacío hasta elegir persona: se prellena con el rol sugerido. */
-  USU_Rol: UserRole | '';
-  authMethod: AuthMethod;
-  USU_SSO_Habilitado: boolean;
-  USU_SSO_Provider: SsoProvider;
-  /** Alcance de datos: todas las sedes (solo lo otorga un SUPER_ADMIN)… */
-  USU_Alcance_Global: boolean;
-  /** …o las sedes indicadas. */
-  sedes: number[];
-}
-
-const empty: FormValues = {
-  PER_Persona: '',
-  USU_Username: '',
-  USU_Password: '',
-  USU_Rol: '',
-  authMethod: 'password',
-  USU_SSO_Habilitado: false,
-  USU_SSO_Provider: '',
-  USU_Alcance_Global: false,
-  sedes: [],
-};
 
 const personFilter = createSearchFilter<PersonaResumen>((person) => [
   person.PER_Primer_Nombre,
@@ -94,8 +64,8 @@ export const UserDialog = ({ open, onClose, userToEdit, policy, personaInicial }
   useEffect(() => { politicaVigente.current = passwordPolicy; }, [passwordPolicy]);
   const roleOptions = grantableRoles(currentUser?.role);
 
-  const { control, handleSubmit, reset, watch, setValue, formState: { errors } } = useForm<FormValues>({ mode: 'onChange',
-    defaultValues: empty,
+  const { control, handleSubmit, reset, watch, setValue, formState: { errors } } = useForm<UserFormValues>({ mode: 'onChange',
+    defaultValues: emptyUserForm,
   });
   const authMethod = watch('authMethod');
   const ssoEnabled = watch('USU_SSO_Habilitado');
@@ -180,7 +150,7 @@ export const UserDialog = ({ open, onClose, userToEdit, policy, personaInicial }
         .then(setPersonas)
         .catch(() => enqueueSnackbar(t('common.error_loading'), { variant: 'error' }));
       // La clave temporal ya viene generada: se ve y se copia sin pedirla.
-      reset({ ...empty, PER_Persona: personaInicial ?? '', USU_Password: generateStrongPassword(16, politicaVigente.current) });
+      reset({ ...emptyUserForm, PER_Persona: personaInicial ?? '', USU_Password: generateStrongPassword(16, politicaVigente.current) });
       setShowPassword(true);
     }
   }, [open, userToEdit, isEdit, reset, enqueueSnackbar, t, personaInicial]);
@@ -190,22 +160,15 @@ export const UserDialog = ({ open, onClose, userToEdit, policy, personaInicial }
     setShowPassword(true);
   };
 
-  const copyPassword = () => {
-    if (!password) return;
-    navigator.clipboard?.writeText(password).then(
-      () => enqueueSnackbar(t('users.temp_password.copied'), { variant: 'success' }),
-      () => undefined,
-    );
-  };
 
-  const scopePayload = (data: FormValues) => {
+  const scopePayload = (data: UserFormValues) => {
     if (ALWAYS_GLOBAL_ROLES.includes(data.USU_Rol as UserRole)) return {};
     return data.USU_Alcance_Global
       ? { USU_Alcance_Global: true, sedes: [] }
       : { USU_Alcance_Global: false, sedes: data.sedes };
   };
 
-  const onSubmit = async (data: FormValues) => {
+  const onSubmit = async (data: UserFormValues) => {
     setLoading(true);
     try {
       if (isEdit && userToEdit) {
@@ -238,26 +201,6 @@ export const UserDialog = ({ open, onClose, userToEdit, policy, personaInicial }
     }
   };
 
-  const providerSelect = (
-    <Controller
-      name="USU_SSO_Provider"
-      control={control}
-      render={({ field }) => (
-        <TextField
-          {...field}
-          select
-          fullWidth
-          margin="dense"
-          label={t('users.dialog.sso_provider')}
-          helperText={t('users.dialog.sso_provider_hint')}
-        >
-          <MenuItem value="">{t('users.dialog.sso_any')}</MenuItem>
-          <MenuItem value="microsoft">Microsoft 365</MenuItem>
-          <MenuItem value="google">Google Workspace</MenuItem>
-        </TextField>
-      )}
-    />
-  );
 
   const roleRequiresMfa = Boolean(policy?.mfa_roles_obligatorios.includes(role));
   const usesSso = isEdit ? ssoEnabled : authMethod === 'sso';
@@ -377,152 +320,13 @@ export const UserDialog = ({ open, onClose, userToEdit, policy, personaInicial }
             </SectionCard>
 
             {role !== '' && (
-              <SectionCard title={t('scope.title')}>
-                {roleIsAlwaysGlobal ? (
-                  <Typography variant="body2" color="text.secondary">{t('scope.role_always_global')}</Typography>
-                ) : (
-                  <Stack spacing={1}>
-                    {(isSuperAdmin || scopeGlobal) && <Controller
-                      name="USU_Alcance_Global"
-                      control={control}
-                      render={({ field }) => (
-                        <FormControlLabel
-                          control={(
-                            <Switch
-                              checked={field.value}
-                              // Solo un SUPER_ADMIN lo otorga; quitarlo sí se permite.
-                              disabled={!isSuperAdmin && !field.value}
-                              onChange={(_, checked) => field.onChange(checked)}
-                            />
-                          )}
-                          label={t('scope.global')}
-                        />
-                      )}
-                    />}
-                    {isSuperAdmin && (
-                      <Typography variant="caption" color="text.secondary">{t('scope.global_help')}</Typography>
-                    )}
-                    {!scopeGlobal && (
-                      <>
-                        <Controller
-                          name="sedes"
-                          control={control}
-                          rules={{ validate: (value) => scopeGlobal || roleIsAlwaysGlobal || value.length > 0 }}
-                          render={({ field }) => (
-                            <Autocomplete
-                              multiple
-                              options={sedeOptions}
-                              loading={loadingSedes}
-                              value={sedeOptions.filter((s) => field.value.includes(s.SED_Sede))}
-                              onChange={(_, selected) => field.onChange(selected.map((s) => s.SED_Sede))}
-                              getOptionLabel={(s) => (s.ubicacion ? `${s.SED_Nombre} · ${s.ubicacion}` : s.SED_Nombre)}
-                              isOptionEqualToValue={(option, selected) => option.SED_Sede === selected.SED_Sede}
-                              filterSelectedOptions
-                              renderInput={(params) => (
-                                <TextField
-                                  {...params}
-                                  margin="dense"
-                                  required
-                                  label={t('scope.sedes')}
-                                  error={!!errors.sedes}
-                                  helperText={errors.sedes ? t('scope.sedes_required') : t('scope.sedes_help')}
-                                />
-                              )}
-                            />
-                          )}
-                        />
-                        <SuggestionHint hint={scopeHint} />
-                      </>
-                    )}
-                  </Stack>
-                )}
-              </SectionCard>
+              <UserScopeSection control={control} errors={errors} isSuperAdmin={isSuperAdmin} roleIsAlwaysGlobal={roleIsAlwaysGlobal}
+                scopeGlobal={scopeGlobal} sedes={sedeOptions} loadingSedes={loadingSedes} hint={scopeHint} />
             )}
 
-            <SectionCard title={t('users.sections.authentication')}>
-              {isEdit ? (
-                <>
-                  <Controller
-                    name="USU_SSO_Habilitado"
-                    control={control}
-                    render={({ field }) => (
-                      <FormControlLabel
-                        control={<Switch checked={field.value} onChange={(_, checked) => field.onChange(checked)} />}
-                        label={t('users.dialog.sso_enabled')}
-                      />
-                    )}
-                  />
-                  {ssoEnabled && providerSelect}
-                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
-                    {t('users.dialog.password_via_reset')}
-                  </Typography>
-                </>
-              ) : (
-                <>
-                  <Controller
-                    name="authMethod"
-                    control={control}
-                    render={({ field }) => (
-                      <RadioGroup {...field} row sx={{ columnGap: 2 }}>
-                        <FormControlLabel value="password" control={<Radio />} label={t('users.dialog.method_password')} />
-                        <FormControlLabel value="sso" control={<Radio />} label={t('users.dialog.method_sso')} />
-                      </RadioGroup>
-                    )}
-                  />
-                  {authMethod === 'password' ? (
-                    <Stack spacing={1.25} sx={{ mt: 1 }}>
-                      <Stack direction="row" spacing={1} alignItems="flex-start">
-                        <Controller
-                          name="USU_Password"
-                          control={control}
-                          rules={{ validate: (value) => authMethod !== 'password' || meetsPolicy(value, passwordPolicy, username) }}
-                          render={({ field }) => (
-                            <TextField
-                              {...field}
-                              fullWidth
-                              required
-                              type={showPassword ? 'text' : 'password'}
-                              label={t('users.dialog.temporary_password')}
-                              autoComplete="new-password"
-                              error={!!errors.USU_Password}
-                              InputProps={{
-                                sx: showPassword ? { fontFamily: 'monospace' } : undefined,
-                                endAdornment: (
-                                  <InputAdornment position="end">
-                                    {password && (
-                                      <Tooltip title={t('users.temp_password.copy')}>
-                                        <IconButton size="small" onClick={copyPassword} aria-label={t('users.temp_password.copy')}>
-                                          <ContentCopyIcon fontSize="small" />
-                                        </IconButton>
-                                      </Tooltip>
-                                    )}
-                                    <IconButton
-                                      size="small"
-                                      edge="end"
-                                      onClick={() => setShowPassword((v) => !v)}
-                                      aria-label={t('auth.toggle_password_visibility')}
-                                    >
-                                      {showPassword ? <VisibilityOff fontSize="small" /> : <Visibility fontSize="small" />}
-                                    </IconButton>
-                                  </InputAdornment>
-                                ),
-                              }}
-                            />
-                          )}
-                        />
-                        <Button variant="outlined" startIcon={<AutorenewIcon />} onClick={generate} sx={{ flexShrink: 0, height: 56 }}>
-                          {t('users.dialog.generate')}
-                        </Button>
-                      </Stack>
-                      <Typography variant="caption" color="text.secondary">
-                        {t('users.dialog.temporary_password_hint')}
-                      </Typography>
-                      <PasswordChecklist password={password} policy={passwordPolicy} username={username} />
-                    </Stack>
-                  ) : providerSelect}
-                </>
-              )}
-            </SectionCard>
+            <UserAuthSection control={control} errors={errors} isEdit={isEdit} authMethod={authMethod} ssoEnabled={ssoEnabled}
+              password={password} username={username} policy={passwordPolicy} showPassword={showPassword}
+              onToggleShowPassword={() => setShowPassword((v) => !v)} onGenerate={generate} />
           </Stack>
         </DialogContent>
         <DialogActions>

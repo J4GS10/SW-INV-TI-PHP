@@ -31,6 +31,7 @@ import { useLiveRefresh } from '../../hooks/useLiveRefresh';
 import { useServerPaging } from '../../hooks/useServerPaging';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { useFilePreview } from '../../components/file-preview/file-preview-context';
+import { useLatestRequest } from '../../hooks/useLatestRequest';
 const SELECTION_COLUMN = new Set(['select']);
 
 export const MovementsPage = () => {
@@ -71,7 +72,9 @@ export const MovementsPage = () => {
     // La búsqueda se refleja en la URL al escribir; al servidor va cuando se deja de escribir.
     const busqueda = useDebouncedValue(searchTerm.trim());
     const { pedido, tabla } = useServerPaging(`${busqueda}|${tipoFiltro}|${estadoFiltro}`);
+    const latestLoadData = useLatestRequest();
     const loadData = useCallback(async () => {
+        const isLatest = latestLoadData();
         setLoading(true);
         try {
             const data = await movementService.getMovements({
@@ -80,6 +83,7 @@ export const MovementsPage = () => {
                 tipo: tipoFiltro === 'all' ? undefined : tipoFiltro,
                 estado: estadoFiltro === 'all' ? undefined : estadoFiltro,
             });
+            if (!isLatest()) return;
             setMovimientos(data.items);
             setTotal(data.total);
         }
@@ -88,9 +92,9 @@ export const MovementsPage = () => {
             enqueueSnackbar(t('common.error_loading'), { variant: 'error' });
         }
         finally {
-            setLoading(false);
+            if (isLatest()) setLoading(false);
         }
-    }, [pedido, busqueda, tipoFiltro, estadoFiltro, enqueueSnackbar, t]);
+    }, [latestLoadData, pedido, busqueda, tipoFiltro, estadoFiltro, enqueueSnackbar, t]);
     // Los tipos del filtro salen del catálogo: la página visible no los trae todos.
     useEffect(() => {
         movementService.getTiposMovimiento()

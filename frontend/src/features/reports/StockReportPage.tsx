@@ -10,10 +10,12 @@ import { reportsService } from './reportsService';
 import type { AssetStockRow, AssignmentRow, ConsumableStockRow, EntryRow } from './reportsService';
 import { DateField } from '../../components/ui/DateField';
 import { useLiveTick } from '../../hooks/useLiveRefresh';
+import i18n from '../../i18n';
+import { formatDate } from '../../utils/dates';
 
 type TabKey = 'stock' | 'entries' | 'assignments';
 
-const fecha = (valor: string | null) => (valor ? new Date(valor).toLocaleDateString() : '—');
+const fecha = (valor: string | null) => formatDate(valor, i18n.language);
 const monto = (valor: number | null, moneda: string | null) => (valor === null ? '—' : `${valor.toFixed(2)} ${moneda ?? ''}`.trim());
 
 /** Stock por producto, entradas y asignaciones: solo lectura, para Compras y Contabilidad. */
@@ -76,9 +78,9 @@ export const StockReportPage = () => {
           <DataTableShell
             columns={[
               { key: 'type', label: t('stock_report.type') },
-              { key: 'product', label: t('stock_report.product') },
+              { key: 'product', label: t('stock_report.product'), phone: 'title' },
               { key: 'total', label: t('stock_report.total') },
-              { key: 'available', label: t('stock_report.available') },
+              { key: 'available', label: t('stock_report.available'), phone: 'emphasis' },
               { key: 'assigned', label: t('stock_report.assigned') },
               { key: 'last', label: t('stock_report.last_entry') },
             ]}
@@ -91,13 +93,13 @@ export const StockReportPage = () => {
                 <TableCell>{r.total}</TableCell>
                 <TableCell>{r.available}</TableCell>
                 <TableCell>{r.assigned}</TableCell>
-                <TableCell>{r.last_entry_at ?? '—'}</TableCell>
+                <TableCell>{fecha(r.last_entry_at)}</TableCell>
               </TableRow>)}
           />
           <DataTableShell
             columns={[
-              { key: 'name', label: t('stock_report.consumable') },
-              { key: 'stock', label: t('stock_report.stock') },
+              { key: 'name', label: t('stock_report.consumable'), phone: 'title' },
+              { key: 'stock', label: t('stock_report.stock'), phone: 'emphasis' },
               { key: 'minimum', label: t('stock_report.minimum') },
               { key: 'cost', label: t('stock_report.unit_cost') },
               { key: 'last', label: t('stock_report.last_entry') },

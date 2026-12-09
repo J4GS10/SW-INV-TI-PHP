@@ -82,7 +82,14 @@ export const GoodsReceiptFormPage = () => {
   });
 
   useEffect(() => {
-    procurementService.listProveedores(true).then(setSuppliers).catch(() => setSuppliers([]));
+    procurementService.listProveedores(true).then(setSuppliers).catch(() => {
+      setSuppliers([]);
+      enqueueSnackbar(t('common.error_loading'), { variant: 'warning' });
+    });
+  }, [enqueueSnackbar, t]);
+
+  useEffect(() => {
+    // Valores sugeridos (proveedor, moneda, fecha, sede): si no llegan, el formulario se llena a mano.
     goodsReceiptService.formContext().then((context) => {
       if (restored.current) return;
       setSupplierId(context.supplier_id);
@@ -126,8 +133,18 @@ export const GoodsReceiptFormPage = () => {
     warranty_months: receiptRules.warrantyError(line.warranty_months),
   });
   const dateError = receiptRules.dateError(receivedDate);
-  const canSave = useMemo(() => !!supplierId && documentNumber.trim() !== '' && !documentTaken && !dateError && lines.length > 0
-    && lines.every((line) => Object.values(lineError(line)).every((e) => e === null)), [supplierId, documentNumber, documentTaken, dateError, lines]);
+  // What still blocks saving, named: a disabled button alone does not say what to fix.
+  const missing = useMemo(() => {
+    const fields: string[] = [];
+    if (!supplierId) fields.push(t('goods_receipt.supplier'));
+    if (documentNumber.trim() === '' || documentTaken) fields.push(t('goods_receipt.document'));
+    if (dateError) fields.push(t('goods_receipt.received_date'));
+    lines.forEach((line, index) => {
+      if (Object.values(lineError(line)).some((e) => e !== null)) fields.push(t('goods_receipt.missing_line', { n: index + 1 }));
+    });
+    return fields;
+  }, [supplierId, documentNumber, documentTaken, dateError, lines, t]);
+  const canSave = missing.length === 0 && lines.length > 0;
 
   const checkDocument = async () => {
     if (!supplierId || !documentNumber.trim()) return;
@@ -165,7 +182,7 @@ export const GoodsReceiptFormPage = () => {
   const message = (code: string | null) => (code ? t(`goods_receipt.errors.${code}`) : undefined);
 
   return (<Box sx={{ maxWidth: 1100, mx: 'auto' }}>
-      <PageHeader title={t('goods_receipt.new')} subtitle={t('goods_receipt.new_help')} help="goods_receipts"/>
+      <PageHeader title={t('goods_receipt.new')} subtitle={t('goods_receipt.new_help')} crumb={t('goods_receipt.new')} help="goods_receipts"/>
       <DraftNotice draft={draft}/>
       <Stack spacing={3}>
         <SectionCard title={t('goods_receipt.document_section')}>
@@ -221,7 +238,7 @@ export const GoodsReceiptFormPage = () => {
         </SectionCard>
 
         <Stack direction="row" justifyContent="flex-end" alignItems="center" spacing={2}>
-          {!canSave && <Typography variant="caption" color="text.secondary">{t('goods_receipt.complete_required')}</Typography>}
+          {!canSave && <Typography variant="caption" color="text.secondary" role="status">{t('goods_receipt.missing', { fields: missing.join(', ') })}</Typography>}
           <Button variant="text" onClick={() => navigate('/ingresos')}>{t('common.cancel')}</Button>
           <Button variant="contained" disabled={!canSave || saving} onClick={() => { void save(); }}>{t('goods_receipt.save')}</Button>
         </Stack>

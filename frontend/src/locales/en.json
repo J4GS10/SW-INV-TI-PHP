@@ -214,31 +214,25 @@
         "subtitle": "What is pending today and what you do every day.",
         "items": {
             "approve": {
-                "title": "Approve",
                 "help": "Handle other people’s requests."
             },
             "assign": {
-                "title": "Assign or return",
                 "help": "Hand over a device or take one back."
             },
             "audit": {
-                "title": "Audit",
                 "help": "See who did what."
             },
             "complete": {
-                "title": "Complete serials",
                 "help": "Capture each unit’s serial and data."
             },
             "confirm": {
-                "title": "Confirm receipts",
+                "title": "Receipts to confirm",
                 "help": "Count and classify what arrived."
             },
             "find": {
-                "title": "Find a device",
                 "help": "Find a device and who has it."
             },
             "month_end": {
-                "title": "Month-end close",
                 "help": "Review the month’s figures."
             },
             "new_receipt": {
@@ -246,23 +240,18 @@
                 "help": "Record what arrived at the warehouse."
             },
             "people": {
-                "title": "People",
                 "help": "See employees and their devices."
             },
             "receipts": {
-                "title": "Receipts",
                 "help": "See receipts and their status."
             },
             "repair": {
-                "title": "Repairs",
                 "help": "Open or close a maintenance."
             },
             "stock": {
-                "title": "Stock and exports",
                 "help": "See and export stock, entries and assignments."
             },
             "trace": {
-                "title": "Traceability",
                 "help": "Follow a device’s history."
             }
         }
@@ -318,7 +307,7 @@
         "per_purchasing": "According to Purchasing: {{text}}",
         "optional_data_one": "Optional data ({{count}})",
         "optional_data_other": "Optional data ({{count}})",
-        "missing": "Missing: {{fields}}",
+        "missing": "To save, complete: {{fields}}.",
         "unit_details": "Data for this unit only",
         "unit_details_help": "Changes here only affect this unit, such as its MAC address or different memory.",
         "save_ready_one": "Save {{count}} ready",
@@ -334,7 +323,7 @@
         "cancelled": "Receipt cancelled.",
         "classify_help": "Count what arrived and classify each line.",
         "code": "Receipt",
-        "complete_required": "Fill in the required data to save.",
+        "missing_line": "product {{n}}",
         "completed_now": "Completed now: choose which to label",
         "confirm": "Confirm what arrived",
         "confirmed": "Receipt confirmed. It has entered inventory.",
@@ -694,7 +683,15 @@
         },
         "reactivate": "Reactivate employee (rehire)",
         "manager": "Direct manager",
-        "manager_ad_note": "Synced from Active Directory: it will be overwritten on the next sync."
+        "manager_ad_note": "Synced from Active Directory: it will be overwritten on the next sync.",
+        "work_mode": "Work arrangement",
+        "work_mode_all": "All arrangements",
+        "work_mode_help": "Where this person works within their site. Working from home does not change the site.",
+        "work_modes": {
+            "PRESENCIAL": "On-site (office)",
+            "TELETRABAJO": "Remote (home)",
+            "HIBRIDO": "Hybrid (office and home)"
+        }
     },
     "dashboard": {
         "title": "Dashboard",
@@ -1436,6 +1433,46 @@
             "invalid": "Enter an https address with a name or an IP, without a path (for example https://inventario.company.com).",
             "example": "This is how a label QR looks: {{url}}",
             "dns_note": "Before changing it, the network team must create the name in DNS pointing to the server’s fixed IP, and the server must answer that name. Labels printed afterwards will use the new address; those already printed keep the old one."
+        },
+        "ha": {
+            "title": "High availability",
+            "help": "How many copies of the application serve users on this server. With two or more, if one fails the others keep answering and nobody notices; they also share the load.",
+            "copies_label": "Application copies",
+            "option_one": "1 copy",
+            "option_many": "{{count}} copies",
+            "explain_one": "No redundancy: if the copy fails, the system restarts on its own and is unavailable for a few seconds.",
+            "explain_many": "{{count}} copies: if one fails, the others keep serving while it recovers on its own.",
+            "host": "Server: {{cpus}} processors and {{memory}} GB of memory; up to {{max}} copies fit.",
+            "not_enough_memory": "This server does not have enough memory for that many copies.",
+            "apply": "Apply",
+            "applying": "Applying {{count}} copies…",
+            "requested": "Change requested: it takes effect in a few seconds.",
+            "failed": "The last change could not be applied: {{message}}",
+            "insufficient_memory": "This server does not have enough memory for that many copies: it supports up to {{max}}. Choose fewer copies or add memory to the server.",
+            "agent_down": "The high-availability agent is not responding, so the copies cannot be changed. The system keeps working. To recover it, deploy again (herramientas/desplegar.sh).",
+            "client_ip_hidden": "This server runs {{engine}}, which hides the users' real IP address: everyone shows up with the same address in the audit log and in sessions. To record each user's IP, install the system on Docker Engine on Linux (a Linux server, or WSL 2 on Windows with mirrored networking). See docs/INSTALACION_CLIENTE.md, \"IP real de los usuarios\".",
+            "services_title": "Service status",
+            "col_service": "Service",
+            "col_copies": "Running",
+            "col_state": "Status",
+            "healthy_of": "{{healthy}} of {{expected}}",
+            "status_success": "Good",
+            "status_warning": "Incomplete",
+            "status_error": "Down",
+            "single_note": "The database, file storage and cache have a single copy on this server: they restart on their own if they fail and are backed up daily.",
+            "confirm_title": "Switch to {{count}} copies?",
+            "confirm_text": "The change does not interrupt connected users. Enter your password to confirm it.",
+            "password": "Your password",
+            "service": {
+                "api_php": "Application (API)",
+                "frontend": "Screens",
+                "mercure": "Live updates",
+                "worker_php": "Background tasks",
+                "caddy": "Secure entry (HTTPS)",
+                "oracle": "Database",
+                "redis": "Cache",
+                "minio": "Attachments"
+            }
         }
     },
     "attachments": {
@@ -1918,6 +1955,7 @@
                 "codes": {
                     "OK": "Test successful.",
                     "AUTH_FAILED": "Wrong username or password. After an authentication failure the system pauses attempts for 15 min to avoid locking the account in AD.",
+                    "DESTINATION_NOT_ALLOWED": "That server is an internal service of this system: enter the company mail server or domain controller.",
                     "CONNECTION_FAILED": "Could not connect to the server. Check the host name, the port and that the firewall allows the connection.",
                     "TLS_FAILED": "TLS negotiation failed. Check the security type and port (587 = STARTTLS, 465 = SSL/TLS) and the server certificate.",
                     "SENDER_REJECTED": "The server rejected the sender. The account is not allowed to send as that address.",
@@ -2004,6 +2042,10 @@
         "HOSTNAME_ALREADY_EXISTS": "That hostname is already in use.",
         "MONTH_ALREADY_CLOSED": "That month is already closed.",
         "MONTH_NOT_FINISHED": "Only a finished month can be closed.",
+        "INTEGRATION_HOST_NOT_ALLOWED": "The mail or directory server cannot be an internal service of this system. Enter the company server.",
+        "MONTH_CLOSED_BY_SITE": "That month was already closed site by site: it cannot also be closed for all sites (the figures would be counted twice).",
+        "MONTH_CLOSED_FOR_ALL_SITES": "That month was already closed for all sites: a single site cannot also be closed separately (the figures would be counted twice).",
+        "UPLOAD_FAILED": "The file did not reach the server completely. Please try again.",
         "SERIAL_NUMBER_ALREADY_EXISTS": "An asset with that serial number already exists.",
         "INSUFFICIENT_PERMISSIONS": "You do not have permission to perform this operation.",
         "ONLY_SUPER_ADMIN_CAN_CREATE_ADMINS": "Only a super administrator can create administrators.",
@@ -2397,7 +2439,9 @@
         "CARTRIDGE_NOT_REFILLABLE": "Only a refillable cartridge can be refilled.",
         "CARTRIDGE_REASON_INVALID": "Choose why it is removed.",
         "LEVEL_ABOVE_PREVIOUS": "A reading cannot raise the level; if you refilled it, use Refill.",
-        "REFILL_BELOW_CURRENT": "After refilling, the level must be above the current one."
+        "REFILL_BELOW_CURRENT": "After refilling, the level must be above the current one.",
+        "HA_AGENT_UNAVAILABLE": "The high-availability agent is not responding, so the change cannot be applied. Deploy the system again.",
+        "HA_NOT_ENOUGH_RESOURCES": "This server does not have enough memory for that many copies."
     },
     "catalog": {
         "states": {
@@ -3227,6 +3271,7 @@
         "approve": "Approve",
         "reject": "Reject",
         "cancel_request": "Cancel request",
+        "cancel_confirm": "Cancel this request? The approver will no longer see it as pending.",
         "own_request": "Your own request: someone else approves it.",
         "approve_title": "Approve request",
         "reject_title": "Reject request",
@@ -3960,8 +4005,8 @@
         "license_released": "The license was released."
     },
     "notifications": {
-        "title_one": "{{count}} pending notice",
-        "title_other": "{{count}} pending notices"
+        "title_one": "{{count}} item to attend to",
+        "title_other": "{{count}} items to attend to"
     },
     "help": {
         "how_to": "How is it done?",
@@ -4339,6 +4384,7 @@
         "add_photo": "Add profile photo",
         "change_photo": "Change profile photo",
         "remove_photo": "Remove photo",
+        "remove_photo_confirm": "Remove your profile photo? Your initials will be shown instead.",
         "photo_saved": "Profile photo updated.",
         "photo_removed": "Profile photo removed.",
         "photo_too_large": "The photo is larger than 5 MB. Choose a lighter image."
@@ -4496,7 +4542,9 @@
             "empty": "No alerts. They will show up here when something crosses its threshold.",
             "mark_all": "Mark all as read",
             "resolved": "Already resolved",
-            "settings": "Choose which alerts I get"
+            "settings": "Choose which alerts I get",
+            "unread_one": "{{count}} unread",
+            "unread_other": "{{count}} unread"
         },
         "kinds": {
             "consumable_low": "Low consumable stock",

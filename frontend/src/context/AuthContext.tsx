@@ -188,7 +188,10 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   // renueva el token para tomar los permisos nuevos; si la sesión ya no vale, sale.
   useEffect(() => {
     if (!isAuthenticated) return undefined;
-    liveUpdates.start();
+    // Mientras la sesión siga abierta, los avisos no se cortan: si el permiso de escucha vence (pestaña
+    // oculta, persona sin actividad), se renueva con la sesión. El cierre por inactividad lo sigue
+    // decidiendo el temporizador de abajo, que al vencer cierra la sesión y detiene los avisos.
+    liveUpdates.start(() => refreshAccessToken().then((token) => token !== null));
     const unsubscribe = liveUpdates.subscribe(({ resource }) => {
       if (resource !== 'me') return;
       void authService.me().then(() => renewSession()).catch(() => undefined);

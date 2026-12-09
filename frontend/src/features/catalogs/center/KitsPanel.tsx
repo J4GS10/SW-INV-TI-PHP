@@ -19,6 +19,7 @@ import { softwareService } from '../../software/softwareService';
 import { Dialog } from '../../../components/ui/Dialog';
 import { useLiveRefresh } from '../../../hooks/useLiveRefresh';
 import { withRowVersion } from '../../../api/rowVersion';
+import { useLatestRequest } from '../../../hooks/useLatestRequest';
 
 type Opcion = { id: number; nombre: string };
 
@@ -46,16 +47,19 @@ export const KitsPanel = () => {
   const [editando, setEditando] = useState<{ id: number | null; kit?: KitEstandar; datos: KitEstandarInput } | null>(null);
   const [por, setPor] = useState<'cargo' | 'departamento'>('cargo');
 
+  const latestCargar = useLatestRequest();
   const cargar = useCallback(async () => {
+      const isLatest = latestCargar();
     setLoading(true);
     try {
       setKits(await catalogoConfigService.kits());
+      if (!isLatest()) return;
     } catch (err) {
       enqueueSnackbar(getApiErrorMessage(err, t('common.error_loading')), { variant: 'error' });
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
-  }, [enqueueSnackbar, t]);
+  }, [latestCargar, enqueueSnackbar, t]);
   useLiveRefresh(cargar);
 
   useEffect(() => {
@@ -157,8 +161,8 @@ export const KitsPanel = () => {
             <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
               {canAdminInventory && (
                 <>
-                  <Tooltip title={t('common.edit')}><IconButton size="small" onClick={() => abrir(k)}><EditIcon fontSize="small" /></IconButton></Tooltip>
-                  <Tooltip title={t('common.delete')}><IconButton size="small" onClick={() => void borrar(k)}><DeleteIcon fontSize="small" /></IconButton></Tooltip>
+                  <Tooltip title={t('common.edit')}><IconButton aria-label={t('common.edit')} size="small" onClick={() => abrir(k)}><EditIcon fontSize="small" /></IconButton></Tooltip>
+                  <Tooltip title={t('common.delete')}><IconButton aria-label={t('common.delete')} size="small" onClick={() => void borrar(k)}><DeleteIcon fontSize="small" /></IconButton></Tooltip>
                 </>
               )}
             </TableCell>

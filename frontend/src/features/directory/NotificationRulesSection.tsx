@@ -164,7 +164,7 @@ export const NotificationRulesSection = () => {
               </TableCell>
               <TableCell align="right">
                 <Tooltip title={t('common.edit') as string}>
-                  <IconButton size="small" color="primary" onClick={() => setEditing(r)}>
+                  <IconButton aria-label={t('common.edit') as string} size="small" color="primary" onClick={() => setEditing(r)}>
                     <EditIcon fontSize="small" />
                   </IconButton>
                 </Tooltip>

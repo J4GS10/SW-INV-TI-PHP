@@ -4,6 +4,7 @@ import CheckIcon from '@mui/icons-material/Check';
 import CloseIcon from '@mui/icons-material/Close';
 import UndoIcon from '@mui/icons-material/Undo';
 import { useTranslation } from 'react-i18next';
+import { useConfirm } from '../../components/confirm-context';
 import { useCatalogLabel } from '../../hooks/useCatalogo';
 import { useSnackbar } from 'notistack';
 import { DataTableShell, PageHeader } from '../../components/ui';
@@ -15,6 +16,7 @@ import { formatDateTimeValue } from '../../utils/dates';
 import { approvalSummaryLabel } from '../../utils/catalogLabels';
 import { Dialog } from '../../components/ui/Dialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { useLatestRequest } from '../../hooks/useLatestRequest';
 
 const COLOR: Record<EstadoAprobacion, 'warning' | 'success' | 'error' | 'default'> = {
   PENDIENTE: 'warning', APROBADA: 'success', RECHAZADA: 'error', ANULADA: 'default',
@@ -28,6 +30,7 @@ type Accion = { tipo: 'aprobar' | 'rechazar'; solicitud: Aprobacion } | null;
  */
 export const AprobacionesPage = () => {
   const { t, i18n } = useTranslation();
+  const confirm = useConfirm();
   const motivoBaja = useCatalogLabel('motivos-baja');
   const destinoBaja = useCatalogLabel('destinos-baja');
   const { enqueueSnackbar } = useSnackbar();
@@ -39,17 +42,20 @@ export const AprobacionesPage = () => {
   const [comentario, setComentario] = useState('');
   const [enviando, setEnviando] = useState(false);
 
+  const latestCargar = useLatestRequest();
   const cargar = useCallback(async () => {
+      const isLatest = latestCargar();
     setLoading(true);
     try {
       const todas = await aprobacionService.listar(vista === 'PENDIENTE' ? { estado: 'PENDIENTE' } : {});
+      if (!isLatest()) return;
       setFilas(vista === 'PENDIENTE' ? todas : todas.filter((a) => a.APR_Estado !== 'PENDIENTE'));
     } catch (err) {
       enqueueSnackbar(getApiErrorMessage(err, t('common.error_loading')), { variant: 'error' });
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
-  }, [enqueueSnackbar, t, vista]);
+  }, [latestCargar, enqueueSnackbar, t, vista]);
 
   useEffect(() => { cargar(); }, [cargar]);
   useLiveRefresh(cargar);
@@ -76,6 +82,7 @@ export const AprobacionesPage = () => {
   };
 
   const anular = async (a: Aprobacion) => {
+    if (!(await confirm({ message: t('approvals.cancel_confirm'), destructive: true, confirmText: t('approvals.cancel_request') }))) return;
     try {
       await aprobacionService.anular(a.APR_Aprobacion);
       enqueueSnackbar(t('approvals.cancelled_ok'), { variant: 'info' });

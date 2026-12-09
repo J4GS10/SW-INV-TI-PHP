@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { SesionActiva } from '../../../types/users';
 import { deviceLabel, isMobile } from './sessionDevice';
+import { formatDateTimeValue } from '../../../utils/dates';
 
 interface Props {
   sessions: SesionActiva[];
@@ -15,12 +16,7 @@ interface Props {
   showOwner?: boolean;
 }
 
-const formatDateTime = (value: string | null, locale: string) => {
-  if (!value) return '—';
-  // Las fechas del backend son UTC sin zona.
-  const date = new Date(value.endsWith('Z') ? value : `${value}Z`);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString(locale);
-};
+const formatDateTime = (value: string | null, language: string) => formatDateTimeValue(value, language);
 
 /** Sesiones activas (dispositivo, IP, método y última actividad), con cierre individual. */
 export const SessionsList = ({ sessions, onCloseSession, busyId, showOwner }: Props) => {

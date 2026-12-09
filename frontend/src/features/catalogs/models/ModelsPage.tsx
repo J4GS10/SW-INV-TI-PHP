@@ -16,6 +16,7 @@ import { SearchInput } from '../../../components/SearchInput';
 import { CollapsibleToolbar } from '../../../components/CollapsibleToolbar';
 import { useConfirm } from '../../../components/confirm-context';
 import { useLiveRefresh } from '../../../hooks/useLiveRefresh';
+import { useLatestRequest } from '../../../hooks/useLatestRequest';
 export const ModelsPage = () => {
     const { t } = useTranslation();
     const confirm = useConfirm();
@@ -49,22 +50,25 @@ export const ModelsPage = () => {
     }, [enqueueSnackbar, t]);
     // Carga Modelos
     const [loadError, setLoadError] = useState(false);
+    const latestLoadModelos = useLatestRequest();
     const loadModelos = useCallback(async () => {
+        const isLatest = latestLoadModelos();
         setLoading(true);
         try {
             const data = Number(selectedMarca) === 0
                 ? await assetService.getModelosFlat() as unknown as Modelo[]
                 : await catalogService.getModelos(Number(selectedMarca));
+            if (!isLatest()) return;
             setModelos(data);
             setLoadError(false);
         }
         catch {
-            setLoadError(true);
+            if (isLatest()) setLoadError(true);
         }
         finally {
-            setLoading(false);
+            if (isLatest()) setLoading(false);
         }
-    }, [selectedMarca]);
+    }, [latestLoadModelos, selectedMarca]);
     useLiveRefresh(loadModelos);
     useEffect(() => {
         loadModelos();
@@ -144,12 +148,12 @@ export const ModelsPage = () => {
               </Button>
 
               <Tooltip title={t('common.edit')}>
-                <IconButton size="small" onClick={() => handleEdit(row)} sx={{ color: 'primary.main' }}>
+                <IconButton aria-label={t('common.edit')} size="small" onClick={() => handleEdit(row)} sx={{ color: 'primary.main' }}>
                   <EditIcon fontSize="small"/>
                 </IconButton>
               </Tooltip>
               <Tooltip title={t('common.delete')}>
-                <IconButton size="small" onClick={() => handleDelete(row.MOD_Modelo)} sx={{ color: 'error.main' }}>
+                <IconButton aria-label={t('common.delete')} size="small" onClick={() => handleDelete(row.MOD_Modelo)} sx={{ color: 'error.main' }}>
                   <DeleteIcon fontSize="small"/>
                 </IconButton>
               </Tooltip>

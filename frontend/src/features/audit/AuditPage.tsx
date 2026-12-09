@@ -16,6 +16,9 @@ import type { SupportedLanguage } from '../../types/language';
 import { CollapsibleToolbar } from '../../components/CollapsibleToolbar';
 import { Dialog } from '../../components/ui/Dialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { DateField } from '../../components/ui/DateField';
+import { formatDateTimeValue, localDayEndIso, localDayStartIso } from '../../utils/dates';
+import { useLatestRequest } from '../../hooks/useLatestRequest';
 const ACCIONES = [
     '', 'CREATE', 'UPDATE', 'DELETE', 'DELETE_LOGIC',
     'ASSIGN', 'RETURN', 'TRANSFER', 'INSTALL', 'UNINSTALL',
@@ -40,12 +43,6 @@ const ENTIDADES = [
     'INV_ESPECIFICACION', 'INV_LICENCIA_CLAVE', 'INV_TOMA_INVENTARIO', 'INV_TIPO_LICENCIA',
     'INV_TIPO_MANTENIMIENTO', 'INV_ESTADO_OPERATIVO', 'INV_APROBACION',
 ];
-const formatAuditDate = (value: string) => {
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime()))
-        return value;
-    return date.toLocaleString();
-};
 const formatSnapshotValue = (value: unknown) => {
     if (value == null || value === '')
         return '—';
@@ -70,7 +67,7 @@ const evidenceBoxSx: SxProps<Theme> = (theme) => ({
     wordBreak: 'break-word',
 });
 export const AuditPage = () => {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const { enqueueSnackbar } = useSnackbar();
     const [items, setItems] = useState<AuditEvent[]>([]);
     const [total, setTotal] = useState(0);
@@ -82,7 +79,9 @@ export const AuditPage = () => {
     const [toDate, setToDate] = useState('');
     const [loading, setLoading] = useState(true);
     const [selected, setSelected] = useState<AuditEvent | null>(null);
+    const latestLoad = useLatestRequest();
     const load = useCallback(async () => {
+        const isLatest = latestLoad();
         setLoading(true);
         try {
             const data = await auditService.list({
@@ -90,9 +89,10 @@ export const AuditPage = () => {
                 limit: rowsPerPage,
                 accion: accion || undefined,
                 entidad: entidad || undefined,
-                from_date: fromDate || undefined,
-                to_date: toDate || undefined,
+                from_date: fromDate ? localDayStartIso(fromDate) : undefined,
+                to_date: toDate ? localDayEndIso(toDate) : undefined,
             });
+            if (!isLatest()) return;
             setItems(data.items);
             setTotal(data.total);
         }
@@ -100,17 +100,17 @@ export const AuditPage = () => {
             enqueueSnackbar(t('common.error_loading'), { variant: 'error' });
         }
         finally {
-            setLoading(false);
+            if (isLatest()) setLoading(false);
         }
-    }, [accion, entidad, enqueueSnackbar, fromDate, page, rowsPerPage, t, toDate]);
+    }, [latestLoad, accion, entidad, enqueueSnackbar, fromDate, page, rowsPerPage, t, toDate]);
     useEffect(() => { load(); }, [load]);
     useLiveRefresh(load);
     // Exportación del servidor: todo el rango filtrado (no solo la página visible),
     // limitada al alcance del lector y registrada en la propia bitácora.
     const exportCSV = async (exportLanguage: SupportedLanguage) => {
         const params = new URLSearchParams();
-        if (fromDate) params.set('from_date', fromDate);
-        if (toDate) params.set('to_date', toDate);
+        if (fromDate) params.set('from_date', localDayStartIso(fromDate));
+        if (toDate) params.set('to_date', localDayEndIso(toDate));
         // Exporta exactamente lo filtrado en pantalla.
         if (accion) params.set('accion', accion);
         if (entidad) params.set('entidad', entidad);
@@ -163,8 +163,8 @@ export const AuditPage = () => {
           <TextField select size="small" label={t('audit.entity')} value={entidad} onChange={(e) => { setEntidad(e.target.value); setPage(0); }} sx={filterSx}>
             {ENTIDADES.map((e) => <MenuItem key={e || 'all'} value={e}>{e ? entidadLabel(e) : t('audit.all')}</MenuItem>)}
           </TextField>
-          <TextField size="small" type="datetime-local" label={t('audit.from')} value={fromDate} onChange={(e) => { setFromDate(e.target.value); setPage(0); }} InputLabelProps={{ shrink: true }} sx={filterSx}/>
-          <TextField size="small" type="datetime-local" label={t('audit.to')} value={toDate} onChange={(e) => { setToDate(e.target.value); setPage(0); }} InputLabelProps={{ shrink: true }} sx={filterSx}/>
+          <DateField size="small" label={t('audit.from')} value={fromDate} inputProps={{ max: toDate || undefined }} onChange={(e) => { setFromDate(e.target.value); setPage(0); }}/>
+          <DateField size="small" label={t('audit.to')} value={toDate} inputProps={{ min: fromDate || undefined }} onChange={(e) => { setToDate(e.target.value); setPage(0); }}/>
         </Box>
       </CollapsibleToolbar>
 
@@ -187,7 +187,7 @@ export const AuditPage = () => {
         emptyTitle={t('audit.empty')}
         renderRow={(ev) => (<TableRow key={ev.AUD_Auditoria} hover {...rowLink(() => setSelected(ev))} sx={{ cursor: 'pointer', '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: -2 } }} tabIndex={0} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelected(ev); } }}>
             <TableCell sx={{ fontFamily: '"Roboto Mono", "Consolas", monospace', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
-              {formatAuditDate(ev.AUD_Fecha_Hora)}
+              {formatDateTimeValue(ev.AUD_Fecha_Hora, i18n.language)}
             </TableCell>
             <TableCell><Tooltip title={ev.AUD_Accion}><Chip label={accionLabel(ev.AUD_Accion)} size="small" color={colorFor(ev.AUD_Accion)}/></Tooltip></TableCell>
             <TableCell>
@@ -219,7 +219,7 @@ export const AuditPage = () => {
                 {t('audit.snapshot_for')} {entidadLabel(selected.AUD_Entidad_Afectada)}
               </Typography>
               <Typography variant="caption" color="text.secondary">
-                {formatAuditDate(selected.AUD_Fecha_Hora)}
+                {formatDateTimeValue(selected.AUD_Fecha_Hora, i18n.language)}
               </Typography>
             </Box>
             <Chip label={accionLabel(selected.AUD_Accion)} size="small" color={colorFor(selected.AUD_Accion)}/>

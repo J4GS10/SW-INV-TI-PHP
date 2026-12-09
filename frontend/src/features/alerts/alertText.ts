@@ -6,6 +6,7 @@ import {
   FINANCE_EXPORT_ROLES, INVENTORY_ROLES, SOFTWARE_PAGE_ROLES, STOCK_ROLES, WARRANTY_ROLES,
 } from '../../utils/roles';
 import type { AlertNotification } from './alertService';
+import { localeFor } from '../../utils/dates';
 
 /**
  * Pantalla que abre el aviso para este rol (las mismas rutas y roles de App.tsx). Sin pantalla
@@ -45,7 +46,7 @@ type Params = AlertNotification['params'];
 export function formatMonth(value: unknown, language: string): string {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}$/.test(value)) return String(value ?? '');
   const [y, m] = value.split('-').map(Number);
-  return new Intl.DateTimeFormat(language, { month: 'long', year: 'numeric' }).format(new Date(y, m - 1, 1));
+  return new Intl.DateTimeFormat(localeFor(language), { month: 'long', year: 'numeric' }).format(new Date(y, m - 1, 1));
 }
 
 /** Clave de traducción del título: algunas clases tienen variantes (vencida, completada, con sede). */

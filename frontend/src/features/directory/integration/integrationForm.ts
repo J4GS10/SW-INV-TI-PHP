@@ -2,6 +2,8 @@ import type { TFunction } from 'i18next';
 import { parseApiDate } from '../../../utils/dates';
 import { isValidEmail } from '../directoryUtils';
 import type { IntegrationMode, IntegrationOut, IntegrationUpdate, MailProvider, SmtpSecurity } from '../types';
+import i18n from '../../../i18n';
+import { formatTime as formatTimeValue } from '../../../utils/dates';
 
 /* Estado del formulario de integración de correo y directorio, y sus reglas (sin React). */
 
@@ -138,8 +140,7 @@ export const withPreset = (prev: FormState, p: Preset): FormState => {
 // El servidor envía UTC sin zona: parseApiDate lo interpreta como UTC.
 export const isFuture = (iso: string | null): iso is string => !!iso && (parseApiDate(iso)?.getTime() ?? 0) > Date.now();
 
-export const formatTime = (iso: string) =>
-  (parseApiDate(iso) ?? new Date(iso)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+export const formatTime = (iso: string) => formatTimeValue(iso, i18n.language);
 
 /* ─────────────────────────── Validación ─────────────────────────── */
 

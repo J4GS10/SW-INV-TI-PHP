@@ -386,7 +386,7 @@ export const EntregaPuestoForm = ({ personaFija, personaInicial, activosIniciale
             )}
           />
           {lista.length > 0 ? (
-            <Table size="small">
+            <Box sx={{ overflowX: 'auto' }}><Table size="small">
               <TableHead>
                 <TableRow>
                   <TableCell>{t('assets.table.code')}</TableCell>
@@ -423,7 +423,7 @@ export const EntregaPuestoForm = ({ personaFija, personaInicial, activosIniciale
                   );
                 })}
               </TableBody>
-            </Table>
+            </Table></Box>
           ) : (
             <Typography variant="body2" color="text.secondary">{t('handover.empty_list')}</Typography>
           )}

@@ -7,6 +7,7 @@ import { z } from 'zod';
 import type { TFunction } from 'i18next';
 
 import { DEFAULT_PHONE_COUNTRY, phoneProblem } from '../utils/phone';
+import { WORK_MODES } from '../types/users';
 
 // Sin compilar esquemas con new Function: la CSP (script-src sin 'unsafe-eval') lo bloquea y Firefox lo
 // reporta como error de consola. Validar sin JIT es igual de correcto y basta para estos formularios.
@@ -118,6 +119,7 @@ export const personSchema = (creating: boolean) => z.object({
   CAR_Cargo: choice(),
   PER_Jefe: z.string().nullish(),
   SED_Sede: choice(creating),
+  PER_Modalidad: z.enum(WORK_MODES).optional(),
 }).superRefine(phoneCheck('PER_Telefono_Pais', 'PER_Telefono_Numero'));
 
 export const providerSchema = z.object({

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/auth-context';
 import { AccountSecurityDialog } from '../features/auth/AccountSecurityDialog';
 import { ChangePasswordDialog } from '../features/auth/ChangePasswordDialog';
+import { formatDate } from '../utils/dates';
 
 /**
  * While MFA was skipped in this first sign-in (or the account has a temporary
@@ -17,7 +18,7 @@ export const MfaDueBanner = () => {
 
   if (mfaDue === null && !mfaSkipped) return null;
   const message = mfaDue !== null
-    ? t('security.mfa_due.message', { date: new Date(mfaDue * 1000).toLocaleDateString(i18n.language, { day: 'numeric', month: 'long', year: 'numeric' }) })
+    ? t('security.mfa_due.message', { date: formatDate(mfaDue * 1000, i18n.language) })
     : t('security.mfa_due.skipped');
 
   return (

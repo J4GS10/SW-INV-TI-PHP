@@ -32,12 +32,9 @@ import { CollapsibleToolbar } from '../../components/CollapsibleToolbar';
 import { useConfirm } from '../../components/confirm-context';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
-const formatDate = (value?: string | null) => {
-    if (!value)
-        return '-';
-    const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString();
-};
+import i18n from '../../i18n';
+import { formatDate as formatDateValue } from '../../utils/dates';
+const formatDate = (value?: string | null) => formatDateValue(value, i18n.language);
 const licensesPanelSx: SxProps<Theme> = (theme) => ({
     my: 2,
     ml: { xs: 0, md: 6 },

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   Alert, Autocomplete, Box, Button, Paper, Stack, Step, StepContent, StepLabel, Stepper, TextField, Typography,
 } from '@mui/material';
@@ -6,6 +6,8 @@ import PersonAddIcon from '@mui/icons-material/PersonAdd';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { useSnackbar } from 'notistack';
+import { useLiveRefresh } from '../../hooks/useLiveRefresh';
 import { ContextCaption, PageHeader } from '../../components/ui';
 import { useAuth } from '../../context/auth-context';
 import { useEntityContext } from '../../hooks/useEntityContext';
@@ -42,10 +44,15 @@ export const OnboardingPage = () => {
   const [usuarioCreado, setUsuarioCreado] = useState(false);
   const [crearUsuario, setCrearUsuario] = useState(false);
 
-  const cargarPersonas = () => movementService.getPersonasLookup()
+  const { enqueueSnackbar } = useSnackbar();
+  const cargarPersonas = useCallback(() => movementService.getPersonasLookup()
     .then((p) => setPersonas(p.filter((x) => x.PER_Estado !== false)))
-    .catch(() => setPersonas([]));
-  useEffect(() => { void cargarPersonas(); }, []);
+    .catch(() => {
+      setPersonas([]);
+      enqueueSnackbar(t('common.error_loading'), { variant: 'warning' });
+    }), [enqueueSnackbar, t]);
+  useLiveRefresh(cargarPersonas);
+  useEffect(() => { void Promise.resolve().then(cargarPersonas); }, [cargarPersonas]);
 
   const ctx = useEntityContext(persona?.PER_Persona ?? null, suggestionService.persona);
   const yaTieneUsuario = !!ctx.data?.usuario;

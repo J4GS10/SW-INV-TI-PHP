@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-    Box, Typography, TableCell, TableRow, Chip, IconButton, CircularProgress, Button, Tooltip, Select, MenuItem, FormControl, InputLabel, Checkbox,
+    Box, TableCell, TableRow, IconButton, Button, Tooltip, Checkbox,
 } from '@mui/material';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { PageHeader, StatusChip, DataTableShell } from '../../components/ui';
@@ -11,7 +11,6 @@ import AddIcon from '@mui/icons-material/Add';
 import QrCodeScannerIcon from '@mui/icons-material/QrCodeScanner';
 import AssignmentIndIcon from '@mui/icons-material/AssignmentInd';
 import AssignmentReturnIcon from '@mui/icons-material/AssignmentReturn';
-import FileDownloadIcon from '@mui/icons-material/FileDownload';
 import { useTranslation } from 'react-i18next';
 import { stateLabel, stateVariant, catalogSlug } from '../../utils/catalogLabels';
 import { useSnackbar } from 'notistack';
@@ -29,15 +28,15 @@ import PlaceIcon from '@mui/icons-material/Place';
 import { InstalacionAreaDialog } from '../operations/InstalacionAreaDialog';
 import { reglasDe } from '../../utils/clasesActivo';
 import { usePermissions } from '../../hooks/usePermissions';
-import { SearchInput } from '../../components/SearchInput';
 import { normalizeLanguage } from '../../types/language';
-import { CollapsibleToolbar } from '../../components/CollapsibleToolbar';
 import { useAccionPagina, useWorkspace } from '../../context/workspace-context';
 import { RowActionsMenu, type RowAction } from '../../components/RowActionsMenu';
 import { accionesDisponibles, type AccionActivo } from '../../utils/acciones';
 import { serialLabel } from '../../utils/assetDisplay';
 import type { SortState } from '../../components/ui/tableSort';
 import { BatchEditDialog } from './BatchEditDialog';
+import { AssetsBulkToolbar } from './AssetsBulkToolbar';
+import { AssetsFilters } from './AssetsFilters';
 import { TableSettingsMenu } from '../../components/TableSettingsMenu';
 import { useTableConfig } from '../../hooks/useTableConfig';
 import { useAuth } from '../../context/auth-context';
@@ -45,9 +44,9 @@ import { useMediaQuery, type Theme } from '@mui/material';
 import BuildIcon from '@mui/icons-material/Build';
 import HistoryIcon from '@mui/icons-material/History';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
-import EditNoteIcon from '@mui/icons-material/EditNote';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
 import { useFilePreview } from '../../components/file-preview/file-preview-context';
+import { useLatestRequest } from '../../hooks/useLatestRequest';
 
 /** Parámetros de la URL que forman una vista (la página no cuenta). */
 const CLAVES_VISTA = ['q', 'tipo', 'estado'];
@@ -110,7 +109,6 @@ export const AssetsPage = () => {
 
     // ── Selección (persiste entre páginas) ──────────────────────────────────
     const [seleccion, setSeleccion] = useState<Map<string, Activo>>(new Map());
-    const [downloadingLabels, setDownloadingLabels] = useState(false);
     const [bajaLote, setBajaLote] = useState<Activo[] | null>(null);
     const [edicionLote, setEdicionLote] = useState<Activo[] | null>(null);
     // Columnas visibles y densidad: preferencia del usuario en esta página.
@@ -136,21 +134,27 @@ export const AssetsPage = () => {
 
     // ── Cargar catálogos (en caché: navegar de vuelta es inmediato) ─────────
     useEffect(() => {
+        let incompleto = false;
+        const vacio = <T,>(): T[] => { incompleto = true; return []; };
         Promise.all([
-            assetService.getMarcas().catch(() => [] as Marca[]),
-            assetService.getTipos().catch(() => [] as TipoActivo[]),
-            assetService.getEstados().catch(() => [] as EstadoOperativo[]),
-            catalogService.getModelosFlat().catch(() => [] as Modelo[]),
+            assetService.getMarcas().catch(() => vacio<Marca>()),
+            assetService.getTipos().catch(() => vacio<TipoActivo>()),
+            assetService.getEstados().catch(() => vacio<EstadoOperativo>()),
+            catalogService.getModelosFlat().catch(() => vacio<Modelo>()),
         ]).then(([marcasData, tiposData, estadosData, modelosFlat]) => {
             setMarcas(marcasData);
             setTipos(tiposData);
             setEstados(estadosData);
             setModelos(modelosFlat);
+            // Sin catálogos los filtros quedan vacíos: se avisa en lugar de mostrar listas vacías sin explicación.
+            if (incompleto) enqueueSnackbar(t('common.error_loading'), { variant: 'warning' });
         });
-    }, []);
+    }, [enqueueSnackbar, t]);
 
     // ── Cargar página de activos (server-side) ──────────────────────────────
+    const latestLoadActivos = useLatestRequest();
     const loadActivos = useCallback(async () => {
+        const isLatest = latestLoadActivos();
         setLoading(true);
         try {
             const result = await assetService.searchActivos({
@@ -162,14 +166,15 @@ export const AssetsPage = () => {
                 sort: orden?.key,
                 sort_dir: orden?.direction,
             });
+            if (!isLatest()) return;
             setActivos(result.items);
             setTotal(result.total);
         } catch {
             enqueueSnackbar(t('common.error_loading'), { variant: 'error' });
         } finally {
-            setLoading(false);
+            if (isLatest()) setLoading(false);
         }
-    }, [q, tipoFilter, estadoFilter, page, rowsPerPage, orden, enqueueSnackbar, t]);
+    }, [latestLoadActivos, q, tipoFilter, estadoFilter, page, rowsPerPage, orden, enqueueSnackbar, t]);
 
     useEffect(() => { loadActivos(); }, [loadActivos]);
     useLiveRefresh(loadActivos);
@@ -192,6 +197,20 @@ export const AssetsPage = () => {
         // location.search solo se usa para volver; no debe recargar la ficha.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [codigo, agregarReciente, enqueueSnackbar, navigate, t]);
+
+    // La ficha abierta muestra el equipo guardado en `selected`: si otra persona lo cambia,
+    // se vuelve a leer (la lista se recarga aparte). No mientras se edita, para no pisar el formulario.
+    const selectedId = selected?.ACT_Activo;
+    const reloadSelected = useCallback(async () => {
+        if (!selectedId) return;
+        try {
+            const fresh = await assetService.getActivo(selectedId);
+            setSelected((current) => (current?.ACT_Activo === fresh.ACT_Activo ? fresh : current));
+        } catch {
+            // Dado de baja o fuera de su alcance: la ficha queda como estaba.
+        }
+    }, [selectedId]);
+    useLiveRefresh(reloadSelected, { enabled: detailOpen && !editOpen });
 
     // «?nuevo=1» (paleta de comandos o atajo) abre el alta.
     useEffect(() => {
@@ -287,46 +306,11 @@ export const AssetsPage = () => {
             .map((a) => ({ key: a, ...def[a] }));
     };
 
-    const handleDownloadLabels = async () => {
-        const ids = [...seleccion.keys()];
-        if (ids.length > 200) {
-            enqueueSnackbar(t('assets.labels.too_many_selected'), { variant: 'warning' });
-            return;
-        }
-        setDownloadingLabels(true);
-        try {
-            const blob = await assetService.downloadLabels({ activos_ids: ids }, normalizeLanguage(i18n.resolvedLanguage));
-            showBlob(blob, `etiquetas-activos-${ids.length}.pdf`);
-            enqueueSnackbar(t('assets.labels.downloaded'), { variant: 'success' });
-        } catch (error: unknown) {
-            enqueueSnackbar(getApiErrorMessage(error, t('common.error_generic')), { variant: 'error' });
-        } finally {
-            setDownloadingLabels(false);
-        }
-    };
-
     const esAsignado = (a: Activo) => getEstadoInfo(a.EOP_Estado_Operativo)?.EOP_Nombre === 'Asignado';
-    const devolverSeleccion = () => {
-        const asignados = [...seleccion.values()].filter(esAsignado);
-        if (asignados.length === 0) {
-            enqueueSnackbar(t('bulk.none_assigned'), { variant: 'info' });
-            return;
-        }
-        abrirDevolucion({ activos: asignados, onDone: tras });
-    };
-
-    const exportarSeleccion = () => {
-        const celda = (v: string | null | undefined) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-        const filas = [
-            [t('assets.table.code'), t('assets.table.type'), t('assets.dialog.brand'), t('assets.dialog.model'),
-                t('assets.table.serial'), t('assets.table.host'), t('assets.table.status')],
-            ...[...seleccion.values()].map((a) => [a.ACT_Codigo_Interno, getTipoName(a.TAC_Tipo_Activo), getMarcaName(a.MOD_Modelo),
-                getModeloName(a.MOD_Modelo), a.ACT_Serie_Fabricante, a.ACT_Hostname ?? '',
-                stateLabel(t, getEstadoInfo(a.EOP_Estado_Operativo)?.EOP_Nombre)]),
-        ];
-        const csv = '﻿' + filas.map((f) => f.map(celda).join(',')).join('\r\n');
-        showBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `activos-seleccion-${seleccion.size}.csv`);
-    };
+    const describir = (a: Activo) => ({
+        type: getTipoName(a.TAC_Tipo_Activo), brand: getMarcaName(a.MOD_Modelo), model: getModeloName(a.MOD_Modelo),
+        status: stateLabel(t, getEstadoInfo(a.EOP_Estado_Operativo)?.EOP_Nombre),
+    });
 
     // ── Ficha como página (/activos/:codigo); el diálogo queda como vista rápida ──
     const fichaComoPagina = !!codigo && detailOpen && !!selected;
@@ -378,36 +362,8 @@ export const AssetsPage = () => {
                 )}
             />
 
-            <CollapsibleToolbar
-                storageKey="assets-toolbar"
-                summary={activeFilters ? <Chip size="small" color="primary" variant="outlined" label={t('common.active_filters_count', { count: activeFilters })} /> : undefined}
-                search={<SearchInput value={searchTerm} onChange={setSearchTerm} placeholder={t('assets.search_placeholder')} />}
-            >
-                <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
-                    <FormControl size="small" sx={{ minWidth: { xs: '100%', sm: 200 } }}>
-                        <InputLabel id="filtro-tipo-etiqueta">{t('assets.filter_type')}</InputLabel>
-                        <Select labelId="filtro-tipo-etiqueta" label={t('assets.filter_type')} value={tipos.length ? tipoFilter : 'all'}
-                            name="filtro-tipo" inputProps={{ 'aria-label': t('assets.filter_type') }}
-                            onChange={(e) => setFiltros({ tipo: e.target.value as number | 'all' })}>
-                            <MenuItem value="all">{t('assets.all_types')}</MenuItem>
-                            {tipos.map((tp) => (
-                                <MenuItem key={tp.TAC_Tipo_Activo} value={tp.TAC_Tipo_Activo}>{tp.TAC_Nombre}</MenuItem>
-                            ))}
-                        </Select>
-                    </FormControl>
-                    <FormControl size="small" sx={{ minWidth: { xs: '100%', sm: 200 } }}>
-                        <InputLabel id="filtro-estado-etiqueta">{t('assets.filter_state')}</InputLabel>
-                        <Select labelId="filtro-estado-etiqueta" label={t('assets.filter_state')} value={estados.length ? estadoFilter : 'all'}
-                            name="filtro-estado" inputProps={{ 'aria-label': t('assets.filter_state') }}
-                            onChange={(e) => setFiltros({ estado: e.target.value as number | 'all' })}>
-                            <MenuItem value="all">{t('assets.all_states')}</MenuItem>
-                            {estados.map((e) => (
-                                <MenuItem key={e.EOP_Estado_Operativo} value={e.EOP_Estado_Operativo}>{stateLabel(t, e.EOP_Nombre)}</MenuItem>
-                            ))}
-                        </Select>
-                    </FormControl>
-                </Box>
-            </CollapsibleToolbar>
+            <AssetsFilters search={searchTerm} onSearch={setSearchTerm} type={tipoFilter} state={estadoFilter}
+                types={tipos} states={estados} onChange={(f) => setFiltros(f)} activeCount={activeFilters} />
 
             <AssetDialog
                 open={editOpen}
@@ -459,44 +415,8 @@ export const AssetsPage = () => {
                 emptyTitle={activeFilters ? t('bulk.no_matches') : t('assets.table.empty')}
                 emptyAction={activeFilters ? { label: t('views.clear'), onClick: () => setParams(new URLSearchParams(), { replace: true }) } : undefined}
                 toolbar={selectedCount > 0 ? (
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-                        <Typography variant="body2" sx={{ fontWeight: 700, mr: 'auto' }}>
-                            {t('assets.labels.selected_count', { count: selectedCount })}
-                        </Typography>
-                        <Button size="small" onClick={limpiarSeleccion}>{t('assets.labels.clear_selection')}</Button>
-                        {canOperate && (
-                            <Button size="small" variant="contained" startIcon={<AssignmentIndIcon />}
-                                onClick={() => abrirEntrega({ activos: [...seleccion.values()], onDone: tras })}>
-                                {t('bulk.handover', { count: selectedCount })}
-                            </Button>
-                        )}
-                        {canOperate && (
-                            <Button size="small" variant="outlined" startIcon={<AssignmentReturnIcon />} onClick={devolverSeleccion}>
-                                {t('bulk.return')}
-                            </Button>
-                        )}
-                        {canOperate && (
-                            <Button size="small" variant="outlined" onClick={handleDownloadLabels} disabled={downloadingLabels}
-                                startIcon={downloadingLabels ? <CircularProgress size={16} color="inherit" /> : <QrCodeScannerIcon />}>
-                                {t('bulk.labels')}
-                            </Button>
-                        )}
-                        {canExport && (
-                            <Button size="small" variant="outlined" startIcon={<FileDownloadIcon />} onClick={exportarSeleccion}>
-                                {t('bulk.export')}
-                            </Button>
-                        )}
-                        {canAdminInventory && (
-                            <Button size="small" variant="outlined" startIcon={<EditNoteIcon />} onClick={() => setEdicionLote([...seleccion.values()])}>
-                                {t('bulk.edit')}
-                            </Button>
-                        )}
-                        {canAdminInventory && (
-                            <Button size="small" color="error" startIcon={<DeleteOutlineIcon />} onClick={() => setBajaLote([...seleccion.values()])}>
-                                {t('bulk.decommission')}
-                            </Button>
-                        )}
-                    </Box>
+                    <AssetsBulkToolbar selection={seleccion} describe={describir} isAssigned={esAsignado}
+                        onClear={limpiarSeleccion} onDone={tras} onBatchEdit={setEdicionLote} onBatchDecommission={setBajaLote} />
                 ) : undefined}
                 renderRow={(row) => {
                     const isSelected = seleccion.has(row.ACT_Activo);

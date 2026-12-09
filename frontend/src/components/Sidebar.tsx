@@ -25,8 +25,7 @@ import { useAuth } from '../context/auth-context';
 import { usePermissions } from '../hooks/usePermissions';
 import { usePreferencias } from '../context/preferencias-context';
 import type { TemaUsuario } from '../theme/theme';
-import { NotificationsBell } from './NotificationsBell';
-import { APP_ROLES } from '../utils/roles';
+import { RoleNotificationsBell } from './NotificationsBell';
 import { useConfig } from '../context/config-context';
 import { LOGO_BASE_HEIGHT, logoScale } from '../features/config/logoSource';
 import { NAVIGATION_ITEMS, NavItem, navItemFor } from '../router/navigation';
@@ -95,9 +94,6 @@ export const Sidebar = ({ variant, collapsed = false, onToggleCollapse, open = f
   const actual = navItemFor(location.pathname);
 
   const rail = variant === 'permanent' && collapsed;
-  // La campana muestra los pendientes que el servidor asigna al rol (Consulta no
-  // atiende pendientes y el administrador de seguridad no ve el inventario).
-  const esInventario = !!user?.role && APP_ROLES.includes(user.role) && user.role !== 'CONSULTA';
   const width = rail ? DRAWER_COLLAPSED_WIDTH : DRAWER_WIDTH;
   const menuItems: NavItem[] = user
     ? NAVIGATION_ITEMS.filter((item) => !item.hiddenInMenu && item.allowedRoles.includes(user.role))
@@ -225,7 +221,8 @@ export const Sidebar = ({ variant, collapsed = false, onToggleCollapse, open = f
           </ButtonBase>
         )}
         {/* El buscador cede ancho (minWidth: 0) para que el contador de la campana no se corte. */}
-        {(esInventario || canReceiveAlerts) && <Box sx={{ flexShrink: 0, pr: 0.5 }}><NotificationsBell showPending={esInventario} /></Box>}
+        {/* En teléfono y tableta la campana está en la barra superior, siempre a la vista. */}
+        {variant === 'permanent' && <Box sx={{ flexShrink: 0, pr: 0.5 }}><RoleNotificationsBell /></Box>}
       </Box>
 
       {/* Navegación */}

@@ -200,7 +200,7 @@ export const ComponentesSection = ({ activoId, canOperate, onChanged, tipoEquipo
                 </Tooltip>
                 {canOperate && (
                   <Tooltip title={t('components.remove')}>
-                    <IconButton edge="end" onClick={() => { setRetirando(c.ACT_Activo); setMotivo(''); }}><LinkOffIcon /></IconButton>
+                    <IconButton aria-label={t('components.remove')} edge="end" onClick={() => { setRetirando(c.ACT_Activo); setMotivo(''); }}><LinkOffIcon /></IconButton>
                   </Tooltip>)}
               </Stack>)}>
               {/* Qué es, de qué marca y modelo y cuánto tiene: se lee sin abrir el componente. */}

@@ -34,6 +34,11 @@ interface Column<T> {
   sortValue?: (row: T) => SortValue;
   /** The server sorts this column (see `sort` and `onSortChange`). */
   serverSortable?: boolean;
+  /**
+   * On a phone each row is a card: `title` heads it (bold, no label); `emphasis` is the figure that matters
+   * most (larger), so a long card is read at a glance.
+   */
+  phone?: 'title' | 'emphasis';
 }
 
 interface DataTableShellProps<T> {
@@ -153,14 +158,27 @@ export const DataTableShell = <T,>({
   const phoneCards: Record<string, object> = {};
   columns.forEach((col, i) => {
     const selector = `& tbody td:nth-of-type(${i + 1})`;
-    if (hiddenColumns?.has(col.key)) phoneCards[selector] = { display: 'none' };
+    if (hiddenColumns?.has(col.key)) {
+      phoneCards[selector] = { display: 'none' };
+      return;
+    }
     // Acciones: botones al final de la tarjeta, sin etiqueta. Un dato alineado a la derecha sí lleva su nombre.
-    else if (col.align === 'right' && ACTION_KEYS.has(col.key)) phoneCards[selector] = { justifyContent: 'flex-end' };
-    else if (typeof col.label === 'string' && col.label) {
+    if (col.align === 'right' && ACTION_KEYS.has(col.key)) {
+      phoneCards[selector] = { justifyContent: 'flex-end' };
+      return;
+    }
+    // Encabezado de la tarjeta: en negrita y sin etiqueta.
+    if (col.phone === 'title') {
+      phoneCards[selector] = { justifyContent: 'flex-start', textAlign: 'left', fontWeight: 700, fontSize: '1rem' };
+      return;
+    }
+    if (col.phone === 'emphasis') phoneCards[selector] = { fontWeight: 700, fontSize: '1.05rem', color: theme.palette.primary.main };
+    if (typeof col.label === 'string' && col.label) {
       phoneCards[`${selector}::before`] = {
         content: JSON.stringify(col.label),
         flexShrink: 0,
         fontWeight: 600,
+        fontSize: '0.875rem',
         textAlign: 'left',
         color: theme.palette.text.secondary,
       };

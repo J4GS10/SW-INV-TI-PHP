@@ -8,6 +8,7 @@ import { useSnackbar } from 'notistack';
 import { authService, type OperatorCodeStatus } from '../authService';
 import { getApiErrorMessage } from '../../../api/errors';
 import { operatorCodeProblem } from '../../../utils/operatorCode';
+import { formatTime } from '../../../utils/dates';
 
 /** Solo dígitos, hasta 6: el teléfono muestra el teclado numérico. */
 const soloDigitos = (v: string) => v.replace(/\D/g, '').slice(0, 6);
@@ -57,7 +58,7 @@ export const OperatorCodeSection = () => {
   const bloqueado = estado.bloqueado_hasta ? new Date(estado.bloqueado_hasta) : null;
   const chip = bloqueado
     ? <Chip size="small" color="error" variant="outlined" sx={{ height: 20 }}
-      label={t('security.operator_code.locked_until', { time: bloqueado.toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit' }) })} />
+      label={t('security.operator_code.locked_until', { time: formatTime(bloqueado, i18n.language) })} />
     : estado.configurado
       ? <Chip size="small" color="success" variant="outlined" sx={{ height: 20 }} label={t('security.operator_code.set')} />
       : <Chip size="small" color="warning" variant="outlined" sx={{ height: 20 }} label={t('security.operator_code.not_set')} />;

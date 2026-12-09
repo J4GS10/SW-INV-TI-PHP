@@ -14,6 +14,7 @@ import { formatDate } from '../../utils/dates';
 import { useConfirm } from '../../components/confirm-context';
 import { normalizeLanguage } from '../../types/language';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { monthName } from '../../utils/dates';
 
 type Fila = Record<string, string | number | null>;
 interface Cierre {
@@ -63,7 +64,7 @@ export const CierreMensualPage = () => {
 
   const dinero = (v: string | number | null, moneda: string | number | null) =>
     (v == null ? '—' : formatMoney(Number(v), String(moneda ?? 'GTQ'), i18n.language));
-  const nombreMes = new Date(2000, mes - 1, 1).toLocaleDateString(i18n.language, { month: 'long' });
+  const nombreMes = monthName(mes, i18n.language);
   // Solo se congela un mes terminado; la API rechaza los demás, así que no se ofrece.
   const mesTerminado = anio < hoy.getFullYear() || (anio === hoy.getFullYear() && mes < hoy.getMonth() + 1);
   const pendientes = datos?.pendientes ?? { aprobaciones: 0, ingresos: 0 };
@@ -144,7 +145,7 @@ export const CierreMensualPage = () => {
           {mesTerminado && !datos?.frozen && canAdminInventory && <Button variant="contained" onClick={() => { void cerrarMes(); }}>{t('month_end.close')}</Button>}</Stack>}/>
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ mb: 2 }}>
         <TextField select size="small" label={t('month_end.month')} value={mes} onChange={(e) => setMes(Number(e.target.value))} sx={{ minWidth: 160 }}>
-          {meses.map((m) => <MenuItem key={m} value={m}>{new Date(2000, m - 1, 1).toLocaleDateString(i18n.language, { month: 'long' })}</MenuItem>)}
+          {meses.map((m) => <MenuItem key={m} value={m}>{monthName(m, i18n.language)}</MenuItem>)}
         </TextField>
         <TextField type="number" size="small" label={t('month_end.year')} value={anio} onChange={(e) => setAnio(Number(e.target.value))}
           inputProps={{ min: 2000, max: 2100 }} sx={{ width: 120 }}/>

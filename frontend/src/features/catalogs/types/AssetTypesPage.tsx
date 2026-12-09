@@ -156,17 +156,17 @@ export const AssetTypesPage = () => {
             </TableCell>
             <TableCell align="right" onClick={(e) => e.stopPropagation()} sx={{ whiteSpace: 'nowrap' }}>
               {row.TAC_Clase === 'INSUMO' && (<Tooltip title={t('reclassify.action')}>
-                <IconButton size="small" onClick={() => setReclasificar(row)} sx={{ color: 'warning.main' }}>
+                <IconButton aria-label={t('reclassify.action')} size="small" onClick={() => setReclasificar(row)} sx={{ color: 'warning.main' }}>
                   <SwapVertIcon fontSize="small"/>
                 </IconButton>
               </Tooltip>)}
               <Tooltip title={t('common.edit')}>
-                <IconButton size="small" onClick={() => handleEdit(row)} sx={{ color: 'primary.main' }}>
+                <IconButton aria-label={t('common.edit')} size="small" onClick={() => handleEdit(row)} sx={{ color: 'primary.main' }}>
                   <EditIcon fontSize="small"/>
                 </IconButton>
               </Tooltip>
               <Tooltip title={t('common.delete')}>
-                <IconButton size="small" onClick={() => handleDelete(row.TAC_Tipo_Activo)} sx={{ color: 'error.main' }}>
+                <IconButton aria-label={t('common.delete')} size="small" onClick={() => handleDelete(row.TAC_Tipo_Activo)} sx={{ color: 'error.main' }}>
                   <DeleteIcon fontSize="small"/>
                 </IconButton>
               </Tooltip>

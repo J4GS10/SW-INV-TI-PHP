@@ -104,6 +104,7 @@ export const LocationsPage = () => {
     const [items, setItems] = useState<LocationItem[]>([]);
     const [loading, setLoading] = useState(false);
     const [dialogOpen, setDialogOpen] = useState(false);
+    const [saving, setSaving] = useState(false);
     const [editing, setEditing] = useState<LocationItem | null>(null);
     const [name, setName] = useState('');
     const [extra, setExtra] = useState('');
@@ -166,6 +167,8 @@ export const LocationsPage = () => {
         setDialogOpen(true);
     };
     const handleSubmit = async () => {
+        if (saving)
+            return;
         if (!name.trim()) {
             enqueueSnackbar(t('common.required'), { variant: 'warning' });
             return;
@@ -183,6 +186,7 @@ export const LocationsPage = () => {
             enqueueSnackbar(t('locations.iso_required'), { variant: 'warning' });
             return;
         }
+        setSaving(true);
         try {
             if (editing) {
                 await api.update(fieldAsNumber(editing, meta.idField), withRowVersion(payload, editing));
@@ -197,6 +201,9 @@ export const LocationsPage = () => {
         }
         catch (err: unknown) {
             enqueueSnackbar(getApiErrorMessage(err, t('common.error_save')), { variant: 'error' });
+        }
+        finally {
+            setSaving(false);
         }
     };
     const handleDelete = async (item: LocationItem) => {
@@ -246,12 +253,12 @@ export const LocationsPage = () => {
                   <ListItemText primary={itemName} secondary={sub}/>
                   <ListItemSecondaryAction>
                     <Tooltip title={t('common.edit') as string}>
-                      <IconButton size="small" onClick={(e) => { e.stopPropagation(); openEdit(item); }}>
+                      <IconButton aria-label={t('common.edit') as string} size="small" onClick={(e) => { e.stopPropagation(); openEdit(item); }}>
                         <EditIcon fontSize="small"/>
                       </IconButton>
                     </Tooltip>
                     <Tooltip title={t('common.delete') as string}>
-                      <IconButton size="small" color="error" onClick={(e) => { e.stopPropagation(); handleDelete(item); }}>
+                      <IconButton aria-label={t('common.delete') as string} size="small" color="error" onClick={(e) => { e.stopPropagation(); handleDelete(item); }}>
                         <DeleteIcon fontSize="small"/>
                       </IconButton>
                     </Tooltip>
@@ -284,8 +291,8 @@ export const LocationsPage = () => {
             </>) : meta.extra && meta.extraLabelKey && (<TextField margin="dense" fullWidth label={t(meta.extraLabelKey)} value={extra} onChange={(e) => setExtra(e.target.value)}/>)}
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setDialogOpen(false)}>{t('common.cancel')}</Button>
-          <Button onClick={handleSubmit} variant="contained">{t('common.save')}</Button>
+          <Button onClick={() => setDialogOpen(false)} disabled={saving}>{t('common.cancel')}</Button>
+          <Button onClick={handleSubmit} variant="contained" disabled={saving}>{saving ? t('common.saving') : t('common.save')}</Button>
         </DialogActions>
       </Dialog>
     </Box>);

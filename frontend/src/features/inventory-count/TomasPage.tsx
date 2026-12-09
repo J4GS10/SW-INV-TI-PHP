@@ -18,6 +18,7 @@ import { formatDateTimeValue } from '../../utils/dates';
 import { TomaDialog } from './TomaDialog';
 import { Dialog } from '../../components/ui/Dialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { useLatestRequest } from '../../hooks/useLatestRequest';
 
 type AreaRuta = { ARE_Area: number; ruta: string; SED_Sede?: number | null };
 
@@ -44,18 +45,21 @@ export const TomasPage = () => {
   const [params, setParams] = useSearchParams();
   const vista = params.get('vista') === 'faltantes' ? 'faltantes' : 'tomas';
 
+  const latestCargar = useLatestRequest();
   const cargar = useCallback(async () => {
+      const isLatest = latestCargar();
     setLoading(true);
     try {
       const [ts, as] = await Promise.all([inventarioService.tomas(), movementService.getAreas()]);
+      if (!isLatest()) return;
       setTomas(ts);
       setAreas(as as AreaRuta[]);
     } catch (err) {
       enqueueSnackbar(getApiErrorMessage(err, t('common.error_loading')), { variant: 'error' });
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
-  }, [enqueueSnackbar, t]);
+  }, [latestCargar, enqueueSnackbar, t]);
 
   useEffect(() => { cargar(); }, [cargar]);
   useLiveRefresh(cargar);

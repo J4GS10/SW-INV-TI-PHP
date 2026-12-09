@@ -63,8 +63,8 @@ export const LicenseTypesDialog = ({ open, onClose }: Props) => {
         <Box><Button startIcon={<AddIcon />} onClick={startCreate} variant="outlined" sx={{ mb: 1.25 }}>{t('app.license_types_new')}</Button>
           {loading ? <Box sx={{ display: 'grid', placeItems: 'center', minHeight: 180 }}><CircularProgress /></Box> : <List disablePadding sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, overflow: 'hidden' }}>
             {types.map((type) => <ListItem key={type.TLI_Tipo_Licencia} disablePadding secondaryAction={<Stack direction="row" spacing={.5}>
-              <Tooltip title={t('common.edit') as string}><IconButton size="small" onClick={() => startEdit(type)}><EditIcon fontSize="small" /></IconButton></Tooltip>
-              <Tooltip title={t('common.delete') as string}><IconButton size="small" color="error" onClick={() => void remove(type)}><DeleteOutlineIcon fontSize="small" /></IconButton></Tooltip>
+              <Tooltip title={t('common.edit') as string}><IconButton aria-label={t('common.edit') as string} size="small" onClick={() => startEdit(type)}><EditIcon fontSize="small" /></IconButton></Tooltip>
+              <Tooltip title={t('common.delete') as string}><IconButton aria-label={t('common.delete') as string} size="small" color="error" onClick={() => void remove(type)}><DeleteOutlineIcon fontSize="small" /></IconButton></Tooltip>
             </Stack>}><ListItemButton selected={selected?.TLI_Tipo_Licencia === type.TLI_Tipo_Licencia} onClick={() => startEdit(type)}><ListItemText primary={type.TLI_Nombre} secondary={type.TLI_Descripcion || t('app.license_types_empty')} /></ListItemButton></ListItem>)}
             {!loading && types.length === 0 && <ListItem><ListItemText primary={t('app.license_types_empty')} /></ListItem>}
           </List>}

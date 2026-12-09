@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 
 import { inventarioService } from '../api/inventarioService';
 import { useAuth } from '../context/auth-context';
-import { DESTINO, pendientesDeRol } from '../features/dashboard/atencion';
+import { DESTINO, pendientesDeRol, porAtender } from '../features/dashboard/atencion';
 import { alertService, type Inbox } from '../features/alerts/alertService';
 import { alertLink, alertTitle } from '../features/alerts/alertText';
 import { AlertPreferencesDialog } from '../features/alerts/AlertPreferencesDialog';
@@ -17,6 +17,7 @@ import { useLiveTick } from '../hooks/useLiveRefresh';
 import { usePermissions } from '../hooks/usePermissions';
 import type { ItemAtencion } from '../types/kardex';
 import { formatRelativeDate, parseApiDate } from '../utils/dates';
+import { APP_ROLES } from '../utils/roles';
 
 /**
  * Campana del sistema, con dos secciones:
@@ -55,11 +56,14 @@ export const NotificationsBell = ({ showPending = true }: { showPending?: boolea
     return () => { vivo = false; };
   }, [canReceiveAlerts, tickAvisos]);
 
-  const urgentes = items.filter((i) => i.severidad !== 'baja').reduce((a, i) => a + i.total, 0);
+  // Same rule as the «Mis pendientes» card: urgent and normal items count; informative ones do not.
+  const urgentes = porAtender(items);
   const total = urgentes + inbox.unread;
   const etiqueta = inbox.unread > 0
     ? `${t('alerts.bell.label_unread', { count: inbox.unread })} · ${t('notifications.title', { count: urgentes })}`
     : t('notifications.title', { count: urgentes });
+
+  const openToLeft = !!anchor && anchor.getBoundingClientRect().left > window.innerWidth / 2;
 
   const abrirAviso = async (id: number, link: string | null, leido: boolean) => {
     setAnchor(null);
@@ -84,14 +88,18 @@ export const NotificationsBell = ({ showPending = true }: { showPending?: boolea
         open={!!anchor}
         anchorEl={anchor}
         onClose={() => setAnchor(null)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+        // In the side menu it opens to the right; in the top bar (right edge) it opens to the left.
+        anchorOrigin={{ vertical: 'bottom', horizontal: openToLeft ? 'right' : 'left' }}
+        transformOrigin={{ vertical: 'top', horizontal: openToLeft ? 'right' : 'left' }}
         slotProps={{ paper: { sx: { width: { xs: 'calc(100vw - 32px)', sm: 380 }, maxHeight: '75vh', display: 'flex', flexDirection: 'column' } } }}
       >
         <Box sx={{ overflowY: 'auto' }}>
           {canReceiveAlerts && (
             <>
               <Stack direction="row" alignItems="center" sx={{ px: 2, py: 1, gap: 1 }}>
-                <Typography variant="subtitle2" sx={{ flex: 1 }}>{t('alerts.bell.label')}</Typography>
+                <Typography variant="subtitle2" sx={{ flex: 1 }}>
+                  {t('alerts.bell.label')}{inbox.unread > 0 && <Box component="span" sx={{ color: 'text.secondary', fontWeight: 400 }}> · {t('alerts.bell.unread', { count: inbox.unread })}</Box>}
+                </Typography>
                 {inbox.unread > 0 && (
                   <Button size="small" onClick={async () => { try { setInbox(await alertService.markAllRead()); } catch { /* sin cambio */ } }}>
                     {t('alerts.bell.mark_all')}
@@ -129,7 +137,9 @@ export const NotificationsBell = ({ showPending = true }: { showPending?: boolea
             <>
               {canReceiveAlerts && <Divider />}
               <Box sx={{ px: 2, py: 1 }}>
-                <Typography variant="subtitle2">{t('attention.my_title')}</Typography>
+                <Typography variant="subtitle2">
+                  {t('attention.my_title')}{urgentes > 0 && <Box component="span" sx={{ color: 'text.secondary', fontWeight: 400 }}> · {t('notifications.title', { count: urgentes })}</Box>}
+                </Typography>
               </Box>
               {items.length === 0 ? (
                 <Typography variant="body2" color="text.secondary" sx={{ px: 2, pb: 1.5 }}>{t('attention.all_clear')}</Typography>
@@ -138,7 +148,7 @@ export const NotificationsBell = ({ showPending = true }: { showPending?: boolea
                   {items.map((i) => (
                     <ListItemButton key={i.clave} onClick={() => { setAnchor(null); navigate(DESTINO[i.clave]?.ruta ?? '/'); }}>
                       <ListItemText primary={t(`attention.items.${i.clave}.title`, { count: i.total })}
-                        secondary={t(`attention.severity.${i.severidad}`)} primaryTypographyProps={{ sx: { whiteSpace: 'normal' } }} />
+                        secondary={i.severidad === 'alta' ? t('attention.severity.alta') : undefined} primaryTypographyProps={{ sx: { whiteSpace: 'normal' } }} />
                     </ListItemButton>
                   ))}
                 </List>
@@ -150,4 +160,17 @@ export const NotificationsBell = ({ showPending = true }: { showPending?: boolea
       {prefsOpen && <AlertPreferencesDialog open onClose={() => setPrefsOpen(false)} />}
     </>
   );
+};
+
+/**
+ * The bell for the signed-in person: pending work only for inventory roles (Consulta attends none and the
+ * security administrator does not see the inventory); hidden when the role gets neither pending work nor alerts.
+ * The same component sits in the side menu (desktop) and in the top bar (phone and tablet).
+ */
+export const RoleNotificationsBell = () => {
+  const { user } = useAuth();
+  const { canReceiveAlerts } = usePermissions();
+  const inventory = !!user?.role && APP_ROLES.includes(user.role) && user.role !== 'CONSULTA';
+  if (!inventory && !canReceiveAlerts) return null;
+  return <NotificationsBell showPending={inventory} />;
 };

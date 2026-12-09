@@ -26,6 +26,7 @@ import { scopeService } from '../../api/scopeService';
 import type { SesionActiva } from '../../types/users';
 import { Dialog } from '../../components/ui/Dialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { formatDate } from '../../utils/dates';
 
 /** Sessions shown before "show all": the dialog stays short even with many devices. */
 const SESSIONS_PREVIEW = 5;
@@ -300,7 +301,7 @@ export const AccountSecurityDialog = ({ open, onClose, onChangePassword }: Props
                 <Box sx={{ minWidth: 0 }}>
                   <Typography variant="body2" noWrap>{d.device ?? t('sessions.unknown_device')}</Typography>
                   <Typography variant="caption" color="text.secondary">
-                    {t('security.devices.until', { date: d.expires_at ? new Date(d.expires_at).toLocaleDateString(i18n.language) : '—' })}
+                    {t('security.devices.until', { date: formatDate(d.expires_at, i18n.language) })}
                   </Typography>
                 </Box>
                 <Button size="small" color="inherit" onClick={() => void forgetDevice(d)}>{t('security.devices.forget')}</Button>

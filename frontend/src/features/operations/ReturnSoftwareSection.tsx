@@ -4,6 +4,7 @@ import {
 import AppsIcon from '@mui/icons-material/Apps';
 import { useTranslation } from 'react-i18next';
 import type { SoftwareInstalado } from './useInstalledSoftware';
+import { formatDate } from '../../utils/dates';
 
 const nombre = (i: SoftwareInstalado): string => {
   const s = i.licencia?.software;
@@ -62,7 +63,7 @@ export const ReturnSoftwareChoice = ({ selected, onChange, ...base }: Base & { s
               <Box>
                 <Typography variant="body2" fontWeight={600}>{nombre(i)}</Typography>
                 <Typography variant="caption" color="text.secondary">
-                  {[i.licencia?.tipo_licencia?.TLI_Nombre, t('returns.software.since', { date: new Date(`${i.INS_Fecha_Instalacion}T00:00:00`).toLocaleDateString(i18n.language) })]
+                  {[i.licencia?.tipo_licencia?.TLI_Nombre, t('returns.software.since', { date: formatDate(i.INS_Fecha_Instalacion, i18n.language) })]
                     .filter(Boolean).join(' · ')}
                 </Typography>
               </Box>

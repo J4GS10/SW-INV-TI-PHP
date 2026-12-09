@@ -48,8 +48,10 @@ export const ScannerPage = () => {
         modoLoteRef.current = modoLote;
         try { window.localStorage.setItem('scanner-lote', String(modoLote)); } catch { /* sin storage */ }
     }, [modoLote]);
-    useEffect(() => { assetService.getEstados().then(setEstados).catch(() => setEstados([])); }, []);
     const { enqueueSnackbar } = useSnackbar();
+    useEffect(() => {
+        assetService.getEstados().then(setEstados).catch(() => { setEstados([]); enqueueSnackbar(t('common.error_loading'), { variant: 'warning' }); });
+    }, [enqueueSnackbar, t]);
     const { showBlob } = useFilePreview();
     const navigate = useNavigate();
     const lastCodeRef = useRef("");

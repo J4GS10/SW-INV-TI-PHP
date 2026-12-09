@@ -28,7 +28,7 @@ import { useAuth } from '../../context/auth-context';
 import { getApiErrorMessage } from '../../api/errors';
 import type { UserRole } from '../../types/auth';
 import type { ResumenSeguridad, UsuarioSistema } from '../../types/users';
-import { formatDateTime, formatRelativeDate, formatTimeOrDateTime, parseApiDate } from '../../utils/dates';
+import { formatDate, formatDateTime, formatRelativeDate, formatTimeOrDateTime, parseApiDate } from '../../utils/dates';
 import { ALL_ROLES, canManageRole, roleChipColor } from '../../utils/roles';
 import { userService } from './userService';
 import { UserDialog } from './UserDialog';
@@ -38,6 +38,7 @@ import { TemporaryPasswordDialog } from './TemporaryPasswordDialog';
 import { MfaExemptionDialog } from './MfaExemptionDialog';
 import { LockAccountDialog } from './LockAccountDialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { useLatestRequest } from '../../hooks/useLatestRequest';
 
 type MfaFilter = '' | 'enabled' | 'pending' | 'none';
 type StatusFilter = '' | 'active' | 'inactive';
@@ -80,18 +81,21 @@ export const UsersPage = () => {
   const [lockUser, setLockUser] = useState<{ id: string; name: string } | null>(null);
   const [view, setView] = usePageTab(VIEWS);
 
+  const latestLoad = useLatestRequest();
   const load = useCallback(async () => {
+      const isLatest = latestLoad();
     setLoading(true);
     try {
       const [users, resumen] = await Promise.all([userService.getUsuarios(), userService.getResumenSeguridad()]);
+      if (!isLatest()) return;
       setUsuarios(users);
       setSummary(resumen);
     } catch {
       enqueueSnackbar(t('common.error_loading'), { variant: 'error' });
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
-  }, [enqueueSnackbar, t]);
+  }, [latestLoad, enqueueSnackbar, t]);
 
   useEffect(() => { void load(); }, [load]);
   useLiveRefresh(load);
@@ -190,7 +194,7 @@ export const UsersPage = () => {
     if (state === 'pending' && exemptUntil) return (
         <Tooltip title={u.mfa_exento_motivo ?? ''}>
             <Chip size="small" color="info" variant="outlined"
-              label={t('users.mfa_exemption.chip', { date: exemptUntil.toLocaleDateString(locale) })} />
+              label={t('users.mfa_exemption.chip', { date: formatDate(exemptUntil, locale) })} />
         </Tooltip>
     );
     if (state === 'pending') return (

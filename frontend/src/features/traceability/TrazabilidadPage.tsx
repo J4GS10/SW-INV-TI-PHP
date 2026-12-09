@@ -32,6 +32,7 @@ import { assetService } from '../assets/assetService';
 import { nombrePersona } from '../../utils/personas';
 import type { PersonaResumen } from '../../types/users';
 import type { Activo } from '../../types/inventory';
+import { useLatestRequest } from '../../hooks/useLatestRequest';
 
 type Vista = 'kardex' | 'entradas_salidas' | 'reasignaciones' | 'custodia' | 'resumen' | 'motivos';
 const VISTAS: Vista[] = ['kardex', 'entradas_salidas', 'reasignaciones', 'custodia', 'resumen', 'motivos'];
@@ -123,11 +124,14 @@ export const TrazabilidadPage = () => {
     usuario: usuarioDebounced.trim() || undefined,
   }), [activoFiltro, desde, hasta, motivoDebounced, objeto, personaFiltro, sede, texto, tipo, usuarioDebounced, vista]);
 
+  const latestCargar = useLatestRequest();
   const cargar = useCallback(async () => {
+      const isLatest = latestCargar();
     setLoading(true);
     try {
       if (vista === 'custodia') {
         setCustodia(await inventarioService.custodia({ fecha, sede_id: sede || undefined }));
+        if (!isLatest()) return;
       } else if (vista === 'resumen') {
         setResumen(await inventarioService.entradasSalidas({ desde, hasta, sede_id: sede || undefined }));
       } else if (vista === 'motivos') {
@@ -140,9 +144,9 @@ export const TrazabilidadPage = () => {
     } catch (err) {
       enqueueSnackbar(getApiErrorMessage(err, t('common.error_loading')), { variant: 'error' });
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
-  }, [desde, enqueueSnackbar, fecha, filtros, hasta, page, rowsPerPage, sede, t, vista]);
+  }, [latestCargar, desde, enqueueSnackbar, fecha, filtros, hasta, page, rowsPerPage, sede, t, vista]);
 
   useEffect(() => { cargar(); }, [cargar]);
   useLiveRefresh(cargar);

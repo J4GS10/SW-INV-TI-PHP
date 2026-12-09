@@ -3,6 +3,7 @@ import { Box, CircularProgress, Divider, ListItemIcon, ListItemText, MenuItem, T
 import AddAPhotoIcon from '@mui/icons-material/AddAPhotoOutlined';
 import DeleteIcon from '@mui/icons-material/DeleteOutline';
 import { useTranslation } from 'react-i18next';
+import { useConfirm } from '../../components/confirm-context';
 import { useSnackbar } from 'notistack';
 
 import { getApiErrorMessage } from '../../api/errors';
@@ -20,6 +21,7 @@ interface Props {
 /** Top of the account menu: who is signed in, with their photo, and how to change it in one step. */
 export const ProfilePhotoMenu = ({ name, subtitle, photoUrl, onPhotoChange, onDone }: Props) => {
   const { t } = useTranslation();
+  const confirm = useConfirm();
   const { enqueueSnackbar } = useSnackbar();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -62,7 +64,10 @@ export const ProfilePhotoMenu = ({ name, subtitle, photoUrl, onPhotoChange, onDo
         <ListItemText>{photoUrl ? t('profile.change_photo') : t('profile.add_photo')}</ListItemText>
       </MenuItem>
       {photoUrl && (
-        <MenuItem dense disabled={busy} onClick={() => void run(async () => { await profilePhotoService.remove(); return null; }, 'profile.photo_removed')}>
+        <MenuItem dense disabled={busy} onClick={() => void (async () => {
+          if (!(await confirm({ message: t('profile.remove_photo_confirm'), destructive: true, confirmText: t('profile.remove_photo') }))) return;
+          await run(async () => { await profilePhotoService.remove(); return null; }, 'profile.photo_removed');
+        })()}>
           <ListItemIcon><DeleteIcon fontSize="small" /></ListItemIcon>
           <ListItemText>{t('profile.remove_photo')}</ListItemText>
         </MenuItem>

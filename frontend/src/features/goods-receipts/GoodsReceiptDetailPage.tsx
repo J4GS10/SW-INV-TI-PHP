@@ -19,6 +19,7 @@ import AttachFileIcon from '@mui/icons-material/AttachFile';
 import DownloadIcon from '@mui/icons-material/Download';
 import VisibilityIcon from '@mui/icons-material/VisibilityOutlined';
 import { useFilePreview } from '../../components/file-preview/file-preview-context';
+import { formatDate, formatDateTimeValue } from '../../utils/dates';
 
 /** Clasificar una línea: los campos se acomodan al ancho en vez de quedar en una sola fila que no cabe. */
 const CLASSIFY_GRID = {
@@ -219,7 +220,7 @@ export const GoodsReceiptDetailPage = () => {
             ['goods_receipt.received_date', receipt.received_date],
             ['goods_receipt.site', receipt.site],
             ['goods_receipt.currency', receipt.currency],
-            ['goods_receipt.registered_by', registeredBy ? `${registeredBy.user ?? '—'} · ${new Date(registeredBy.at).toLocaleString(i18n.language)}` : '—'],
+            ['goods_receipt.registered_by', registeredBy ? `${registeredBy.user ?? '—'} · ${formatDateTimeValue(registeredBy.at, i18n.language)}` : '—'],
           ] as const).map(([label, value]) => (<Box key={label}><dt>{t(label)}</dt><dd>{value || '—'}</dd></Box>))}
         </Box>
         <Box sx={{ mt: 2 }}>
@@ -234,7 +235,7 @@ export const GoodsReceiptDetailPage = () => {
                   <AttachFileIcon fontSize="small" color="action"/>
                   <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{f.ADJ_Nombre_Original}</Typography>
                   <Typography variant="caption" color="text.secondary">
-                    {[categoryLabel(f.ADJ_Categoria), `${Math.max(1, Math.round(f.ADJ_Tamano_Bytes / 1024))} KB`, new Date(f.ADJ_Fecha_Subida).toLocaleDateString(i18n.language)].join(' · ')}
+                    {[categoryLabel(f.ADJ_Categoria), `${Math.max(1, Math.round(f.ADJ_Tamano_Bytes / 1024))} KB`, formatDate(f.ADJ_Fecha_Subida, i18n.language)].join(' · ')}
                   </Typography>
                   {canOpenPurchaseDocs && <Button size="small" variant="outlined" startIcon={<VisibilityIcon/>} onClick={() => preview(files.map((x) => ({
                     name: x.ADJ_Nombre_Original, mime: x.ADJ_Tipo_MIME, subtitle: categoryLabel(x.ADJ_Categoria),
@@ -304,7 +305,7 @@ export const GoodsReceiptDetailPage = () => {
       <Box sx={{ mt: 3 }}>
         <SectionCard title={t('goods_receipt.history')}>
           <Stack spacing={0.5}>
-            {(receipt.events ?? []).map((event, i) => (<Typography key={i} variant="body2">{new Date(event.at).toLocaleString(i18n.language)} · <b>{t(`goods_receipt.events.${event.event}`, event.event)}</b>{event.user ? ` · ${event.user}` : ''}</Typography>))}
+            {(receipt.events ?? []).map((event, i) => (<Typography key={i} variant="body2">{formatDateTimeValue(event.at, i18n.language)} · <b>{t(`goods_receipt.events.${event.event}`, event.event)}</b>{event.user ? ` · ${event.user}` : ''}</Typography>))}
           </Stack>
         </SectionCard>
       </Box>

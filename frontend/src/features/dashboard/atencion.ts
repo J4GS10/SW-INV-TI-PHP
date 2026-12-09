@@ -35,3 +35,11 @@ export function pendientesDeRol(items: ItemAtencion[], rol?: UserRole | null): I
   }
   return items;
 }
+
+/**
+ * How many cases need attention: urgent and normal ones. Informative items are listed but not counted, so
+ * the bell, the «Mis pendientes» card and the task cards always show the same number.
+ */
+export function porAtender(items: ItemAtencion[]): number {
+  return items.filter((i) => i.severidad !== 'baja').reduce((total, i) => total + i.total, 0);
+}

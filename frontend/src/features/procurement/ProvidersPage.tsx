@@ -19,6 +19,7 @@ import { usePermissions } from '../../hooks/usePermissions';
 import { CollapsibleToolbar } from '../../components/CollapsibleToolbar';
 import { useConfirm } from '../../components/confirm-context';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { useLatestRequest } from '../../hooks/useLatestRequest';
 export const ProvidersPage = () => {
     const { t } = useTranslation();
     // Compras crea y edita proveedores; borrarlos es de TI.
@@ -30,18 +31,21 @@ export const ProvidersPage = () => {
     const [search, setSearch] = useState('');
     const [dialogOpen, setDialogOpen] = useState(false);
     const [toEdit, setToEdit] = useState<Proveedor | null>(null);
+    const latestLoad = useLatestRequest();
     const load = useCallback(async () => {
+        const isLatest = latestLoad();
         setLoading(true);
         try {
             setItems(await procurementService.listProveedores());
+            if (!isLatest()) return;
         }
         catch {
             enqueueSnackbar(t('common.error_loading'), { variant: 'error' });
         }
         finally {
-            setLoading(false);
+            if (isLatest()) setLoading(false);
         }
-    }, [enqueueSnackbar, t]);
+    }, [latestLoad, enqueueSnackbar, t]);
     useEffect(() => { load(); }, [load]);
     useLiveRefresh(load);
     const handleDelete = async (p: Proveedor) => {

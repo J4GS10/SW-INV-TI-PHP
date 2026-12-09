@@ -102,9 +102,9 @@ const PaletteBody = ({ onClose, recientes, favoritos, onEntrega, onAtajos, onAbr
     const rol = user?.role;
     const acciones: Item[] = [
       rol === 'COMPRAS' && { clave: 'a-ingreso', grupo: 'actions', titulo: t('tasks.items.new_receipt.title'), icono: ReceiptLongIcon, ejecutar: ir('/ingresos/nuevo') },
-      (rol === 'TECNICO' || rol === 'ADMIN_TI') && { clave: 'a-completar', grupo: 'actions', titulo: t('tasks.items.complete.title'), icono: QrCodeScannerIcon, ejecutar: ir('/ingresos/por-completar') },
-      rol === 'ADMIN_TI' && { clave: 'a-aprobar', grupo: 'actions', titulo: t('tasks.items.approve.title'), icono: AssignmentIndIcon, ejecutar: ir('/aprobaciones') },
-      (rol === 'COMPRAS' || rol === 'ADMIN_TI' || rol === 'AUDITOR') && { clave: 'a-stock', grupo: 'actions', titulo: t('tasks.items.stock.title'), icono: Inventory2Icon, ejecutar: ir('/compras/stock') },
+      (rol === 'TECNICO' || rol === 'ADMIN_TI') && { clave: 'a-completar', grupo: 'actions', titulo: t('menu.pending_units'), icono: QrCodeScannerIcon, ejecutar: ir('/ingresos/por-completar') },
+      rol === 'ADMIN_TI' && { clave: 'a-aprobar', grupo: 'actions', titulo: t('menu.approvals'), icono: AssignmentIndIcon, ejecutar: ir('/aprobaciones') },
+      (rol === 'COMPRAS' || rol === 'ADMIN_TI' || rol === 'AUDITOR') && { clave: 'a-stock', grupo: 'actions', titulo: t('menu.stock_report'), icono: Inventory2Icon, ejecutar: ir('/compras/stock') },
       canOperate && { clave: 'a-entrega', grupo: 'actions', titulo: t('palette.actions.handover'), subtitulo: t('palette.actions.handover_help'), icono: AssignmentIndIcon, etiqueta: 'E', ejecutar: () => { onClose(); onEntrega(); } },
       canAdminInventory && { clave: 'a-activo', grupo: 'actions', titulo: t('palette.actions.new_asset'), icono: AddBoxIcon, ejecutar: ir('/activos?nuevo=1') },
       canAdminInventory && { clave: 'a-alta', grupo: 'actions', titulo: t('palette.actions.onboarding'), subtitulo: t('palette.actions.onboarding_help'), icono: PersonAddIcon, ejecutar: ir('/operaciones/alta-empleado') },

@@ -19,6 +19,7 @@ import { CredentialsEditor } from './CredentialsEditor';
 import { camposDelMetodo, etiquetaCampo, generarSecreto } from './credenciales';
 import { Dialog } from '../../components/ui/Dialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { useLatestRequest } from '../../hooks/useLatestRequest';
 
 interface Props {
   licencia: Licencia;
@@ -52,16 +53,19 @@ export const CredentialsPanel = ({ licencia, onChanged }: Props) => {
   const [rotando, setRotando] = useState<Credencial | null>(null);
   const [nuevoSecreto, setNuevoSecreto] = useState('');
 
+  const latestCargar = useLatestRequest();
   const cargar = useCallback(async () => {
+      const isLatest = latestCargar();
     setLoading(true);
     try {
       setFilas(await softwareService.getCredenciales(licencia.LIC_Licencia));
+      if (!isLatest()) return;
     } catch (err) {
       enqueueSnackbar(getApiErrorMessage(err, t('software.keys_load_error')), { variant: 'error' });
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
-  }, [licencia.LIC_Licencia, enqueueSnackbar, t]);
+  }, [latestCargar, licencia.LIC_Licencia, enqueueSnackbar, t]);
 
   useEffect(() => { void cargar(); }, [cargar]);
   useLiveRefresh(cargar);

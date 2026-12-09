@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { useSnackbar } from 'notistack';
 import { useAuth } from '../../../context/auth-context';
 import { useConfig } from '../../../context/config-context';
+import { formatDateTimeValue } from '../../../utils/dates';
 
 interface Props {
   codes: string[];
@@ -18,7 +19,7 @@ interface Props {
 
 /** Códigos de recuperación (se muestran una sola vez) con copiar y descargar. */
 export const RecoveryCodesPanel = ({ codes, requireAck = true, onContinue, continueLabel }: Props) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { enqueueSnackbar } = useSnackbar();
   const { user } = useAuth();
   const { config } = useConfig();
@@ -35,7 +36,7 @@ export const RecoveryCodesPanel = ({ codes, requireAck = true, onContinue, conti
     const username = user?.sub ?? '';
     const content = [
       t('security.recovery.file_header', { user: username, app: config.SYS_Nombre_Empresa }),
-      t('security.recovery.file_generated', { date: new Date().toLocaleString() }),
+      t('security.recovery.file_generated', { date: formatDateTimeValue(new Date(), i18n.language) }),
       t('security.recovery.file_note'),
       '',
       ...codes,

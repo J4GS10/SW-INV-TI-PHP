@@ -214,31 +214,25 @@
         "subtitle": "Ciò che è in sospeso oggi e ciò che fa ogni giorno.",
         "items": {
             "approve": {
-                "title": "Approva",
                 "help": "Gestisca le richieste altrui."
             },
             "assign": {
-                "title": "Assegna o restituisci",
                 "help": "Consegni un dispositivo o ne riceva uno."
             },
             "audit": {
-                "title": "Audit",
                 "help": "Veda chi ha fatto cosa."
             },
             "complete": {
-                "title": "Completa i seriali",
                 "help": "Inserisca seriale e dati di ogni unità."
             },
             "confirm": {
-                "title": "Conferma ingressi",
+                "title": "Entrate da confermare",
                 "help": "Conti e classifichi ciò che è arrivato."
             },
             "find": {
-                "title": "Cerca dispositivo",
                 "help": "Trovi un dispositivo e chi lo ha."
             },
             "month_end": {
-                "title": "Chiusura mensile",
                 "help": "Controlli i dati del mese."
             },
             "new_receipt": {
@@ -246,23 +240,18 @@
                 "help": "Registri ciò che è arrivato in magazzino."
             },
             "people": {
-                "title": "Persone",
                 "help": "Consulti i dipendenti e i loro dispositivi."
             },
             "receipts": {
-                "title": "Ingressi",
                 "help": "Consulti gli ingressi e il loro stato."
             },
             "repair": {
-                "title": "Riparazioni",
                 "help": "Apra o chiuda una manutenzione."
             },
             "stock": {
-                "title": "Giacenze ed esportazioni",
                 "help": "Consulti ed esporti giacenze, ingressi e assegnazioni."
             },
             "trace": {
-                "title": "Tracciabilità",
                 "help": "Segua la storia di un dispositivo."
             }
         }
@@ -318,7 +307,7 @@
         "per_purchasing": "Secondo gli Acquisti: {{text}}",
         "optional_data_one": "Dato facoltativo ({{count}})",
         "optional_data_other": "Dati facoltativi ({{count}})",
-        "missing": "Manca: {{fields}}",
+        "missing": "Per salvare, completi: {{fields}}.",
         "unit_details": "Dati di questa unità",
         "unit_details_help": "Ciò che modifica qui riguarda solo questa unità, ad esempio l’indirizzo MAC o una memoria diversa.",
         "save_ready_one": "Salva {{count}} pronta",
@@ -334,7 +323,7 @@
         "cancelled": "Entrata annullata.",
         "classify_help": "Conti quanto arrivato e classifichi ogni riga.",
         "code": "Entrata",
-        "complete_required": "Completi i dati obbligatori per salvare.",
+        "missing_line": "prodotto {{n}}",
         "completed_now": "Completati ora: scelga quali etichettare",
         "confirm": "Conferma il ricevuto",
         "confirmed": "Entrata confermata. È entrata in inventario.",
@@ -694,7 +683,15 @@
         },
         "reactivate": "Riattiva dipendente (riassunzione)",
         "manager": "Responsabile diretto",
-        "manager_ad_note": "Sincronizzato da Active Directory: verrà sovrascritto alla prossima sincronizzazione."
+        "manager_ad_note": "Sincronizzato da Active Directory: verrà sovrascritto alla prossima sincronizzazione.",
+        "work_mode": "Modalità di lavoro",
+        "work_mode_all": "Tutte le modalità",
+        "work_mode_help": "Dove lavora all’interno della sua sede. Lavorare da casa non cambia la sede.",
+        "work_modes": {
+            "PRESENCIAL": "In presenza (ufficio)",
+            "TELETRABAJO": "Telelavoro (casa)",
+            "HIBRIDO": "Ibrida (ufficio e casa)"
+        }
     },
     "dashboard": {
         "title": "Pannello di controllo",
@@ -1436,6 +1433,46 @@
             "invalid": "Scriva un indirizzo https con un nome o un IP, senza percorso (per esempio https://inventario.azienda.it).",
             "example": "Così appare il QR di un’etichetta: {{url}}",
             "dns_note": "Prima di cambiarlo, il team di rete deve creare il nome nel DNS puntando all’IP fisso del server, e il server deve rispondere a quel nome. Le etichette stampate dopo useranno il nuovo indirizzo; quelle già stampate mantengono il precedente."
+        },
+        "ha": {
+            "title": "Alta disponibilità",
+            "help": "Quante copie dell'applicazione servono gli utenti su questo server. Con due o più, se una si guasta le altre continuano a rispondere e nessuno se ne accorge; inoltre si dividono il carico.",
+            "copies_label": "Copie dell'applicazione",
+            "option_one": "1 copia",
+            "option_many": "{{count}} copie",
+            "explain_one": "Nessuna ridondanza: se la copia si guasta, il sistema si riavvia da solo e resta senza servizio per qualche secondo.",
+            "explain_many": "{{count}} copie: se una si guasta, le altre continuano a servire mentre si ripristina da sola.",
+            "host": "Server: {{cpus}} processori e {{memory}} GB di memoria; entrano fino a {{max}} copie.",
+            "not_enough_memory": "Questo server non ha memoria sufficiente per così tante copie.",
+            "apply": "Applica",
+            "applying": "Applicazione di {{count}} copie…",
+            "requested": "Modifica richiesta: verrà applicata in pochi secondi.",
+            "failed": "L'ultima modifica non è stata applicata: {{message}}",
+            "insufficient_memory": "Questo server non ha memoria sufficiente per tante copie: ne supporta al massimo {{max}}. Scelga meno copie o aumenti la memoria del server.",
+            "agent_down": "L'agente di alta disponibilità non risponde, quindi le copie non possono essere modificate. Il sistema continua a funzionare. Per ripristinarlo, ridistribuisca (herramientas/desplegar.sh).",
+            "client_ip_hidden": "Questo server usa {{engine}}, che non lascia vedere l'IP reale degli utenti: tutti compaiono con lo stesso indirizzo nell'audit e nelle sessioni. Per registrare l'IP di ciascun utente, installi il sistema su Docker Engine in Linux (server Linux, o WSL 2 su Windows con rete in modalità mirrored). Consulti docs/INSTALACION_CLIENTE.md, «IP real de los usuarios».",
+            "services_title": "Stato dei servizi",
+            "col_service": "Servizio",
+            "col_copies": "In funzione",
+            "col_state": "Stato",
+            "healthy_of": "{{healthy}} di {{expected}}",
+            "status_success": "Buono",
+            "status_warning": "Incompleto",
+            "status_error": "Fermo",
+            "single_note": "Il database, l'archivio dei file e la cache hanno una sola copia su questo server: si riavviano da soli in caso di guasto e vengono salvati ogni giorno.",
+            "confirm_title": "Passare a {{count}} copie?",
+            "confirm_text": "La modifica non interrompe gli utenti collegati. Inserisca la sua password per confermarla.",
+            "password": "La sua password",
+            "service": {
+                "api_php": "Applicazione (API)",
+                "frontend": "Schermate",
+                "mercure": "Avvisi in tempo reale",
+                "worker_php": "Attività in background",
+                "caddy": "Ingresso sicuro (HTTPS)",
+                "oracle": "Database",
+                "redis": "Cache",
+                "minio": "Allegati"
+            }
         }
     },
     "attachments": {
@@ -1918,6 +1955,7 @@
                 "codes": {
                     "OK": "Prova riuscita.",
                     "AUTH_FAILED": "Nome utente o password errati. Dopo un errore di autenticazione, il sistema sospende i tentativi per 15 min per non bloccare l'account in AD.",
+                    "DESTINATION_NOT_ALLOWED": "Quel server è un servizio interno di questo sistema: indichi il server di posta o il controller di dominio aziendale.",
                     "CONNECTION_FAILED": "Impossibile connettersi al server. Controlli il nome, la porta e che il firewall consenta la connessione.",
                     "TLS_FAILED": "Negoziazione TLS non riuscita. Controlli il tipo di sicurezza e la porta (587 = STARTTLS, 465 = SSL/TLS) e il certificato del server.",
                     "SENDER_REJECTED": "Il server ha rifiutato il mittente. L'account non è autorizzato a inviare come quell'indirizzo.",
@@ -2004,6 +2042,10 @@
         "HOSTNAME_ALREADY_EXISTS": "Questo nome host è già in uso.",
         "MONTH_ALREADY_CLOSED": "Quel mese è già chiuso.",
         "MONTH_NOT_FINISHED": "Si può chiudere solo un mese concluso.",
+        "INTEGRATION_HOST_NOT_ALLOWED": "Il server di posta o di directory non può essere un servizio interno del sistema. Indichi il server aziendale.",
+        "MONTH_CLOSED_BY_SITE": "Quel mese è già stato chiuso sede per sede: non si può chiudere anche per tutte le sedi (le cifre verrebbero contate due volte).",
+        "MONTH_CLOSED_FOR_ALL_SITES": "Quel mese è già stato chiuso per tutte le sedi: non si può chiudere anche una singola sede (le cifre verrebbero contate due volte).",
+        "UPLOAD_FAILED": "Il file non è arrivato completo al server. Riprovi.",
         "SERIAL_NUMBER_ALREADY_EXISTS": "Esiste già un bene con questo numero di serie.",
         "INSUFFICIENT_PERMISSIONS": "Non dispone dei permessi per eseguire questa operazione.",
         "ONLY_SUPER_ADMIN_CAN_CREATE_ADMINS": "Solo un super amministratore può creare amministratori.",
@@ -2022,7 +2064,7 @@
         "NEW_ASSET_CODE_ALREADY_EXISTS": "Esiste già un bene con questo codice interno.",
         "NEW_SERIAL_NUMBER_ALREADY_EXISTS": "Esiste già un bene con questo numero di serie.",
         "ASSET_TYPE_ALREADY_EXISTS": "Esiste già un tipo di bene con questo nome.",
-        "ASSET_TYPE_PREFIX_ALREADY_EXISTS": "Quel prefisso è già usato da un altro tipo di bene: scegline un altro (ad esempio, aggiungi un numero).",
+        "ASSET_TYPE_PREFIX_ALREADY_EXISTS": "Quel prefisso è già usato da un altro tipo di bene: ne scelga un altro (ad esempio, aggiunga un numero).",
         "ASSET_TYPE_HAS_NO_PREFIX_CONFIGURED_FOR_AUTO_GENERATION": "Il tipo di bene non ha un prefisso configurato. Inserisca il codice manualmente o definisca un prefisso.",
         "ASSET_ALREADY_ASSIGNED_USE_TRANSFER": "Il bene è già assegnato. Utilizzi un trasferimento per cambiare il responsabile.",
         "ASSET_ALREADY_HAS_OPEN_MOVEMENT": "Il bene ha già un movimento aperto.",
@@ -2175,8 +2217,8 @@
         "IDEMPOTENCY_REQUEST_IN_PROGRESS": "L'operazione è già in elaborazione. Attenda un momento.",
         "IDEMPOTENCY_ALREADY_APPLIED": "L'operazione è già stata registrata. La schermata mostra il risultato.",
         "RECORD_IN_USE": "Non si può eliminare: altri record lo usano.",
-        "RECORD_CHANGED_BY_ANOTHER_USER": "Un'altra persona ha salvato modifiche a questo record mentre lo modificavi. Per non annullarle, non è stato salvato nulla: chiudilo e riaprilo per vedere la versione attuale.",
-        "INVALID_IF_MATCH": "La versione del record inviata non è valida. Ricarica la schermata e riprova.",
+        "RECORD_CHANGED_BY_ANOTHER_USER": "Un'altra persona ha salvato modifiche a questo record mentre Lei lo modificava. Per non annullarle, non è stato salvato nulla: lo chiuda e lo riapra per vedere la versione attuale.",
+        "INVALID_IF_MATCH": "La versione del record inviata non è valida. Ricarichi la schermata e riprovi.",
         "PHYSICAL_DELETE_FORBIDDEN": "Questo record non si può cancellare dal sistema; si può solo dismettere.",
         "LOCK_UNTIL_MUST_BE_FUTURE": "La data del blocco deve essere successiva a oggi.",
         "LOCK_REASON_REQUIRED": "Scriva il motivo del blocco (almeno 5 lettere).",
@@ -2397,7 +2439,9 @@
         "CARTRIDGE_NOT_REFILLABLE": "Si ricarica solo una cartuccia ricaricabile.",
         "CARTRIDGE_REASON_INVALID": "Scelga il motivo della rimozione.",
         "LEVEL_ABOVE_PREVIOUS": "Una lettura non può aumentare il livello; se l'ha ricaricata, usi Ricaricare.",
-        "REFILL_BELOW_CURRENT": "Dopo la ricarica, il livello deve superare quello attuale."
+        "REFILL_BELOW_CURRENT": "Dopo la ricarica, il livello deve superare quello attuale.",
+        "HA_AGENT_UNAVAILABLE": "L'agente di alta disponibilità non risponde: la modifica non può essere applicata. Ridistribuisca il sistema.",
+        "HA_NOT_ENOUGH_RESOURCES": "Questo server non ha memoria sufficiente per così tante copie."
     },
     "catalog": {
         "states": {
@@ -3227,6 +3271,7 @@
         "approve": "Approva",
         "reject": "Respingi",
         "cancel_request": "Annulla richiesta",
+        "cancel_confirm": "Annullare questa richiesta? Chi doveva approvarla non la vedrà più in sospeso.",
         "own_request": "Richiesta propria: la approva un'altra persona.",
         "approve_title": "Approva la richiesta",
         "reject_title": "Respingi la richiesta",
@@ -3960,8 +4005,8 @@
         "license_released": "La licenza è stata liberata."
     },
     "notifications": {
-        "title_one": "{{count}} avviso in sospeso",
-        "title_other": "{{count}} avvisi in sospeso"
+        "title_one": "{{count}} attività da gestire",
+        "title_other": "{{count}} attività da gestire"
     },
     "help": {
         "how_to": "Come si fa?",
@@ -4339,6 +4384,7 @@
         "add_photo": "Aggiungi foto profilo",
         "change_photo": "Cambia foto profilo",
         "remove_photo": "Rimuovi foto",
+        "remove_photo_confirm": "Rimuovere la foto del profilo? Al suo posto verranno mostrate le iniziali.",
         "photo_saved": "Foto profilo aggiornata.",
         "photo_removed": "Foto profilo rimossa.",
         "photo_too_large": "La foto supera i 5 MB. Scegli un'immagine più leggera."
@@ -4496,7 +4542,9 @@
             "empty": "Nessun avviso. Arriveranno qui quando qualcosa supera la sua soglia.",
             "mark_all": "Segna tutti come letti",
             "resolved": "Già risolto",
-            "settings": "Scegliere quali avvisi ricevo"
+            "settings": "Scegliere quali avvisi ricevo",
+            "unread_one": "{{count}} da leggere",
+            "unread_other": "{{count}} da leggere"
         },
         "kinds": {
             "consumable_low": "Scorte basse di materiali di consumo",

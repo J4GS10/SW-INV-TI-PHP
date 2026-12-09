@@ -35,6 +35,7 @@ export const MaintenanceDetailDialog = ({ open, ticket, onClose, onChanged }: Pr
     const [loading, setLoading] = useState(false);
     // Form: nuevo detalle
     const [addingDet, setAddingDet] = useState(false);
+    const [savingDet, setSavingDet] = useState(false);
     const [detAccion, setDetAccion] = useState('');
     const [detAccionItem, setDetAccionItem] = useState<CatalogoItem | null>(null);
     const { items: acciones } = useCatalogo('acciones-mantenimiento');
@@ -84,6 +85,8 @@ export const MaintenanceDetailDialog = ({ open, ticket, onClose, onChanged }: Pr
         setAddingDet(false);
     };
     const handleSaveDetalle = async () => {
+        if (savingDet)
+            return;
         // Acción del catálogo obligatoria; el detalle, solo si la acción lo pide.
         if (!detAccionItem || (pideDetalle(detAccionItem) && detAccion.trim().length < 5)) {
             enqueueSnackbar(t('maintenance.errors.short_action'), {
@@ -91,6 +94,7 @@ export const MaintenanceDetailDialog = ({ open, ticket, onClose, onChanged }: Pr
             });
             return;
         }
+        setSavingDet(true);
         try {
             const payload: DetalleCreate = {
                 DMA_Accion_Realizada: detAccion.trim(),
@@ -111,6 +115,9 @@ export const MaintenanceDetailDialog = ({ open, ticket, onClose, onChanged }: Pr
         }
         catch (err: unknown) {
             enqueueSnackbar(getApiErrorMessage(err, t('common.error_save')), { variant: 'error' });
+        }
+        finally {
+            setSavingDet(false);
         }
     };
     const handleDeleteDetalle = async (det: DetalleMantenimiento) => {
@@ -168,7 +175,7 @@ export const MaintenanceDetailDialog = ({ open, ticket, onClose, onChanged }: Pr
             {ticket.activo?.ACT_Codigo_Interno ?? '—'}
           </Typography>
         </Box>
-        <IconButton onClick={onClose}><CloseIcon /></IconButton>
+        <IconButton aria-label={t('common.close')} onClick={onClose}><CloseIcon /></IconButton>
       </DialogTitle>
 
       <DialogContent dividers>
@@ -216,12 +223,12 @@ export const MaintenanceDetailDialog = ({ open, ticket, onClose, onChanged }: Pr
                     <TableCell align="right">{formatMoney(d.DMA_Costo_Item, ticket.MAN_Moneda, i18n.language)}</TableCell>
                     {!isClosed && (<TableCell align="right">
                         <Tooltip title={t('common.edit') as string}>
-                          <IconButton size="small" onClick={() => handleStartEdit(d)}>
+                          <IconButton aria-label={t('common.edit') as string} size="small" onClick={() => handleStartEdit(d)}>
                             <EditIcon fontSize="small"/>
                           </IconButton>
                         </Tooltip>
                         <Tooltip title={t('common.delete') as string}>
-                          <IconButton size="small" color="error" onClick={() => handleDeleteDetalle(d)}>
+                          <IconButton aria-label={t('common.delete') as string} size="small" color="error" onClick={() => handleDeleteDetalle(d)}>
                             <DeleteIcon fontSize="small"/>
                           </IconButton>
                         </Tooltip>
@@ -243,9 +250,9 @@ export const MaintenanceDetailDialog = ({ open, ticket, onClose, onChanged }: Pr
               <TextField fullWidth size="small" label={t('returns.detail')} value={detAccion} onChange={(e) => setDetAccion(e.target.value)}
                 error={pideDetalle(detAccionItem) && detAccion.trim().length < 5}/>
               <MoneyField size="small" label={t('maintenance.col_cost')} value={detCosto} onChange={setDetCosto} currency={ticket.MAN_Moneda ?? DEFAULT_CURRENCY} sx={{ width: 200 }}/>
-              <Button onClick={resetDetForm}>{t('common.cancel')}</Button>
-              <Button variant="contained" onClick={handleSaveDetalle} startIcon={<SaveIcon />}>
-                {t('common.save')}
+              <Button onClick={resetDetForm} disabled={savingDet}>{t('common.cancel')}</Button>
+              <Button variant="contained" onClick={handleSaveDetalle} startIcon={<SaveIcon />} disabled={savingDet}>
+                {savingDet ? t('common.saving') : t('common.save')}
               </Button>
             </Stack>
           </Box>)}

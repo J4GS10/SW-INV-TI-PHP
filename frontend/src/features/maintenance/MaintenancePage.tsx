@@ -24,6 +24,7 @@ import { useServerPaging } from '../../hooks/useServerPaging';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { CollapsibleToolbar } from '../../components/CollapsibleToolbar';
 import { SearchInput } from '../../components/SearchInput';
+import { useLatestRequest } from '../../hooks/useLatestRequest';
 export const MaintenancePage = () => {
     const { t, i18n } = useTranslation();
     const { canOperate, canAdminInventory, canExport } = usePermissions();
@@ -42,13 +43,15 @@ export const MaintenancePage = () => {
     const [createOpen, setCreateOpen] = useState(!!activoNuevo);
     const [detailOpen, setDetailOpen] = useState(false);
     const [selected, setSelected] = useState<Mantenimiento | null>(null);
+    const latestLoadData = useLatestRequest();
     const loadData = useCallback(() => {
+        const isLatest = latestLoadData();
         setLoading(true);
         maintenanceService.list({ ...pedido, q: busqueda || undefined, estado: estado || undefined })
-            .then((pagina) => { setTickets(pagina.items); setTotal(pagina.total); })
-            .catch(() => enqueueSnackbar(t('common.error_loading'), { variant: 'error' }))
-            .finally(() => setLoading(false));
-    }, [pedido, busqueda, estado, enqueueSnackbar, t]);
+            .then((pagina) => { if (isLatest()) { setTickets(pagina.items); setTotal(pagina.total); } })
+            .catch(() => { if (isLatest()) enqueueSnackbar(t('common.error_loading'), { variant: 'error' }); })
+            .finally(() => { if (isLatest()) setLoading(false); });
+    }, [latestLoadData, pedido, busqueda, estado, enqueueSnackbar, t]);
     useLiveRefresh(loadData);
     useEffect(() => { void Promise.resolve().then(loadData); }, [loadData]);
     const handleView = (row: Mantenimiento) => { setSelected(row); setDetailOpen(true); };
@@ -122,12 +125,12 @@ export const MaintenancePage = () => {
                 </TableCell>
                 <TableCell align="right">
                   <Tooltip title={t('common.view') as string}>
-                    <IconButton size="small" onClick={() => handleView(row)}>
+                    <IconButton aria-label={t('common.view') as string} size="small" onClick={() => handleView(row)}>
                       <VisibilityIcon fontSize="small"/>
                     </IconButton>
                   </Tooltip>
                   {cerrado && canAdminInventory && (<Tooltip title={t('common.delete') as string}>
-                      <IconButton size="small" color="error" onClick={() => handleDelete(row)}>
+                      <IconButton aria-label={t('common.delete') as string} size="small" color="error" onClick={() => handleDelete(row)}>
                         <DeleteIcon fontSize="small"/>
                       </IconButton>
                     </Tooltip>)}

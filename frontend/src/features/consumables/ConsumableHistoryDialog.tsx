@@ -12,15 +12,14 @@ import { consumableService } from './consumableService';
 import { Consumible, MovimientoConsumible } from '../../types/consumables';
 import { Dialog } from '../../components/ui/Dialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import i18n from '../../i18n';
+import { formatDateTimeValue } from '../../utils/dates';
 interface Props {
     open: boolean;
     consumible: Consumible | null;
     onClose: () => void;
 }
-const formatDate = (value: string) => {
-    const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
-};
+const formatDate = (value: string) => formatDateTimeValue(value, i18n.language);
 const movementColor = (type: MovimientoConsumible['MOC_Tipo']): 'success' | 'warning' | 'default' => {
     if (type === 'ENTRADA')
         return 'success';

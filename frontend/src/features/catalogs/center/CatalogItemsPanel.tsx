@@ -26,6 +26,7 @@ import { camposPedidos, columnasPedidas } from './camposPedidos';
 import TuneIcon from '@mui/icons-material/Tune';
 import { useLiveRefresh } from '../../../hooks/useLiveRefresh';
 import { withRowVersion } from '../../../api/rowVersion';
+import { useLatestRequest } from '../../../hooks/useLatestRequest';
 
 const SPEC_TYPES = 'tipos-especificacion';
 /** Reading order of a specification: what kind of data comes first, its unit and range depend on it. */
@@ -96,16 +97,19 @@ export const CatalogItemsPanel = ({ def }: Props) => {
   const ancha = visibles_extras.length > 1 || campos.length > 0;
   const porAgregar = useMemo(() => mergeAtomicValues([nuevo]), [nuevo]);
 
+  const latestCargar = useLatestRequest();
   const cargar = useCallback(async () => {
+      const isLatest = latestCargar();
     setLoading(true);
     try {
       setItems(await catalogoService.listar(clave, true));
+      if (!isLatest()) return;
     } catch (err) {
       enqueueSnackbar(getApiErrorMessage(err, t('common.error_loading')), { variant: 'error' });
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
-  }, [clave, enqueueSnackbar, t]);
+  }, [latestCargar, clave, enqueueSnackbar, t]);
 
   useEffect(() => { void cargar(); }, [cargar]);
   useLiveRefresh(cargar);

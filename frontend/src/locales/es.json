@@ -214,31 +214,25 @@
         "subtitle": "Lo que tiene pendiente hoy y lo que hace a diario.",
         "items": {
             "approve": {
-                "title": "Aprobar",
                 "help": "Atienda las solicitudes de otros."
             },
             "assign": {
-                "title": "Asignar o devolver",
                 "help": "Entregue un equipo o reciba una devolución."
             },
             "audit": {
-                "title": "Auditoría",
                 "help": "Revise quién hizo qué."
             },
             "complete": {
-                "title": "Completar series",
-                "help": "Capture serie y datos de cada equipo."
+                "help": "Capture la serie y los datos de cada equipo."
             },
             "confirm": {
-                "title": "Confirmar ingresos",
+                "title": "Ingresos por confirmar",
                 "help": "Cuente y clasifique lo que llegó."
             },
             "find": {
-                "title": "Buscar equipo",
-                "help": "Encuentre un equipo y quién lo tiene."
+                "help": "Busque un equipo y vea quién lo tiene."
             },
             "month_end": {
-                "title": "Cierre mensual",
                 "help": "Revise las cifras del mes."
             },
             "new_receipt": {
@@ -246,23 +240,18 @@
                 "help": "Registre lo que llegó a bodega."
             },
             "people": {
-                "title": "Personas",
                 "help": "Consulte empleados y sus equipos."
             },
             "receipts": {
-                "title": "Ingresos",
                 "help": "Consulte los ingresos y su estado."
             },
             "repair": {
-                "title": "Reparaciones",
                 "help": "Abra o cierre un mantenimiento."
             },
             "stock": {
-                "title": "Stock y exportes",
                 "help": "Consulte y exporte stock, entradas y asignaciones."
             },
             "trace": {
-                "title": "Trazabilidad",
                 "help": "Siga la historia de un equipo."
             }
         }
@@ -318,7 +307,7 @@
         "per_purchasing": "Según Compras: {{text}}",
         "optional_data_one": "Dato opcional ({{count}})",
         "optional_data_other": "Datos opcionales ({{count}})",
-        "missing": "Falta: {{fields}}",
+        "missing": "Para guardar, complete: {{fields}}.",
         "unit_details": "Datos propios de esta unidad",
         "unit_details_help": "Lo que cambie aquí solo afecta a esta unidad, por ejemplo su dirección MAC o una memoria distinta.",
         "save_ready_one": "Guardar {{count}} lista",
@@ -334,7 +323,7 @@
         "cancelled": "Ingreso cancelado.",
         "classify_help": "Cuente lo que llegó y clasifique cada línea.",
         "code": "Ingreso",
-        "complete_required": "Complete los datos obligatorios para guardar.",
+        "missing_line": "producto {{n}}",
         "completed_now": "Completados ahora: elija cuáles etiquetar",
         "confirm": "Confirmar lo recibido",
         "confirmed": "Ingreso confirmado. Ya entró al inventario.",
@@ -694,7 +683,15 @@
         },
         "reactivate": "Reactivar empleado (recontratación)",
         "manager": "Jefe inmediato",
-        "manager_ad_note": "Se sincroniza desde Active Directory: se sobrescribirá en la próxima sincronización."
+        "manager_ad_note": "Se sincroniza desde Active Directory: se sobrescribirá en la próxima sincronización.",
+        "work_mode": "Modalidad de trabajo",
+        "work_mode_all": "Todas las modalidades",
+        "work_mode_help": "Dónde trabaja dentro de su sede. La sede no cambia por trabajar en casa.",
+        "work_modes": {
+            "PRESENCIAL": "Presencial (oficina)",
+            "TELETRABAJO": "Teletrabajo (casa)",
+            "HIBRIDO": "Híbrida (oficina y casa)"
+        }
     },
     "dashboard": {
         "title": "Panel de control",
@@ -1436,6 +1433,46 @@
             "invalid": "Escriba una dirección https con un nombre o una IP, sin ruta (por ejemplo https://inventario.empresa.com).",
             "example": "Así queda el QR de una etiqueta: {{url}}",
             "dns_note": "Antes de cambiarla, el área de redes debe crear el nombre en el DNS apuntando a la IP fija del servidor, y el servidor debe atender ese nombre. Las etiquetas que se impriman después usarán la dirección nueva; las ya impresas conservan la anterior."
+        },
+        "ha": {
+            "title": "Alta disponibilidad",
+            "help": "Cuántas copias de la aplicación atienden a los usuarios en este servidor. Con dos o más, si una falla las demás siguen respondiendo y la caída no se nota; también reparten la carga.",
+            "copies_label": "Copias de la aplicación",
+            "option_one": "1 copia",
+            "option_many": "{{count}} copias",
+            "explain_one": "Sin redundancia: si la copia falla, el sistema se reinicia solo y queda sin servicio unos segundos.",
+            "explain_many": "{{count}} copias: si una falla, las demás siguen atendiendo mientras se recupera sola.",
+            "host": "Servidor: {{cpus}} procesadores y {{memory}} GB de memoria; caben hasta {{max}} copias.",
+            "not_enough_memory": "Este servidor no tiene memoria suficiente para tantas copias.",
+            "apply": "Aplicar",
+            "applying": "Aplicando {{count}} copias…",
+            "requested": "Cambio solicitado: se aplica en unos segundos.",
+            "failed": "El último cambio no se pudo aplicar: {{message}}",
+            "insufficient_memory": "Este equipo no tiene memoria suficiente para tantas copias: admite {{max}} como máximo. Elija menos copias o amplíe la memoria del servidor.",
+            "agent_down": "El agente de alta disponibilidad no responde, así que no se pueden cambiar las copias. El sistema sigue funcionando. Para recuperarlo, vuelva a desplegar (herramientas/desplegar.sh).",
+            "client_ip_hidden": "Este servidor usa {{engine}}, que no deja ver la IP real de los usuarios: todos aparecen con la misma dirección en la auditoría y en las sesiones. Para registrar la IP de cada usuario, instale el sistema sobre Docker Engine en Linux (servidor Linux, o WSL 2 en Windows con red reflejada). Consulte docs/INSTALACION_CLIENTE.md, «IP real de los usuarios».",
+            "services_title": "Estado de los servicios",
+            "col_service": "Servicio",
+            "col_copies": "Funcionando",
+            "col_state": "Estado",
+            "healthy_of": "{{healthy}} de {{expected}}",
+            "status_success": "Bien",
+            "status_warning": "Incompleto",
+            "status_error": "Caído",
+            "single_note": "La base de datos, el almacenamiento de archivos y la caché tienen una sola copia en este servidor: se reinician solas si fallan y se respaldan cada día.",
+            "confirm_title": "¿Pasar a {{count}} copias?",
+            "confirm_text": "El cambio no interrumpe a los usuarios conectados. Escriba su contraseña para confirmarlo.",
+            "password": "Su contraseña",
+            "service": {
+                "api_php": "Aplicación (API)",
+                "frontend": "Pantallas",
+                "mercure": "Avisos en vivo",
+                "worker_php": "Tareas en segundo plano",
+                "caddy": "Entrada segura (HTTPS)",
+                "oracle": "Base de datos",
+                "redis": "Caché",
+                "minio": "Archivos adjuntos"
+            }
         }
     },
     "attachments": {
@@ -1918,6 +1955,7 @@
                 "codes": {
                     "OK": "Prueba correcta.",
                     "AUTH_FAILED": "Usuario o clave incorrectos. Tras un fallo de autenticación, el sistema pausa los intentos durante 15 min para no bloquear la cuenta en el AD.",
+                    "DESTINATION_NOT_ALLOWED": "Ese servidor es un servicio interno de este sistema: indique el servidor de correo o el controlador de dominio de la empresa.",
                     "CONNECTION_FAILED": "No se pudo conectar con el servidor. Revise el nombre, el puerto y que el firewall permita la conexión.",
                     "TLS_FAILED": "Falló la negociación TLS. Revise el tipo de seguridad y el puerto (587 = STARTTLS, 465 = SSL/TLS) y el certificado del servidor.",
                     "SENDER_REJECTED": "El servidor rechazó el remitente. La cuenta no tiene permiso para enviar como esa dirección.",
@@ -2004,6 +2042,10 @@
         "HOSTNAME_ALREADY_EXISTS": "Ese nombre de host ya está en uso.",
         "MONTH_ALREADY_CLOSED": "Ese mes ya está cerrado.",
         "MONTH_NOT_FINISHED": "Solo se puede cerrar un mes ya terminado.",
+        "INTEGRATION_HOST_NOT_ALLOWED": "El servidor de correo o de directorio no puede ser un servicio interno del sistema. Indique el servidor de la empresa.",
+        "MONTH_CLOSED_BY_SITE": "Ese mes ya se cerró sede por sede: no se puede cerrar además para todas las sedes (las cifras se contarían dos veces).",
+        "MONTH_CLOSED_FOR_ALL_SITES": "Ese mes ya se cerró para todas las sedes: no se puede cerrar además una sede por separado (las cifras se contarían dos veces).",
+        "UPLOAD_FAILED": "El archivo no llegó completo al servidor. Inténtelo de nuevo.",
         "SERIAL_NUMBER_ALREADY_EXISTS": "Ya existe un activo con ese número de serie.",
         "INSUFFICIENT_PERMISSIONS": "No tiene permisos para realizar esta operación.",
         "ONLY_SUPER_ADMIN_CAN_CREATE_ADMINS": "Solo un super administrador puede crear administradores.",
@@ -2175,8 +2217,8 @@
         "IDEMPOTENCY_REQUEST_IN_PROGRESS": "La operación ya se está procesando. Espere un momento.",
         "IDEMPOTENCY_ALREADY_APPLIED": "La operación ya se registró. La pantalla muestra el resultado.",
         "RECORD_IN_USE": "No se puede eliminar: otros registros lo usan.",
-        "RECORD_CHANGED_BY_ANOTHER_USER": "Otra persona guardó cambios en este registro mientras lo editabas. Para no deshacerlos, no se guardó nada: cierra y vuelve a abrirlo para ver la versión actual.",
-        "INVALID_IF_MATCH": "La versión del registro que se envió no es válida. Recarga la pantalla e inténtalo de nuevo.",
+        "RECORD_CHANGED_BY_ANOTHER_USER": "Otra persona guardó cambios en este registro mientras usted lo editaba. Para no deshacerlos, no se guardó nada: ciérrelo y vuelva a abrirlo para ver la versión actual.",
+        "INVALID_IF_MATCH": "La versión del registro que se envió no es válida. Recargue la pantalla e inténtelo de nuevo.",
         "PHYSICAL_DELETE_FORBIDDEN": "Este registro no se puede borrar del sistema; solo se puede dar de baja.",
         "LOCK_UNTIL_MUST_BE_FUTURE": "La fecha del bloqueo debe ser posterior a hoy.",
         "LOCK_REASON_REQUIRED": "Escriba el motivo del bloqueo (al menos 5 letras).",
@@ -2397,7 +2439,9 @@
         "CARTRIDGE_NOT_REFILLABLE": "Solo se recarga un cartucho recargable.",
         "CARTRIDGE_REASON_INVALID": "Elija el motivo del retiro.",
         "LEVEL_ABOVE_PREVIOUS": "El nivel no puede subir con una lectura; si lo recargó, use Recargar.",
-        "REFILL_BELOW_CURRENT": "Después de recargar, el nivel debe quedar por encima del actual."
+        "REFILL_BELOW_CURRENT": "Después de recargar, el nivel debe quedar por encima del actual.",
+        "HA_AGENT_UNAVAILABLE": "El agente de alta disponibilidad no responde: no se puede aplicar el cambio. Vuelva a desplegar el sistema.",
+        "HA_NOT_ENOUGH_RESOURCES": "Este servidor no tiene memoria suficiente para tantas copias."
     },
     "catalog": {
         "states": {
@@ -3227,6 +3271,7 @@
         "approve": "Aprobar",
         "reject": "Rechazar",
         "cancel_request": "Anular solicitud",
+        "cancel_confirm": "¿Anular esta solicitud? Quien debía aprobarla ya no la verá pendiente.",
         "own_request": "Solicitud propia: la aprueba otra persona.",
         "approve_title": "Aprobar solicitud",
         "reject_title": "Rechazar solicitud",
@@ -3960,8 +4005,8 @@
         "license_released": "La licencia quedó libre."
     },
     "notifications": {
-        "title_one": "{{count}} aviso pendiente",
-        "title_other": "{{count}} avisos pendientes"
+        "title_one": "{{count}} pendiente por atender",
+        "title_other": "{{count}} pendientes por atender"
     },
     "help": {
         "how_to": "¿Cómo se hace?",
@@ -4339,6 +4384,7 @@
         "add_photo": "Agregar foto de perfil",
         "change_photo": "Cambiar foto de perfil",
         "remove_photo": "Quitar foto",
+        "remove_photo_confirm": "¿Quitar su foto de perfil? Volverá a verse con sus iniciales.",
         "photo_saved": "Foto de perfil actualizada.",
         "photo_removed": "Foto de perfil quitada.",
         "photo_too_large": "La foto supera los 5 MB. Elige una imagen más liviana."
@@ -4496,7 +4542,9 @@
             "empty": "No tiene avisos. Le llegarán aquí cuando algo cruce su umbral.",
             "mark_all": "Marcar todos como leídos",
             "resolved": "Ya se resolvió",
-            "settings": "Elegir qué avisos recibo"
+            "settings": "Elegir qué avisos recibo",
+            "unread_one": "{{count}} sin leer",
+            "unread_other": "{{count}} sin leer"
         },
         "kinds": {
             "consumable_low": "Stock bajo de consumibles",

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Box, Button, Card, CardContent, Chip, CircularProgress, Divider, Stack, Typography } from '@mui/material';
+import { Box, ButtonBase, Card, CardContent, Chip, CircularProgress, Divider, Stack, Typography } from '@mui/material';
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive';
 import { useNavigate } from 'react-router-dom';
@@ -14,11 +15,10 @@ import type { Activo } from '../../types/inventory';
 import { formatDate } from '../../utils/dates';
 import { approvalSummaryLabel } from '../../utils/catalogLabels';
 import { useAuth } from '../../context/auth-context';
-import { DESTINO, pendientesDeRol } from './atencion';
+import { DESTINO, pendientesDeRol, porAtender } from './atencion';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
 
 type Fila = Record<string, unknown>;
-const COLOR = { alta: 'error', media: 'warning', baja: 'info' } as const;
 
 
 /**
@@ -97,7 +97,7 @@ export const AttentionInbox = ({ onLoaded }: { onLoaded?: (items: ItemAtencion[]
         <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1.5 }}>
           <NotificationsActiveIcon color="warning" />
           <Typography variant="h6" sx={{ flex: 1 }}>{t('attention.my_title')}</Typography>
-          {items && items.length > 0 && <Chip size="small" label={items.reduce((a, i) => a + i.total, 0)} color="warning" />}
+          {items && porAtender(items) > 0 && <Chip size="small" color="warning" label={t('notifications.title', { count: porAtender(items) })} />}
         </Stack>
         {items === null ? (<Box display="flex" justifyContent="center" py={2}><CircularProgress size={24} /></Box>)
           : items.length === 0 ? (
@@ -109,16 +109,20 @@ export const AttentionInbox = ({ onLoaded }: { onLoaded?: (items: ItemAtencion[]
             <Stack divider={<Divider flexItem />} spacing={1.5}>
               {items.map((it) => (
                 <Box key={it.clave}>
-                  <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems={{ sm: 'center' }}>
-                    <Chip size="small" color={COLOR[it.severidad]} label={t(`attention.severity.${it.severidad}`)} sx={{ alignSelf: 'flex-start' }} />
+                  {/* The whole row opens the list (one large target, as in the task cards); only urgent items carry a tag. */}
+                  <ButtonBase onClick={() => navigate(DESTINO[it.clave]?.ruta ?? '/')}
+                    sx={{ width: '100%', justifyContent: 'flex-start', textAlign: 'left', gap: 1, p: 0.75, mx: -0.75, borderRadius: 1, '&:hover': { bgcolor: 'action.hover' } }}>
                     <Box sx={{ flex: 1, minWidth: 0 }}>
-                      <Typography variant="subtitle2">{t(`attention.items.${it.clave}.title`, { count: it.total })}</Typography>
-                      <Typography variant="caption" color="text.secondary">
+                      <Stack direction="row" spacing={1} alignItems="center" useFlexGap flexWrap="wrap">
+                        <Typography variant="subtitle2" component="span">{t(`attention.items.${it.clave}.title`, { count: it.total })}</Typography>
+                        {it.severidad === 'alta' && <Chip size="small" color="error" label={t('attention.severity.alta')} />}
+                      </Stack>
+                      <Typography variant="caption" color="text.secondary" component="span" sx={{ display: 'block' }}>
                         {t(`attention.items.${it.clave}.hint`, { sin_garantia: it.sin_garantia ?? 0, sin_costo: it.sin_costo ?? 0, dias: it.dias ?? 0 })}
                       </Typography>
                     </Box>
-                    <Button size="small" onClick={() => navigate(DESTINO[it.clave]?.ruta ?? '/')}>{t('attention.go')}</Button>
-                  </Stack>
+                    <ChevronRightIcon color="action" aria-hidden />
+                  </ButtonBase>
                   {it.items.length > 0 && (
                     <Stack direction="row" spacing={0.5} useFlexGap flexWrap="wrap" sx={{ mt: 1 }}>
                       {it.items.slice(0, 8).map((f, i) => (

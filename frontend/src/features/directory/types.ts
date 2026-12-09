@@ -165,12 +165,13 @@ export type MailTestCode =
   | 'OK'
   | 'AUTH_FAILED'
   | 'CONNECTION_FAILED'
+  | 'DESTINATION_NOT_ALLOWED'
   | 'TLS_FAILED'
   | 'SENDER_REJECTED'
   | 'NOT_CONFIGURED'
   | 'ERROR';
 
-export type AdTestCode = 'OK' | 'AUTH_FAILED' | 'CONNECTION_FAILED' | 'NOT_CONFIGURED' | 'ERROR';
+export type AdTestCode = 'OK' | 'AUTH_FAILED' | 'CONNECTION_FAILED' | 'DESTINATION_NOT_ALLOWED' | 'NOT_CONFIGURED' | 'ERROR';
 
 export interface MailTestResult {
   ok: boolean;

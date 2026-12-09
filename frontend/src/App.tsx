@@ -31,6 +31,7 @@ import { WorkspaceProvider } from './context/WorkspaceContext';
 import { SystemAlertsBanner } from './components/SystemAlertsBanner';
 import { MfaDueBanner } from './components/MfaDueBanner';
 import { TaskHomePage } from './features/dashboard/TaskHomePage';
+import { RoleNotificationsBell } from './components/NotificationsBell';
 import { useWorkspace } from './context/workspace-context';
 import {
     ADMIN_READER_ROLES, AUDIT_READER_ROLES, IAM_ROLES, INVENTORY_ADMIN_ROLES, INVENTORY_ROLES, PURCHASE_READ_ROLES,
@@ -190,6 +191,7 @@ const LayoutShell = ({ isDesktop, collapsed, onToggleCollapse, mobileOpen, setMo
             <IconButton onClick={abrirPaleta} aria-label={t('workspace.search')}>
               <SearchIcon />
             </IconButton>
+            <RoleNotificationsBell />
           </Toolbar>
         </AppBar>)}
 

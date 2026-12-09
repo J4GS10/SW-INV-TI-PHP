@@ -233,6 +233,11 @@ export const createAppTheme = (
           },
         },
       },
+      // Tabs that do not fit (phone) scroll, with arrows that show there is more: no tab is cut off unannounced.
+      MuiTabs: {
+        defaultProps: { variant: 'scrollable', scrollButtons: 'auto', allowScrollButtonsMobile: true },
+        styleOverrides: { scrollButtons: { '&.Mui-disabled': { opacity: 0.3 } } },
+      },
       MuiButton: {
         styleOverrides: {
           root: () => ({ borderRadius: 8, padding: '8px 16px', whiteSpace: 'nowrap', flexShrink: 0 }),

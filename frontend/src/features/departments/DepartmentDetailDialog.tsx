@@ -45,7 +45,7 @@ export const DepartmentDetailDialog = ({ open, departamentoId, onClose }: Props)
               {data.DEP_Codigo_Costos}
             </Typography>)}
         </Box>
-        <IconButton onClick={onClose}><CloseIcon /></IconButton>
+        <IconButton aria-label={t('common.close')} onClick={onClose}><CloseIcon /></IconButton>
       </DialogTitle>
       <DialogContent dividers>
         {loading ? (<Box display="flex" justifyContent="center" py={4}><CircularProgress /></Box>) : !data ? (<Alert severity="error">{t('common.error_loading')}</Alert>) : (<Stack spacing={2}>
