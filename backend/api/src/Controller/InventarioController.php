@@ -147,6 +147,21 @@ final readonly class InventarioController
         return new JsonResponse($this->cierre->cerrar((int) $anio, (int) $mes, null === $sede ? null : (int) $sede, $this->usuario(), ClienteHttp::ip($request)), 201);
     }
 
+    /** Reabre un mes cerrado por error: la foto queda en el historial del mes, con quién, cuándo y por qué. */
+    #[Route('/cierre-mensual/reabrir', methods: ['POST'])]
+    #[Autenticado(roles: Roles::ADMIN)]
+    public function reabrirMes(Request $request): JsonResponse
+    {
+        $e = Peticion::json($request);
+        [, $anio] = $e->campo(Campo::entero('anio', true, minimo: 2000, maximo: 2100), true);
+        [, $mes] = $e->campo(Campo::entero('mes', true, minimo: 1, maximo: 12), true);
+        [, $sede] = $e->campo(Campo::entero('sede_id'), false);
+        [, $motivo] = $e->campo(Campo::texto('motivo', true, 10, 500), true);
+        $e->validar();
+
+        return new JsonResponse($this->cierre->reabrir((int) $anio, (int) $mes, null === $sede ? null : (int) $sede, (string) $motivo, $this->usuario(), ClienteHttp::ip($request)));
+    }
+
     #[Route('/cierre-mensual', methods: ['GET'])]
     #[Autenticado(roles: Roles::EXPORTACION_FINANZAS)]
     public function cierreMensual(Request $request): JsonResponse

@@ -165,6 +165,36 @@ final class BusinessRulesTest extends PruebaApi
         self::assertSame($closed['altas'], $frozen['altas']);
     }
 
+    public function testAnITAdministratorReopensAClosedMonthWithAReasonAndTheSnapshotStaysInItsHistory(): void
+    {
+        $purchasing = $this->tokenDe(D::crearUsuario(['rol' => 'COMPRAS', 'sedes' => [$this->site]]));
+        $cerrar = "/api/v1/inventario/cierre-mensual/cerrar?anio=2026&mes=3&sede_id={$this->site}";
+        $reabrir = '/api/v1/inventario/cierre-mensual/reabrir';
+        $periodo = ['anio' => 2026, 'mes' => 3, 'sede_id' => $this->site];
+        $motivo = 'Faltaba registrar una factura de marzo';
+
+        self::assertSame([409, 'MONTH_NOT_CLOSED'], $this->detalle('POST', $reabrir, [...$periodo, 'motivo' => $motivo], $this->admin));
+        $this->asset(['ACT_Fecha_Compra' => '2026-03-05', 'ACT_Costo' => '100.00', 'ACT_Moneda' => 'GTQ']);
+        $closed = $this->ok(201, 'POST', $cerrar, [], $this->admin);
+
+        // Only IT reopens, and never without a reason.
+        self::assertSame(403, $this->pedir('POST', $reabrir, [...$periodo, 'motivo' => $motivo], $purchasing)[0]);
+        self::assertSame(422, $this->pedir('POST', $reabrir, [...$periodo, 'motivo' => 'corto'], $this->admin)[0]);
+
+        $reopened = $this->ok(200, 'POST', $reabrir, [...$periodo, 'motivo' => "  {$motivo}  "], $this->admin);
+        self::assertFalse($reopened['frozen']);
+        self::assertCount(1, $reopened['reopenings']);
+        self::assertSame($motivo, $reopened['reopenings'][0]['reason']);
+        self::assertSame([409, 'MONTH_NOT_CLOSED'], $this->detalle('POST', $reabrir, [...$periodo, 'motivo' => $motivo], $this->admin));
+
+        // Reopened, the month counts what happened since; closing it again freezes a new snapshot and keeps the old one.
+        $this->asset(['ACT_Fecha_Compra' => '2026-03-20', 'ACT_Costo' => '50.00', 'ACT_Moneda' => 'GTQ']);
+        $again = $this->ok(201, 'POST', $cerrar, [], $this->admin);
+        self::assertTrue($again['frozen']);
+        self::assertNotSame($closed['altas'], $again['altas']);
+        self::assertCount(1, $this->ok(200, 'GET', "/api/v1/inventario/cierre-mensual?anio=2026&mes=3&sede_id={$this->site}", token: $purchasing)['reopenings']);
+    }
+
     public function testALargeInventoryCountClosesInTheBackgroundExactlyOnce(): void
     {
         $count = $this->ok(201, 'POST', '/api/v1/inventario/tomas', ['SED_Sede' => $this->site], $this->admin);

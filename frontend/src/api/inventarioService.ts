@@ -59,6 +59,8 @@ export const inventarioService = {
   // --- Cierre mensual (Contabilidad) ---
   cerrarMes: async (anio: number, mes: number, sede_id?: number) =>
     (await client.post('/inventario/cierre-mensual/cerrar', null, { params: { anio, mes, sede_id } })).data,
+  reabrirMes: async (anio: number, mes: number, sede_id: number | undefined, motivo: string) =>
+    (await client.post('/inventario/cierre-mensual/reabrir', { anio, mes, sede_id, motivo })).data,
   cierreMensual: async (anio: number, mes: number, sede_id?: number) =>
     (await client.get(`/inventario/cierre-mensual?${params({ anio, mes, sede_id })}`)).data,
   cierreMensualXlsx: (anio: number, mes: number, sede_id: number | undefined, lang: SupportedLanguage) =>

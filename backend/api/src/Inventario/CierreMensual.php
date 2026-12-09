@@ -29,8 +29,10 @@ final readonly class CierreMensual
     /** @return array<string, mixed> */
     public function cierre(int $anio, int $mes, ?int $sede): array
     {
-        return $this->foto->congelado($anio, $mes, $sede)
+        $mesActual = $this->foto->congelado($anio, $mes, $sede)
             ?? [...$this->foto->calcular($anio, $mes, $sede), 'frozen' => false, 'pendientes' => $this->foto->pendientes($sede)];
+
+        return [...$mesActual, 'reopenings' => $this->foto->reaperturas($anio, $mes, $sede)];
     }
 
     /**
@@ -59,6 +61,30 @@ final readonly class CierreMensual
 
             return (array) $this->foto->congelado($anio, $mes, $sede);
         });
+    }
+
+    /**
+     * Reabre un mes cerrado (decisión del 2026-12-09: un ADMIN_TI, con motivo). La foto anterior no se borra:
+     * queda en el historial del mes con quién la reabrió, cuándo y por qué, y el mes se puede volver a cerrar.
+     *
+     * @return array<string, mixed> el mes, ya abierto
+     */
+    public function reabrir(int $anio, int $mes, ?int $sede, string $motivo, string $usuario, ?string $ip): array
+    {
+        $sede = $this->alcance->exigirSede($sede, requerida: false);
+        $motivo = trim($motivo);
+        if (mb_strlen($motivo) < 10 || mb_strlen($motivo) > 500) {
+            throw ErrorDominio::noProcesable('REOPEN_REASON_REQUIRED');
+        }
+        $this->transaccion->ejecutar(function () use ($anio, $mes, $sede, $motivo, $usuario, $ip): void {
+            $this->foto->bloquearCierres();
+            if (!$this->foto->reabrir($anio, $mes, $sede, $usuario, $motivo)) {
+                throw ErrorDominio::conflicto('MONTH_NOT_CLOSED');
+            }
+            $this->gobierno->registrarAuditoria('MONTH_END_REOPEN', 'TRC_MONTH_END_CLOSE', ['anio' => $anio, 'mes' => $mes, 'sede' => $sede, 'motivo' => $motivo], $usuario, $ip, sedeId: $sede);
+        });
+
+        return $this->cierre($anio, $mes, $sede);
     }
 
     /**

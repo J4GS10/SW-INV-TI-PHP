@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Box, Button, Chip, MenuItem, Skeleton, Stack, TableCell, TableRow, TextField } from '@mui/material';
+import { Alert, Box, Button, Chip, MenuItem, Skeleton, Stack, TableCell, TableRow, TextField } from '@mui/material';
 import FileDownloadIcon from '@mui/icons-material/FileDownload';
 import { useTranslation } from 'react-i18next';
 import { useSnackbar } from 'notistack';
@@ -10,7 +10,8 @@ import { getApiErrorMessage } from '../../api/errors';
 import { useSedes } from '../../hooks/useSedes';
 import { usePermissions } from '../../hooks/usePermissions';
 import { formatMoney } from '../../utils/currency';
-import { formatDate } from '../../utils/dates';
+import { formatDate, formatDateTimeValue } from '../../utils/dates';
+import { ReopenMonthDialog } from './ReopenMonthDialog';
 import { useConfirm } from '../../components/confirm-context';
 import { normalizeLanguage } from '../../types/language';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
@@ -22,6 +23,8 @@ interface Cierre {
   closed_by?: string | null;
   /** Solo en un mes sin cerrar: trabajo sin resolver que ya no entraría en sus cifras. */
   pendientes?: { aprobaciones: number; ingresos: number };
+  /** Cierres anteriores del mes que un ADMIN_TI reabrió: la foto no se borra, queda aquí con el motivo. */
+  reopenings?: { closed_at: string; closed_by: string | null; reopened_at: string; reopened_by: string | null; reason: string }[];
   activos: Fila[]; altas: Fila[]; bajas: Fila[]; consumibles: Fila[]; licencias: Fila[];
   mantenimiento: Fila[];
 }
@@ -47,6 +50,8 @@ export const CierreMensualPage = () => {
   const [datos, setDatos] = useState<Cierre | null>(null);
   const [vista, setVista] = usePageTab(VISTAS);
   const [cargando, setCargando] = useState(true);
+  const [reabriendo, setReabriendo] = useState(false);
+  const [guardando, setGuardando] = useState(false);
 
   const cargar = useCallback(async () => {
     setCargando(true);
@@ -86,6 +91,18 @@ export const CierreMensualPage = () => {
       enqueueSnackbar(t('month_end.closed_ok'), { variant: 'success' });
     } catch (err) {
       enqueueSnackbar(getApiErrorMessage(err, t('common.error_save')), { variant: 'error' });
+    }
+  };
+  const reabrirMes = async (motivo: string) => {
+    setGuardando(true);
+    try {
+      setDatos(await inventarioService.reabrirMes(anio, mes, sede === '' ? undefined : sede, motivo));
+      setReabriendo(false);
+      enqueueSnackbar(t('month_end.reopened_ok'), { variant: 'success' });
+    } catch (err) {
+      enqueueSnackbar(getApiErrorMessage(err, t('common.error_save')), { variant: 'error' });
+    } finally {
+      setGuardando(false);
     }
   };
   const exportar = () => inventarioService.cierreMensualXlsx(anio, mes, sede === '' ? undefined : sede, normalizeLanguage(i18n.language))
@@ -142,7 +159,19 @@ export const CierreMensualPage = () => {
         actions={<Stack direction="row" spacing={1} alignItems="center">
           {datos?.frozen && <Chip color="success" label={t('month_end.frozen', { user: datos.closed_by ?? '' })}/>}
           <Button variant={mesTerminado && !datos?.frozen && canAdminInventory ? 'outlined' : 'contained'} startIcon={<FileDownloadIcon/>} onClick={exportar} disabled={!datos}>{t('month_end.export')}</Button>
+          {datos?.frozen && canAdminInventory && <Button variant="outlined" color="warning" onClick={() => setReabriendo(true)}>{t('month_end.reopen')}</Button>}
           {mesTerminado && !datos?.frozen && canAdminInventory && <Button variant="contained" onClick={() => { void cerrarMes(); }}>{t('month_end.close')}</Button>}</Stack>}/>
+      {(datos?.reopenings?.length ?? 0) > 0 && (
+        <Alert severity="info" sx={{ mb: 2 }}>
+          <strong>{t('month_end.reopen_history_title')}</strong>
+          {datos?.reopenings?.map((r) => (
+            <div key={r.reopened_at}>{t('month_end.reopen_history_item', {
+              closed: formatDateTimeValue(r.closed_at, i18n.language), closedBy: r.closed_by ?? '—',
+              reopened: formatDateTimeValue(r.reopened_at, i18n.language), reopenedBy: r.reopened_by ?? '—', reason: r.reason,
+            })}</div>
+          ))}
+        </Alert>
+      )}
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ mb: 2 }}>
         <TextField select size="small" label={t('month_end.month')} value={mes} onChange={(e) => setMes(Number(e.target.value))} sx={{ minWidth: 160 }}>
           {meses.map((m) => <MenuItem key={m} value={m}>{monthName(m, i18n.language)}</MenuItem>)}
@@ -176,6 +205,8 @@ export const CierreMensualPage = () => {
           )}
         />
       )}
+      <ReopenMonthDialog open={reabriendo} month={nombreMes} year={anio} saving={guardando}
+        onCancel={() => setReabriendo(false)} onConfirm={(motivo) => { void reabrirMes(motivo); }}/>
     </Box>
   );
 };

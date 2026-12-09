@@ -73,7 +73,7 @@ final readonly class FotoCierreMensual
     {
         $otro = null === $sede ? 'IS NOT NULL' : 'IS NULL';
 
-        return (int) $this->conexion->fetchOne("SELECT COUNT(*) FROM TRC_MONTH_END_CLOSE WHERE MEC_YEAR = :a AND MEC_MONTH = :m AND MEC_SED_SITE {$otro}",
+        return (int) $this->conexion->fetchOne("SELECT COUNT(*) FROM TRC_MONTH_END_CLOSE WHERE MEC_YEAR = :a AND MEC_MONTH = :m AND MEC_SED_SITE {$otro} AND MEC_REOPENED_AT IS NULL",
             ['a' => $anio, 'm' => $mes]) > 0;
     }
 
@@ -84,6 +84,36 @@ final readonly class FotoCierreMensual
     public function bloquearCierres(): void
     {
         $this->conexion->executeStatement('LOCK TABLE TRC_MONTH_END_CLOSE IN EXCLUSIVE MODE');
+    }
+
+    /** Marca como reabierto el cierre vigente del mes y alcance. La foto no se borra. @return bool false si no había cierre vigente */
+    public function reabrir(int $anio, int $mes, ?int $sede, string $usuario, string $motivo): bool
+    {
+        return 1 === $this->conexion->executeStatement(
+            'UPDATE TRC_MONTH_END_CLOSE SET MEC_REOPENED_AT = SYSTIMESTAMP, MEC_USU_REOPENED_BY = :u, MEC_REOPEN_REASON = :r '
+            .'WHERE MEC_YEAR = :a AND MEC_MONTH = :m AND NVL(MEC_SED_SITE, 0) = :s AND MEC_REOPENED_AT IS NULL',
+            ['u' => $usuario, 'r' => $motivo, 'a' => $anio, 'm' => $mes, 's' => $sede ?? 0]);
+    }
+
+    /**
+     * Cierres anteriores del mes que se reabrieron, del más reciente al más antiguo.
+     *
+     * @return list<array{closed_at: string, closed_by: ?string, reopened_at: string, reopened_by: ?string, reason: string}>
+     */
+    public function reaperturas(int $anio, int $mes, ?int $sede): array
+    {
+        $filas = $this->conexion->fetchAllAssociative(
+            'SELECT c.MEC_CLOSED_AT, uc."USU_Username" AS CERRO, c.MEC_REOPENED_AT, ur."USU_Username" AS REABRIO, c.MEC_REOPEN_REASON '
+            .'FROM TRC_MONTH_END_CLOSE c LEFT JOIN "INV_USUARIO" uc ON uc."USU_Usuario" = c.MEC_USU_CLOSED_BY '
+            .'LEFT JOIN "INV_USUARIO" ur ON ur."USU_Usuario" = c.MEC_USU_REOPENED_BY '
+            .'WHERE c.MEC_YEAR = :a AND c.MEC_MONTH = :m AND NVL(c.MEC_SED_SITE, 0) = :s AND c.MEC_REOPENED_AT IS NOT NULL ORDER BY c.MEC_REOPENED_AT DESC',
+            ['a' => $anio, 'm' => $mes, 's' => $sede ?? 0]);
+
+        return array_map(static fn (array $f): array => [
+            'closed_at' => (string) $f['MEC_CLOSED_AT'], 'closed_by' => null === $f['CERRO'] ? null : (string) $f['CERRO'],
+            'reopened_at' => (string) $f['MEC_REOPENED_AT'], 'reopened_by' => null === $f['REABRIO'] ? null : (string) $f['REABRIO'],
+            'reason' => (string) $f['MEC_REOPEN_REASON'],
+        ], $filas);
     }
 
     private static function dos(string $v): string
@@ -113,7 +143,7 @@ final readonly class FotoCierreMensual
     public function congelado(int $anio, int $mes, ?int $sede): ?array
     {
         $fila = $this->conexion->fetchAssociative('SELECT c.MEC_SNAPSHOT, c.MEC_CLOSED_AT, u."USU_Username" AS CLOSED_BY FROM TRC_MONTH_END_CLOSE c LEFT JOIN "INV_USUARIO" u ON u."USU_Usuario" = c.MEC_USU_CLOSED_BY '
-            .'WHERE c.MEC_YEAR = :a AND c.MEC_MONTH = :m AND NVL(c.MEC_SED_SITE, 0) = :s', ['a' => $anio, 'm' => $mes, 's' => $sede ?? 0]);
+            .'WHERE c.MEC_YEAR = :a AND c.MEC_MONTH = :m AND NVL(c.MEC_SED_SITE, 0) = :s AND c.MEC_REOPENED_AT IS NULL', ['a' => $anio, 'm' => $mes, 's' => $sede ?? 0]);
         if (false === $fila) {
             return null;
         }

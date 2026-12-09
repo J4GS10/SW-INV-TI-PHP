@@ -18,7 +18,7 @@ final readonly class ImportacionStore
     /** Whether any site has closed a month (run it elevated: it must see every site). */
     public function hayCierreMensual(): bool
     {
-        return false !== $this->conexion->fetchOne('SELECT 1 FROM TRC_MONTH_END_CLOSE FETCH FIRST 1 ROWS ONLY');
+        return false !== $this->conexion->fetchOne('SELECT 1 FROM TRC_MONTH_END_CLOSE WHERE MEC_REOPENED_AT IS NULL FETCH FIRST 1 ROWS ONLY');
     }
 
     public function idEstadoOperativo(string $nombre): ?int
