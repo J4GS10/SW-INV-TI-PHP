@@ -435,7 +435,7 @@ test('4. catálogo e ingreso a bodega: Compras registra, el técnico clasifica, 
   await expect(unidad).toHaveCount(1);
   const serie = `SN-RT-${s}`;
   // Sin los datos obligatorios del tipo, Guardar no se habilita y la tarjeta dice qué falta.
-  await expect.soft(unidad.getByText(/^Falta:/)).toBeVisible();
+  await expect.soft(unidad.getByText(/^Para guardar, complete: Serie, Procesador, RAM, Almacenamiento\./)).toBeVisible();
   // Nombre accesible (sin el «*» oculto de obligatorio): getByLabel exacto no lo encuentra.
   for (const [campo, valor] of [['Procesador', 'Intel Core i5-1345U'], ['RAM (GB)', '16'], ['Almacenamiento (GB)', '512']]) {
     await unidad.getByRole('textbox', { name: campo, exact: true }).fill(valor);

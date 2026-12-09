@@ -26,6 +26,10 @@ SERVICIO="$(leer ORACLE_SERVICE_NAME)"; SERVICIO="${SERVICIO:-XEPDB1}"
 TMP="$(mktemp -d)"
 fase=inicio
 dmp=""
+# Estado de la ventana fuera de /tmp: si el proceso muere sin limpiar (memoria, corte), se puede cerrar después
+# con «bash herramientas/ventana_produccion.sh cerrar», con el mismo respaldo y la misma huella.
+VENTANA="$DEPLOY/.ventana_abierta"
+HUELLA_VENTANA="$DEPLOY/.ventana_huella"
 
 # Por tabla: filas y suma de ORA_HASH por columna (de los LOB, su largo). Igual antes y después = mismos datos.
 huella() {
@@ -67,15 +71,21 @@ exencion() { # quitar | devolver
 
 # 0 = ventana abierta (respaldo y huella tomados); 1 = no se pudo y el sistema vuelve a atender sin cambios.
 abrir_ventana() {
+  if [ -f "$VENTANA" ]; then
+    echo "!! Hay una ventana de pruebas sin cerrar (respaldo $(cat "$VENTANA")). Ciérrela antes: bash herramientas/ventana_produccion.sh cerrar" >&2
+    return 1
+  fi
   echo "==> Deteniendo la API y el worker (el sistema no atiende durante la prueba)…"
-  "${stack[@]}" stop api_php worker_php >/dev/null 2>&1
+  # También el agente de alta disponibilidad: si no, a los 60 s vuelve a levantar la API (repara copias
+  # faltantes) y el sistema atiende con los datos de prueba. cerrar_ventana lo levanta con todo lo demás.
+  "${stack[@]}" stop ha_agente api_php worker_php >/dev/null 2>&1
   local salida
   salida="$(bash "$HERRAMIENTAS/desplegar.sh" respaldar 2>&1)"
   dmp="$(echo "$salida" | sed -n 's/^Respaldo verificado: \(inventario_[0-9_]*\.dmp\)$/\1/p')"
   if [ -z "$dmp" ]; then
     echo "$salida" | tail -5 >&2
     echo "!! Sin respaldo verificado no se prueba. Se vuelve a levantar el sistema sin cambios." >&2
-    "${stack[@]}" up -d --no-build api_php worker_php >/dev/null 2>&1
+    "${stack[@]}" up -d --no-build api_php worker_php ha_agente >/dev/null 2>&1
     return 1
   fi
   echo "==> Respaldo verificado: $dmp"
@@ -87,6 +97,7 @@ abrir_ventana() {
     return 1
   fi
   echo "==> Huella de antes: $(wc -l < "$TMP/antes.txt") tablas."
+  cp "$TMP/antes.txt" "$HUELLA_VENTANA" && echo "$dmp" > "$VENTANA"
   fase=abierta
 }
 
@@ -100,9 +111,11 @@ cerrar_ventana() {
   huella > "$TMP/despues.txt"
   if [ -s "$TMP/despues.txt" ] && cmp -s "$TMP/antes.txt" "$TMP/despues.txt"; then
     echo "==> Huella idéntica a la de antes: $(wc -l < "$TMP/antes.txt") tablas, mismas filas y mismos valores."
+    # La ventana ya está cerrada: el marcador sale antes del estado, que si no avisa de una ventana abierta.
+    rm -f "$VENTANA" "$HUELLA_VENTANA"
+    fase=restaurada
     "${stack[@]}" up -d --no-build --wait --wait-timeout 900 >/dev/null 2>&1
     bash "$HERRAMIENTAS/desplegar.sh" estado | sed -n '/Prueba de humo/,$p'
-    fase=restaurada
   else
     echo "!! La huella NO coincide con la de antes. El sistema queda DETENIDO para revisar:" >&2
     diff "$TMP/antes.txt" "$TMP/despues.txt" | head -20 >&2
@@ -110,3 +123,23 @@ cerrar_ventana() {
     fase=diferente
   fi
 }
+
+# Ejecutado directamente: cierra una ventana que quedó abierta porque el proceso murió sin limpiar.
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then
+  case "${1:-}" in
+    cerrar)
+      [ -f "$VENTANA" ] && [ -s "$HUELLA_VENTANA" ] || { echo "No hay una ventana de pruebas abierta."; exit 0; }
+      dmp="$(cat "$VENTANA")"
+      cp "$HUELLA_VENTANA" "$TMP/antes.txt"
+      # Lo que haya dejado la prueba se apaga primero, y nada levanta la API mientras se restaura.
+      docker ps -aq --filter name=inventario-e2e- | xargs -r docker rm -f >/dev/null 2>&1 || true
+      docker rm -f inv_php_suite_produccion mailpit minio-pruebas redis-pruebas samba-ad-pruebas >/dev/null 2>&1 || true
+      "${stack[@]}" stop ha_agente api_php worker_php backup_db >/dev/null 2>&1
+      fase=abierta
+      cerrar_ventana
+      rm -rf "$TMP"
+      [ "$fase" = restaurada ]
+      ;;
+    *) echo "Uso: bash $0 cerrar   # cierra una ventana de pruebas que quedó abierta" >&2; exit 2 ;;
+  esac
+fi

@@ -65,11 +65,11 @@ abrir_ventana || exit 1
 
 # Dobles (dobles_pruebas.sh usa AQUI = herramientas) y bucket propio en el MinIO de pruebas.
 ( AQUI="$HERRAMIENTAS"; source "$HERRAMIENTAS/dobles_pruebas.sh" )
-docker run --rm --network "$RED" --entrypoint sh pgsty/mc@sha256:cfc83108c3abb371f8fb84d99c1fdc88f8c237e022409b0081fb7c0a3be634dd -c \
+docker run --rm --network "$RED" --entrypoint sh pgsty/mc@sha256:a06865b0188e26e91e710f38ade6025c71de209a90035607822f1518f949e6b9 -c \
   "mc alias set p http://minio-pruebas:9000 pruebas pruebas-minio-2026 >/dev/null && mc mb --ignore-existing p/$BUCKET >/dev/null"
 docker run -d --name "$REDIS" --network "$RED" redis:7-alpine redis-server --requirepass "$REDIS_CLAVE" >/dev/null
 # Canario de SSRF: anota cada petición y sirve su propio registro en /registro.txt.
-docker run -d --name "$CANARIO" --network "$RED" --network-alias canario.qa nginx:1.30.6-alpine sh -c \
+docker run -d --name "$CANARIO" --network "$RED" --network-alias canario.qa nginx:1.30.7-alpine sh -c \
   'printf "server { listen 80; access_log /usr/share/nginx/html/registro.txt; location / { root /usr/share/nginx/html; } }" > /etc/nginx/conf.d/default.conf && touch /usr/share/nginx/html/registro.txt && exec nginx -g "daemon off;"' >/dev/null
 
 # Claves: solo en archivos de entorno temporales (umask 077), nunca en la línea de comandos ni en la salida.
@@ -98,7 +98,7 @@ fi
 rm -f "$TMP/siembra.env"
 
 # API y worker de prueba: la imagen y la configuración de producción, con los servicios externos en los dobles.
-limites=(-e RATE_LIMIT_LOGIN=1000/minute -e RATE_LIMIT_REFRESH=1000/minute -e RATE_LIMIT_DEFAULT=10000/minute)
+limites=(-e RATE_LIMIT_LOGIN=1000/minute -e RATE_LIMIT_LOGIN_IP=1000/minute -e RATE_LIMIT_REFRESH=1000/minute -e RATE_LIMIT_DEFAULT=10000/minute)
 [ "${QA_LIMITES:-}" = produccion ] && limites=()
 dobles=(
   -e SMTP_HOST=mailpit -e SMTP_PORT=1025 -e SMTP_USER= -e SMTP_PASSWORD= -e SMTP_TLS=false -e SMTP_STARTTLS=false
@@ -108,8 +108,11 @@ dobles=(
   -e UPLOAD_DIR=/tmp/adjuntos-e2e
   -e AD_ENABLED=false -e AD_SYNC_INTERVAL_MINUTES=0 -e AD_CA_CERT_FILE=/run/e2e/samba-ad-ca.pem
   -e SSO_ENABLED=false
+  # Los dobles viven en la red interna; el proxy de la prueba no se llama «caddy» (ClienteHttp).
+  -e "DESTINOS_INTERNOS_PERMITIDOS=mailpit,samba-ad-pruebas,dc1.pruebas.local,dc1" -e "PROXIES_CONFIABLES=$BORDE,127.0.0.1,::1"
   -e FRONTEND_BASE_URL="https://$SITIO" -e BACKEND_CORS_ORIGINS="[\"https://$SITIO\"]"
-  -e MERCURE_HUB_URL="http://$API:8000/.well-known/mercure"
+  # Avisos en vivo: el hub es el contenedor mercure (no se detiene en la ventana y no guarda datos),
+  # el mismo al que lleva el Caddy de prueba. La API ya no lo lleva dentro.
   -v "$(nativa "$HERRAMIENTAS/../api/var/samba-ad-ca.pem"):/run/e2e/samba-ad-ca.pem:ro"
 )
 "${stack[@]}" run -d --no-deps --name "$API" "${dobles[@]}" "${limites[@]}" api_php >/dev/null
@@ -131,7 +134,9 @@ if [ "$lista" != si ]; then
 fi
 
 # Caddy de prueba: el Caddyfile de producción (mismas cabeceras y rutas) hacia la API de prueba, sin puertos publicados.
-sed "s/api_php:8000/$API:8000/" "$DEPLOY/Caddyfile" > "$TMP/Caddyfile"
+# Desde la alta disponibilidad el Caddyfile busca las copias por DNS (`dynamic a { name api_php }`).
+sed -e "s/^\([[:space:]]*name\) api_php$/\1 $API/" -e "s/api_php:8000/$API:8000/" "$DEPLOY/Caddyfile" > "$TMP/Caddyfile"
+grep -qE "name $API\$|$API:8000" "$TMP/Caddyfile" || { echo "!! El Caddyfile de prueba no apunta a la API de prueba ($API)." >&2; cerrar_ventana; exit 1; }
 docker run -d --name "$BORDE" --network inventario_salida --network-alias "$SITIO" \
   -e DOMAIN="$SITIO" -e TLS_DEFAULT_SNI="$SITIO" -e TLS_EMISOR=internal \
   -v "$(nativa "$TMP/Caddyfile"):/etc/caddy/Caddyfile:ro" caddy:2-alpine >/dev/null
