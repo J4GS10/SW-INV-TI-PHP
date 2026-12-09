@@ -49,7 +49,8 @@ final readonly class LoginController
 
     /** Login compatible con OAuth2 (formulario username/password), con bloqueo progresivo y auditoría. */
     #[Route('/login/access-token', methods: ['POST'])]
-    #[Limite(ajuste: 'limiteLogin')]
+    #[Limite(ajuste: 'limiteLogin', clave: Limite::CLAVE_CUENTA_E_IP, campo: 'username')]
+    #[Limite(ajuste: 'limiteLoginIp', clave: Limite::CLAVE_IP)]
     public function accessToken(Request $request): Response
     {
         $form = $request->request->all();
@@ -80,7 +81,8 @@ final readonly class LoginController
      * recuperación, contra el desafío emitido tras la contraseña.
      */
     #[Route('/login/2fa/verify', methods: ['POST'])]
-    #[Limite(ajuste: 'limiteLogin')]
+    #[Limite(ajuste: 'limiteLogin', clave: Limite::CLAVE_DESAFIO_E_IP, campo: 'challenge_token')]
+    #[Limite(ajuste: 'limiteLoginIp', clave: Limite::CLAVE_IP)]
     public function verificar2fa(Request $request): Response
     {
         $entrada = Peticion::json($request);
@@ -162,7 +164,8 @@ final readonly class LoginController
      * corporativo registrado, que es la prueba de que la solicitud es del dueño.
      */
     #[Route('/login/password-reset/request', methods: ['POST'])]
-    #[Limite(ajuste: 'limiteLogin')]
+    #[Limite(ajuste: 'limiteLogin', clave: Limite::CLAVE_CUENTA_E_IP, campo: 'identifier')]
+    #[Limite(ajuste: 'limiteLoginIp', clave: Limite::CLAVE_IP)]
     public function solicitarRestablecimiento(Request $request): JsonResponse
     {
         $entrada = Peticion::json($request);
@@ -179,7 +182,7 @@ final readonly class LoginController
      * contraseñas, y revocación de TODOS los tokens del usuario.
      */
     #[Route('/login/password-reset/confirm', methods: ['POST'])]
-    #[Limite(ajuste: 'limiteLogin')]
+    #[Limite(ajuste: 'limiteLoginIp', clave: Limite::CLAVE_IP)]
     public function confirmarRestablecimiento(Request $request): Response
     {
         $entrada = Peticion::json($request);

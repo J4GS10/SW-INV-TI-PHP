@@ -88,7 +88,9 @@ final readonly class CookiesSesion
      */
     private function fijarTiempoReal(Response $respuesta, string $usuarioHex): void
     {
-        $segundos = $this->ajustes->sesionInactividadMinutos * 60;
+        // El hub no sabe de sesiones cerradas: el permiso dura poco (el token de acceso más 15 minutos) y se
+        // renueva con cada renovación del token. Así, un permiso copiado deja de servir pronto tras cerrar sesión.
+        $segundos = min($this->ajustes->sesionInactividadMinutos, $this->ajustes->accesoMinutos + 15) * 60;
         $token = $this->tiempoReal->subscriberToken($usuarioHex, $segundos);
         if (null === $token) {
             return;

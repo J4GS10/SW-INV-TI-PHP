@@ -37,6 +37,23 @@ final readonly class AutoservicioContrasena
      */
     public function solicitarRestablecimiento(string $identificador, ?string $ip, ?string $ua): void
     {
+        // Mismo tiempo de respuesta exista o no la cuenta: el camino con cuenta hace escrituras y encola el correo,
+        // y esa diferencia medida muchas veces delataría qué usuarios existen.
+        $inicio = hrtime(true);
+        try {
+            $this->solicitar($identificador, $ip, $ua);
+        } finally {
+            $restante = self::RESPUESTA_MINIMA_US - intdiv(hrtime(true) - $inicio, 1000);
+            if ($restante > 0) {
+                usleep($restante);
+            }
+        }
+    }
+
+    private const int RESPUESTA_MINIMA_US = 400_000;
+
+    private function solicitar(string $identificador, ?string $ip, ?string $ua): void
+    {
         $usuario = $this->usuarios->porUsernameOCorreo(trim($identificador));
         $persona = null !== $usuario && $usuario->activo ? $this->usuarios->persona($usuario) : null;
         if (null === $usuario || null === $persona || null === $persona->correo || '' === $persona->correo) {

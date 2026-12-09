@@ -71,6 +71,10 @@ final readonly class ServicioIntegracion
      */
     public function guardar(array $datos, ?string $usuarioHex, ?string $ip): array
     {
+        // El servidor de correo o de directorio no puede ser un servicio interno del sistema (DestinoPermitido).
+        if (null !== DestinoPermitido::prohibido((string) ($datos['smtp_host'] ?? '').' '.(string) ($datos['ad_servidor'] ?? ''))) {
+            throw \App\Dominio\ErrorDominio::invalido('INTEGRATION_HOST_NOT_ALLOWED');
+        }
         $valores = $this->transaccion->ejecutar(function () use ($datos, $usuarioHex, $ip): ?array {
             if (!$this->repositorio->existe()) {
                 // Primer guardado desde la interfaz: los secretos que el formulario deja
@@ -121,6 +125,9 @@ final readonly class ServicioIntegracion
         if (!$config->lista()) {
             return self::resultado(false, 'NOT_CONFIGURED', 'Modo desactivado o faltan datos del proveedor.');
         }
+        if (null !== DestinoPermitido::prohibido((string) $config->host)) {
+            return self::resultado(false, 'DESTINATION_NOT_ALLOWED', 'El servidor indicado es interno del sistema.');
+        }
         try {
             $marca = $this->marca->marca();
             $html = \sprintf(self::HTML_PRUEBA, ...array_map(
@@ -148,6 +155,9 @@ final readonly class ServicioIntegracion
         $config = $this->delFormulario([...$formulario, 'modo' => ModoIntegracion::CORREO_AD->value])->ad;
         if (!$config->configurada()) {
             return self::resultado(false, 'NOT_CONFIGURED', 'Faltan servidor, base DN o usuario de conexión.');
+        }
+        if (null !== DestinoPermitido::prohibido(implode(' ', $config->servidores))) {
+            return self::resultado(false, 'DESTINATION_NOT_ALLOWED', 'El servidor indicado es interno del sistema.');
         }
         try {
             $total = $this->directorios->paraPrueba($config)->probarConexion();

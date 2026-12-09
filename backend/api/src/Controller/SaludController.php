@@ -35,7 +35,9 @@ final readonly class SaludController
     #[Route('/', methods: ['GET'])]
     public function raiz(): JsonResponse
     {
-        return new JsonResponse(['service' => $this->ajustes->nombreProyecto, 'docs' => $this->ajustes->prefijoApi.'/docs']);
+        // En producción no se anuncia dónde está la documentación de la API.
+        return new JsonResponse($this->ajustes->esProduccion() ? ['service' => $this->ajustes->nombreProyecto]
+            : ['service' => $this->ajustes->nombreProyecto, 'docs' => $this->ajustes->prefijoApi.'/docs']);
     }
 
     /** Liveness + ping a Oracle, para el balanceador y el healthcheck del contenedor. */
@@ -44,12 +46,11 @@ final readonly class SaludController
     {
         $bdOk = $this->baseDisponible();
 
+        // Es pública (la usan Caddy y los healthchecks): solo el estado. La versión y el entorno ayudarían a
+        // quien busca qué atacar; están en /health/full, cerrada en el borde.
         return new JsonResponse([
             'status' => $bdOk ? 'ok' : 'degraded',
             'database' => $bdOk ? 'ok' : 'down',
-            'writer_probe_attempts' => 1,
-            'version' => Ajustes::VERSION,
-            'environment' => $this->ajustes->entorno,
         ], $bdOk ? 200 : 503);
     }
 
