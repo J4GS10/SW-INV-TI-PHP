@@ -18,6 +18,15 @@ Hecho el 2026-11-11: Docker limpiado por completo (contenedores, imágenes, vol�
 | Servidor | Corre en un PC. `BACKUP_DIR` apunta a la carpeta antigua `26.10.13-sw-ti-agente` y la réplica va a otro disco del mismo equipo | Servidor formal en preparación: respaldos en su propia carpeta y copia fuera del equipo |
 | Cuenta raíz | `sa` usa la clave de prueba compartida | Cambiarla por una propia y guardarla fuera del sistema |
 
+### Validación del 2026-12-08: lo que falta
+
+- **Suite de navegador** (`CONFIRMAR=SI bash herramientas/qa/e2e.sh`): Claude Code la detuvo por falta de memoria del equipo. Antes del corte habían fallado 7 pruebas. Revisadas el 2026-12-09, sin red:
+  - *Recorrido 4*, *inicio de sesión con bloqueo* y, muy probablemente, los dos correos de MFA que no llegaron a Mailpit (`logica`, `seguridad`): 429 por el tope nuevo por IP (`RATE_LIMIT_LOGIN_IP`, 30/minuto), que `e2e.sh` no subía para la ventana. Corregido en `e2e.sh`.
+  - *Componente con modelo nuevo* y *contabilidad*: **falla real de la aplicación**. Cada aviso en vivo reemplazaba el equipo abierto por un objeto nuevo y la ficha volvía a la pestaña *Información*: quien estaba en *Componentes* o *Valor contable* salía de ella cuando otra persona cambiaba algo. Corregido en `AssetDetailDialog.tsx` (la pestaña vuelve al inicio solo al abrir o cambiar de equipo). tsc, eslint y vitest (139) en verde. **Sin desplegar**: hace falta construir la imagen, y eso solo por Wi-Fi.
+  - *Directorio con Samba AD* (tiempo agotado al guardar la integración): ya corregido el 2026-12-08 (`/proc/net/route` en lugar de DNS).
+  - Repetirla después de desplegar, con memoria libre o por navegador: `--project=chromium`.
+- **IP del equipo:** la configuración usa 192.168.7.105, pero este PC está hoy en 10.0.7.126. Desde otro equipo no se entra por la IP vieja. En el servidor formal se reserva una IP fija; mientras tanto, `bash herramientas/instalacion.sh sitio`.
+
 ## Decisiones abiertas
 
 | Prioridad | Tema | Situación | Recomendación |
@@ -32,15 +41,34 @@ Hecho el 2026-11-11: Docker limpiado por completo (contenedores, imágenes, vol�
 | Media | Prueba de persistencia | `herramientas/qa/persistencia.sh` dependía de QA: para probar la recuperación borra los volúmenes de Oracle y MinIO y restaura desde respaldo, algo que en producción pone en riesgo los datos reales | Correrla en el servidor formal antes de la puesta en marcha, con su propia base |
 | Baja | Anunciar lo que viene | Compras registra el ingreso cuando la mercadería ya llegó | Estado «En camino» en el ingreso, si Compras conoce los pedidos antes |
 | Baja | Tablas de órdenes de compra | Sin uso desde que se retiró el módulo, con 0 filas: `INV_ORDEN_COMPRA`, sus líneas y `INV_RECEPCION` | Borrarlas con una migración cuando se confirme que no vuelve |
+| Baja | i18next 25 | `npm audit` avisa de una vulnerabilidad moderada que se corrige en 26.3.4, una versión mayor. No aplica aquí: las traducciones van dentro del paquete y no se cargan de fuera | Subir a i18next 26 junto con react-i18next en una tanda propia, con las pruebas del frontend |
+| Media | MinIO con vulnerabilidades | El fork `pgsty/minio` ya está en su última versión (2026-08-04) y Trivy le marca 51 altas y 3 críticas, casi todas en librerías de Go (AMQP, que no se usa, y la librería estándar). MinIO no publica puertos y solo lo ve la red interna | Revisar cada mes si sale una versión nueva; si no sale en el primer trimestre, evaluar otro almacén compatible con S3 |
+| Media | Alta disponibilidad, fase 2: servidor en espera | Fase 1 hecha (2026-12-07): copias de la API y del frontend en el mismo servidor, elegidas por sa en Configuración. Falta el servidor en espera en otro equipo, que mantiene la réplica restaurada y se activa a mano o solo (pérdida máxima ≈ 15 min, vuelta ≈ 5 min). Probarlo exige levantar una segunda copia del sistema: se pide permiso antes | [Arquitectura](ARQUITECTURA.md), «Alta disponibilidad» |
 
 ## Mejoras por prioridad
 
 ### Alta: antes del uso real
 
-- Recorrido completo y validación de cada rol según [pruebas por rol](PRUEBAS_POR_ROL.md), con una persona real de cada rol.
-- Reportar pérdida o robo hasta aprobarlo: se comprobó el formulario, no la aprobación desde la pantalla.
-- Lector de códigos en un teléfono físico.
-- Actualización en vivo: probada con pruebas automáticas; falta verla con dos personas a la vez (una cambia el color, otra lo ve sin recargar; cerrar la sesión de alguien y que salga solo).
+- Recorrido por rol en el navegador (2026-12-07):
+  - **Probado:** `consulta1`, `tecnico1`, `compras1`, `auditor1`, `adminti1` y `adminti2`. Cada uno ve su menú, las direcciones ajenas escritas a mano lo devuelven a *Mis tareas* y las acciones de cada activo corresponden a su rol (auditoría y consulta, solo *Hoja de vida*).
+  - **Falta:** `sa`, `sistema2` y `seguridad1`, por el MFA. Y que lo repita una persona real de cada rol.
+- **Hecho (2026-12-07):** pérdida o robo hasta la aprobación.
+  - `adminti1` dio de alta el equipo de prueba MOU00005 y pidió la baja por pérdida; no pudo aprobar su propia solicitud.
+  - `adminti2` la aprobó, y el equipo quedó en *Baja* con su nombre como aprobador.
+  - MOU00005 queda en el kardex, que no se borra.
+  - Mejora menor: el historial del equipo muestra a quien pidió la baja, no a quien la aprobó.
+- Lector de códigos:
+  - **Probado:** la búsqueda por código escrito o con pistola lectora (Enter).
+  - **Falta:** la cámara en un teléfono físico.
+- **Hecho (2026-12-07):** actualización en vivo con dos sesiones.
+  - Lo que cambia `tecnico1` aparece en la lista y en la ficha abiertas por `adminti2` en menos de un segundo, sin recargar.
+  - Al cerrar todas las sesiones de `tecnico1`, su navegador sale solo.
+  - La ficha no se actualizaba con los datos del propio equipo; corregido en `AssetsPage.tsx`.
+- **Certificado:** la CA de Caddy se regeneró el 2026-12-01, cuando se recreó su volumen, y la raíz instalada en Windows es la anterior. Hay que instalar la actual en este PC y en los teléfonos (`bash herramientas/instalacion.sh certificado`, luego doble clic en `certificado-raiz.crt`).
+- **MFA:** `adminti1` y `adminti2` usaron su ingreso sin MFA en las pruebas; la próxima vez lo configuran.
+- **MFA de sa, sistema2 y seguridad1 (2026-12-08):** `sistema2` está eximido hasta el 06/01/2027; `sa` y `seguridad1`, hasta el 15/12/2026 (hora UTC; el máximo son 30 días). Antes de vencer, configuran su MFA o un SUPER_ADMIN renueva la exención (nadie se exime a sí mismo). `adminti1` y `adminti2` deben configurar el suyo al entrar. Las cuentas de prueba usan la clave de [pruebas por rol](PRUEBAS_POR_ROL.md); `sa` también, desde el 2026-12-08 (acceso de emergencia, en la auditoría). En la instalación del cliente, sa y sistema2 llevan claves propias.
+- **IP real de los usuarios (decisión del cliente):** con Docker Desktop todos llegan como `172.19.0.1`, en la auditoría, en las sesiones y en el tope por IP de los inicios de sesión. La aplicación ya está lista; falta pasar el servidor a Docker Engine en Linux (servidor Linux, o WSL 2 con red reflejada) ([instalación](INSTALACION_CLIENTE.md#ip-real-de-los-usuarios)). Es una migración de servidor: respaldo, instalación nueva y restauración.
+- Auditoría UX en inglés e italiano (`IDIOMA=en|it` en `herramientas/qa/auditoria_ux.cjs`): por correr. Los recorridos de `sistema2` siguen bloqueados hasta que sa lo exima del MFA.
 - Monitor externo (Uptime Kuma) en el servidor formal: hoy nadie se entera si cae la VM o la red.
 - Sin SMTP no hay recuperación de clave por correo: solo el SUPER_ADMIN puede restablecerla.
 

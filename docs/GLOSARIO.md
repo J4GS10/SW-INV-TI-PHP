@@ -10,6 +10,7 @@ Un solo nombre para cada cosa, en español, inglés e italiano. Se aplica a text
 | Consumible | Consumable | Consumabile | Se controla por cantidad, no por unidad | |
 | Custodio | Custodian | Custode | Persona que responde por un activo | «Lo tiene», «Custodio actual» |
 | Sin custodio | No custodian | Nessun custode | El activo no está a cargo de nadie | «En almacén» |
+| Modalidad de trabajo | Work arrangement | Modalità di lavoro | Dónde trabaja una persona dentro de su sede: *Presencial* (oficina), *Teletrabajo* (casa) o *Híbrida*. No cambia la sede ni lo que la persona puede ver | «Sede remota», crear una sede aparte para quienes trabajan en casa |
 | En bodega | In storage | In deposito | Estado: guardado y libre para entregar | «Disponible», «En almacén» |
 | Baja | Decommission | Dismissione | Salida definitiva del inventario, con aprobación | «Baja» como prioridad |
 | Urgente, Normal, Informativa | Urgent, Normal, For information | Urgente, Normale, Informativa | Prioridad de un pendiente | «Alta», «Media», «Baja» |

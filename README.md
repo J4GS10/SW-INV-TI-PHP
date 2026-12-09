@@ -35,6 +35,7 @@ cd backend
 CONFIRMAR=SI bash herramientas/pruebas_produccion.sh   # suite completa sobre la base de PRODUCCIÓN: respaldo, prueba y vuelta exacta al respaldo
 CONFIRMAR=SI SONDEO=SI bash herramientas/pruebas_produccion.sh   # además repite cada petición con un dato mal escrito; los 500 y los aceptados quedan en api/var/sondeo-entradas.jsonl
 CONFIRMAR=SI bash herramientas/qa/e2e.sh          # navegador (Chromium, Firefox, WebKit y móvil) en la misma ventana: respaldo, prueba y vuelta exacta; la primera vez descarga la imagen de Playwright (solo con Wi-Fi)
+bash herramientas/ventana_produccion.sh cerrar     # si una de las dos anteriores murió sin limpiar (memoria, corte): restaura su respaldo y compara la huella
 bash herramientas/pruebas.sh                      # suite completa contra Oracle real, con dobles de correo, S3, AD y Redis
 bash herramientas/pruebas.sh --unit               # sin base de datos
 bash herramientas/pruebas.sh --filter LoginTest   # una parte

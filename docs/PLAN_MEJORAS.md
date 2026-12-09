@@ -114,6 +114,7 @@ Medido en producción: la API responde en 65–100 ms con el servidor caliente y
 
 ### 10. Rendimiento bajo carga simultánea
 
+- **Hecho el 2026-12-07:** la API pasó a 8 hilos y 4 CPU, medido con `resistencia.sh` (ver [estado](ESTADO.md)). Lo demás de este punto sigue abierto.
 - **Picos de 2 a 4 s** en catálogos (`destinos-baja`, `formas-conteo`, `motivos-baja`) y en `atencion`: 14–18 peticiones en 72 h, todas a la vez, mientras corrían pruebas o se cargaban muchas pantallas en paralelo. Con 4 hilos de FrankenPHP, las peticiones esperan turno.
   - Medir otra vez con uso real (registro del proxy, p95 por ruta). Si se repite, subir `FRANKENPHP_WORKERS` de 4 a 8, revisando antes la memoria del contenedor y las sesiones de Oracle (`processes`/`sessions` de XE). Es un cambio de configuración de producción: necesita una ventana.
   - Catálogos que casi no cambian: respuesta con `ETag`/`Cache-Control: private, max-age` corto, o caché en Redis invalidada por el evento de Mercure del catálogo. Así el navegador no los vuelve a pedir en cada pantalla.

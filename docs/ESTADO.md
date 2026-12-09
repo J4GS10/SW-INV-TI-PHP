@@ -1,9 +1,13 @@
 # Estado del trabajo
 
-Corte del 2026-12-02. Lo que sigue abierto a largo plazo está en [pendientes](PENDIENTES.md); aquí va lo de la última tanda de trabajo y cómo retomarla.
+Corte del 2026-12-09. Lo que sigue abierto a largo plazo está en [pendientes](PENDIENTES.md); aquí va lo de la última tanda de trabajo y cómo retomarla.
 
 ## Dónde está el sistema
 
+- **2026-12-09, desplegado:** el PC reinició y Docker Desktop no arrancó solo; se levantó a mano. El equipo pasó a la IP de Wi-Fi 192.168.7.127 y se ajustó el sitio con `instalacion.sh sitio 192.168.7.127 localhost`. Ese comando escribía `DOMAIN=a,b` sin espacio y **Caddy no arrancaba** («Site addresses cannot contain a comma»): el sistema quedó sin entrar unos minutos, hasta corregir `deploy/.env`. Corregido en `instalacion.sh` (escribe «, ») y la verificación previa detiene el despliegue si encuentra una coma sin espacio. El primer intento de despliegue se detuvo porque `backup_db` seguía *unhealthy* por un respaldo que falló al arrancar Docker, con Oracle aún sin estar listo; se reinició el contenedor y el segundo despliegue terminó bien (respaldo previo `inventario_20261209_154938.dmp`, sin migraciones, prueba de humo y de red en verde). Van en este despliegue: la ficha de un equipo ya no vuelve a *Información* con cada aviso en vivo (`AssetDetailDialog.tsx`), y `e2e.sh` sube también `RATE_LIMIT_LOGIN_IP` para la ventana. Detalle de las 7 fallas de la suite del 2026-12-08 en [pendientes](PENDIENTES.md).
+- **Decisiones del 2026-12-09:** reabrir un mes cerrado lo permite un ADMIN_TI (con motivo y auditoría); procesadores y sistemas operativos pasan a un catálogo maestro (fabricante, familia, generación, modelo) con alta en línea sin duplicados, para reportes limpios; cuenta `INVENTARIO_LECTURA` de solo lectura para todas las sedes, con 1521 y 9001 solo en `127.0.0.1`.
+
+- **2026-12-08, desplegado (sin subir a GitHub):** brechas de seguridad, funcionalidad, usabilidad y resistencia (revisión con agentes ECC), todas corregidas en código; además, modalidad de trabajo de las personas (`Version20261209000000`) y avisos en vivo que no se cortan mientras la sesión siga abierta. El detalle está en [versiones](VERSIONES.md), 1.0.1. Pasaron tsc, eslint, vitest (138), las 206 pruebas unitarias del backend (con las nuevas), PHPStan y ShellCheck. Primer intento de despliegue fallido: `Calendario` estaba en `src/Dominio/`, que no se registra como servicio, y el migrador no arrancó (el esquema no cambió). La API quedó respondiendo 500 unos dos minutos, hasta `desplegar.sh revertir`, que volvió a las imágenes anteriores. Se registró el servicio, `pruebas.sh` valida ahora el contenedor (`lint:container`) en todas sus modalidades, y el segundo despliegue terminó bien, con las migraciones `Version20261208000000` y `Version20261209000000`. Validación formal (2026-12-08): suite completa del backend sobre producción, 449 pruebas en verde con la base idéntica al terminar. Dos fallas de `DirectorioTest` se corrigieron: los dobles de Samba AD quedaban bloqueados como internos y ahora los exime `DESTINOS_INTERNOS_PERMITIDOS` en `.env.test`. La revisión de servidores internos dejó de resolver por DNS cada nombre de servicio, que tardaba más de 15 s al guardar la integración; ahora lee las redes del contenedor en `/proc/net/route`. La suite de navegador la detuvo Claude Code por falta de memoria en el equipo; quedan 4 fallas por revisar al repetirla, ver [pendientes](PENDIENTES.md). Su ventana quedó abierta y se cerró a mano: respaldo restaurado y sin datos `qa_*`. Ese corte mostró que el agente de alta disponibilidad volvía a levantar la API durante las ventanas. Ahora `ventana_produccion.sh`, `desplegar.sh restaurar` y `migrar_bucket.sh` lo detienen, la ventana guarda su huella en `deploy/.ventana_huella`, `ventana_produccion.sh cerrar` cierra una que haya quedado abierta y `desplegar.sh` no despliega con una ventana abierta. Comprobado: respaldos «leído completo», réplica cifrada (`cifrado/`, cabecera de rclone crypt), reloj y disco en la verificación previa. Antes quedaba pendiente comprobar un respaldo «leído completo», la réplica cifrada y las pruebas de integración de adjuntos, salud, tomas, mantenimientos y cierre mensual.
 - **Al 2026-12-02** (ver «Pruebas completas y mejoras 10 a 19» más abajo): producción en `https://192.168.7.105` con `sa` (clave temporal intacta), 10 cuentas de prueba por rol (`app:test-accounts`, incluida `escaner1`) y un juego pequeño de datos (`app:demo-data --registros=5`). GitHub `main` en `efb8ad0`, subido el 2026-12-02.
 - Producción es el único entorno (proyecto compose `inventario`). Reinstalado de cero el 2026-12-01 solo con `sa`; antes, el 2026-11-25 ([pruebas por rol](PRUEBAS_POR_ROL.md)).
 - Docker se limpió otra vez el 2026-11-25, a pedido: «solo lo reciente, lo formal».
@@ -400,6 +404,129 @@ Pedido del usuario: probar el sistema desde cero en caja blanca, caja negra y l�
     - Navegador: 176 bien y 6 mal en la corrida completa (las 3 fallas reales arriba; el resto, pruebas no aisladas o de Firefox). Tras las correcciones, el recorrido 8/8 y escáner, entrega y componentes en verde.
     - Queda inestable `movil.spec` (entrega) en Chromium: la prueba inserta el área directo en la base y la pantalla tiene la lista en caché.
     - Cada ventana restauró la base al estado de antes, con las cuentas de prueba y los datos de muestra del usuario.
+
+### IP real, límite por cuenta e IP, trato de usted, fechas y mejoras de uso (2026-12-08, desplegado; sin commit)
+- **IP del usuario:** Caddy toma la IP de la conexión y solo acepta `X-Forwarded-For` de proxies de confianza (`EDGE_TRUSTED_PROXIES`, por defecto `127.0.0.1/32`), así que nadie puede fingir otra IP. **En este servidor todos siguen llegando como `172.19.0.1`**: Docker Desktop oculta la IP del cliente y ninguna configuración de la aplicación lo corrige. Se resuelve con Docker Engine en Linux ([instalación](INSTALACION_CLIENTE.md#ip-real-de-los-usuarios)). El agente de alta disponibilidad informa el motor, y el panel de sa avisa cuando oculta la IP.
+- **Límite de intentos por cuenta e IP:** inicio de sesión, código MFA y restablecimiento de clave cuentan por cuenta e IP (`RATE_LIMIT_LOGIN`, 5/minute) y además por IP (`RATE_LIMIT_LOGIN_IP`, 30/minute). Un error de una persona ya no bloquea a toda la oficina detrás de la misma IP. Pruebas: `LimiteInicioSesionTest`.
+- **Trato y fechas:** usted en los tres idiomas (en italiano, *Lei*). Fechas en el idioma de la aplicación con un solo formato (`07 dic 2026`, `07 dic 2026, 10:41 p. m.`) en `utils/dates.ts`. Los filtros de fecha de la auditoría usan el selector del sistema y envían el día local con zona: antes la API los leía como UTC y se corrían 6 horas. La instalación de software tomaba la fecha UTC (de noche, el día siguiente); ahora toma la local.
+- **Mejoras de uso:**
+  - las tarjetas de *Mis tareas* y la paleta de comandos usan los mismos nombres que el menú;
+  - campana de avisos en el teléfono;
+  - la tarjeta de pendientes no marca «Normal», cada fila se abre con un toque y los conteos coinciden;
+  - *Nuevo ingreso* dice qué falta para guardar, y su ruta termina en la página;
+  - pestañas desplazables en el teléfono, y en Stock resaltan «Disponibles»;
+  - 27 botones de ícono con nombre accesible.
+- **Mantenimiento:** se partieron `AssetDetailDialog` (761 → 343 líneas: especificaciones y software aparte), `AssetsPage` (554 → 452: filtros y acciones en lote) y `UserDialog` (539 → 343: alcance y autenticación). `auditoria_ux.cjs` acepta `IDIOMA=en|it` y busca textos que quedaron en otro idioma.
+- **Verificado:** backend 198 pruebas unitarias; frontend `tsc`, `eslint` y 135 pruebas de vitest, todo en verde.
+- **Desplegado el 2026-12-08**, con respaldo previo verificado, sin migraciones y con la prueba de humo y la de red en verde. En producción, con cuentas inexistentes: la misma cuenta recibe 429 al sexto intento (también escrita con mayúsculas y espacios), y otra cuenta desde la misma IP sigue entrando. El tope por IP no se probó: aquí todos comparten `172.19.0.1` y habría dejado sin entrar a toda la oficina un minuto.
+- **Agente de alta disponibilidad:** seguía corriendo el script anterior porque el despliegue no lo recrea si su definición no cambia. Ahora `desplegar.sh` le pasa la huella de `ha/agente.sh` (`HA_AGENTE_HUELLA`) y compose lo recrea cuando el script cambia. Ya informa «Docker Desktop».
+- **Clave de recuperación creada:** la configuración cifrada viaja con los respaldos. La clave quedó en un archivo para el dueño del sistema, que la guarda fuera del servidor y borra el archivo.
+- **Docker Desktop arranca al iniciar sesión** (`AutoStart`). Falta el inicio de sesión automático de Windows, que decide el dueño del equipo.
+- **Cuentas (2026-12-08):** el dueño del sistema pidió la clave de pruebas para sa. Se usó el acceso de emergencia (`app:acceso-emergencia`, queda como EMERGENCY_ACCESS_RESET con motivo y operador) y sa la cambió en su primer ingreso. Después sa eximió a `sistema2` hasta el 06/01/2027. Antes, al automatizar el MFA de `sistema2`, se activó su TOTP sin guardar el secreto; sa lo restableció y quedó sin MFA, como estaba.
+- **Listo para Docker Engine en Linux:** `desplegar.sh` da a Oracle (uid 54321) la carpeta `BACKUP_DIR/oracle` (en Linux, sin esto, el respaldo previo al despliegue fallaba; Docker Desktop ignora los dueños). La verificación previa corrige el fin de línea de Windows en `deploy/.env` y `deploy/.env.php`. Los scripts que van al cliente pasan ShellCheck sin avisos, y `.gitattributes` fuerza LF en lo que corre en Linux. No se probó una instalación completa en Ubuntu: es otra copia del sistema y queda para el servidor real.
+- **Faltan, de una persona:** instalar en este PC y en los teléfonos la raíz actual de la CA (`backend/caddy-raiz.crt`, huella SHA-256 `D3:4A:20:06…:B1:50`; Windows pide confirmarlo en pantalla); probar la cámara del escáner en un teléfono.
+
+### Despliegue, más capacidad en la API y pruebas en el navegador (2026-12-07, desplegado; sin commit)
+- **Desplegado** con respaldo previo verificado: imágenes nuevas (nginx 1.30.7, paquetes del sistema al día), la corrección de la ficha en vivo, rclone 1.76.0 y mc `RELEASE.2026-12-07T07-00-00Z`. La prueba de humo pasa y el esquema no cambió.
+- **API, de 4 hilos y 2 CPU a 8 hilos y 4 CPU** (`FRANKENPHP_WORKERS=8`, `cpus: 4.0`, 1,5 GB). Medido con `resistencia.sh`, que ahora acepta `RESISTENCIA_HILOS` y `RESISTENCIA_CPUS`:
+
+  | Configuración | Carga mixta (50 a la vez) | p95 | Lecturas ligeras | 32 documentos |
+  |---|---|---|---|---|
+  | 4 hilos, 2 CPU (antes) | 43 req/s | 1,46 s | 104 req/s | 3,3 s |
+  | 8 hilos, 2 CPU | 35 req/s | 1,10 s | (cortó conexiones) | 5,1 s |
+  | **8 hilos, 4 CPU (ahora)** | **61 req/s** | **0,59 s** | **239 req/s** | **1,3 s** |
+  | 12 hilos, 4 CPU | 58 req/s | 0,56 s | 177 req/s | 1,5 s |
+
+  Con más hilos el techo pasa a Oracle XE, que la licencia limita a 2 CPU y 2 GB. Oracle tiene sesiones de sobra: usa 94 de 502.
+- **Imágenes de terceros:**
+  - rclone pasó de 81 vulnerabilidades altas y 8 críticas a 7 altas, y mc de 12 altas a 0;
+  - Caddy y Redis ya están en su última imagen; sus 7–8 altas son de OpenSSL de Alpine, que no usan;
+  - MinIO no tiene versión más nueva (ver [pendientes](PENDIENTES.md)).
+- **Pruebas en el navegador:**
+  - recorrido de 6 roles;
+  - pérdida o robo con aprobación de otra persona;
+  - actualización en vivo entre dos sesiones, con la sesión cerrada a distancia;
+  - escáner por código escrito.
+
+  Detalle en [pendientes](PENDIENTES.md). Lo que encontraron:
+  - **Ficha de un equipo:** no mostraba los cambios de otra persona en sus propios datos (hostname, estado…). Corregido en `AssetsPage.tsx`, que vuelve a leer el equipo abierto con cada aviso.
+  - **Certificado:** la CA de Caddy se regeneró el 2026-12-01, y este PC confía en la raíz anterior.
+- **Alta disponibilidad (hecho el mismo día, desplegado):** el administrador del sistema elige en Configuración → Alta disponibilidad de 1 a 4 copias de la API y del frontend en el mismo servidor; las aplica el contenedor `ha_agente` (ver [arquitectura](ARQUITECTURA.md), «Alta disponibilidad»). El hub de avisos en vivo pasó a su propio contenedor `mercure`. Probado con dos copias: 240 de 240 peticiones respondieron 200 mientras se mataba una copia de la API y una del frontend, y el agente levantó de nuevo las que faltaban. Quedó en 1 copia: la elección es de sa. Falta la fase 2, el servidor en espera en otro equipo.
+- **Recomendación de alta disponibilidad, por costo:**
+  1. **VM con alta disponibilidad del hipervisor** (Proxmox o VMware con almacenamiento compartido): si cae el servidor físico, la VM arranca en otro en minutos, sin tocar la aplicación.
+  2. **Dos réplicas de la API detrás de Caddy:** requiere sacar el hub de avisos en vivo (Mercure, hoy `transport local` dentro de la API) a su propio contenedor. Evita cortes en los despliegues y si se cae un proceso de PHP.
+  3. **Base sin punto único de falla:** Oracle Standard o Enterprise con Data Guard en un segundo servidor. Implica licencia y solo se justifica si el sistema es crítico para la operación.
+
+### Instalación en un comando, volúmenes protegidos, recuperación en otro servidor y calidad (2026-12-07, desplegado el mismo día; sin commit)
+- **`instalacion.sh instalar [nombre]`:** instalación guiada con pocas preguntas, cada una con una respuesta propuesta:
+  - IP detectada por la puerta de enlace;
+  - nombre DNS opcional, y la IP entra siempre;
+  - empresa, zona horaria y correo;
+  - carpeta de respaldos, junto a la de instalación;
+  - réplica, que no se crea sola;
+  - clave de recuperación.
+
+  Después corre generar_env, sitio, verificar, desplegar y certificado (`certificado-raiz.crt`). Muestra la contraseña temporal de `sa`. Sin terminal, toma las respuestas de las variables `IP`, `NOMBRE`, `EMPRESA`, `ZONA`, `CORREO`, `RESPALDOS`, `REPLICA` y `CLAVE_RECUPERACION`. Se puede repetir.
+- **Recuperación:**
+  - `clave-recuperacion` crea un par RSA 3072. La privada va cifrada con la clave del cliente en `BACKUP_DIR/configuracion/recuperacion.key`, y la pública queda en `deploy/recuperacion.pub`.
+  - `guardar-config` corre al final de cada despliegue. Cifra con AES-256 y una clave aleatoria envuelta con RSA-OAEP: `.env`, `.env.php`, `rclone.conf`, `VERSION` y la CA privada de Caddy. Guarda las 30 últimas.
+  - La réplica no poda `configuracion/**`.
+- **`recuperar <carpeta> [nombres]`:** sirve con la réplica, con BACKUP_DIR o con una exportación, que ahora tiene la misma forma (`oracle/`, `minio/`, `configuracion/`). Hace todo esto:
+  - descifra la configuración y exige un paquete de la misma versión o posterior;
+  - ajusta BACKUP_DIR, la réplica y la IP;
+  - copia el dmp y los adjuntos;
+  - restaura la CA en `inventario_caddy_data`, así los equipos no reinstalan el certificado;
+  - corre desplegar, luego `restaurar <dmp>`, luego `restaurar-adjuntos`.
+- **`mantener`:**
+  - revisa la salud de los contenedores, la edad del último respaldo, la configuración cifrada y el disco;
+  - borra solo imágenes huérfanas y versiones de `inventario-*` que no son ni la actual ni la anterior.
+- **Compose y despliegue:**
+  - Los cinco volúmenes pasan a `external: true`: `compose down -v` no los borra. `desplegar.sh` los crea si faltan, y en producción ya existen con esos nombres.
+  - El puerto 80 se puede cerrar con `HTTP_ESCUCHA=127.0.0.1`. Hoy solo responde 308 hacia https, y las cookies son Secure con HSTS.
+- **Probado:**
+  - `compose config -q` pasa;
+  - `mantener` sobre producción: 10 contenedores sanos, respaldo de 19 minutos, un aviso por no tener clave de recuperación;
+  - en el scratchpad, con un docker falso, la ida y vuelta clave → configuración cifrada → recuperar: una clave equivocada se rechaza, `.env.php` sale idéntico y la IP se ajusta;
+  - `fijar_env` con «& |» en el valor.
+- **Validado con Oracle real (2026-12-07, excepción autorizada por el usuario):** Oracle XE temporal en una red interna sin salida, borrado al terminar; producción no se tocó. Se repitió el orden de `recuperar`: migrador sobre base vacía, `restaurar_db.sh` con `inventario_20261207_143946.dmp` y migrador otra vez.
+  - `restaurar_db.sh` sale con código 0. Los 12 avisos son esperables: ORA-31684 y ORA-39111 de los 3 paquetes y `TRG_SIN_VACIAR`, que el migrador ya había creado.
+  - Hay 0 objetos inválidos y las 97 tablas tienen exactamente las filas del log del respaldo (678).
+  - Al restaurar se pierden las 39 políticas VPD y el migrador las repone. `--verificar` queda completo, y la estructura (objetos, VPD, disparadores, 379 permisos de la app) es idéntica a producción.
+  - El secreto TOTP restaurado descifra con la `FIELD_ENCRYPTION_KEY` de la configuración y se rechaza con otra clave.
+  - Probado con un compose mínimo: un segundo `up -d` vuelve a correr el migrador antes que la API.
+  - Shellcheck limpio: se corrigieron 6 `grep -q` en tuberías, que con `pipefail` podían dar falsos negativos.
+  - Sin probar con datos reales: la máquina nueva completa (Docker recién instalado). La restauración de adjuntos en un MinIO vacío se probó con datos sintéticos: llegan idénticos por SHA-256, cifrados y sin duplicarse al repetir.
+- **Calidad (seguridad, rendimiento y pruebas), 2026-12-07:**
+  - Trivy sobre las imágenes de producción encontró 6 HIGH en php (pam, zlib, zstd del sistema base) y 4 CRITICAL y 2 HIGH en el frontend (nginx 1.30.6). Corregido:
+    - nginx `1.30.7-alpine`;
+    - `apt-get upgrade` en la etapa final de php;
+    - `--pull` al construir.
+    Las imágenes candidatas dan 0 HIGH y 0 CRITICAL.
+  - `publicar_version.sh` ya no publica una versión con HIGH o CRITICAL corregibles: lo verifica Trivy, y se puede saltar con `SIN_ESCANEO=SI`.
+  - `composer audit` está limpio. `npm audit --omit=dev` da 1 moderada, i18next < 26.3.4, que pide un cambio de versión mayor; queda en [pendientes](PENDIENTES.md).
+  - Las cabeceras de producción están verificadas: CSP, HSTS con preload, `X-Frame-Options`, COOP/CORP y `no-store` en la API. Además, `/metrics` y `/health/full` dan 403 en el borde, y TLS 1.0 y 1.1 se rechazan (solo TLS 1.2 y 1.3).
+  - Se corrigieron fallas latentes en los scripts:
+    - `head` con `pipefail` podía abortar `generar_env.sh` con SIGPIPE (141);
+    - la huella del certificado detenía `instalar`;
+    - `fijar_env` no escapaba `\ | &`.
+  - La clave de recuperación usa PBKDF2-SHA256 con 600 000 iteraciones, y cada configuración guardada lleva su SHA-256 dentro del sobre RSA. `recuperar` descarta una copia alterada y usa la anterior.
+  - Las 4 pruebas que fallaban eran dependencias de orden entre pruebas: la base de pruebas se migra `--sin-datos` y 3 pruebas suponían el tipo «Asignación» y el método `SERIAL` creados por otra. Se agregaron `Inventario::movementType()` y `activationMethod()`, que los crean si faltan.
+  - Resultados:
+    - backend: 429 pruebas y 3960 aserciones en verde, con 12 omitidas por servicios opcionales (Redis, MinIO de pruebas o URL de resistencia según la suite);
+    - frontend: 127 pruebas;
+    - PHPStan nivel 8 sin errores;
+    - migraciones sobre base vacía: OK.
+  - Resistencia, en verde corrida sola:
+    - 400 peticiones con 50 simultáneas: 72–100 req/s, p95 580–590 ms y 0 errores 5xx;
+    - directorio, salud y métricas: 211 req/s con p95 153 ms;
+    - 32 documentos simultáneos: p95 1,4 s.
+    La primera corrida falló solo porque iba a la par con la suite completa sobre el mismo Docker: 118 conexiones cortadas a los 2,7 s, sin un solo 5xx.
+  - Registro de Caddy de producción, 7 días:
+    - `/me` tiene p50 7 ms y p95 43 ms;
+    - `/core/activos` tiene p50 38 ms y p95 69 ms;
+    - los 92 «502» son todos del 2026-12-02 de 23:21 a 00:02, durante un redespliegue de la API, y no se repitieron;
+    - las esperas de 10 s en `gov/alerts`, `gov/config` y `login/refresh` caen en esa misma ventana.
+- **Pendiente del usuario:** crear la clave de recuperación de producción (`bash herramientas/instalacion.sh clave-recuperacion`, en una terminal).
 
 ### Red, verificación previa, respaldos para llevar y MinIO de consulta (2026-12-04, en código; desplegar.sh sin correr)
 - `herramientas/instalacion.sh`:

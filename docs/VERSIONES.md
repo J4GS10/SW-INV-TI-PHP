@@ -2,6 +2,35 @@
 
 Cambios de cada versión publicada con `herramientas/publicar_version.sh` ([PUBLICAR_VERSION.md](PUBLICAR_VERSION.md)). Cada entrada dice si cambia la base de datos: si cambia, volver a la versión anterior exige restaurar el respaldo del despliegue.
 
+## 1.0.1 (por publicar)
+
+- Instalación en un solo comando: `instalacion.sh instalar`, con pocas preguntas y respuestas propuestas.
+- Recuperación en un servidor nuevo con la réplica y la clave de recuperación: `instalacion.sh recuperar`. La configuración y la CA privada viajan cifradas con los respaldos, así que los equipos no reinstalan el certificado.
+- Volúmenes externos: compose no los borra, ni con `down -v`.
+- `instalacion.sh mantener`: salud, respaldos al día, disco e imágenes viejas.
+- Puerto 80 que se puede cerrar a la red (`HTTP_ESCUCHA=127.0.0.1`).
+- **Capacidad:** la API pasa a 8 hilos y 4 CPU: con 50 usuarios a la vez atiende un 40 % más y responde en la mitad de tiempo.
+- La ficha de un equipo muestra al momento los cambios que hace otra persona.
+- **Alta disponibilidad:** el administrador del sistema elige en Configuración cuántas copias de la aplicación corren (1 a 4); si una falla, las demás siguen atendiendo. El hub de avisos en vivo corre en su propio contenedor.
+- **Respaldos:** rclone 1.76.0 y mc actualizados.
+- **Seguridad:** nginx 1.30.7 (corrige 4 CVE críticas), paquetes del sistema al día en la imagen de la API y verificación con Trivy antes de publicar. Las imágenes salen sin vulnerabilidades altas ni críticas corregibles.
+- La clave de recuperación usa PBKDF2 con 600 000 iteraciones, y cada copia de la configuración lleva su huella para detectar alteraciones.
+- **IP de los usuarios:** solo se acepta `X-Forwarded-For` de proxies de confianza (`EDGE_TRUSTED_PROXIES`). Con Docker Desktop la IP real no llega; el panel de alta disponibilidad lo avisa.
+- **Límite de intentos por cuenta e IP**, más un tope por IP (`RATE_LIMIT_LOGIN_IP`, 30/minute): un error de una persona ya no bloquea a sus compañeros.
+- Trato de usted en los tres idiomas y fechas con un solo formato, en el idioma de la aplicación. Los filtros de fecha de la auditoría ya no se corren por la zona horaria.
+- Campana de avisos en el teléfono, nombres iguales en el menú y en las tareas, *Nuevo ingreso* dice qué falta, y botones de ícono con nombre accesible.
+- **Despliegue resistente:** si falla a la mitad, `desplegar.sh` dice cómo volver atrás. `desplegar.sh revertir` levanta las imágenes anteriores; solo se guardan como «anteriores» si estaban sanas. Una primera instalación interrumpida se reinicia sola en el siguiente intento. Las migraciones se pueden repetir sin error.
+- **Respaldos verificados de verdad:** cada respaldo se lee completo con `impdp` antes de darlo por bueno. La réplica fuera del servidor va cifrada (`BACKUP_REPLICA_CRYPT_PASSWORD`) y solo poda lo viejo después de copiar bien. `recuperar` sabe descifrarla. Los adjuntos se comparan completos una vez al día.
+- **Verificación previa:** espacio en disco (error con menos de 10 GB) y hora del servidor (error con más de 30 s de diferencia).
+- **Alta disponibilidad:** no acepta más copias de las que caben en la memoria del servidor, y reinicia por sí sola una copia que quede enferma.
+- **«Hoy» es el día de la organización,** no el de UTC: fechas de baja, compras, licencias, movimientos y cierre mensual. Antes, de noche, quedaban un día adelante.
+- **Concurrencia:** dos personas no pueden abrir a la vez la misma toma de inventario. Cerrar un mantenimiento mientras otra persona le agrega detalle ya no deja datos a medias. Un traslado no cierra dos veces el mismo movimiento. No se repiten consumibles por mayúsculas o espacios. Un mes no se puede cerrar a la vez «para todas las sedes» y «por sede».
+- **Seguridad:** el correo y el directorio no pueden apuntar a servicios internos del sistema. `/health` ya no dice la versión. La API no expone dónde se guarda cada adjunto. Pedir el restablecimiento de contraseña tarda lo mismo exista o no la cuenta. El acceso de emergencia (`desplegar.sh emergencia`) registra quién lo corrió en el servidor. La política «consulta» de MinIO solo lee el bucket del sistema y no las licencias. Redis tiene contraseña y no escribe a disco.
+- **Avisos en vivo:** llegan siempre mientras la sesión esté abierta, aunque la pestaña esté oculta o la persona no haga nada: el permiso de escucha se renueva solo. Si el hub cae, la API deja de intentarlo por 30 segundos en lugar de demorar cada escritura.
+- **Pantallas:** las listas ya no muestran resultados viejos si se escribe o se cambia de filtro rápido. Se pide confirmación al anular una solicitud, al borrar una especificación y al quitar la foto de perfil. Los botones de guardar se bloquean mientras guardan. Los catálogos que no cargan se avisan en lugar de mostrar listas vacías.
+- **Modalidad de trabajo:** cada persona indica si trabaja en la oficina, en casa o en ambas (*Presencial*, *Teletrabajo*, *Híbrida*), sin cambiar de sede. Se ve en la lista de empleados (con filtro), en el detalle, en la ficha y en el CSV. Quienes ya existían quedan como presenciales.
+- **Base de datos:** dos índices nuevos (toma abierta única por sede y área; lecturas por toma y activo) y la columna `PER_Modalidad` en `INV_PERSONA`, con valor por defecto *PRESENCIAL*. Las migraciones se pueden repetir. Volver a 1.0.0 no exige restaurar: la versión anterior no usa la columna nueva, y su valor por defecto cubre las altas.
+
 ## 1.0.0
 
 Primera versión instalable sin código.

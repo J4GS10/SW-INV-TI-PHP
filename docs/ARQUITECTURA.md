@@ -86,7 +86,8 @@ Después de cambiar un valor de `deploy/.env`, aplique con `bash herramientas/de
 - Agrega cabeceras de seguridad como HSTS y `X-Frame-Options`.
 - Reparte: `/api/*` y `/health` van a la API, y lo demás a Nginx.
 - Bloquea desde afuera `/metrics` y `/health/full` con un 403.
-- Pasa la IP real del cliente en `X-Real-IP`; de ella dependen los límites de peticiones y la auditoría.
+- Pasa la IP real del cliente en `X-Real-IP` y `X-Forwarded-For`; de ella dependen los límites de peticiones, las sesiones y la auditoría. Es la IP de la conexión, salvo que llegue de un proxy de confianza (`EDGE_TRUSTED_PROXIES`, por defecto solo `127.0.0.1/32`): entonces se toma la de `X-Forwarded-For`. Una cabecera enviada por cualquier otro equipo se ignora, así que nadie puede hacerse pasar por otra IP.
+- **Docker Desktop no deja ver la IP real**: su reenvío de puertos hace que todos los usuarios lleguen con la dirección de su red interna (por ejemplo `172.19.0.1`). Ninguna configuración de la aplicación lo corrige. Con Docker Engine en Linux (servidor Linux, o WSL 2 con red reflejada) se ve la IP de cada equipo. El panel *Configuración › Alta disponibilidad* del SUPER_ADMIN avisa cuando el motor la oculta ([instalación](INSTALACION_CLIENTE.md#ip-real-de-los-usuarios)).
 
 | Tarea | Cómo |
 |---|---|
@@ -197,13 +198,29 @@ Para ejecutar una a mano: `docker exec inventario-worker_php-1 php bin/console a
 Lo que cambia una persona lo ven las demás al instante, sin recargar la página.
 
 - **Quién avisa:** al terminar con éxito cualquier escritura de la API (POST, PUT, PATCH o DELETE), ya confirmada la transacción, la API publica qué ruta cambió (por ejemplo `core/activos/…`). También avisan las tareas del worker que hicieron algo, como la sincronización con el AD. El aviso no lleva datos: cada navegador vuelve a pedir lo que muestra por la API, con sus propios permisos y su sede.
-- **El hub:** Mercure, incluido en FrankenPHP (gratuito, sin servicio externo), atiende `/.well-known/mercure` dentro de `api_php`. Caddy le pasa esa ruta.
+- **El hub:** Mercure, incluido en FrankenPHP (gratuito, sin servicio externo), corre en su propio contenedor `mercure` (`backend/docker/Mercure.Caddyfile`, misma imagen que la API). Caddy le pasa `/.well-known/mercure`, y todas las copias de la API y el worker publican en él (`MERCURE_HUB_URL`). Si se reinicia, los navegadores se reconectan y recargan una vez.
 - **Quién escucha:** solo quien tiene sesión. La API entrega una cookie `HttpOnly` al iniciar sesión y en cada renovación. Esa cookie permite escuchar el tema general y el tema propio de la persona.
 - **Tema propio:** cerrar las sesiones de alguien, cambiarle el rol o darle una excepción de MFA le llega a sus pestañas abiertas. Estas comprueban la sesión en el acto; si ya no vale, salen.
 - **En el navegador:** cada pantalla que carga datos usa `useLiveRefresh(cargar)` o `useLiveTick()`. Varios avisos seguidos causan una sola recarga; en una pestaña oculta, la recarga espera a que vuelva a verse. Un formulario con cambios sin guardar no se pisa. Tras un corte de conexión, todas las pantallas recargan una vez.
-- **Si el hub falla:** la escritura no se afecta (se registra `realtime.publish_failed`). El chequeo de sesión cada 30 s sigue funcionando como respaldo.
+- **Si el hub falla:** la escritura no se afecta (se registra `realtime.publish_failed`). Tras una falla, ese proceso de la API deja de publicar 30 s, para no demorar cada escritura esperando al hub. Los avisos de una misma petición salen a la vez, con un tope de 3 s. El chequeo de sesión cada 30 s sigue funcionando como respaldo.
+- **Duración del permiso:** la cookie de escucha vence a los minutos del token de acceso más 15, o antes si la inactividad de la sesión es menor. Mientras la sesión siga abierta, los avisos no se cortan: cuando el hub cierra el canal porque la cookie venció, el navegador renueva la sesión y se reconecta en el acto, también con la pestaña oculta o sin actividad. Como máximo hay una renovación por minuto, así un hub caído no provoca una renovación cada pocos segundos. El cierre por inactividad lo sigue decidiendo el temporizador de la pantalla, que cierra la sesión y detiene los avisos.
+- **Respuestas fuera de orden:** las listas usan `useLatestRequest`, así que una respuesta vieja que llega tarde no reemplaza la de la búsqueda o el filtro actuales.
 - **Clave:** `MERCURE_JWT_SECRET` en `deploy/.env` (la crea `generar_env.sh`).
 - **Lecturas en memoria:** el navegador guarda hasta 60 s cada lectura de la API (`frontend/src/api/cache.ts`), así volver a una pantalla es instantáneo. Toda escritura propia y todo aviso en vivo la vacían, de modo que nunca se muestra un dato viejo después de un cambio. No se guardan `/me`, `/login` ni las descargas.
+
+### Alta disponibilidad (copias de la API)
+
+**Archivos:** `backend/api/src/HighAvailability/`, `backend/api/src/Controller/HighAvailabilityController.php`, `backend/deploy/ha/agente.sh`, `frontend/src/features/config/HighAvailabilityCard.tsx`.
+
+El administrador del sistema elige en **Configuración → Alta disponibilidad** cuántas copias de la API y del frontend corren en el servidor (1 a 4, según la memoria del equipo). Con dos o más, si una falla las demás siguen atendiendo y la caída no se nota.
+
+- **Quién toca Docker:** nunca la API. La API valida la elección, pide de nuevo la contraseña, la audita (`HA_PLAN_CHANGED`) y deja una línea `copias=<n> pedido=<uuid>` en el volumen `ha_estado`. El contenedor `ha_agente` (CLI de Docker, sin red, de solo lectura) la lee y ejecuta un único comando fijo: `docker compose up --no-recreate` de `api_php` y `frontend` con esas copias.
+- **Estado en pantalla:** el agente escribe cada 5 s el estado de cada contenedor y los recursos del equipo. Si deja de escribir, la pantalla avisa y no ofrece cambios.
+- **Vigilancia:** si corren menos copias de las elegidas (alguien detuvo una), el agente las levanta otra vez, como mucho una vez por minuto.
+- **Reparto:** Caddy pregunta al DNS de Docker cada 2 s qué copias hay (`dynamic a`), envía a la menos ocupada y reintenta en otra si una no responde.
+- **Despliegues:** `desplegar.sh` lee la elección del volumen, así que un despliegue no vuelve a una copia.
+- **Lo que sigue siendo único:** Oracle, MinIO, Redis, Caddy, el worker y el hub. Se reinician solos y se respaldan; ante la caída del equipo completo, `instalacion.sh recuperar` en otro.
+- **Probado (2026-12-07):** con dos copias, 240 peticiones seguidas mientras se mataba una copia de la API y una del frontend: las 240 respondieron 200.
 
 ### Correo (SMTP o Microsoft Graph)
 
@@ -289,6 +306,17 @@ Los listados que crecen (ingresos, movimientos, mantenimiento y auditoría) se p
 2. Entrega un **access token** (JWT de 15 minutos), que el navegador guarda **solo en memoria**, y un **refresh token** en una cookie `HttpOnly`, que JavaScript no puede leer. Así, un XSS no puede robar el refresh.
 3. Al vencer, `src/api/axios.ts` lo renueva sin que la persona lo note. Si un refresh ya usado se reutiliza, se trata como robo y se cierra la sesión.
 4. Límites de sesión: 2 horas de inactividad y 12 horas en total (configurables).
+
+**Límite de intentos** (`Http/Limite`, `EventListener/LimiteListener`). Se cuenta por cuenta e IP y, además, por IP sola, como recomienda OWASP. Cada intento suma en todos los contadores antes de decidir, así que repartir intentos entre cuentas no esquiva el tope de la IP.
+
+| Acción | Por cuenta e IP | Por IP |
+|---|---|---|
+| Inicio de sesión | `RATE_LIMIT_LOGIN` (5/minute), según el usuario escrito (sin mayúsculas ni espacios) | `RATE_LIMIT_LOGIN_IP` (30/minute) |
+| Código MFA | El mismo límite, según la cuenta del desafío | El mismo tope |
+| Pedir restablecer la clave | El mismo límite, según el identificador escrito | El mismo tope |
+| Confirmar el restablecimiento | — | El mismo tope |
+
+Así, una persona que se equivoca no bloquea a sus compañeros de la misma oficina (detrás de la misma IP), y un ataque desde una IP contra muchas cuentas se corta igual. El bloqueo progresivo de la cuenta sigue aparte.
 
 **MFA:** lo exigen SUPER_ADMIN, ADMIN_SEGURIDAD y ADMIN_TI (`TWO_FACTOR_REQUIRED_ROLES`), y nadie lo puede apagar (`MFA_CAN_BE_DISABLED=false`). Tiene tres flexibilidades (`Security/Mfa/`):
 
@@ -550,6 +578,11 @@ types/           Tipos de la API.
 **Convenciones:**
 - Importe `Dialog` de `components/ui/Dialog`: avisa antes de perder datos y se adapta al móvil.
 - Toda fecha usa `DateField`, y toda tabla, `DataTableShell`.
+- Las fechas se muestran con `utils/dates.ts` (`formatDate`, `formatDateTime`, `formatTime`, `formatRelativeDate`), en el idioma de la aplicación y no en el del navegador: `07 dic 2026` y `07 dic 2026, 10:41 p. m.` en español (es-GT), `Dec 07, 2026, 10:41 PM` en inglés, `07 dic 2026, 22:41` en italiano. Nunca `toLocaleString()` suelto ni la fecha ISO cruda.
+- Un filtro «desde/hasta» envía el inicio o el fin del día **local** (`localDayStartIso`, `localDayEndIso`), con zona; una fecha sin zona la API la lee como UTC.
+- Se trata al usuario de **usted** en los tres idiomas (en italiano, *Lei*), también en mensajes de error y correos.
+- Los botones que solo tienen ícono llevan `aria-label` (el mismo texto del tooltip).
+- En el teléfono, `DataTableShell` muestra tarjetas: la columna con `phone: 'title'` es el título y las de `phone: 'emphasis'` van resaltadas.
 - Todo texto nuevo va en los tres idiomas y sigue el [glosario](GLOSARIO.md).
 
 ### Cómo agregar algo
