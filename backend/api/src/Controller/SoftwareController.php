@@ -8,7 +8,6 @@ use App\Http\Versioned;
 use App\Http\Peticion;
 use App\Crud\Campo;
 use App\Dominio\Ident;
-use App\Dominio\Reloj;
 use App\Dominio\Roles;
 use App\Http\ClienteHttp;
 use App\Validacion\Entrada;
@@ -29,6 +28,7 @@ use Symfony\Component\Routing\Attribute\Route;
 final readonly class SoftwareController
 {
     public function __construct(
+        private \App\Dominio\Calendario $calendario,
         private Software $software,
         private \App\Inventario\Licencias $licencias,
         private \App\Inventario\InstalacionesDeSoftware $instalaciones,
@@ -249,7 +249,7 @@ final readonly class SoftwareController
     #[Limite('30/minute')]
     public function instalar(Request $request): JsonResponse
     {
-        $i = self::instalacion($request);
+        $i = $this->instalacion($request);
 
         return new JsonResponse($this->instalaciones->instalar($i['licencia'], $i['activo'], $i['persona'],
             $i['clave'], $i['fecha'], $this->usuario(), ClienteHttp::ip($request)), 201);
@@ -259,7 +259,7 @@ final readonly class SoftwareController
     #[Autenticado(roles: Roles::OPERATIVO)]
     public function desinstalar(Request $request): JsonResponse
     {
-        $i = self::instalacion($request);
+        $i = $this->instalacion($request);
 
         return new JsonResponse($this->instalaciones->desinstalar($i['licencia'], $i['activo'], $i['persona'], $i['motivo'], $this->usuario(), ClienteHttp::ip($request)));
     }
@@ -409,7 +409,7 @@ final readonly class SoftwareController
     }
 
     /** @return array{licencia: int, activo: ?string, persona: ?string, clave: ?int, fecha: string, motivo: ?string} */
-    private static function instalacion(Request $request): array
+    private function instalacion(Request $request): array
     {
         $e = Peticion::json($request);
         [, $activo] = $e->campo(new Campo('ACT_Activo', Campo::UUID), true);
@@ -425,6 +425,6 @@ final readonly class SoftwareController
 
         return ['licencia' => (int) $licencia, 'activo' => null === $activo ? null : Ident::aHex((string) $activo),
             'persona' => null === $persona ? null : Ident::aHex((string) $persona), 'clave' => null === $clave ? null : (int) $clave,
-            'fecha' => $fecha ?? Reloj::ahora()->format('Y-m-d'), 'motivo' => $motivo];
+            'fecha' => $fecha ?? $this->calendario->hoy(), 'motivo' => $motivo];
     }
 }

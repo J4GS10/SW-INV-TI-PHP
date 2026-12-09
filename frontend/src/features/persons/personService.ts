@@ -1,5 +1,5 @@
 import client from '../../api/axios';
-import { PersonaResumen } from '../../types/users';
+import type { PersonaResumen, WorkMode } from '../../types/users';
 
 export interface PersonaCreate {
   PER_Primer_Nombre: string;
@@ -15,6 +15,7 @@ export interface PersonaCreate {
   PER_Jefe?: string | null;
   /** Sede donde trabaja (alcance de datos). */
   SED_Sede?: number | null;
+  PER_Modalidad?: WorkMode;
 }
 
 export interface PersonaUpdate {
@@ -29,6 +30,7 @@ export interface PersonaUpdate {
   CAR_Cargo?: number;
   PER_Jefe?: string | null;
   SED_Sede?: number | null;
+  PER_Modalidad?: WorkMode;
   PER_Estado?: boolean;
 }
 

@@ -55,9 +55,9 @@ final readonly class Exportaciones
             'it' => ['Codice asset', 'Numero di serie', 'Tipo', 'Guasto', 'Apertura', 'Chiusura'],
         ],
         'personas' => [
-            'es' => ['Nombre', 'Apellido', 'Correo electrónico', 'Departamento', 'Cargo', 'Activo'],
-            'en' => ['First name', 'Last name', 'Email', 'Department', 'Position', 'Active'],
-            'it' => ['Nome', 'Cognome', 'Email', 'Reparto', 'Ruolo', 'Attivo'],
+            'es' => ['Nombre', 'Apellido', 'Correo electrónico', 'Departamento', 'Cargo', 'Modalidad de trabajo', 'Activo'],
+            'en' => ['First name', 'Last name', 'Email', 'Department', 'Position', 'Work arrangement', 'Active'],
+            'it' => ['Nome', 'Cognome', 'Email', 'Reparto', 'Ruolo', 'Modalità di lavoro', 'Attivo'],
         ],
         'garantias' => [
             'es' => ['Código del activo', 'Número de serie', 'Tipo de activo', 'Marca', 'Modelo', 'Vencimiento de garantía'],
@@ -212,15 +212,22 @@ final readonly class Exportaciones
             $this->formato->fechaHora($m['MAN_Fecha_Ingreso']), $this->formato->fechaHora($m['MAN_Fecha_Cierre'])], $filas));
     }
 
+    /** Modalidad de trabajo de la persona (App\Organizacion\WorkMode), como se lee en cada idioma. */
+    private const array MODALIDADES = [
+        'es' => ['PRESENCIAL' => 'Presencial', 'TELETRABAJO' => 'Teletrabajo', 'HIBRIDO' => 'Híbrida'],
+        'en' => ['PRESENCIAL' => 'On-site', 'TELETRABAJO' => 'Remote', 'HIBRIDO' => 'Hybrid'],
+        'it' => ['PRESENCIAL' => 'In presenza', 'TELETRABAJO' => 'Telelavoro', 'HIBRIDO' => 'Ibrida'],
+    ];
+
     public function personas(Idioma $idioma): string
     {
         [$alcance, $p] = $this->alcance->lectura('INV_PERSONA', 'p');
-        $filas = $this->conexion->fetchAllAssociative('SELECT p."PER_Primer_Nombre", p."PER_Primer_Apellido", p."PER_Email_Corporativo", d."DEP_Nombre", c."CAR_Nombre", p."PER_Estado" '
+        $filas = $this->conexion->fetchAllAssociative('SELECT p."PER_Primer_Nombre", p."PER_Primer_Apellido", p."PER_Email_Corporativo", d."DEP_Nombre", c."CAR_Nombre", p."PER_Modalidad", p."PER_Estado" '
             .'FROM "INV_PERSONA" p LEFT JOIN "INV_DEPARTAMENTO" d ON d."DEP_Departamento" = p."DEP_Departamento" LEFT JOIN "INV_CARGO" c ON c."CAR_Cargo" = p."CAR_Cargo" '
             .'WHERE '.$alcance.' ORDER BY p."PER_Primer_Apellido", p."PER_Primer_Nombre"', $p);
 
         return $this->csv('personas', $idioma, array_map(static fn (array $f): array => [$f['PER_Primer_Nombre'], $f['PER_Primer_Apellido'], $f['PER_Email_Corporativo'] ?? '', $f['DEP_Nombre'] ?? '', $f['CAR_Nombre'] ?? '',
-            Traducciones::siNo(1 === (int) $f['PER_Estado'], $idioma)], $filas));
+            self::MODALIDADES[$idioma->value][(string) $f['PER_Modalidad']] ?? (string) $f['PER_Modalidad'], Traducciones::siNo(1 === (int) $f['PER_Estado'], $idioma)], $filas));
     }
 
     public function garantias(Idioma $idioma): string

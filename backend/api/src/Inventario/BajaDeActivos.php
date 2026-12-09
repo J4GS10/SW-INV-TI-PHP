@@ -25,6 +25,7 @@ final readonly class BajaDeActivos
     private const array MOTIVOS_SIN_DEVOLUCION = ['PERDIDA', 'ROBO'];
 
     public function __construct(
+        private \App\Dominio\Calendario $calendario,
         private Activos $activos,
         private ComponentesDeActivo $componentes,
         private ActivosStore $datos,
@@ -102,7 +103,7 @@ final readonly class BajaDeActivos
         foreach ($componentes as $c) {
             $this->componentes->retirar($activo, $c, 'Retiro por baja del equipo', EstadosActivo::BODEGA, $usuario);
         }
-        $fecha = $baja['fecha'] ?? null ?: Reloj::ahora()->format('Y-m-d');
+        $fecha = $baja['fecha'] ?? null ?: $this->calendario->hoy();
         $this->activos->escribirCambios($id, ['EOP_Estado_Operativo' => $estadoBaja, 'ACT_Baja_Motivo' => $baja['motivo'], 'ACT_Baja_Destino' => $baja['destino'],
             'ACT_Baja_Fecha' => $fecha, 'ACT_Baja_Documento' => $baja['documento'] ?? null, 'ACT_Baja_Observacion' => $baja['observacion'] ?? null,
             'ARE_Area_Ubicacion' => null]);

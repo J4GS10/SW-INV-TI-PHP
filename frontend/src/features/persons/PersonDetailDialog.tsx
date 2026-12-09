@@ -13,6 +13,7 @@ import type { PersonaResumen } from '../../types/users';
 import { SectionCard } from '../../components/ui';
 import { Dialog } from '../../components/ui/Dialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { formatDate, formatDateTimeValue } from '../../utils/dates';
 interface Props {
     open: boolean;
     persona: PersonaResumen | null;
@@ -22,7 +23,7 @@ interface Props {
     onHandover?: () => void;
 }
 export const PersonDetailDialog = ({ open, persona, onClose, onOffboard, onHandover }: Props) => {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const [activos, setActivos] = useState<ActivoVigente[]>([]);
     const [loading, setLoading] = useState(true);
     const load = useCallback(async () => {
@@ -67,7 +68,7 @@ export const PersonDetailDialog = ({ open, persona, onClose, onOffboard, onHando
             {persona.PER_Email_Corporativo}
           </Typography>
         </Box>
-        <IconButton onClick={onClose}>
+        <IconButton aria-label={t('common.close')} onClick={onClose}>
           <CloseIcon />
         </IconButton>
       </DialogTitle>
@@ -80,7 +81,7 @@ export const PersonDetailDialog = ({ open, persona, onClose, onOffboard, onHando
                 : t('persons.inactive')} color={persona.PER_Estado ? 'success' : 'default'} size="small"/>
               {persona.PER_Telefono_E164 && (<Chip label={formatE164(persona.PER_Telefono_E164)} size="small" variant="outlined"/>)}
               {persona.PER_AD_GUID && (<Tooltip title={persona.PER_AD_Sincronizado_En
-                    ? t('persons.ad_synced_at', { date: new Date(persona.PER_AD_Sincronizado_En).toLocaleString() })
+                    ? t('persons.ad_synced_at', { date: formatDateTimeValue(persona.PER_AD_Sincronizado_En, i18n.language) })
                     : t('persons.ad_synced_tooltip')}>
                   <Chip label={t('persons.ad_chip')} size="small" color="info" variant="outlined"/>
                 </Tooltip>)}
@@ -96,6 +97,10 @@ export const PersonDetailDialog = ({ open, persona, onClose, onOffboard, onHando
                 </Typography>) : (<Typography variant="body2" color="text.secondary">
                   {jefeId ? t('persons.ad_manager_unknown') : t('persons.ad_no_manager')}
                 </Typography>)}
+            </Stack>
+            <Stack direction="row" spacing={1} alignItems="center" mt={1}>
+              <Typography variant="body2" color="text.secondary">{t('persons.work_mode')}:</Typography>
+              <Typography variant="body2" fontWeight={500}>{t(`persons.work_modes.${persona.PER_Modalidad ?? 'PRESENCIAL'}`)}</Typography>
             </Stack>
           </SectionCard>
 
@@ -114,7 +119,7 @@ export const PersonDetailDialog = ({ open, persona, onClose, onOffboard, onHando
                           {m.tipo_movimiento?.TMO_Nombre && (<Chip size="small" label={movementTypeLabel(t, m.tipo_movimiento.TMO_Nombre)} color="primary"/>)}
                         </Stack>} secondary={<>
                           {m.area?.ARE_Nombre && `${m.area.ARE_Nombre} · `}
-                          {new Date(m.MOV_Fecha_Asignacion).toLocaleDateString()}
+                          {formatDate(m.MOV_Fecha_Asignacion, i18n.language)}
                           {m.MOV_Observacion && ` · ${m.MOV_Observacion}`}
                         </>}/>
                   </ListItem>))}

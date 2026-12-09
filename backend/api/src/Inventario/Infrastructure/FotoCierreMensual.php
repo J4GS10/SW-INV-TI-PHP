@@ -65,6 +65,27 @@ final readonly class FotoCierreMensual
         return true;
     }
 
+    /**
+     * ¿El mes ya tiene un cierre del otro alcance? Con $sede null: algún cierre de una sede; con una sede:
+     * el de todas las sedes. Los dos juntos contarían dos veces lo mismo en Contabilidad.
+     */
+    public function cerradoEnOtroAlcance(int $anio, int $mes, ?int $sede): bool
+    {
+        $otro = null === $sede ? 'IS NOT NULL' : 'IS NULL';
+
+        return (int) $this->conexion->fetchOne("SELECT COUNT(*) FROM TRC_MONTH_END_CLOSE WHERE MEC_YEAR = :a AND MEC_MONTH = :m AND MEC_SED_SITE {$otro}",
+            ['a' => $anio, 'm' => $mes]) > 0;
+    }
+
+    /**
+     * Serializa los cierres (son pocos al mes): dos cierres simultáneos de alcances distintos no pasan los dos
+     * la comprobación anterior. EXCLUSIVE solo frena a otros escritores de la tabla; las lecturas siguen.
+     */
+    public function bloquearCierres(): void
+    {
+        $this->conexion->executeStatement('LOCK TABLE TRC_MONTH_END_CLOSE IN EXCLUSIVE MODE');
+    }
+
     private static function dos(string $v): string
     {
         return Valoracion::redondear('' === $v ? '0' : $v, 2);

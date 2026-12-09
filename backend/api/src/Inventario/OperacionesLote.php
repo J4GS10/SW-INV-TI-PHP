@@ -25,6 +25,7 @@ final readonly class OperacionesLote
     public const int VENTANA_DESHACER_MIN = 30;
 
     public function __construct(
+        private \App\Dominio\Calendario $calendario,
         private DatosActivos $datosActivos,
         private DatosMovimientos $datos,
         private Activos $activos,
@@ -110,7 +111,7 @@ final readonly class OperacionesLote
             $licencias = [];
             foreach ($d['licencias'] as $lic) {
                 try {
-                    $ins = $this->software->instalar($lic, null, $d['PER_Persona'], null, Reloj::ahora()->format('Y-m-d'), $usuario, $ip);
+                    $ins = $this->software->instalar($lic, null, $d['PER_Persona'], null, $this->calendario->hoy(), $usuario, $ip);
                 } catch (ErrorDominio $e) {
                     throw self::fallo($e, "LIC-{$lic}");
                 }

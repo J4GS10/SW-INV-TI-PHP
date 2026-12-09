@@ -87,6 +87,8 @@ final readonly class Ajustes
 
     public int $cacheAuthSegundos;
     public string $limiteLogin;
+    /** Techo de intentos de inicio de sesión por IP, sumando todas las cuentas. */
+    public string $limiteLoginIp;
     public string $limiteRefresh;
     public string $limiteDefecto;
     public ?string $redisUrl;
@@ -234,6 +236,7 @@ final readonly class Ajustes
 
         $this->cacheAuthSegundos = $entero('AUTH_CACHE_TTL_SECONDS', 30);
         $this->limiteLogin = $texto('RATE_LIMIT_LOGIN', '5/minute');
+        $this->limiteLoginIp = $texto('RATE_LIMIT_LOGIN_IP', '30/minute');
         $this->limiteRefresh = $texto('RATE_LIMIT_REFRESH', '30/minute');
         $this->limiteDefecto = $texto('RATE_LIMIT_DEFAULT', '100/minute');
         $this->redisUrl = $opcional('REDIS_URL');

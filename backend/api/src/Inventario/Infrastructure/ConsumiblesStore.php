@@ -44,7 +44,7 @@ final readonly class ConsumiblesStore
     /** Whether a consumable has that name (run it elevated to check the whole company). */
     public function existeNombre(mixed $nombre): bool
     {
-        return false !== $this->conexion->fetchOne('SELECT 1 FROM "INV_CONSUMIBLE" WHERE "CON_Nombre" = :n FETCH FIRST 1 ROWS ONLY', ['n' => $nombre]);
+        return false !== $this->conexion->fetchOne('SELECT 1 FROM "INV_CONSUMIBLE" WHERE LOWER(TRIM("CON_Nombre")) = LOWER(TRIM(:n)) FETCH FIRST 1 ROWS ONLY', ['n' => $nombre]);
     }
 
     /** @param array<string, mixed> $columnas */

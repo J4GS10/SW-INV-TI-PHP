@@ -68,7 +68,9 @@ final readonly class Tomas
     /** @return array<string, mixed> */
     public function crear(int $sede, ?int $area, ?string $observacion, string $usuario, ?string $ip): array
     {
-        return $this->transaccion->ejecutar(function () use ($sede, $area, $observacion, $usuario, $ip): array {
+        // Dos aperturas simultáneas pasan las dos la comprobación de abajo: el índice único UIX_TOMA_ABIERTA
+        // deja entrar una y la otra recibe el mismo INVENTORY_COUNT_ALREADY_OPEN.
+        return $this->transaccion->ejecutarUnica(function () use ($sede, $area, $observacion, $usuario, $ip): array {
             $sede = (int) $this->alcance->exigirSede($sede);
             if (null !== $area) {
                 $sedeArea = $this->activosDatos->sedeDeArea($area);
@@ -88,7 +90,7 @@ final readonly class Tomas
             $this->gobierno->registrarAuditoria('INVENTORY_COUNT_OPEN', 'INV_TOMA_INVENTARIO', ['toma' => $id, 'sede' => $sede, 'area' => $area], $usuario, $ip, sedeId: $sede);
 
             return self::aApi($this->fila($id));
-        });
+        }, ErrorDominio::conflicto('INVENTORY_COUNT_ALREADY_OPEN'));
     }
 
     /**
@@ -140,13 +142,12 @@ final readonly class Tomas
             $activo = $this->datos->activoPorCodigo($codigo);
             $activo = false === $activo ? null : $activo;
             $baja = $this->estados->idDe(EstadosActivo::BAJA);
-            $lecturas = $this->lecturas($tomaId);
             $areaLectura = $area ?? (null === $t['ARE_Area'] ? null : (int) $t['ARE_Area']);
             $id = null === $activo ? null : (string) $activo['ACT_Activo'];
             $ubicacion = null === $activo || null === $activo['ARE_Area_Ubicacion'] ? null : (int) $activo['ARE_Area_Ubicacion'];
             $resultado = match (true) {
                 null === $activo => 'NO_REGISTRADO',
-                [] !== array_filter($lecturas, static fn (array $l): bool => (string) $l['ACT_Activo'] === $id && 'REPETIDO' !== $l['TLE_Resultado']) => 'REPETIDO',
+                $this->datos->yaLeido($tomaId, (string) $id) => 'REPETIDO',
                 null !== $baja && (int) $activo['EOP_Estado_Operativo'] === $baja => 'DE_BAJA',
                 (int) $activo['SED_Sede'] !== (int) $t['SED_Sede'] => 'OTRA_SEDE',
                 null !== $areaLectura && null !== $ubicacion && $ubicacion !== $areaLectura => 'OTRA_UBICACION',
@@ -159,16 +160,16 @@ final readonly class Tomas
             if (null !== $id && \in_array($resultado, ['ENCONTRADO', 'OTRA_UBICACION'], true)) {
                 $this->faltantes->resolverPorLectura($id, $tomaId, $usuario);
             }
-            $esperados = $this->esperados($t);
-            $leidos = array_flip(array_filter([...array_map(static fn (array $l): string => (string) $l['ACT_Activo'], $lecturas), $id]));
+            // El avance se cuenta en la base (incluye la lectura recién guardada): recargar todas las lecturas y
+            // todos los activos esperados en cada escaneo hacía cada lectura más lenta en tomas de miles de activos.
+            $avance = $this->datos->avance($tomaId, (int) $t['SED_Sede'], null === $t['ARE_Area'] ? null : (int) $t['ARE_Area'], $baja);
             // De otra sede solo se informa el código (no sus datos: fuera del alcance).
             $visible = null !== $activo && 'OTRA_SEDE' !== $resultado;
             $fila = $this->datos->lectura($lectura) ?: throw new \LogicException('La lectura recién registrada no se encuentra.');
 
             return [...self::lecturaAApi($fila), 'ACT_Activo' => $visible ? Ident::aTexto((string) $id) : null,
                 'activo_codigo' => $activo['ACT_Codigo_Interno'] ?? null, 'activo_descripcion' => $visible ? $activo['ACT_Hostname'] : null,
-                'mensaje' => $resultado, 'esperados' => \count($esperados),
-                'leidos' => \count(array_filter($esperados, static fn (array $a): bool => isset($leidos[(string) $a['ACT_Activo']])))];
+                'mensaje' => $resultado, 'esperados' => $avance['esperados'], 'leidos' => $avance['leidos']];
         });
     }
 

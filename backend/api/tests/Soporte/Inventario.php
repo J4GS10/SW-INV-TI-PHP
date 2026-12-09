@@ -103,6 +103,26 @@ final class Inventario
         return self::codigo('INV_FORMA_CONTEO', 'FCO', 'FCO_Forma', $codigo);
     }
 
+    /**
+     * Movement type by name, created when missing. The test database is migrated with --sin-datos (no
+     * minimal seed), so a test must not rely on another one having created it first.
+     */
+    public static function movementType(string $name): int
+    {
+        $c = D::conexion();
+        if (0 === D::contar('SELECT COUNT(*) FROM "INV_TIPO_MOVIMIENTO" WHERE "TMO_Nombre" = :n', ['n' => $name])) {
+            $c->executeStatement('INSERT INTO "INV_TIPO_MOVIMIENTO" ("TMO_Nombre") VALUES (:n)', ['n' => $name]);
+        }
+
+        return (int) $c->fetchOne('SELECT MIN("TMO_Tipo_Movimiento") FROM "INV_TIPO_MOVIMIENTO" WHERE "TMO_Nombre" = :n', ['n' => $name]);
+    }
+
+    /** Activation method by code (SERIAL, PRODUCT_KEY…), created when missing; same reason as movementType(). */
+    public static function activationMethod(string $code, string $asks = 'MAC_Pide_Serial'): int
+    {
+        return self::codigo('INV_METODO_ACTIVACION', 'MAC', 'MAC_Metodo', $code, [$asks => 1]);
+    }
+
     public static function software(): int
     {
         $c = D::conexion();

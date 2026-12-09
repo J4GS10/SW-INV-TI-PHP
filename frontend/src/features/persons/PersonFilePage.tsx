@@ -32,7 +32,7 @@ import { useFilePreview } from '../../components/file-preview/file-preview-conte
 
 interface Ficha {
   persona: {
-    PER_Persona: string; nombre: string; PER_Email_Corporativo: string; PER_Telefono_E164: string | null; PER_Estado: boolean;
+    PER_Persona: string; nombre: string; PER_Email_Corporativo: string; PER_Telefono_E164: string | null; PER_Estado: boolean; PER_Modalidad?: string;
     departamento: string | null; cargo: string | null; jefe: string | null; PER_Jefe: string | null; sede: string | null;
   };
   equipos: Array<{ MOV_Movimiento: string; ACT_Activo: string; codigo: string; hostname: string | null; tipo: string | null;
@@ -177,6 +177,7 @@ export const PersonFilePage = () => {
           {[
             [t('person_file.email'), p.PER_Email_Corporativo],
             [t('person_file.phone'), formatE164(p.PER_Telefono_E164) || null],
+            [t('persons.work_mode'), t(`persons.work_modes.${p.PER_Modalidad ?? 'PRESENCIAL'}`)],
             [t('persons.ad_manager'), p.jefe],
             [t('person_file.status'), p.PER_Estado ? t('common.active') : t('persons.inactive')],
           ].map(([etiqueta, valor]) => (

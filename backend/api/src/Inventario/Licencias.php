@@ -26,6 +26,7 @@ use App\Seguridad\CifradoCampos;
 final readonly class Licencias
 {
     public function __construct(
+        private \App\Dominio\Calendario $calendario,
         private SoftwareStore $datos,
         private CredencialesStore $claves,
         private DatosActivos $activos,
@@ -134,7 +135,7 @@ final readonly class Licencias
             throw ErrorDominio::noEncontrado('LICENSE_TYPE_NOT_FOUND');
         }
         $this->validarCatalogos($d);
-        if (null !== ($d['LIC_Fecha_Vencimiento'] ?? null) && $d['LIC_Fecha_Vencimiento'] < Reloj::ahora()->format('Y-m-d')) {
+        if (null !== ($d['LIC_Fecha_Vencimiento'] ?? null) && $d['LIC_Fecha_Vencimiento'] < $this->calendario->hoy()) {
             throw ErrorDominio::invalido('LICENSE_EXPIRATION_IN_THE_PAST');
         }
         if ([] === $claves && null !== ($d['LIC_Clave_Activacion'] ?? null) && '' !== $d['LIC_Clave_Activacion'] && 1 === (int) $d['LIC_Cantidad_Total']) {
@@ -322,7 +323,7 @@ final readonly class Licencias
      */
     public function disponibles(?string $forma, bool $todas): array
     {
-        $hoy = Reloj::ahora()->format('Y-m-d');
+        $hoy = $this->calendario->hoy();
         $salida = [];
         foreach ($this->datos->licenciasConSoftware($forma) as $f) {
             $libres = 'SITIO' === $f['FCO_Codigo'] ? null : (int) $f['LIC_Cantidad_Total'] - (int) $f['LIC_Cantidad_Usada'];

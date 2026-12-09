@@ -28,7 +28,7 @@ final readonly class Productividad
     private const array DOMINIOS_PROVISIONALES = ['%example.com', '%.example', '%.local', '%.test', '%.invalid'];
     private const int MAX_ITEMS_VERIFICACION = 50;
 
-    public function __construct(private Connection $conexion, private Alcance $alcance, private AlertStore $umbrales)
+    public function __construct(private \App\Dominio\Calendario $calendario, private Connection $conexion, private Alcance $alcance, private AlertStore $umbrales)
     {
     }
 
@@ -236,7 +236,7 @@ final readonly class Productividad
         return ['persona' => ['PER_Persona' => Ident::aTexto($id), 'nombre' => self::nombre($p), 'PER_Email_Corporativo' => $p['PER_Email_Corporativo'],
             'PER_Telefono_E164' => $p['PER_Telefono_E164'] ?? null, 'PER_Estado' => 1 === (int) $p['PER_Estado'], 'departamento' => $p['DEP_Nombre'], 'cargo' => $p['CAR_Nombre'],
             'jefe' => $jefe, 'PER_Jefe' => null === $p['PER_Jefe'] ? null : Ident::aTexto((string) $p['PER_Jefe']), 'sede' => $p['SED_Nombre'],
-            'SED_Sede' => null === $p['SED_Sede'] ? null : (int) $p['SED_Sede']],
+            'SED_Sede' => null === $p['SED_Sede'] ? null : (int) $p['SED_Sede'], 'PER_Modalidad' => (string) ($p['PER_Modalidad'] ?? 'PRESENCIAL')],
             'equipos' => $equipos, 'licencias' => $licencias, 'consumibles' => $consumibles, 'historial' => $historial];
     }
 
@@ -336,7 +336,7 @@ final readonly class Productividad
         [$aAct, $pAct] = $this->alcance->lectura('INV_ACTIVO', 'a');
         [$aMov, $pMov] = $this->alcance->lectura('INV_MOVIMIENTO', 'm');
         [$aMan, $pMan] = $this->alcance->lectura('INV_MANTENIMIENTO', 'mt');
-        $hoy = Reloj::ahora()->format('Y-m-d');
+        $hoy = $this->calendario->hoy();
         $porMoneda = static function (array $filas): object {
             $r = [];
             foreach ($filas as [$moneda, $total]) {

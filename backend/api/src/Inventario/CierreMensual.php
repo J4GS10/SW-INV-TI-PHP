@@ -18,6 +18,7 @@ use App\Inventario\Infrastructure\FotoCierreMensual;
 final readonly class CierreMensual
 {
     public function __construct(
+        private \App\Dominio\Calendario $calendario,
         private FotoCierreMensual $foto,
         private Alcance $alcance,
         private \App\Repositorio\GobiernoRepositorio $gobierno,
@@ -41,7 +42,7 @@ final readonly class CierreMensual
     {
         $sede = $this->alcance->exigirSede($sede, requerida: false);
         $fin = (new \DateTimeImmutable(\sprintf('%04d-%02d-01', $anio, $mes)))->modify('last day of this month')->format('Y-m-d');
-        if ($fin >= \App\Dominio\Reloj::ahora()->format('Y-m-d')) {
+        if ($fin >= $this->calendario->hoy()) {
             throw ErrorDominio::conflicto('MONTH_NOT_FINISHED');
         }
         $foto = $this->fotoConsistente($anio, $mes, $sede);
@@ -49,6 +50,8 @@ final readonly class CierreMensual
         // El cierre y su auditoría se guardan juntos o no se guarda nada. Dos cierres simultáneos
         // del mismo mes y sede: la clave única deja pasar uno y el otro recibe MONTH_ALREADY_CLOSED.
         return $this->transaccion->ejecutar(function () use ($anio, $mes, $sede, $usuario, $ip, $foto): array {
+            $this->foto->bloquearCierres();
+            $this->exigirMismoAlcance($anio, $mes, $sede);
             if (!$this->foto->guardar($anio, $mes, $sede, $foto, $usuario)) {
                 throw ErrorDominio::conflicto('MONTH_ALREADY_CLOSED');
             }
@@ -80,6 +83,18 @@ final readonly class CierreMensual
     {
         if (null !== $this->foto->congelado($anio, $mes, $sede)) {
             throw ErrorDominio::conflicto('MONTH_ALREADY_CLOSED');
+        }
+        $this->exigirMismoAlcance($anio, $mes, $sede);
+    }
+
+    /**
+     * Un mes se cierra para todas las sedes o sede por sede, no de las dos formas: sumar las dos fotos
+     * contaría dos veces el mismo inventario.
+     */
+    private function exigirMismoAlcance(int $anio, int $mes, ?int $sede): void
+    {
+        if ($this->foto->cerradoEnOtroAlcance($anio, $mes, $sede)) {
+            throw ErrorDominio::conflicto(null === $sede ? 'MONTH_CLOSED_BY_SITE' : 'MONTH_CLOSED_FOR_ALL_SITES');
         }
     }
 }

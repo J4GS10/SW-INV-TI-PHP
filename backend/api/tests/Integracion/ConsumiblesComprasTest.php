@@ -110,7 +110,7 @@ final class ConsumiblesComprasTest extends PruebaApi
 
     public function testElSerialDeUnaLicenciaSoloSeVeAlRevelarloYQuedaRegistrado(): void
     {
-        $metodo = (int) D::conexion()->fetchOne("SELECT \"MAC_Metodo\" FROM \"INV_METODO_ACTIVACION\" WHERE \"MAC_Codigo\" = 'SERIAL'");
+        $metodo = I::activationMethod('SERIAL');
         I::formaConteo('EQUIPO');
         $serial = 'SER-'.strtoupper(D::sufijo()).'-9876';
         $lic = $this->ok(201, 'POST', '/api/v1/soft/licencias', ['SOF_Software' => I::software(), 'TLI_Tipo_Licencia' => I::tipoLicencia(), 'LIC_Cantidad_Total' => 1,

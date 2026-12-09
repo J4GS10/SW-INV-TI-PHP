@@ -26,6 +26,7 @@ use App\Repositorio\GobiernoRepositorio;
 final readonly class Movimientos
 {
     public function __construct(
+        private \App\Dominio\Calendario $calendario,
         private ReglasCustodia $custodia,
         private TiposMovimiento $tipos,
         private MovimientosStore $datos,
@@ -162,7 +163,7 @@ final readonly class Movimientos
             }
             $sede = $this->custodia->sedeDeDestino((int) $d['ARE_Area']);
             $vigente = $this->custodia->vigente($d['ACT_Activo']);
-            $hoy = Reloj::ahora()->format('Y-m-d');
+            $hoy = $this->calendario->hoy();
             if (TiposMovimiento::PRESTAMO === $tipo) {
                 if (null === ($d['MOV_Fecha_Prevista_Devolucion'] ?? null)) {
                     throw ErrorDominio::invalido('LOAN_RETURN_DATE_REQUIRED');
@@ -338,7 +339,9 @@ final readonly class Movimientos
                 ?? $this->datos->primerTipoDeAsignacion()
                 ?? throw ErrorDominio::interno('SYSTEM_CONFIG_ERROR_MISSING_ASSIGNMENT_TYPE');
             $motivo = $this->custodia->conMotivo($d, 'TRANSFERENCIA');
-            $this->cerrar((string) $vigente['MOV_Movimiento']);
+            if (!$this->cerrar((string) $vigente['MOV_Movimiento'])) {
+                throw ErrorDominio::conflicto('MOVEMENT_ALREADY_CLOSED');
+            }
             $sedeOrigen = null === $activo['SED_Sede'] ? null : (int) $activo['SED_Sede'];
             $this->custodia->ubicarEnSede($activo, $persona, $sede, $usuario, $ip);
             $mov = $this->insertarMovimiento(['ACT_Activo' => $d['ACT_Activo'], 'PER_Persona' => $d['PER_Persona_Destino'], 'ARE_Area' => (int) $d['ARE_Area_Destino'],

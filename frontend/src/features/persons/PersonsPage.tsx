@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Stack, Box, Button, Chip, TableCell, TableRow, Tooltip, Typography, } from '@mui/material';
+import { Stack, Box, Button, Chip, MenuItem, TableCell, TableRow, TextField, Tooltip, Typography, } from '@mui/material';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import EditIcon from '@mui/icons-material/Edit';
 import LogoutIcon from '@mui/icons-material/Logout';
@@ -20,13 +20,14 @@ import { getApiErrorMessage } from '../../api/errors';
 import { PageHeader, DataTableShell } from '../../components/ui';
 import { SearchInput } from '../../components/SearchInput';
 import { CollapsibleToolbar } from '../../components/CollapsibleToolbar';
-import type { PersonaResumen } from '../../types/users';
+import { WORK_MODES, type PersonaResumen, type WorkMode } from '../../types/users';
 import { personService } from './personService';
 import { PersonDetailDialog } from './PersonDetailDialog';
 import { PersonDialog } from './PersonDialog';
 import { OffboardingDialog } from './OffboardingDialog';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { useLatestRequest } from '../../hooks/useLatestRequest';
 export const PersonsPage = () => {
     const { t } = useTranslation();
     const { canAdminInventory, canOperate , canExport } = usePermissions();
@@ -44,23 +45,33 @@ export const PersonsPage = () => {
         if (v) next.set('q', v); else next.delete('q');
         return next;
     }, { replace: true }), [setParams]);
+    // Modalidad de trabajo (oficina, casa o ambas), también en la dirección para compartir la vista.
+    const modalidad = (params.get('modalidad') ?? '') as WorkMode | '';
+    const setModalidad = (v: string) => setParams((prev) => {
+        const next = new URLSearchParams(prev);
+        if (v) next.set('modalidad', v); else next.delete('modalidad');
+        return next;
+    }, { replace: true });
     const [selected, setSelected] = useState<PersonaResumen | null>(null);
     const [detailOpen, setDetailOpen] = useState(false);
     const [offboardOpen, setOffboardOpen] = useState(false);
     const [editOpen, setEditOpen] = useState(false);
+    const latestLoad = useLatestRequest();
     const load = useCallback(async () => {
+        const isLatest = latestLoad();
         setLoading(true);
         try {
             const data = await personService.list();
+            if (!isLatest()) return;
             setPersonas(data);
         }
         catch {
             enqueueSnackbar(t('common.error_loading'), { variant: 'error' });
         }
         finally {
-            setLoading(false);
+            if (isLatest()) setLoading(false);
         }
-    }, [enqueueSnackbar, t]);
+    }, [latestLoad, enqueueSnackbar, t]);
     useLiveRefresh(load);
     useEffect(() => {
         load();
@@ -90,16 +101,17 @@ export const PersonsPage = () => {
     };
     const filtered = useMemo(() => {
         const q = search.trim().toLowerCase();
+        const deModalidad = modalidad ? personas.filter((p) => (p.PER_Modalidad ?? 'PRESENCIAL') === modalidad) : personas;
         if (!q)
-            return personas;
-        return personas.filter((p) => [
+            return deModalidad;
+        return deModalidad.filter((p) => [
             p.PER_Primer_Nombre,
             p.PER_Primer_Apellido,
             p.PER_Email_Corporativo,
         ]
             .filter(Boolean)
             .some((v) => v.toLowerCase().includes(q)));
-    }, [personas, search]);
+    }, [personas, search, modalidad]);
     return (<Box>
       <PageHeader help="persons"
         title={t('persons.title')}
@@ -115,19 +127,26 @@ export const PersonsPage = () => {
           </> : undefined}
       />
 
-      <CollapsibleToolbar storageKey="persons" search={<SearchInput value={search} onChange={setSearch} placeholder={t('persons.search')}/>}/>
+      <CollapsibleToolbar storageKey="persons" search={<SearchInput value={search} onChange={setSearch} placeholder={t('persons.search')}/>}
+        summary={modalidad && <Chip size="small" color="primary" variant="outlined" label={t(`persons.work_modes.${modalidad}`)} onDelete={() => setModalidad('')}/>}>
+        <TextField select size="small" label={t('persons.work_mode')} value={modalidad} onChange={(e) => setModalidad(e.target.value)} sx={{ minWidth: 200 }}>
+          <MenuItem value="">{t('persons.work_mode_all')}</MenuItem>
+          {WORK_MODES.map((m) => <MenuItem key={m} value={m}>{t(`persons.work_modes.${m}`)}</MenuItem>)}
+        </TextField>
+      </CollapsibleToolbar>
 
       <DataTableShell
         columns={[
           { key: 'name', label: t('persons.col_name'), sortValue: (p) => `${p.PER_Primer_Nombre} ${p.PER_Primer_Apellido}` },
           { key: 'email', label: t('persons.col_email'), sortValue: (p) => p.PER_Email_Corporativo },
           { key: 'phone', label: t('persons.col_phone'), sortValue: (p) => p.PER_Telefono_E164 ?? '' },
+          { key: 'work_mode', label: t('persons.work_mode'), sortValue: (p) => p.PER_Modalidad ?? 'PRESENCIAL' },
           { key: 'active', label: t('common.active'), align: 'center', sortValue: (p) => (p.PER_Estado ? 0 : 1) },
           { key: 'actions', label: t('common.actions'), align: 'right' },
         ]}
         rows={filtered}
         loading={loading}
-        {...emptyStateProps(t, 'persons', { buscando: !!search.trim(), onLimpiar: () => setSearch(''), onCrear: canAdminInventory ? nuevaPersona : undefined })}
+        {...emptyStateProps(t, 'persons', { buscando: !!search.trim() || !!modalidad, onLimpiar: () => { setSearch(''); setModalidad(''); }, onCrear: canAdminInventory ? nuevaPersona : undefined })}
         renderRow={(p) => (<TableRow key={p.PER_Persona} hover>
                   <TableCell>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -141,6 +160,7 @@ export const PersonsPage = () => {
                   </TableCell>
                   <TableCell>{p.PER_Email_Corporativo}</TableCell>
                   <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatE164(p.PER_Telefono_E164) || '—'}</TableCell>
+                  <TableCell sx={{ whiteSpace: 'nowrap' }}>{t(`persons.work_modes.${p.PER_Modalidad ?? 'PRESENCIAL'}`)}</TableCell>
                   <TableCell align="center">
                     <Chip label={p.PER_Estado
                     ? t('common.active')

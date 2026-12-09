@@ -77,6 +77,37 @@ final readonly class TomasStore
         return $this->alcance->elevado(fn (): array => $this->conexion->fetchAllAssociative($sql.' ORDER BY "ACT_Codigo_Interno"', $parametros));
     }
 
+    /** Whether the asset was already read in this count (a reading that was not itself a repeat). */
+    public function yaLeido(int $toma, string $activo): bool
+    {
+        return false !== $this->conexion->fetchOne('SELECT 1 FROM "INV_TOMA_LECTURA" WHERE "TOM_Toma" = :t AND "ACT_Activo" = :a '
+            ."AND \"TLE_Resultado\" <> 'REPETIDO' FETCH FIRST 1 ROWS ONLY", ['t' => $toma, 'a' => $activo]);
+    }
+
+    /**
+     * Progress of a count computed in the database: assets expected at the site (or area) and how many of
+     * them have at least one reading.
+     *
+     * @return array{esperados: int, leidos: int}
+     */
+    public function avance(int $toma, int $sede, ?int $area, ?int $estadoBaja): array
+    {
+        $parametros = ['s' => $sede, 't' => $toma];
+        $sql = 'SELECT COUNT(*) AS "E", NVL(SUM(CASE WHEN EXISTS (SELECT 1 FROM "INV_TOMA_LECTURA" l WHERE l."TOM_Toma" = :t AND l."ACT_Activo" = a."ACT_Activo") '
+            .'THEN 1 ELSE 0 END), 0) AS "L" FROM "INV_ACTIVO" a WHERE a."ACT_Pending_Completion" = 0 AND a."SED_Sede" = :s';
+        if (null !== $estadoBaja) {
+            $sql .= ' AND a."EOP_Estado_Operativo" <> :b';
+            $parametros['b'] = $estadoBaja;
+        }
+        if (null !== $area) {
+            $sql .= ' AND a."ARE_Area_Ubicacion" = :ar';
+            $parametros['ar'] = $area;
+        }
+        $fila = $this->alcance->elevado(fn (): array|false => $this->conexion->fetchAssociative($sql, $parametros)) ?: [];
+
+        return ['esperados' => (int) ($fila['E'] ?? 0), 'leidos' => (int) ($fila['L'] ?? 0)];
+    }
+
     /** @return list<array<string, mixed>> the readings of a count, in the order they were taken */
     public function lecturasDe(int $toma): array
     {

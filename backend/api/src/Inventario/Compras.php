@@ -10,7 +10,6 @@ use App\Db\RecordInUse;
 use App\Db\Transaccion;
 use App\Dominio\ErrorDominio;
 use App\Dominio\Ident;
-use App\Dominio\Reloj;
 use App\Dominio\Telefono;
 use App\Inventario\Puertos\GarantiasActivos;
 use App\Inventario\Puertos\Proveedores;
@@ -26,6 +25,7 @@ final readonly class Compras
     private const array PRIORIDAD_GARANTIA = ['vencida' => 0, 'por_vencer' => 1, 'vigente' => 2, 'sin_garantia' => 3];
 
     public function __construct(
+        private \App\Dominio\Calendario $calendario,
         private Proveedores $proveedores,
         private GarantiasActivos $activos,
         private GobiernoRepositorio $gobierno,
@@ -126,7 +126,7 @@ final readonly class Compras
     /** @return list<array<string, mixed>> GarantiaItem, alertas primero */
     public function garantias(int $dias, bool $soloAlertas): array
     {
-        $hoy = new \DateTimeImmutable(Reloj::ahora()->format('Y-m-d'), new \DateTimeZone('UTC'));
+        $hoy = $this->calendario->hoyFecha();
         $umbral = $hoy->modify("+{$dias} days");
         $items = [];
         foreach ($this->activos->visibles() as $f) {

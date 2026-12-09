@@ -270,6 +270,7 @@ final readonly class Mantenimientos
     public function cerrar(string $id, string $costo, ?string $moneda, ?\DateTimeImmutable $fecha, string $usuario, ?string $ip): array
     {
         return $this->transaccion->ejecutar(function () use ($id, $costo, $moneda, $fecha, $usuario, $ip): array {
+            $this->datos->bloquear($id);
             $m = $this->uno($id);
             if (null !== $m['MAN_Fecha_Cierre']) {
                 throw ErrorDominio::invalido('TICKET_ALREADY_CLOSED');
@@ -349,6 +350,7 @@ final readonly class Mantenimientos
     public function agregarDetalle(string $ticket, array $d, string $usuario, ?string $ip): array
     {
         return $this->transaccion->ejecutar(function () use ($ticket, $d, $usuario, $ip): array {
+            $this->datos->bloquear($ticket);
             if (null !== $this->uno($ticket)['MAN_Fecha_Cierre']) {
                 throw ErrorDominio::invalido('CANNOT_ADD_DETAILS_TO_CLOSED_TICKET');
             }
@@ -384,6 +386,7 @@ final readonly class Mantenimientos
     {
         return $this->transaccion->ejecutar(function () use ($id, $d, $usuario, $ip): array {
             $actual = $this->detalle($id);
+            $this->datos->bloquear($actual['_ticket']);
             if (null !== $this->uno($actual['_ticket'])['MAN_Fecha_Cierre']) {
                 throw ErrorDominio::invalido('CANNOT_MODIFY_DETAILS_OF_CLOSED_TICKET');
             }
@@ -401,6 +404,7 @@ final readonly class Mantenimientos
     {
         $this->transaccion->ejecutar(function () use ($id, $usuario, $ip): void {
             $actual = $this->detalle($id);
+            $this->datos->bloquear($actual['_ticket']);
             if (null !== $this->uno($actual['_ticket'])['MAN_Fecha_Cierre']) {
                 throw ErrorDominio::invalido('CANNOT_DELETE_DETAILS_OF_CLOSED_TICKET');
             }

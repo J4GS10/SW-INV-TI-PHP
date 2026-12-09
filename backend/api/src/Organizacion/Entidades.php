@@ -45,6 +45,8 @@ final class Entidades
             Campo::entero('CAR_Cargo', true),
             new Campo('PER_Jefe', Campo::UUID),
             Campo::entero('SED_Sede'),
+            // Dónde trabaja dentro de su sede (oficina, casa o ambas): la sede no cambia por trabajar en casa.
+            new Campo('PER_Modalidad', opciones: WorkMode::values(), defecto: WorkMode::Office->value),
             Campo::logico('PER_Estado', defecto: true),
             Campo::salida('PER_AD_GUID'),
             Campo::salida('PER_AD_Sincronizado_En', Campo::FECHAHORA),

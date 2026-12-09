@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { useSnackbar } from 'notistack';
 import client from '../../api/axios';
 import { getApiErrorMessage } from '../../api/errors';
-import { PersonaResumen } from '../../types/users';
+import { WORK_MODES, type PersonaResumen, type WorkMode } from '../../types/users';
 import { personService, PersonaCreate, PersonaUpdate } from './personService';
 import { DraftNotice, SectionCard, SedeField, SuggestionHint } from '../../components/ui';
 import { useFormDraft } from '../../hooks/useFormDraft';
@@ -55,6 +55,7 @@ interface FormValues {
     CAR_Cargo: number | '';
     PER_Jefe: string;
     SED_Sede: number | '';
+    PER_Modalidad: WorkMode;
 }
 const personFilter = createSearchFilter<PersonaResumen>((person) => [
     person.PER_Primer_Nombre,
@@ -82,6 +83,7 @@ const empty: FormValues = {
     CAR_Cargo: '',
     PER_Jefe: '',
     SED_Sede: '',
+    PER_Modalidad: 'PRESENCIAL',
 };
 export const PersonDialog = ({ open, persona, onClose, onCreated, initialName, onUseExisting }: Props) => {
     const { t } = useTranslation();
@@ -202,6 +204,7 @@ export const PersonDialog = ({ open, persona, onClose, onCreated, initialName, o
                 CAR_Cargo: persona.CAR_Cargo ?? '',
                 PER_Jefe: persona.PER_Jefe ?? '',
                 SED_Sede: persona.SED_Sede ?? '',
+                PER_Modalidad: persona.PER_Modalidad ?? 'PRESENCIAL',
             });
         }
         else {
@@ -229,6 +232,7 @@ export const PersonDialog = ({ open, persona, onClose, onCreated, initialName, o
                 CAR_Cargo: Number(data.CAR_Cargo),
                 PER_Jefe: data.PER_Jefe || null,
                 SED_Sede: data.SED_Sede === '' ? null : Number(data.SED_Sede),
+                PER_Modalidad: data.PER_Modalidad || 'PRESENCIAL',
             };
             if (isEdit && persona) {
                 await personService.update(persona.PER_Persona, withRowVersion(payload as PersonaUpdate, persona));
@@ -324,6 +328,11 @@ export const PersonDialog = ({ open, persona, onClose, onCreated, initialName, o
                 <Controller name="SED_Sede" control={control} rules={{ required: !isEdit }} render={({ field }) => (<SedeField value={field.value} onChange={field.onChange} sedes={sedes} loading={loadingSedes} required={!isEdit} error={!!errors.SED_Sede} helperText={sedeHint ? undefined : t('scope.person_sede_help')}/>)}/>
                 <SuggestionHint hint={sedeHint}/>
               </Box>
+              <Controller name="PER_Modalidad" control={control} render={({ field }) => (
+                <TextField select fullWidth label={t('persons.work_mode')} value={field.value ?? 'PRESENCIAL'} onChange={field.onChange}
+                  helperText={t('persons.work_mode_help')}>
+                  {WORK_MODES.map((m) => <MenuItem key={m} value={m}>{t(`persons.work_modes.${m}`)}</MenuItem>)}
+                </TextField>)}/>
               </Stack>
             </SectionCard>
           </Stack>

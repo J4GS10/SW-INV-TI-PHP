@@ -1,3 +1,7 @@
+/** Dónde trabaja una persona dentro de su sede (una misma sede tiene gente en oficina y en casa). */
+export const WORK_MODES = ['PRESENCIAL', 'TELETRABAJO', 'HIBRIDO'] as const;
+export type WorkMode = typeof WORK_MODES[number];
+
 import { UserRole } from './auth';
 
 // Interfaz completa de Persona (Tal como viene de /org/personas/disponibles)
@@ -22,6 +26,8 @@ export interface PersonaResumen {
   PER_Jefe?: string | null;
   /** Sede donde trabaja (alcance de datos). */
   SED_Sede?: number | null;
+  /** Dónde trabaja dentro de su sede: oficina, casa o ambas. */
+  PER_Modalidad?: WorkMode;
   /** objectGUID de AD; no nulo ⇒ la persona se sincroniza desde Active Directory. */
   PER_AD_GUID?: string | null;
   /** Fecha ISO de la última sincronización desde AD. */

@@ -187,6 +187,15 @@ final readonly class MantenimientosStore
     }
 
     /** Closes the ticket if it is still open; false when someone else closed it first. */
+    /**
+     * Locks the ticket row until the transaction ends: closing it and adding, changing or deleting a detail
+     * line run one after another, so a ticket never closes with a cost that misses a line added meanwhile.
+     */
+    public function bloquear(string $ticket): void
+    {
+        $this->conexion->fetchOne('SELECT 1 FROM "INV_MANTENIMIENTO" WHERE "MAN_Mantenimiento" = :id FOR UPDATE', ['id' => $ticket]);
+    }
+
     public function cerrar(string $ticket, \DateTimeImmutable $fecha, string $costo, mixed $moneda): bool
     {
         return 1 === $this->conexion->executeStatement('UPDATE "INV_MANTENIMIENTO" SET "MAN_Fecha_Cierre" = :f, "MAN_Costo_Total" = :c, "MAN_Moneda" = :m '

@@ -59,11 +59,13 @@ final class AdjuntosTest extends PruebaApi
         $antes = D::contar("SELECT COUNT(*) FROM \"INV_AUDITORIA_SISTEMA\" WHERE \"AUD_Entidad_Afectada\" = 'INV_ADJUNTO'");
         [$estado, $adj] = $this->subir("/api/v1/adjuntos/activos/{$this->activo}", '../../factura «octubre».PDF', self::PDF, ['categoria' => 'FACTURA', 'descripcion' => 'Compra']);
         self::assertSame(201, $estado, (string) json_encode($adj));
-        self::assertSame(['factura «octubre».PDF', 'application/pdf', 'factura', 'local', \strlen(self::PDF), hash('sha256', self::PDF), $this->activo],
-            [$adj['ADJ_Nombre_Original'], $adj['ADJ_Tipo_MIME'], $adj['ADJ_Categoria'], $adj['ADJ_Storage_Backend'], $adj['ADJ_Tamano_Bytes'],
-                $adj['ADJ_Checksum_SHA256'], $adj['ACT_Activo']]);
-        self::assertStringStartsWith("activos/{$this->activo}/", $adj['ADJ_Object_Key']);
-        self::assertMatchesRegularExpression('/^activos\/[0-9a-f-]{36}\/[0-9a-f]{32}\.pdf$/', $adj['ADJ_Object_Key'], 'Nombre almacenado: UUID, nunca el del cliente.');
+        self::assertSame(['factura «octubre».PDF', 'application/pdf', 'factura', \strlen(self::PDF), $this->activo],
+            [$adj['ADJ_Nombre_Original'], $adj['ADJ_Tipo_MIME'], $adj['ADJ_Categoria'], $adj['ADJ_Tamano_Bytes'], $adj['ACT_Activo']]);
+        self::assertSame([], array_intersect(['ADJ_Storage_Backend', 'ADJ_Bucket', 'ADJ_Object_Key', 'ADJ_Checksum_SHA256'], array_keys($adj)),
+            'La API no expone dónde ni cómo se guarda el archivo.');
+        self::assertSame(['local', hash('sha256', self::PDF)], [$this->almacenado($adj)['backend'], $this->almacenado($adj)['sha256']]);
+        self::assertStringStartsWith("activos/{$this->activo}/", $this->almacenado($adj)['clave']);
+        self::assertMatchesRegularExpression('/^activos\/[0-9a-f-]{36}\/[0-9a-f]{32}\.pdf$/', $this->almacenado($adj)['clave'], 'Nombre almacenado: UUID, nunca el del cliente.');
 
         $lista = $this->ok(200, 'GET', "/api/v1/adjuntos/activos/{$this->activo}");
         self::assertSame([$adj['ADJ_Adjunto']], array_column($lista, 'ADJ_Adjunto'));
@@ -73,7 +75,7 @@ final class AdjuntosTest extends PruebaApi
         self::assertSame("attachment; filename=\"factura octubre.PDF\"; filename*=UTF-8''factura%20%C2%ABoctubre%C2%BB.PDF", $d->headers->get('Content-Disposition'));
         self::assertSame(['nosniff', "sandbox; default-src 'none'"], [$d->headers->get('X-Content-Type-Options'), $d->headers->get('Content-Security-Policy')]);
 
-        $archivo = 'var/adjuntos_pruebas/'.$adj['ADJ_Object_Key'];
+        $archivo = 'var/adjuntos_pruebas/'.$this->almacenado($adj)['clave'];
         self::assertFileExists($archivo);
         self::assertSame(204, $this->archivo('DELETE', "/api/v1/adjuntos/{$adj['ADJ_Adjunto']}")->getStatusCode());
         // Borrado lógico: el adjunto se archiva y su binario se conserva (el respaldo y la auditoría lo pueden recuperar).
@@ -125,7 +127,7 @@ final class AdjuntosTest extends PruebaApi
 
     public function testEvidenciasDeUnMovimientoConElAlcanceDelEvento(): void
     {
-        $tipo = (int) D::conexion()->fetchOne("SELECT MIN(\"TMO_Tipo_Movimiento\") FROM \"INV_TIPO_MOVIMIENTO\" WHERE \"TMO_Nombre\" = 'Asignación'");
+        $tipo = I::movementType('Asignación');
         $mov = $this->ok(201, 'POST', '/api/v1/trazabilidad/movimientos', ['ACT_Activo' => $this->activo, 'PER_Persona' => Ident::aTexto(D::crearPersona($this->sede, 'Eva')),
             'ARE_Area' => I::area($this->sede), 'TMO_Tipo_Movimiento' => $tipo, 'MOV_Motivo' => 'Entrega'])['MOV_Movimiento'];
         $evento = $this->ok(200, 'GET', "/api/v1/inventario/kardex/de-movimiento/{$mov}/ASIGNACION")['KDX_Evento'];
@@ -135,7 +137,7 @@ final class AdjuntosTest extends PruebaApi
         [$estado, $foto] = $this->subir("/api/v1/adjuntos/eventos/{$evento}", 'equipo.jpg', "\xFF\xD8\xFF\xE0resto");
         self::assertSame(201, $estado, (string) json_encode($foto));
         self::assertSame([$evento, 'foto', null], [$foto['KDX_Evento'], $foto['ADJ_Categoria'], $foto['ACT_Activo']], 'Sin categoría, la evidencia es una foto.');
-        self::assertStringStartsWith("eventos/{$evento}/", $foto['ADJ_Object_Key']);
+        self::assertStringStartsWith("eventos/{$evento}/", $this->almacenado($foto)['clave']);
         [, $acta] = $this->subir("/api/v1/adjuntos/eventos/{$evento}", 'acta firmada.pdf', self::PDF, ['categoria' => 'acta']);
         self::assertEqualsCanonicalizing([$acta['ADJ_Adjunto'], $foto['ADJ_Adjunto']], array_column($this->ok(200, 'GET', "/api/v1/adjuntos/eventos/{$evento}"), 'ADJ_Adjunto'));
 
@@ -148,14 +150,14 @@ final class AdjuntosTest extends PruebaApi
         self::assertSame(403, $this->subir("/api/v1/adjuntos/eventos/{$evento}", 'x.pdf', self::PDF, token: $consulta)[0]);
         self::assertSame([404, 'KARDEX_EVENT_NOT_FOUND'], $this->detalle('GET', '/api/v1/adjuntos/eventos/999999999'));
         foreach ([$foto, $acta] as $a) {
-            unlink('var/adjuntos_pruebas/'.$a['ADJ_Object_Key']);
+            unlink('var/adjuntos_pruebas/'.$this->almacenado($a)['clave']);
         }
     }
 
     public function testArchivoBorradoDelVolumenResponde410(): void
     {
         [, $adj] = $this->subir("/api/v1/adjuntos/activos/{$this->activo}", 'nota.csv', "a,b\n1,2\n");
-        unlink('var/adjuntos_pruebas/'.$adj['ADJ_Object_Key']);
+        unlink('var/adjuntos_pruebas/'.$this->almacenado($adj)['clave']);
         self::assertSame([410, 'ATTACHMENT_FILE_MISSING'], $this->detalle('GET', "/api/v1/adjuntos/{$adj['ADJ_Adjunto']}/download"));
     }
 
@@ -197,5 +199,20 @@ final class AdjuntosTest extends PruebaApi
             ['s' => I::software(), 't' => I::tipoLicencia()]);
 
         return (int) D::conexion()->fetchOne('SELECT MAX("LIC_Licencia") FROM "INV_LICENCIA"');
+    }
+
+    /**
+     * Dónde quedó guardado el archivo (la API ya no lo expone).
+     *
+     * @param array<string, mixed> $adj
+     *
+     * @return array{backend: string, clave: string, sha256: string}
+     */
+    private function almacenado(array $adj): array
+    {
+        $f = D::conexion()->fetchAssociative('SELECT "ADJ_Storage_Backend", "ADJ_Object_Key", "ADJ_Checksum_SHA256" FROM "INV_ADJUNTO" WHERE "ADJ_Adjunto" = :id',
+            ['id' => \App\Dominio\Ident::aHex((string) $adj['ADJ_Adjunto'])]) ?: [];
+
+        return ['backend' => (string) ($f['ADJ_Storage_Backend'] ?? ''), 'clave' => (string) ($f['ADJ_Object_Key'] ?? ''), 'sha256' => (string) ($f['ADJ_Checksum_SHA256'] ?? '')];
     }
 }

@@ -89,6 +89,9 @@ final readonly class AccesoDeEmergencia
                 'target_id' => Ident::aTexto($usuario->id), 'target_username' => $usuario->username,
                 'motivo' => mb_substr($motivo, 0, 500), 'operador' => mb_substr($operador, 0, 120),
                 'tenia_mfa' => $teniaMfa, 'equipos_olvidados' => $equipos, 'contrasena_temporal' => null !== $temporal,
+                // Quién lo corrió en el servidor (lo pasa herramientas/desplegar.sh emergencia) y en qué contenedor:
+                // --operador es texto libre; esto no lo escribe quien ejecuta el comando.
+                'usuario_servidor' => mb_substr((string) getenv('OPERADOR_SO'), 0, 120) ?: null, 'contenedor' => gethostname() ?: null,
             ], null, null, 'console');
         });
         if (null !== $temporal) {

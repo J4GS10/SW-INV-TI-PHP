@@ -7,7 +7,6 @@ namespace App\Controller;
 use App\Http\Peticion;
 use App\Crud\Campo;
 use App\Dominio\Ident;
-use App\Dominio\Reloj;
 use App\Dominio\Roles;
 use App\Http\ClienteHttp;
 use App\Validacion\Entrada;
@@ -28,6 +27,7 @@ use Symfony\Component\Routing\Attribute\Route;
 final readonly class TrazabilidadController
 {
     public function __construct(
+        private \App\Dominio\Calendario $calendario,
         private Movimientos $movimientos,
         private \App\Inventario\TiposMovimiento $tiposMovimiento,
         private \App\Inventario\SalidaDePersona $salidas,
@@ -116,7 +116,7 @@ final readonly class TrazabilidadController
             Campo::texto('ACT_Hostname', max: 100), new Campo('MOV_Fecha_Prevista_Devolucion', Campo::FECHA), ...self::camposMotivo()] as $c) {
             [, $d[$c->nombre]] = $e->campo($c, true);
         }
-        if (null !== $d['MOV_Fecha_Prevista_Devolucion'] && $d['MOV_Fecha_Prevista_Devolucion'] < Reloj::ahora()->format('Y-m-d')) {
+        if (null !== $d['MOV_Fecha_Prevista_Devolucion'] && $d['MOV_Fecha_Prevista_Devolucion'] < $this->calendario->hoy()) {
             $e->errorDeValor('MOV_Fecha_Prevista_Devolucion', 'La fecha prevista de devolución no puede estar en el pasado', $d['MOV_Fecha_Prevista_Devolucion']);
         }
         $e->validar();

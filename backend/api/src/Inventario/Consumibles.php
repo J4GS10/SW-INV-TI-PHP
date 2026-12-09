@@ -308,16 +308,19 @@ final readonly class Consumibles
             }
             $despues = $this->datos->stock($id);
             $this->datos->guardarCosto($id, $promedio, $moneda);
+            // Consumido por un equipo de otra sede: el kardex lo muestra saliendo hacia la sede del equipo y la auditoría
+            // lo deja anotado (sede_equipo), en vez de figurar como un consumo dentro de la misma sede.
+            $sedeDestino = null !== $equipo && null !== $equipo['SED_Sede'] ? (int) $equipo['SED_Sede'] : $sede;
             $mov = $this->insertarMovimiento($id, $tipo, $m['MOC_Cantidad'], $despues, $m['MOC_Motivo'], $m['PER_Persona'],
                 null === $equipo ? null : (string) $equipo['ACT_Activo'], $usuario);
             $this->kardex->registrar('ENTRADA' === $tipo ? 'CONSUMIBLE_ENTRADA' : 'CONSUMIBLE_SALIDA', consumible: $id, referencia: $c['CON_Nombre'],
                 cantidad: $m['MOC_Cantidad'], saldo: $despues, costo: $costo, moneda: $moneda, saldoValor: Valoracion::valorSaldo($despues, $promedio),
-                destino: 'SALIDA' === $tipo ? ['persona' => $m['PER_Persona'], 'sede' => $sede, 'activo' => null === $equipo ? null : (string) $equipo['ACT_Activo'],
+                destino: 'SALIDA' === $tipo ? ['persona' => $m['PER_Persona'], 'sede' => $sedeDestino, 'activo' => null === $equipo ? null : (string) $equipo['ACT_Activo'],
                     'area' => null === $equipo || null === $equipo['ARE_Area_Ubicacion'] ? null : (int) $equipo['ARE_Area_Ubicacion']] : ['sede' => $sede],
                 origen: 'SALIDA' === $tipo ? ['sede' => $sede] : [], motivo: $m['MOC_Motivo'], usuario: $usuario);
             $this->gobierno->registrarAuditoria('ENTRADA' === $tipo ? 'STOCK_IN' : 'STOCK_OUT', 'INV_CONSUMIBLE', ['id' => $id, 'nombre' => $c['CON_Nombre'],
                 'cantidad' => $m['MOC_Cantidad'], 'stock_resultante' => $despues, 'motivo' => $m['MOC_Motivo'],
-                'equipo' => null === $equipo ? null : $equipo['ACT_Codigo_Interno']], $usuario, $ip, sedeId: $sede);
+                'equipo' => null === $equipo ? null : $equipo['ACT_Codigo_Interno'], 'sede_equipo' => $sedeDestino !== $sede ? $sedeDestino : null], $usuario, $ip, sedeId: $sede);
 
             // Un cartucho entregado a una impresora queda instalado en ella, con su nivel inicial.
             $cartucho = null;

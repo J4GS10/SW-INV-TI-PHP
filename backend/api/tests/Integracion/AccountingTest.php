@@ -38,7 +38,7 @@ final class AccountingTest extends PruebaApi
     /** Custody as the system records it: an open assignment movement, not a column filled by hand. */
     private function assign(string $asset, string $person): void
     {
-        $type = (int) D::conexion()->fetchOne("SELECT MIN(\"TMO_Tipo_Movimiento\") FROM \"INV_TIPO_MOVIMIENTO\" WHERE \"TMO_Nombre\" = 'Asignación'");
+        $type = I::movementType('Asignación');
         $this->ok(201, 'POST', '/api/v1/trazabilidad/movimientos', ['ACT_Activo' => $asset, 'PER_Persona' => Ident::aTexto($person),
             'ARE_Area' => I::area($this->sede), 'TMO_Tipo_Movimiento' => $type, 'MOV_Motivo' => 'Entrega']);
     }
