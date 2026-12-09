@@ -125,6 +125,11 @@ ENV TZ=UTC \
     XDG_CONFIG_HOME=/config \
     XDG_DATA_HOME=/data \
     GODEBUG=cgocheck=0
+# Parches de seguridad de Debian publicados después de la imagen base (zlib, zstd, PAM… vienen de
+# bookworm-slim; Trivy, 2026-12-07). Paquetes firmados del repositorio de seguridad.
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends upgrade \
+    && rm -rf /var/lib/apt/lists/*
 COPY --from=ejecucion /rootfs/ /
 RUN ldconfig \
     && useradd -m -u 1001 -s /bin/bash appuser \
@@ -133,6 +138,8 @@ RUN ldconfig \
     && frankenphp version
 WORKDIR /app
 COPY docker/Caddyfile /etc/frankenphp/Caddyfile
+# Hub de avisos en vivo como servicio propio (alta disponibilidad: varias copias de la API).
+COPY docker/Mercure.Caddyfile /etc/frankenphp/Mercure.Caddyfile
 COPY docker/php.ini /usr/local/etc/php/conf.d/zz-inventario.ini
 # Ajustes solo de producción (OPcache sin revisar disco, sin aserciones, errores al registro).
 COPY docker/php-prod.ini /usr/local/etc/php/conf.d/zzz-produccion.ini

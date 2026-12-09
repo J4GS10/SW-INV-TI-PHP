@@ -37,11 +37,12 @@ etiquetas=(--label "org.opencontainers.image.version=$VERSION" --label "org.open
 
 echo "Versión $VERSION (commit $COMMIT)"
 echo "==> Imagen de la API"
-docker build -q "${secreto[@]}" "${etiquetas[@]}" -f "$RAIZ/docker/Dockerfile" --target prod \
+# --pull: una versión para clientes sale con las imágenes base al día (parches), no con las de la caché.
+docker build -q --pull "${secreto[@]}" "${etiquetas[@]}" -f "$RAIZ/docker/Dockerfile" --target prod \
   -t "inventario-php:$VERSION" "$RAIZ" >/dev/null
 echo "==> Imagen de la interfaz"
 # El aviso de inactividad de la interfaz queda en 120 minutos (el valor por defecto de la API).
-docker build -q "${etiquetas[@]}" --build-arg VITE_API_URL=/api/v1 --build-arg VITE_SESSION_IDLE_TIMEOUT_MINUTES=120 \
+docker build -q --pull "${etiquetas[@]}" --build-arg VITE_API_URL=/api/v1 --build-arg VITE_SESSION_IDLE_TIMEOUT_MINUTES=120 \
   -t "inventario-frontend:$VERSION" "$REPO/frontend" >/dev/null
 
 echo "==> Revisión de lo que llevan las imágenes"
@@ -55,11 +56,22 @@ docker run --rm --entrypoint sh "inventario-frontend:$VERSION" -c '
     echo "La interfaz lleva mapas o código fuente" >&2; exit 1
   fi'
 
+# Ninguna versión sale con vulnerabilidades altas o críticas que ya tengan corrección publicada.
+# Sin acceso a la base de Trivy (red cerrada): SIN_ESCANEO=SI, y se escanea antes de entregarla.
+if [ "${SIN_ESCANEO:-}" != SI ]; then
+  echo "==> Vulnerabilidades (Trivy: HIGH y CRITICAL con corrección publicada)"
+  for img in inventario-php inventario-frontend; do
+    docker run --rm -v //var/run/docker.sock:/var/run/docker.sock -v inventario-trivy:/root/.cache aquasec/trivy:0.58.1 \
+      image --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$img:$VERSION" \
+      || { echo "La imagen $img:$VERSION tiene vulnerabilidades corregibles: actualice la base o el paquete y use otro número." >&2; exit 1; }
+  done
+fi
+
 echo "==> Paquete"
 mkdir -p "$PAQ/herramientas" "$PAQ/deploy" "$PAQ/imagenes"
 cp "$AQUI/desplegar.sh" "$AQUI/instalacion.sh" "$AQUI/generar_env.sh" "$AQUI/migrar_bucket.sh" "$PAQ/herramientas/"
 cp "$RAIZ/deploy/docker-compose.yml" "$RAIZ/deploy/Caddyfile" "$RAIZ/deploy/.env.example" "$RAIZ/deploy/.env.php.example" "$PAQ/deploy/"
-cp -r "$RAIZ/deploy/oracle" "$RAIZ/deploy/backup" "$PAQ/deploy/"
+cp -R "$RAIZ/deploy/oracle" "$RAIZ/deploy/backup" "$PAQ/deploy/"
 cp "$REPO/docs/INSTALACION_CLIENTE.md" "$PAQ/LEEME.md"
 printf '%s\n' "$VERSION" > "$PAQ/VERSION"
 if [ "${SIN_IMAGENES:-}" = SI ]; then

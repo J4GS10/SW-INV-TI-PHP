@@ -2,9 +2,16 @@
 .env.local
 .env.*.local
 backend/deploy/.env
+backend/deploy/.ultimo_respaldo_previo
+backend/deploy/.instalacion_en_curso
 backend/deploy/.env.php
-# Copias de deploy/.env que deja herramientas/migrar_bucket.sh (llevan secretos).
+# Copias de deploy/.env y .env.php que dejan las herramientas antes de cambiarlos (llevan secretos).
 backend/deploy/.env.antes-*
+backend/deploy/.env.php.antes-*
+# Propios de cada instalación: clave pública de recuperación y raíz de la CA exportada.
+backend/deploy/recuperacion.pub
+backend/certificado-raiz.crt
+backend/caddy-raiz.crt
 *.pem
 
 # Generados
@@ -29,3 +36,5 @@ graphify-out/
 
 # Paquetes de versión (herramientas/publicar_version.sh): llevan las imágenes, no se versionan.
 /dist/
+backend/deploy/.ventana_abierta
+backend/deploy/.ventana_huella

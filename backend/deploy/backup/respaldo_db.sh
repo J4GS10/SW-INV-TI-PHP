@@ -71,12 +71,29 @@ limpiar_parciales() {
     rm -f "$p"
     [ -e "$p.log" ] && mv -f "$p.log" "${p%.parcial}.error.log"
   done
+  # expdp que falló antes de crear el archivo: queda solo el log, que también pasa a .error.log.
+  for l in "$DEST"/inventario_*.parcial.log; do
+    [ -e "$l" ] || continue
+    mv -f "$l" "${l%.parcial.log}.error.log"
+  done
   # Los logs de respaldos fallidos se guardan para diagnóstico, con la retención diaria.
   limite=$(( $(date +%s) - RETENCION_DIAS * 86400 ))
   for l in "$DEST"/inventario_*.error.log; do
     [ -e "$l" ] && [ "$(stat -c %Y "$l")" -lt "$limite" ] && rm -f "$l"
   done
   return 0
+}
+
+# Prueba de lectura: impdp recorre el archivo completo y genera el DDL (sqlfile) sin tocar la base. Un .dmp
+# truncado, dañado o de un expdp que mintió en su log falla aquí, no el día que hay que restaurar.
+legible() { # legible <archivo en RESPALDO>
+  local sql="$1.verificacion.sql" lectura rc=0
+  lectura="$(mktemp)"; chmod 600 "$lectura"
+  head -n 1 "$PARFILE" > "$lectura"
+  impdp parfile="$lectura" directory=RESPALDO dumpfile="$1" sqlfile="$sql" nologfile=y > /dev/null 2>&1 || rc=$?
+  rm -f "$lectura" "$DEST/$sql"
+  # 0 = sin errores; 5 = terminó con avisos (EX_SUCC_ERR). Cualquier otro código es una lectura fallida.
+  [ "$rc" = 0 ] || [ "$rc" = 5 ]
 }
 
 respaldar() {
@@ -90,10 +107,15 @@ respaldar() {
        dumpfile="$nombre.parcial" logfile="$nombre.parcial.log" compression=METADATA_ONLY \
        flashback_time=systimestamp > /dev/null 2>&1 \
      && grep -q "successfully completed at" "$DEST/$nombre.parcial.log"; then
-    mv -f "$DEST/$nombre.parcial.log" "$DEST/$nombre.log"
-    mv -f "$DEST/$nombre.parcial" "$DEST/$nombre.dmp"
-    echo "[backup_db] OK $(du -h "$DEST/$nombre.dmp" | cut -f1)"
-    date -u +%s > "$DEST/.ultimo_ok"
+    if legible "$nombre.parcial"; then
+      mv -f "$DEST/$nombre.parcial.log" "$DEST/$nombre.log"
+      mv -f "$DEST/$nombre.parcial" "$DEST/$nombre.dmp"
+      echo "[backup_db] OK $(du -h "$DEST/$nombre.dmp" | cut -f1) (leído completo) -> $nombre.dmp"
+      date -u +%s > "$DEST/.ultimo_ok"
+    else
+      echo "[backup_db] ERROR: el respaldo $nombre no se pudo leer completo (archivo dañado o truncado)" >&2
+      rc=1
+    fi
   else
     echo "[backup_db] ERROR: expdp falló (p. ej. disco lleno), ver $nombre.error.log" >&2
     rc=1

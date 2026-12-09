@@ -39,8 +39,10 @@ while true; do
   respaldar
   if [ "${BACKUP_MINIO_CONTINUO:-1}" = "1" ]; then
     echo "[backup_minio] vigilando cambios (mirror --watch)"
-    mc mirror --watch --overwrite --preserve "origen/$BUCKET" "$DEST" || true
-    echo "[backup_minio] la vigilancia se cortó; nuevo espejo completo en 30 s" >&2
+    # Un día como máximo: luego un espejo completo (reconcilia lo que la vigilancia no vio y renueva
+    # .ultimo_ok, que el healthcheck exige de menos de un día).
+    timeout 86400 mc mirror --watch --overwrite --preserve "origen/$BUCKET" "$DEST" || true
+    echo "[backup_minio] la vigilancia terminó o se cortó; nuevo espejo completo en 30 s" >&2
     sleep 30
     conectar
   else

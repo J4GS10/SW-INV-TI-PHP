@@ -9,6 +9,7 @@
 #      verificar el sellado del kardex (nada confirmado se pierde).
 #
 #   bash herramientas/resistencia.sh
+#   RESISTENCIA_HILOS=8 RESISTENCIA_CPUS=4 bash herramientas/resistencia.sh   # hilos y CPU de la API (por omisión 8 y 4, como producción)
 set -euo pipefail
 export MSYS_NO_PATHCONV=1
 AQUI="$(cd "$(dirname "$0")" && pwd)"
@@ -37,9 +38,9 @@ comunes=(--network "$RED" --env-file "$ENV_TMP" -e APP_ENV=prod -e APP_DEBUG=0 -
   -e REDIS_URL=redis://redis-pruebas:6379/0 -e LOG_LEVEL=WARNING -e OUTBOX_POLL_SECONDS=2
   -e MERCURE_JWT_SECRET="$(openssl rand -hex 32)" -e MERCURE_HUB_URL="http://$API:8000/.well-known/mercure"
   -v "$RAIZ/api/var/samba-ad-ca.pem:/app/var/samba-ad-ca.pem:ro"
-  --cap-drop ALL --security-opt no-new-privileges:true --memory 1g --cpus 2)
+  --cap-drop ALL --security-opt no-new-privileges:true --memory 1g --cpus "${RESISTENCIA_CPUS:-4}")
 docker rm -f "$API" "${WORKERS[@]}" >/dev/null 2>&1 || true
-docker run -d --name "$API" "${comunes[@]}" -e FRANKENPHP_WORKERS=8 -e RATE_LIMIT_DEFAULT=100000/minute "$IMAGEN" >/dev/null
+docker run -d --name "$API" "${comunes[@]}" -e FRANKENPHP_WORKERS="${RESISTENCIA_HILOS:-8}" -e RATE_LIMIT_DEFAULT=100000/minute "$IMAGEN" >/dev/null
 for w in "${WORKERS[@]}"; do
   docker run -d --name "$w" "${comunes[@]}" --no-healthcheck "$IMAGEN" \
     php bin/console messenger:consume scheduler_tareas --no-interaction >/dev/null

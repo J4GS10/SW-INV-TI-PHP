@@ -43,11 +43,12 @@ revertir() {
   echo "Falló: se vuelve a $ACTUAL (los registros no cambiaron)." >&2
   cp -p "$copia" "$ENV"
   "${stack[@]}" run --rm minio_init >/dev/null 2>&1 || echo "Revise la política de MinIO: minio_init no corrió." >&2
-  "${stack[@]}" up -d --no-build --wait api_php worker_php backup_minio || true
+  "${stack[@]}" up -d --no-build --wait api_php worker_php backup_minio ha_agente || true
 }
 trap revertir ERR
 
-"${stack[@]}" stop api_php worker_php backup_minio
+# El agente de alta disponibilidad levantaría la API de nuevo en un minuto: se detiene con ella.
+"${stack[@]}" stop ha_agente api_php worker_php backup_minio
 
 # deploy/.env: bucket nuevo y el anterior de solo lectura (sin imprimir el archivo: tiene secretos).
 sed -i "s|^S3_BUCKET=.*|S3_BUCKET=$NUEVO|" "$ENV"
@@ -69,6 +70,6 @@ fi
   --desde="$ACTUAL" --aplicar --operador="$OPERADOR"
 trap - ERR
 
-"${stack[@]}" up -d --no-build --wait api_php worker_php backup_minio
+"${stack[@]}" up -d --no-build --wait api_php worker_php backup_minio ha_agente
 bash "$AQUI/desplegar.sh" estado
 echo "Listo: los adjuntos están en $NUEVO. $ACTUAL queda intacto y de solo lectura; copia de deploy/.env: $(basename "$copia")."

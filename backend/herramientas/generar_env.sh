@@ -17,7 +17,8 @@ for f in .env .env.php; do
   fi
 done
 
-aleatorio() { tr -dc "$1" </dev/urandom | head -c "$2"; }
+# Sin tuberías: con pipefail, `tr </dev/urandom | head` termina en SIGPIPE (141) y aborta una asignación.
+aleatorio() { local s; s="$(LC_ALL=C tr -dc "$1" < <(head -c 4096 /dev/urandom))"; printf '%s' "${s:0:$2}"; }
 hex32() { od -An -tx1 -N32 /dev/urandom | tr -d ' \n'; }
 base64_32() { head -c 32 /dev/urandom | base64 | tr -d '\n'; }
 
@@ -41,6 +42,7 @@ declare -A valor=(
   [HMAC_KEYS]="$(hex32)"
   # Fernet: 32 bytes en base64 con alfabeto URL.
   [FIELD_ENCRYPTION_KEY]="$(base64_32 | tr '+/' '-_')"
+  [BACKUP_REPLICA_CRYPT_PASSWORD]="$(aleatorio 'A-Za-z0-9' 40)"
 )
 
 umask 077
