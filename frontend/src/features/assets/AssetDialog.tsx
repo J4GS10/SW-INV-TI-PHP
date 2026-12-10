@@ -248,7 +248,7 @@ export const AssetDialog = ({ open, assetToEdit, onClose }: Props) => {
     const avisarDuplicado = async (campo: 'ACT_Serie_Fabricante' | 'ACT_Hostname', valor: string) => {
         const texto = (valor ?? '').trim();
         if (!texto) return;
-        const existe = await (campo === 'ACT_Serie_Fabricante' ? goodsReceiptService.serialExists(texto, assetToEdit?.ACT_Activo) : goodsReceiptService.hostnameExists(texto, assetToEdit?.ACT_Activo)).catch(() => false);
+        const existe = await (campo === 'ACT_Serie_Fabricante' ? goodsReceiptService.serialExists(texto, assetToEdit?.ACT_Activo, Number(modeloSeleccionado) || undefined) : goodsReceiptService.hostnameExists(texto, assetToEdit?.ACT_Activo)).catch(() => false);
         if (existe) setError(campo, { type: 'server', message: t(campo === 'ACT_Serie_Fabricante' ? 'goods_receipt.errors.serial_taken' : 'goods_receipt.errors.hostname_taken') });
         else clearErrors(campo);
     };

@@ -108,9 +108,9 @@ export const PersonsPage = () => {
             p.PER_Primer_Nombre,
             p.PER_Primer_Apellido,
             p.PER_Email_Corporativo,
+            p.PER_Employee_Code,
         ]
-            .filter(Boolean)
-            .some((v) => v.toLowerCase().includes(q)));
+            .some((v) => !!v && v.toLowerCase().includes(q)));
     }, [personas, search, modalidad]);
     return (<Box>
       <PageHeader help="persons"

@@ -74,8 +74,8 @@ final readonly class SoftwareStore
     /** The active brand with that name, whatever its case and outer spaces. */
     public function marcaActivaPorNombre(string $nombre): ?int
     {
-        $marca = $this->conexion->fetchOne('SELECT "MAR_Marca" FROM "INV_MARCA" WHERE LOWER(TRIM("MAR_Nombre")) = :n AND "MAR_Activo" = 1 '
-            .'FETCH FIRST 1 ROWS ONLY', ['n' => mb_strtolower($nombre)]);
+        $marca = $this->conexion->fetchOne('SELECT "MAR_Marca" FROM "INV_MARCA" WHERE '.\App\Db\ClaveFlexible::igual('"MAR_Nombre"', ':n').' AND "MAR_Activo" = 1 '
+            .'FETCH FIRST 1 ROWS ONLY', ['n' => $nombre]);
 
         return false === $marca ? null : (int) $marca;
     }

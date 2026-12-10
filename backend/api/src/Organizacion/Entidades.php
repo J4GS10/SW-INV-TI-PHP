@@ -41,6 +41,11 @@ final class Entidades
             Campo::texto('PER_Telefono_Pais', max: 4),
             Campo::texto('PER_Telefono_Numero', max: 20),
             Campo::salida('PER_Telefono_E164'),
+            // Único dentro del país de su sede.
+            Campo::identificador('PER_Employee_Code', max: 30),
+            // El documento completo no sale por aquí: se escribe y se consulta aparte (Personas::nationalId).
+            Campo::salida('PER_National_Id_Country'),
+            Campo::salida('PER_National_Id_Hint'),
             Campo::entero('DEP_Departamento', true),
             Campo::entero('CAR_Cargo', true),
             new Campo('PER_Jefe', Campo::UUID),

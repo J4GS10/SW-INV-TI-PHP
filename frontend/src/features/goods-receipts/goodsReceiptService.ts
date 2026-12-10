@@ -203,7 +203,8 @@ export const goodsReceiptService = {
     (await client.post<GoodsReceipt>(`${BASE}/${id}/confirm`, { lines, difference_reason: differenceReason })).data,
   documentExists: async (supplierId: number, documentNumber: string) =>
     (await client.get<{ exists: boolean }>(`${BASE}/checks/document`, { params: { supplier_id: supplierId, document_number: documentNumber } })).data.exists,
-  serialExists: async (value: string, except?: string) => (await client.get<{ exists: boolean }>(`${BASE}/checks/serial`, { params: { value, except } })).data.exists,
+  /** Serials are unique within a brand: the brand comes from the model, or from the asset being edited. */
+  serialExists: async (value: string, except?: string, model?: number) => (await client.get<{ exists: boolean }>(`${BASE}/checks/serial`, { params: { value, except, model } })).data.exists,
   hostnameExists: async (value: string, except?: string) => (await client.get<{ exists: boolean }>(`${BASE}/checks/hostname`, { params: { value, except } })).data.exists,
   suggestion: async (text: string) => (await client.get<ClassificationSuggestion | null>(`${BASE}/classification-suggestion`, { params: { text } })).data,
   pendingUnits: async () => (await client.get<PendingUnit[]>(`${BASE}/pending-units`)).data,

@@ -108,6 +108,7 @@ final class Traducciones
             ['Sesión cerrada', 'Session closed', 'Sessione chiusa', 'SESSION_CLOSED'],
             ['Cuenta desactivada por inactividad', 'Account disabled for inactivity', 'Account disattivato per inattività', 'ACCOUNT_AUTO_DISABLED'],
             ['Depuración de la bitácora por retención', 'Audit log retention purge', 'Eliminazione del registro per conservazione', 'AUDIT_RETENTION_PURGE'],
+            ['Consulta de documento de identidad', 'Identity document viewed', 'Consultazione del documento d’identità', 'VIEW_NATIONAL_ID'],
             ['Consulta de claves de licencia', 'License keys viewed', 'Consultazione delle chiavi di licenza', 'VIEW_KEYS'],
             ['Cambio de sede del activo', 'Asset site change', "Cambio di sede dell'asset", 'ASSET_SEDE_CHANGE'],
             ['Recepción de compra', 'Purchase receipt', "Ricevimento dell'acquisto", 'RECEIVE'],

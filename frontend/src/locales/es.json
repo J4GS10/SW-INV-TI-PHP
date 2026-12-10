@@ -581,7 +581,8 @@
             "APPROVAL_REQUEST": "Solicitud de aprobación",
             "APPROVAL_APPROVE": "Solicitud aprobada",
             "APPROVAL_REJECT": "Solicitud rechazada",
-            "APPROVAL_CANCEL": "Solicitud anulada"
+            "APPROVAL_CANCEL": "Solicitud anulada",
+            "VIEW_NATIONAL_ID": "Consulta de documento de identidad"
         },
         "entities": {
             "INV_ACTIVO": "Activo",
@@ -660,11 +661,12 @@
             "contact": "Contacto",
             "organization": "Organización",
             "process": "Resumen del proceso",
-            "confirmation": "Confirmación"
+            "confirmation": "Confirmación",
+            "identification": "Identificación"
         },
         "title": "Empleados",
         "subtitle": "Gestione los empleados, sus activos asignados y sus salidas.",
-        "search": "Buscar por nombre o correo...",
+        "search": "Buscar por nombre, correo o código...",
         "inactive": "Inactivo",
         "view_detail": "Ver activos asignados",
         "assigned_assets": "Activos asignados",
@@ -716,6 +718,23 @@
             "PRESENCIAL": "Presencial (oficina)",
             "TELETRABAJO": "Teletrabajo (casa)",
             "HIBRIDO": "Híbrida (oficina y casa)"
+        },
+        "employee_code": "Código de empleado",
+        "employee_code_help": "Opcional. No se repite entre las personas del mismo país.",
+        "national_id": {
+            "country": "País",
+            "GT": "DPI",
+            "PE": "DNI",
+            "other": "Documento de identidad",
+            "replace": "Nuevo {{name}} (vacío: no cambia)",
+            "help": "Opcional. Se guarda cifrado; los demás roles solo ven unas cifras.",
+            "invalid_GT": "El DPI tiene 13 dígitos: revise el número.",
+            "invalid_PE": "El DNI tiene 8 dígitos: revise el número.",
+            "invalid_other": "De 5 a 20 letras o números.",
+            "saved": "Registrado",
+            "show": "Ver completo (queda registrado)",
+            "remove": "Quitar",
+            "will_remove": "Se quitará al guardar."
         }
     },
     "dashboard": {
@@ -2500,7 +2519,10 @@
         "GOODS_RECEIPT_REQUIRES_PURCHASE_ORDER": "Indique la orden de compra.",
         "GOODS_RECEIPT_REQUIRES_DONOR": "Indique quién hace la donación.",
         "GOODS_RECEIPT_ORIGIN_NOT_FOUND": "Ese origen del ingreso ya no está disponible.",
-        "GOODS_RECEIPT_REPLACED_ASSET_DECOMMISSIONED": "El equipo reemplazado ya está dado de baja."
+        "GOODS_RECEIPT_REPLACED_ASSET_DECOMMISSIONED": "El equipo reemplazado ya está dado de baja.",
+        "EMPLOYEE_CODE_ALREADY_EXISTS": "Ese código de empleado ya lo tiene otra persona del mismo país.",
+        "NATIONAL_ID_ALREADY_EXISTS": "Ya hay una persona registrada con ese documento de identidad.",
+        "NATIONAL_ID_INVALID": "El documento de identidad no es válido: revise el país y el número."
     },
     "catalog": {
         "states": {

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Esquema;
 
+use App\Dominio\ErrorDominio;
+use App\Dominio\NationalId;
 use App\Inventario\Credenciales;
 use App\Seguridad\CifradoCampos;
 use App\Seguridad\TokenFernetInvalido;
@@ -30,6 +32,8 @@ final readonly class RecalculoHuellas
     /** @return array{total: int, actualizadas: int, conflictos: list<int>, errores: int} */
     public function recalcular(): array
     {
+        $this->recalcularDocumentos();
+
         return $this->conexion->transactional(function (Connection $c): array {
             $filas = $c->fetchAllAssociative('SELECT "LCL_Licencia_Clave", "LIC_Licencia", "LCL_Clave_Activacion", "LCL_Serial", "LCL_Dispositivo", '
                 .'"LCL_Usuario", "LCL_Servidor", "LCL_Secreto_Enc", "LCL_Clave_Hash" FROM "INV_LICENCIA_CLAVE" FOR UPDATE');
@@ -80,6 +84,25 @@ final readonly class RecalculoHuellas
             sort($ids);
 
             return ['total' => \count($filas), 'actualizadas' => \count($cambios), 'conflictos' => $ids, 'errores' => $errores];
+        });
+    }
+
+    /** Lo mismo con los documentos de identidad de las personas (INV_PERSONA.PER_National_Id_Hash). */
+    private function recalcularDocumentos(): void
+    {
+        $this->conexion->transactional(function (Connection $c): void {
+            foreach ($c->fetchAllAssociative('SELECT "PER_Persona", "PER_National_Id_Country", "PER_National_Id_Enc", "PER_National_Id_Hash" FROM "INV_PERSONA" '
+                .'WHERE "PER_National_Id_Enc" IS NOT NULL FOR UPDATE') as $f) {
+                try {
+                    $numero = (string) $this->cifrado->descifrar((string) $f['PER_National_Id_Enc']);
+                    $huella = $this->cifrado->huella(NationalId::of((string) $f['PER_National_Id_Country'], $numero)->key());
+                } catch (TokenFernetInvalido|ErrorDominio) {
+                    continue; // Sin poder descifrar se conserva la huella actual.
+                }
+                if ($huella !== $f['PER_National_Id_Hash']) {
+                    $c->executeStatement('UPDATE "INV_PERSONA" SET "PER_National_Id_Hash" = :h WHERE "PER_Persona" = :p', ['h' => $huella, 'p' => $f['PER_Persona']]);
+                }
+            }
         });
     }
 

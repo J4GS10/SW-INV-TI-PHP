@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\GoodsReceipt\Infrastructure;
 
+use App\Db\ClaveFlexible;
 use App\Db\InsercionOracle;
 use App\Dominio\Reloj;
 use Doctrine\DBAL\Connection;
@@ -27,13 +28,11 @@ final readonly class ReceivedInventoryStore
             ['s' => $serial, 'h' => $hostname, 'p' => $pending ? 1 : 0, 'a' => $asset]);
     }
 
-    /** Whether another asset has that serial number, whatever its case and outer spaces (run it elevated to check the whole company). */
-    public function serialTaken(string $serial, ?string $except): bool
+    public function modelOfAsset(string $asset): ?int
     {
-        return false !== $this->connection->fetchOne(
-            'SELECT 1 FROM "INV_ACTIVO" WHERE LOWER(TRIM("ACT_Serie_Fabricante")) = LOWER(TRIM(:v))'.(null === $except ? '' : ' AND "ACT_Activo" <> :a').' FETCH FIRST 1 ROWS ONLY',
-            ['v' => $serial, ...(null === $except ? [] : ['a' => $except])],
-        );
+        $model = $this->connection->fetchOne('SELECT "MOD_Modelo" FROM "INV_ACTIVO" WHERE "ACT_Activo" = :a', ['a' => $asset]);
+
+        return false === $model ? null : (int) $model;
     }
 
     public function assetTypeExists(int $assetType): bool
@@ -51,7 +50,7 @@ final readonly class ReceivedInventoryStore
 
     public function brandByName(string $name): ?int
     {
-        $id = $this->connection->fetchOne('SELECT "MAR_Marca" FROM "INV_MARCA" WHERE LOWER(TRIM("MAR_Nombre")) = LOWER(:n) FETCH FIRST 1 ROWS ONLY', ['n' => $name]);
+        $id = $this->connection->fetchOne('SELECT "MAR_Marca" FROM "INV_MARCA" WHERE '.ClaveFlexible::igual('"MAR_Nombre"', ':n').' FETCH FIRST 1 ROWS ONLY', ['n' => $name]);
 
         return false === $id ? null : (int) $id;
     }
@@ -63,7 +62,7 @@ final readonly class ReceivedInventoryStore
 
     public function modelByName(int $brand, string $name): ?int
     {
-        $id = $this->connection->fetchOne('SELECT "MOD_Modelo" FROM "INV_MODELO" WHERE "MAR_Marca" = :b AND LOWER(TRIM("MOD_Nombre")) = LOWER(:n) FETCH FIRST 1 ROWS ONLY', ['b' => $brand, 'n' => $name]);
+        $id = $this->connection->fetchOne('SELECT "MOD_Modelo" FROM "INV_MODELO" WHERE "MAR_Marca" = :b AND '.ClaveFlexible::igual('"MOD_Nombre"', ':n').' FETCH FIRST 1 ROWS ONLY', ['b' => $brand, 'n' => $name]);
 
         return false === $id ? null : (int) $id;
     }

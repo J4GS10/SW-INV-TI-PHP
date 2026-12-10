@@ -581,7 +581,8 @@
             "APPROVAL_REQUEST": "Approval request",
             "APPROVAL_APPROVE": "Request approved",
             "APPROVAL_REJECT": "Request rejected",
-            "APPROVAL_CANCEL": "Request cancelled"
+            "APPROVAL_CANCEL": "Request cancelled",
+            "VIEW_NATIONAL_ID": "Identity document viewed"
         },
         "entities": {
             "INV_ACTIVO": "Asset",
@@ -660,7 +661,8 @@
             "contact": "Contact",
             "organization": "Organization",
             "process": "Process summary",
-            "confirmation": "Confirmation"
+            "confirmation": "Confirmation",
+            "identification": "Identification"
         },
         "title": "Employees",
         "subtitle": "Manage employees, their assigned assets and offboarding.",
@@ -716,6 +718,23 @@
             "PRESENCIAL": "On-site (office)",
             "TELETRABAJO": "Remote (home)",
             "HIBRIDO": "Hybrid (office and home)"
+        },
+        "employee_code": "Employee code",
+        "employee_code_help": "Optional. Not repeated among people in the same country.",
+        "national_id": {
+            "country": "Country",
+            "GT": "DPI",
+            "PE": "DNI",
+            "other": "Identity document",
+            "replace": "New {{name}} (empty: unchanged)",
+            "help": "Optional. Stored encrypted; other roles only see a few digits.",
+            "invalid_GT": "A DPI has 13 digits: check the number.",
+            "invalid_PE": "A DNI has 8 digits: check the number.",
+            "invalid_other": "5 to 20 letters or digits.",
+            "saved": "On file",
+            "show": "Show in full (it is logged)",
+            "remove": "Remove",
+            "will_remove": "It will be removed when you save."
         }
     },
     "dashboard": {
@@ -2500,7 +2519,10 @@
         "GOODS_RECEIPT_REQUIRES_PURCHASE_ORDER": "Enter the purchase order.",
         "GOODS_RECEIPT_REQUIRES_DONOR": "Enter who is making the donation.",
         "GOODS_RECEIPT_ORIGIN_NOT_FOUND": "That receipt origin is no longer available.",
-        "GOODS_RECEIPT_REPLACED_ASSET_DECOMMISSIONED": "The replaced asset has already been decommissioned."
+        "GOODS_RECEIPT_REPLACED_ASSET_DECOMMISSIONED": "The replaced asset has already been decommissioned.",
+        "EMPLOYEE_CODE_ALREADY_EXISTS": "Another person in the same country already has that employee code.",
+        "NATIONAL_ID_ALREADY_EXISTS": "A person with that identity document is already registered.",
+        "NATIONAL_ID_INVALID": "Invalid identity document: check the country and the number."
     },
     "catalog": {
         "states": {

@@ -120,12 +120,15 @@ final readonly class TomasStore
         return $this->conexion->fetchAssociative('SELECT '.self::LECTURA.' FROM "INV_TOMA_LECTURA" WHERE "TLE_Lectura" = :l', ['l' => $lectura]);
     }
 
-    /** @return mixed the asset with that internal code or serial, whatever its site (a reading may find one from elsewhere); false when unknown */
-    public function activoPorCodigo(string $codigo): mixed
+    /**
+     * The asset with that internal code or serial, whatever its site (a reading may find one from elsewhere); false
+     * when unknown. Two brands may share a serial: the internal code wins, then the asset expected at that site.
+     */
+    public function activoPorCodigo(string $codigo, int $sede): mixed
     {
         return $this->alcance->elevado(fn (): mixed => $this->conexion->fetchAssociative('SELECT "ACT_Activo", "ACT_Codigo_Interno", "ACT_Hostname", '
             .'"EOP_Estado_Operativo", "SED_Sede", "ARE_Area_Ubicacion" FROM "INV_ACTIVO" WHERE LOWER("ACT_Codigo_Interno") = :c OR LOWER("ACT_Serie_Fabricante") = :c '
-            .'ORDER BY "ACT_Codigo_Interno" FETCH FIRST 1 ROWS ONLY', ['c' => mb_strtolower($codigo)]));
+            .'ORDER BY CASE WHEN LOWER("ACT_Codigo_Interno") = :c THEN 0 WHEN "SED_Sede" = :s THEN 1 ELSE 2 END, "ACT_Codigo_Interno" FETCH FIRST 1 ROWS ONLY', ['c' => mb_strtolower($codigo), 's' => $sede]));
     }
 
     /** @param array<string, mixed> $pendiente what the background closing needs to finish */

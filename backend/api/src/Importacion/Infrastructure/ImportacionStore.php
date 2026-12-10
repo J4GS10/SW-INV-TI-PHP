@@ -95,7 +95,7 @@ final readonly class ImportacionStore
     /**
      * @param list<string> $series lowercase, at most 1000
      *
-     * @return list<string> those already used by an asset, lowercase
+     * @return list<string> those already used by an asset, as «brand id|lowercase serial»
      */
     public function seriesExistentes(array $series): array
     {
@@ -103,7 +103,7 @@ final readonly class ImportacionStore
             return [];
         }
 
-        return array_map('strval', $this->conexion->fetchFirstColumn('SELECT LOWER("ACT_Serie_Fabricante") FROM "INV_ACTIVO" WHERE LOWER("ACT_Serie_Fabricante") IN (:s)',
+        return array_map('strval', $this->conexion->fetchFirstColumn('SELECT "ACT_MAR_Brand" || \'|\' || LOWER("ACT_Serie_Fabricante") FROM "INV_ACTIVO" WHERE LOWER("ACT_Serie_Fabricante") IN (:s)',
             ['s' => $series], ['s' => ArrayParameterType::STRING]));
     }
 

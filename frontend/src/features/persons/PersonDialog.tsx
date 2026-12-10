@@ -24,6 +24,8 @@ import { PhoneField } from '../../components/ui/PhoneField';
 import { Dialog } from '../../components/ui/Dialog';
 import { withRowVersion } from '../../api/rowVersion';
 import { usePermissions } from '../../hooks/usePermissions';
+import { isNationalId } from '../../utils/nationalId';
+import { NationalIdField, type NationalIdChange } from './NationalIdField';
 interface Depto {
     DEP_Departamento: number;
     DEP_Nombre: string;
@@ -48,6 +50,7 @@ interface FormValues {
     PER_Segundo_Nombre: string;
     PER_Primer_Apellido: string;
     PER_Segundo_Apellido: string;
+    PER_Employee_Code: string;
     PER_Email_Corporativo: string;
     PER_Telefono_Pais: string;
     PER_Telefono_Numero: string;
@@ -70,12 +73,13 @@ const personLabel = (person: PersonaResumen) => [
     person.PER_Primer_Apellido,
     person.PER_Segundo_Apellido,
 ].filter(Boolean).join(' ');
-const TYPED_FIELDS = ['PER_Primer_Nombre', 'PER_Segundo_Nombre', 'PER_Primer_Apellido', 'PER_Segundo_Apellido', 'PER_Telefono_Numero'] as const;
+const TYPED_FIELDS = ['PER_Primer_Nombre', 'PER_Segundo_Nombre', 'PER_Primer_Apellido', 'PER_Segundo_Apellido', 'PER_Employee_Code', 'PER_Telefono_Numero'] as const;
 const empty: FormValues = {
     PER_Primer_Nombre: '',
     PER_Segundo_Nombre: '',
     PER_Primer_Apellido: '',
     PER_Segundo_Apellido: '',
+    PER_Employee_Code: '',
     PER_Email_Corporativo: '',
     PER_Telefono_Pais: '',
     PER_Telefono_Numero: '',
@@ -96,10 +100,13 @@ export const PersonDialog = ({ open, persona, onClose, onCreated, initialName, o
     const [cargos, setCargos] = useState<Cargo[]>([]);
     const [personas, setPersonas] = useState<PersonaResumen[]>([]);
     const [saving, setSaving] = useState(false);
+    // Fuera del formulario a propósito: un borrador no debe dejar el documento en el navegador.
+    const [nationalId, setNationalId] = useState<NationalIdChange>(undefined);
+    const nationalIdWrong = !!nationalId && !isNationalId(nationalId);
     // En un alta, las sugerencias (sede, correo) no cuentan: solo lo que la persona escribió.
     const typed = TYPED_FIELDS.some((field) => dirtyFields[field]);
     const draft = useFormDraft<FormValues>({
-        form: 'person', record: persona?.PER_Persona, version: 2, values: watch(), dirty: !saving && (isEdit ? isDirty : typed), active: open,
+        form: 'person', record: persona?.PER_Persona, version: 3, values: watch(), dirty: !saving && (isEdit ? isDirty : typed), active: open,
         onRestore: (values) => reset(values, { keepDefaultValues: true }),
     });
     useEffect(() => {
@@ -121,7 +128,7 @@ export const PersonDialog = ({ open, persona, onClose, onCreated, initialName, o
     const jefeId = watch('PER_Jefe');
     const suggestEnabled = !persona || depId !== (persona.DEP_Departamento ?? '');
     // Las sugerencias del departamento leen el padrón y sus áreas: quien crea cuentas (IAM) no las pide.
-    const { canSeePeople } = usePermissions();
+    const { canSeePeople, canAdminInventory } = usePermissions();
     const depCtx = useEntityContext(open && suggestEnabled && canSeePeople ? depId : null, suggestionService.departamento);
     const pending = depCtx.loading ? undefined : null;
     const cargoSug = depCtx.data?.cargo_sugerido;
@@ -191,8 +198,10 @@ export const PersonDialog = ({ open, persona, onClose, onCreated, initialName, o
     useEffect(() => {
         if (!open)
             return;
+        setNationalId(undefined);
         if (persona) {
             reset({
+                PER_Employee_Code: persona.PER_Employee_Code ?? '',
                 PER_Primer_Nombre: persona.PER_Primer_Nombre,
                 PER_Segundo_Nombre: persona.PER_Segundo_Nombre ?? '',
                 PER_Primer_Apellido: persona.PER_Primer_Apellido,
@@ -225,6 +234,8 @@ export const PersonDialog = ({ open, persona, onClose, onCreated, initialName, o
                 PER_Primer_Apellido: data.PER_Primer_Apellido.trim(),
                 PER_Segundo_Apellido: data.PER_Segundo_Apellido.trim() || undefined,
                 PER_Email_Corporativo: data.PER_Email_Corporativo.trim(),
+                PER_Employee_Code: data.PER_Employee_Code.trim() || null,
+                ...(nationalId === undefined ? {} : { national_id: nationalId }),
                 // País y número viajan juntos; sin número, los dos quedan vacíos (el servidor borra el teléfono).
                 PER_Telefono_Pais: data.PER_Telefono_Numero ? (data.PER_Telefono_Pais || phoneCountry) : null,
                 PER_Telefono_Numero: data.PER_Telefono_Numero || null,
@@ -285,6 +296,14 @@ export const PersonDialog = ({ open, persona, onClose, onCreated, initialName, o
                 </Stack>
               </Stack>
             </SectionCard>
+            <SectionCard title={t('persons.sections.identification')}>
+              <Stack spacing={2}>
+                <Controller name="PER_Employee_Code" control={control} render={({ field }) => (<TextField {...field} fullWidth label={t('persons.employee_code')} error={!!errors.PER_Employee_Code}
+                  helperText={issueText(t, errors.PER_Employee_Code?.message) ?? t('persons.employee_code_help')} inputProps={{ maxLength: 30 }}/>)}/>
+                {canAdminInventory && <NationalIdField key={persona?.PER_Persona ?? 'new'} personId={persona?.PER_Persona} savedCountry={persona?.PER_National_Id_Country} hint={persona?.PER_National_Id_Hint}
+                  siteCountry={sedes.find((s) => s.SED_Sede === sedeId)?.pais_iso} value={nationalId} onChange={setNationalId}/>}
+              </Stack>
+            </SectionCard>
             <SectionCard title={t('persons.sections.contact')}>
               <Stack spacing={2}>
                 <Box>
@@ -339,7 +358,7 @@ export const PersonDialog = ({ open, persona, onClose, onCreated, initialName, o
         </DialogContent>
         <DialogActions>
           <Button onClick={() => onClose()}>{t('common.cancel')}</Button>
-          <Button type="submit" variant="contained" disabled={saving}>
+          <Button type="submit" variant="contained" disabled={saving || nationalIdWrong}>
             {saving ? <CircularProgress size={20}/> : t('common.save')}
           </Button>
         </DialogActions>

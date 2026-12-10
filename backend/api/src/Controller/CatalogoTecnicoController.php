@@ -241,7 +241,7 @@ final readonly class CatalogoTecnicoController
     #[Autenticado(roles: Roles::ADMIN)]
     public function actualizarModelo(Request $r): JsonResponse
     {
-        return $this->actualizarSimple(T::modelo(), $r, 'MODEL_NOT_FOUND');
+        return new JsonResponse($this->catalogo->actualizarModelo(Peticion::enteroDeRuta($r), $this->cambios(T::modelo(), $r), ClienteHttp::origen($r)));
     }
 
     #[Route('/modelos/{id}', methods: ['DELETE'])]

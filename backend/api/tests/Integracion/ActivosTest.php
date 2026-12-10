@@ -54,6 +54,16 @@ final class ActivosTest extends PruebaApi
 
         self::assertSame([400, 'SERIAL_NUMBER_ALREADY_EXISTS'], $this->detalle('POST', '/api/v1/core/activos', ['ACT_Serie_Fabricante' => $a['ACT_Serie_Fabricante'],
             'ACT_Fecha_Compra' => '2026-01-15', 'MOD_Modelo' => $this->modelo, 'TAC_Tipo_Activo' => $this->tipo, 'EOP_Estado_Operativo' => I::estado('En Bodega')]));
+
+        // Otro fabricante sí puede usar el mismo número de serie; pasar ese equipo o su modelo a la primera marca, no.
+        $marca = (int) D::conexion()->fetchOne('SELECT "MAR_Marca" FROM "INV_MODELO" WHERE "MOD_Modelo" = :m', ['m' => $this->modelo]);
+        $otraMarca = $this->ok(201, 'POST', '/api/v1/cat/marcas', ['MAR_Nombre' => 'Otra '.D::sufijo()])['MAR_Marca'];
+        $otroModelo = $this->ok(201, 'POST', '/api/v1/cat/modelos', ['MOD_Nombre' => 'Modelo '.D::sufijo(), 'MAR_Marca' => $otraMarca])['MOD_Modelo'];
+        $gemelo = $this->alta(['ACT_Serie_Fabricante' => $a['ACT_Serie_Fabricante'], 'MOD_Modelo' => $otroModelo]);
+        $existe = fn (int $modelo): bool => $this->ok(200, 'GET', "/api/v1/goods-receipts/checks/serial?value={$a['ACT_Serie_Fabricante']}&except={$gemelo['ACT_Activo']}&model={$modelo}")['exists'];
+        self::assertSame([false, true], [$existe($otroModelo), $existe($this->modelo)]);
+        self::assertSame([400, 'NEW_SERIAL_NUMBER_ALREADY_EXISTS'], $this->detalle('PATCH', "/api/v1/core/activos/{$gemelo['ACT_Activo']}", ['MOD_Modelo' => $this->modelo]));
+        self::assertSame([409, 'SERIAL_NUMBER_ALREADY_EXISTS'], $this->detalle('PATCH', "/api/v1/cat/modelos/{$otroModelo}", ['MAR_Marca' => $marca]));
         self::assertSame([400, 'INITIAL_STATE_MUST_BE_AVAILABLE_OR_STORAGE'], $this->detalle('POST', '/api/v1/core/activos', ['ACT_Serie_Fabricante' => 'SN-'.D::sufijo(),
             'ACT_Fecha_Compra' => '2026-01-15', 'MOD_Modelo' => $this->modelo, 'TAC_Tipo_Activo' => $this->tipo, 'EOP_Estado_Operativo' => I::estado('Baja')]));
         self::assertSame([400, 'WARRANTY_DATE_CANNOT_BE_BEFORE_PURCHASE_DATE'], $this->detalle('POST', '/api/v1/core/activos', ['ACT_Serie_Fabricante' => 'SN-'.D::sufijo(),

@@ -114,7 +114,8 @@ final readonly class GoodsReceiptController
     #[Autenticado(roles: Roles::OPERATIVO)]
     public function checkSerial(Request $request): JsonResponse
     {
-        return new JsonResponse(['exists' => $this->units->serialExists((string) $request->query->get('value', ''), self::except($request))]);
+        return new JsonResponse(['exists' => $this->units->serialExists((string) $request->query->get('value', ''), self::except($request),
+            $request->query->getInt('model') ?: null)]);
     }
 
     #[Route('/checks/hostname', methods: ['GET'])]

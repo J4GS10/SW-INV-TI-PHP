@@ -11,6 +11,7 @@ use App\Db\RecordInUse;
 use App\Db\Transaccion;
 use App\Dominio\ErrorDominio;
 use App\Dominio\Origen;
+use App\Seguridad\Alcance;
 
 /**
  * Reglas del catálogo técnico que van más allá de guardar un registro: un tipo de activo nace con la plantilla
@@ -30,6 +31,7 @@ final readonly class CatalogoTecnico
         private PlantillaEspecificaciones $plantilla,
         private Transaccion $transaccion,
         private \App\Accounting\Application\AccountingCategories $categorias,
+        private Alcance $alcance,
     ) {
     }
 
@@ -153,6 +155,21 @@ final readonly class CatalogoTecnico
         }
 
         return $this->crud->crear(T::marca(), $d, $origen, ['nombre' => $d['MAR_Nombre']]);
+    }
+
+    /**
+     * Corregir la marca de un modelo cambia la de todos sus equipos, también los de sedes fuera del alcance
+     * (disparador TRG_MOD_BRAND): la serie es única por marca y no puede quedar a medias.
+     *
+     * @param array<string, mixed> $cambios
+     *
+     * @return array<string, mixed>
+     */
+    public function actualizarModelo(int $id, array $cambios, Origen $origen): array
+    {
+        $this->crud->obtenerO404(T::modelo(), $id, 'MODEL_NOT_FOUND');
+
+        return $this->alcance->elevado(fn (): array => $this->crud->actualizar(T::modelo(), $id, $cambios, $origen));
     }
 
     /**

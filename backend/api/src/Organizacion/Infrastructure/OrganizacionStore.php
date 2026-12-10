@@ -131,6 +131,23 @@ final readonly class OrganizacionStore
             't."PER_Primer_Apellido", t."PER_Primer_Nombre", t."PER_Persona"');
     }
 
+    /** @return array{country: string, encrypted: string}|null the encrypted identity document of a person */
+    public function documento(string $id): ?array
+    {
+        $fila = $this->conexion->fetchAssociative('SELECT "PER_National_Id_Country", "PER_National_Id_Enc" FROM "INV_PERSONA" WHERE "PER_Persona" = :id', ['id' => \App\Dominio\Ident::aHex($id)]);
+
+        return false === $fila || null === $fila['PER_National_Id_Enc'] ? null
+            : ['country' => (string) $fila['PER_National_Id_Country'], 'encrypted' => (string) $fila['PER_National_Id_Enc']];
+    }
+
+    /** @param array{country: string, encrypted: string, hash: string, hint: string}|null $documento null to remove it */
+    public function guardarDocumento(string $id, ?array $documento): void
+    {
+        $this->conexion->executeStatement('UPDATE "INV_PERSONA" SET "PER_National_Id_Country" = :c, "PER_National_Id_Enc" = :e, '
+            .'"PER_National_Id_Hash" = :h, "PER_National_Id_Hint" = :s WHERE "PER_Persona" = :id',
+            ['c' => $documento['country'] ?? null, 'e' => $documento['encrypted'] ?? null, 'h' => $documento['hash'] ?? null, 's' => $documento['hint'] ?? null, 'id' => $id]);
+    }
+
     /** @return array<string, mixed>|null the person in the format of its entity, if the current user may see it (also through the history of an asset) */
     public function personaVisible(string $id): ?array
     {

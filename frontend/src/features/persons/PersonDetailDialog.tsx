@@ -8,6 +8,7 @@ import SupervisorAccountIcon from '@mui/icons-material/SupervisorAccount';
 import { useTranslation } from 'react-i18next';
 import { movementTypeLabel } from '../../utils/catalogLabels';
 import { formatE164 } from '../../utils/phone';
+import { nationalIdName } from '../../utils/nationalId';
 import { ActivoVigente, personService } from './personService';
 import type { PersonaResumen } from '../../types/users';
 import { SectionCard } from '../../components/ui';
@@ -79,6 +80,8 @@ export const PersonDetailDialog = ({ open, persona, onClose, onOffboard, onHando
               <Chip label={persona.PER_Estado
                 ? t('common.active')
                 : t('persons.inactive')} color={persona.PER_Estado ? 'success' : 'default'} size="small"/>
+              {persona.PER_Employee_Code && (<Chip label={`${t('persons.employee_code')}: ${persona.PER_Employee_Code}`} size="small" variant="outlined"/>)}
+              {persona.PER_National_Id_Hint && (<Chip label={`${t(`persons.national_id.${nationalIdName(persona.PER_National_Id_Country)}`)}: ${persona.PER_National_Id_Hint}`} size="small" variant="outlined"/>)}
               {persona.PER_Telefono_E164 && (<Chip label={formatE164(persona.PER_Telefono_E164)} size="small" variant="outlined"/>)}
               {persona.PER_AD_GUID && (<Tooltip title={persona.PER_AD_Sincronizado_En
                     ? t('persons.ad_synced_at', { date: formatDateTimeValue(persona.PER_AD_Sincronizado_En, i18n.language) })

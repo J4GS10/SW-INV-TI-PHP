@@ -304,8 +304,8 @@ final readonly class Activos
             }
             // Unicidad en toda la empresa, no solo en el alcance.
             [$codigo, $serie] = $this->alcance->elevado(fn (): array => [
-                $this->datos->existeValor('ACT_Codigo_Interno', (string) $d['ACT_Codigo_Interno']),
-                $this->datos->existeValor('ACT_Serie_Fabricante', (string) $d['ACT_Serie_Fabricante']),
+                $this->datos->existeCodigo((string) $d['ACT_Codigo_Interno']),
+                $this->datos->existeSerie((string) $d['ACT_Serie_Fabricante'], (int) $d['MOD_Modelo']),
             ]);
             if ($codigo) {
                 throw ErrorDominio::invalido('ASSET_CODE_ALREADY_EXISTS');
@@ -446,11 +446,16 @@ final readonly class Activos
                 }
                 $sedeFinal = $cambios['SED_Sede'];
             }
-            foreach (['ACT_Codigo_Interno' => 'NEW_ASSET_CODE_ALREADY_EXISTS', 'ACT_Serie_Fabricante' => 'NEW_SERIAL_NUMBER_ALREADY_EXISTS'] as $c => $error) {
-                if (null !== ($cambios[$c] ?? null) && '' !== $cambios[$c] && $cambios[$c] !== $actual[$c]
-                    && $this->alcance->elevado(fn (): bool => $this->datos->existeValor($c, (string) $cambios[$c]))) {
-                    throw ErrorDominio::invalido($error);
-                }
+            $codigo = (string) ($cambios['ACT_Codigo_Interno'] ?? '');
+            if ('' !== $codigo && $codigo !== $actual['ACT_Codigo_Interno'] && $this->alcance->elevado(fn (): bool => $this->datos->existeCodigo($codigo, $id))) {
+                throw ErrorDominio::invalido('NEW_ASSET_CODE_ALREADY_EXISTS');
+            }
+            // La serie es única por marca: también se comprueba al cambiar de modelo.
+            $serie = (string) ($cambios['ACT_Serie_Fabricante'] ?? $actual['ACT_Serie_Fabricante']);
+            $modelo = (int) ($cambios['MOD_Modelo'] ?? $actual['MOD_Modelo']);
+            if (($serie !== $actual['ACT_Serie_Fabricante'] || $modelo !== (int) $actual['MOD_Modelo'])
+                && $this->alcance->elevado(fn (): bool => $this->datos->existeSerie($serie, $modelo, $id))) {
+                throw ErrorDominio::invalido('NEW_SERIAL_NUMBER_ALREADY_EXISTS');
             }
 
             if (null !== ($cambios['ACT_Hostname'] ?? null) && '' !== $cambios['ACT_Hostname']) {

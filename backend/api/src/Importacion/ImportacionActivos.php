@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Importacion;
 
 use App\Importacion\Infrastructure\ImportacionStore;
+use App\Db\ClaveFlexible;
 use App\Db\Transaccion;
 use App\Documentos\FormatoLocal;
 use App\Documentos\LibroExcel;
@@ -90,8 +91,8 @@ final readonly class ImportacionActivos
                 // Una fila válida trae tipo y área.
                 $tipo = $f->tipo ?? throw new \LogicException('Fila válida sin tipo de activo.');
                 $area = $f->area ?? throw new \LogicException('Fila válida sin área.');
-                $marca = $marcas[Texto::normalizar($f->marca)] ??= $this->datos->crearMarca(mb_substr($f->marca, 0, 100));
-                $modelo = $modelos[$marca.'|'.Texto::normalizar($f->modelo)] ??= $this->datos->crearModelo($f->modelo, $marca, (int) $tipo['TAC_Tipo_Activo']);
+                $marca = $marcas[ClaveFlexible::texto($f->marca)] ??= $this->datos->crearMarca(mb_substr($f->marca, 0, 100));
+                $modelo = $modelos[$marca.'|'.ClaveFlexible::texto($f->modelo)] ??= $this->datos->crearModelo($f->modelo, $marca, (int) $tipo['TAC_Tipo_Activo']);
                 $codigo = $f->texto('codigo');
                 if ('' === $codigo) {
                     $prefijo = (string) $tipo['TAC_Prefijo'];
@@ -171,7 +172,7 @@ final readonly class ImportacionActivos
             $this->validarTipo($f, $tipos);
             $this->validarMarcaYModelo($f, $marcas, $modelos);
             $this->validarCodigo($f, $codigosBd, $vistosCodigo);
-            $this->validarSerie($f, $seriesBd, $vistasSerie);
+            $this->validarSerie($f, $marcas, $seriesBd, $vistasSerie);
             $this->validarUbicacion($f, $areas);
             $this->validarFecha($f);
             $this->validarCostoYMoneda($f);
@@ -241,13 +242,13 @@ final readonly class ImportacionActivos
             $f->error('MISSING_MODEL');
         }
         if ('' !== $f->marca && '' !== $f->modelo) {
-            $marca = $marcas[Texto::normalizar($f->marca)] ?? null;
+            $marca = $marcas[ClaveFlexible::texto($f->marca)] ?? null;
             if (null === $marca) {
-                $f->marcaNueva = Texto::normalizar($f->marca);
+                $f->marcaNueva = ClaveFlexible::texto($f->marca);
                 $f->aviso('NEW_BRAND');
             }
-            if (null === $marca || !isset($modelos[$marca.'|'.Texto::normalizar($f->modelo)])) {
-                $f->modeloNuevo = Texto::normalizar($f->marca).'|'.Texto::normalizar($f->modelo);
+            if (null === $marca || !isset($modelos[$marca.'|'.ClaveFlexible::texto($f->modelo)])) {
+                $f->modeloNuevo = ClaveFlexible::texto($f->marca).'|'.ClaveFlexible::texto($f->modelo);
                 $f->aviso('NEW_MODEL');
             }
         }
@@ -280,17 +281,19 @@ final readonly class ImportacionActivos
     }
 
     /**
-     * @param array<string, true> $seriesBd en minúsculas
-     * @param array<string, true> $vistas
+     * @param array<string, int>  $marcas
+     * @param array<string, true> $seriesBd «id de marca|serie en minúsculas»: la serie es única por marca
+     * @param array<string, true> $vistas   «marca|serie en minúsculas»
      */
-    private function validarSerie(FilaImportacion $f, array $seriesBd, array &$vistas): void
+    private function validarSerie(FilaImportacion $f, array $marcas, array $seriesBd, array &$vistas): void
     {
         $serie = $f->texto('serie');
-        $clave = mb_strtolower($serie);
+        $marca = ClaveFlexible::texto($f->marca);
+        $clave = $marca.'|'.mb_strtolower($serie);
         if (\in_array(Texto::normalizar($serie), self::SERIES_GENERICAS, true)) {
             $f->datos['serie'] = '';
             $f->aviso('NO_SERIAL_USES_CODE');
-        } elseif (isset($seriesBd[$clave])) {
+        } elseif (isset($marcas[$marca], $seriesBd[$marcas[$marca].'|'.mb_strtolower($serie)])) {
             $f->error('SERIAL_EXISTS');
         } elseif (isset($vistas[$clave])) {
             $f->error('SERIAL_DUPLICATED_IN_FILE');
@@ -379,11 +382,11 @@ final readonly class ImportacionActivos
         }
         $marcas = [];
         foreach ($this->datos->marcas() as [$id, $nombre]) {
-            $marcas[Texto::normalizar($nombre)] = (int) $id;
+            $marcas[ClaveFlexible::texto($nombre)] = (int) $id;
         }
         $modelos = [];
         foreach ($this->datos->modelos() as [$id, $marca, $nombre]) {
-            $modelos[(int) $marca.'|'.Texto::normalizar($nombre)] = (int) $id;
+            $modelos[(int) $marca.'|'.ClaveFlexible::texto($nombre)] = (int) $id;
         }
         $areas = [];
         foreach ($this->datos->areas() as [$id, $nombre]) {
@@ -396,7 +399,7 @@ final readonly class ImportacionActivos
     /**
      * @param list<string> $series
      *
-     * @return array<string, true> las que ya existen, en minúsculas
+     * @return array<string, true> las que ya existen: «id de marca|serie en minúsculas»
      */
     private function seriesExistentes(array $series): array
     {

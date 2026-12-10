@@ -219,7 +219,43 @@ final readonly class OrganizacionController
     {
         $d = $this->creacion(E::persona(), $r, array_values(array_diff(array_keys(E::persona()->campos), ['PER_Estado'])));
 
-        return new JsonResponse($this->padron->crear($d, ClienteHttp::origen($r)), 201);
+        $document = self::documento($r);
+        // Los datos de identidad los maneja TI: quien crea cuentas (IAM) registra a la persona sin ellos.
+        if (false !== $document && !\in_array($this->actual->usuario()->rol, Roles::ADMIN, true)) {
+            throw new ErrorApi(403, 'NOT_ENOUGH_PERMISSIONS');
+        }
+
+        return new JsonResponse($this->padron->crear($d, ClienteHttp::origen($r), false === $document ? null : $document), 201);
+    }
+
+    /** El documento de identidad completo: solo ADMIN_TI, una persona a la vez y con registro en la auditoría. */
+    #[Route('/personas/{id}/documento', methods: ['GET'])]
+    #[Autenticado(roles: Roles::ADMIN)]
+    #[Limite('20/minute')]
+    public function documentoDePersona(Request $r): JsonResponse
+    {
+        $respuesta = new JsonResponse(['national_id' => $this->padron->nationalId(Peticion::uuidDeRuta($r), ClienteHttp::origen($r))]);
+        $respuesta->headers->set('Cache-Control', 'no-store');
+
+        return $respuesta;
+    }
+
+    /** `national_id`: {country, number}, null para quitarlo; false si no viene. */
+    private static function documento(Request $r): \App\Dominio\NationalId|false|null
+    {
+        $cuerpo = $r->toArray();
+        if (!\array_key_exists('national_id', $cuerpo)) {
+            return false;
+        }
+        $valor = $cuerpo['national_id'];
+        if (null === $valor) {
+            return null;
+        }
+        if (!\is_array($valor) || !\is_string($valor['country'] ?? null) || !\is_string($valor['number'] ?? null)) {
+            throw new ErrorApi(400, 'NATIONAL_ID_INVALID');
+        }
+
+        return \App\Dominio\NationalId::of($valor['country'], $valor['number']);
     }
 
     #[Route('/personas/{id}', methods: ['PATCH'])]
@@ -230,7 +266,7 @@ final readonly class OrganizacionController
         $id = Peticion::uuidDeRuta($r);
         $cambios = $this->cambios(E::persona(), $r);
 
-        return new JsonResponse($this->padron->cambiar($id, $cambios, ClienteHttp::origen($r)));
+        return new JsonResponse($this->padron->cambiar($id, $cambios, ClienteHttp::origen($r), self::documento($r)));
     }
 
     /** Baja lógica (preserva el historial). */

@@ -199,15 +199,25 @@ final readonly class ActivosStore
     // ---- Uniqueness and catalogs ----
 
     /**
-     * Whether an asset other than `$excepto` holds that exact value in that column (run it elevated to check the whole company).
-     *
-     * @param 'ACT_Codigo_Interno'|'ACT_Serie_Fabricante' $columna
+     * Whether an asset other than `$excepto` has that internal code (run it elevated to check the whole company).
      */
-    public function existeValor(string $columna, string $valor, ?string $excepto = null): bool
+    public function existeCodigo(string $codigo, ?string $excepto = null): bool
     {
-        return false !== $this->conexion->fetchOne('SELECT 1 FROM "INV_ACTIVO" WHERE LOWER(TRIM("'.$columna.'")) = LOWER(TRIM(:v))'
+        return false !== $this->conexion->fetchOne('SELECT 1 FROM "INV_ACTIVO" WHERE LOWER(TRIM("ACT_Codigo_Interno")) = LOWER(TRIM(:v))'
             .(null === $excepto ? '' : ' AND "ACT_Activo" <> :e').' FETCH FIRST 1 ROWS ONLY',
-            null === $excepto ? ['v' => $valor] : ['v' => $valor, 'e' => $excepto]);
+            null === $excepto ? ['v' => $codigo] : ['v' => $codigo, 'e' => $excepto]);
+    }
+
+    /**
+     * Whether an asset other than `$excepto`, of the same brand as that model, has that serial number: two
+     * manufacturers may use the same one (run it elevated to check the whole company).
+     */
+    public function existeSerie(string $serie, int $modelo, ?string $excepto = null): bool
+    {
+        return false !== $this->conexion->fetchOne('SELECT 1 FROM "INV_ACTIVO" WHERE LOWER(TRIM("ACT_Serie_Fabricante")) = LOWER(TRIM(:v))'
+            .' AND "ACT_MAR_Brand" = (SELECT "MAR_Marca" FROM "INV_MODELO" WHERE "MOD_Modelo" = :m)'
+            .(null === $excepto ? '' : ' AND "ACT_Activo" <> :e').' FETCH FIRST 1 ROWS ONLY',
+            ['v' => $serie, 'm' => $modelo, ...(null === $excepto ? [] : ['e' => $excepto])]);
     }
 
     /** Whether another asset still in service has that hostname, whatever its case (run it elevated to check the whole company). */
@@ -229,10 +239,10 @@ final readonly class ActivosStore
         return false !== $this->conexion->fetchOne('SELECT 1 FROM "INV_MARCA" WHERE "MAR_Marca" = :m', ['m' => $marca]);
     }
 
-    /** Modelo de esa marca con ese nombre (sin distinguir mayúsculas ni espacios de los extremos). */
+    /** Modelo de esa marca con ese nombre (App\Db\ClaveFlexible). */
     public function modeloPorNombre(int $marca, string $nombre): ?int
     {
-        $id = $this->conexion->fetchOne('SELECT "MOD_Modelo" FROM "INV_MODELO" WHERE "MAR_Marca" = :m AND LOWER(TRIM("MOD_Nombre")) = LOWER(TRIM(:n)) FETCH FIRST 1 ROWS ONLY',
+        $id = $this->conexion->fetchOne('SELECT "MOD_Modelo" FROM "INV_MODELO" WHERE "MAR_Marca" = :m AND '.\App\Db\ClaveFlexible::igual('"MOD_Nombre"', ':n').' FETCH FIRST 1 ROWS ONLY',
             ['m' => $marca, 'n' => $nombre]);
 
         return false === $id ? null : (int) $id;

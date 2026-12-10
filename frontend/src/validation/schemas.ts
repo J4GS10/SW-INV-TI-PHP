@@ -115,6 +115,7 @@ export const personSchema = (creating: boolean) => z.object({
   PER_Primer_Apellido: text({ min: 2, max: 50, required: true, pattern: PERSON_NAME, patternKey: 'validation.name_characters' }),
   PER_Segundo_Apellido: text({ max: 50, pattern: PERSON_NAME, patternKey: 'validation.name_characters' }),
   PER_Email_Corporativo: email(true),
+  PER_Employee_Code: text({ max: 30, pattern: IDENTIFIER }),
   PER_Telefono_Pais: z.string().nullish(),
   PER_Telefono_Numero: z.string().nullish(),
   DEP_Departamento: choice(),

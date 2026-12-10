@@ -148,7 +148,7 @@ final class GoodsReceiptFlowTest extends PruebaApi
         self::assertFalse($first['pending']);
         self::assertSame('CONFIRMED', $first['receipt_status']);
         self::assertSame([409, 'SERIAL_NUMBER_ALREADY_EXISTS'], $this->detalle('PATCH', "/api/v1/goods-receipts/units/{$units[1]['asset_id']}", ['serial' => strtolower($serial)], $this->technician));
-        self::assertTrue($this->ok(200, 'GET', "/api/v1/goods-receipts/checks/serial?value={$serial}", token: $this->technician)['exists']);
+        self::assertTrue($this->ok(200, 'GET', "/api/v1/goods-receipts/checks/serial?value={$serial}&except={$units[1]['asset_id']}", token: $this->technician)['exists']);
 
         $this->ok(200, 'PATCH', "/api/v1/goods-receipts/units/{$units[1]['asset_id']}", ['serial' => 'SN-'.D::sufijo()], $this->technician);
         $license = $this->ok(200, 'GET', "/api/v1/goods-receipts/{$receipt['id']}", token: $this->technician)['lines'][2];

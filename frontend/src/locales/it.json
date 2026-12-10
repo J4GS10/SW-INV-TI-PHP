@@ -581,7 +581,8 @@
             "APPROVAL_REQUEST": "Richiesta di approvazione",
             "APPROVAL_APPROVE": "Richiesta approvata",
             "APPROVAL_REJECT": "Richiesta respinta",
-            "APPROVAL_CANCEL": "Richiesta annullata"
+            "APPROVAL_CANCEL": "Richiesta annullata",
+            "VIEW_NATIONAL_ID": "Consultazione del documento d’identità"
         },
         "entities": {
             "INV_ACTIVO": "Asset",
@@ -660,7 +661,8 @@
             "contact": "Contatti",
             "organization": "Organizzazione",
             "process": "Riepilogo del processo",
-            "confirmation": "Conferma"
+            "confirmation": "Conferma",
+            "identification": "Identificazione"
         },
         "title": "Dipendenti",
         "subtitle": "Gestisca i dipendenti, i beni assegnati e le uscite.",
@@ -716,6 +718,23 @@
             "PRESENCIAL": "In presenza (ufficio)",
             "TELETRABAJO": "Telelavoro (casa)",
             "HIBRIDO": "Ibrida (ufficio e casa)"
+        },
+        "employee_code": "Codice dipendente",
+        "employee_code_help": "Facoltativo. Non si ripete tra le persone dello stesso paese.",
+        "national_id": {
+            "country": "Paese",
+            "GT": "DPI",
+            "PE": "DNI",
+            "other": "Documento d’identità",
+            "replace": "Nuovo {{name}} (vuoto: invariato)",
+            "help": "Facoltativo. Viene salvato cifrato; gli altri ruoli vedono solo alcune cifre.",
+            "invalid_GT": "Il DPI ha 13 cifre: verifichi il numero.",
+            "invalid_PE": "Il DNI ha 8 cifre: verifichi il numero.",
+            "invalid_other": "Da 5 a 20 lettere o numeri.",
+            "saved": "Registrato",
+            "show": "Mostra completo (resta registrato)",
+            "remove": "Rimuovi",
+            "will_remove": "Verrà rimosso al salvataggio."
         }
     },
     "dashboard": {
@@ -2500,7 +2519,10 @@
         "GOODS_RECEIPT_REQUIRES_PURCHASE_ORDER": "Indichi l'ordine di acquisto.",
         "GOODS_RECEIPT_REQUIRES_DONOR": "Indichi chi fa la donazione.",
         "GOODS_RECEIPT_ORIGIN_NOT_FOUND": "Quell'origine dell'entrata non è più disponibile.",
-        "GOODS_RECEIPT_REPLACED_ASSET_DECOMMISSIONED": "Il bene sostituito è già stato dismesso."
+        "GOODS_RECEIPT_REPLACED_ASSET_DECOMMISSIONED": "Il bene sostituito è già stato dismesso.",
+        "EMPLOYEE_CODE_ALREADY_EXISTS": "Un’altra persona dello stesso paese ha già quel codice dipendente.",
+        "NATIONAL_ID_ALREADY_EXISTS": "Esiste già una persona con quel documento d’identità.",
+        "NATIONAL_ID_INVALID": "Documento d’identità non valido: verifichi il paese e il numero."
     },
     "catalog": {
         "states": {

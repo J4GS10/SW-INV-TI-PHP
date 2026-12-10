@@ -1,5 +1,6 @@
 import client from '../../api/axios';
 import type { PersonaResumen, WorkMode } from '../../types/users';
+import type { NationalId } from '../../utils/nationalId';
 
 export interface PersonaCreate {
   PER_Primer_Nombre: string;
@@ -7,6 +8,9 @@ export interface PersonaCreate {
   PER_Primer_Apellido: string;
   PER_Segundo_Apellido?: string;
   PER_Email_Corporativo: string;
+  PER_Employee_Code?: string | null;
+  /** Solo ADMIN_TI; null lo quita. */
+  national_id?: NationalId | null;
   PER_Telefono_Pais?: string | null;
   PER_Telefono_Numero?: string | null;
   DEP_Departamento: number;
@@ -24,6 +28,8 @@ export interface PersonaUpdate {
   PER_Primer_Apellido?: string;
   PER_Segundo_Apellido?: string;
   PER_Email_Corporativo?: string;
+  PER_Employee_Code?: string | null;
+  national_id?: NationalId | null;
   PER_Telefono_Pais?: string | null;
   PER_Telefono_Numero?: string | null;
   DEP_Departamento?: number;
@@ -69,6 +75,9 @@ export const personService = {
     const r = await client.patch<PersonaResumen>(`/org/personas/${id}`, data);
     return r.data;
   },
+  /** Documento completo: cada consulta queda en la auditoría. */
+  nationalId: async (id: string): Promise<NationalId | null> =>
+    (await client.get<{ national_id: NationalId | null }>(`/org/personas/${id}/documento`)).data.national_id,
   delete: async (id: string): Promise<void> => {
     await client.delete(`/org/personas/${id}`);
   },

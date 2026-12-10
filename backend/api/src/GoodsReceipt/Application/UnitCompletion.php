@@ -124,10 +124,15 @@ final readonly class UnitCompletion
         ], $units);
     }
 
-    public function serialExists(string $serial, ?string $except = null): bool
+    /** Whether another asset of the same brand has that serial number; the brand comes from the model, or from the asset being edited. */
+    public function serialExists(string $serial, ?string $except = null, ?int $model = null): bool
     {
         // Checked without site scope: an asset elsewhere also counts. Only yes or no goes back.
-        return $this->scope->elevado(fn (): bool => $this->inventory->serialTaken(IdentificadoresActivo::serie($serial), $except));
+        return $this->scope->elevado(function () use ($serial, $except, $model): bool {
+            $model ??= null === $except ? null : $this->inventory->modelOfAsset($except);
+
+            return null !== $model && $this->assetStore->existeSerie(IdentificadoresActivo::serie($serial), $model, $except);
+        });
     }
 
     public function hostnameExists(string $hostname, ?string $except = null): bool

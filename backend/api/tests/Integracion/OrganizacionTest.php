@@ -197,6 +197,47 @@ final class OrganizacionTest extends WebTestCase
         self::assertMatchesRegularExpression('/^p[0-9a-f]{32}$/', (string) $contexto['username_sugerido']);
     }
 
+    /** Una persona se registra una vez: ni su código de empleado (por país) ni su documento se repiten; el documento no se ve completo. */
+    public function testIdentificadoresDePersonaUnicosYDocumentoProtegido(): void
+    {
+        $sede = D::crearSede('S '.D::sufijo());
+        $admin = $this->token(D::crearUsuario(['rol' => 'ADMIN_TI', 'sedes' => [$sede]]));
+        $dep = (int) D::conexion()->fetchOne('SELECT MIN("DEP_Departamento") FROM "INV_DEPARTAMENTO"');
+        $car = (int) D::conexion()->fetchOne('SELECT MIN("CAR_Cargo") FROM "INV_CARGO"');
+        $persona = static fn (array $mas): array => ['PER_Primer_Nombre' => 'Única', 'PER_Primer_Apellido' => 'Persona', 'SED_Sede' => $sede,
+            'PER_Email_Corporativo' => 'unica.'.D::sufijo().'@pruebas.local', 'DEP_Departamento' => $dep, 'CAR_Cargo' => $car, ...$mas];
+        $codigo = 'E-'.D::sufijo();
+        $numero = str_pad((string) random_int(0, 99_999_999), 8, '0', \STR_PAD_LEFT);
+        $documento = ['country' => 'PE', 'number' => $numero];
+
+        [$e, $p] = $this->pedir('POST', '/api/v1/org/personas', $admin, $persona(['PER_Employee_Code' => strtolower($codigo), 'national_id' => $documento]));
+        self::assertSame([201, strtoupper($codigo), 'PE', '•••• '.substr($numero, -3)], [$e, $p['PER_Employee_Code'], $p['PER_National_Id_Country'], $p['PER_National_Id_Hint']]);
+        self::assertStringNotContainsString($numero, json_encode($p, \JSON_THROW_ON_ERROR));
+        $guardado = D::conexion()->fetchAssociative('SELECT * FROM "INV_PERSONA" WHERE "PER_Persona" = :p', ['p' => Ident::aHex($p['PER_Persona'])]) ?: [];
+        self::assertNotContains($numero, $guardado, 'En la base solo está cifrado.');
+
+        self::assertSame([409, 'EMPLOYEE_CODE_ALREADY_EXISTS'], $this->detalle('POST', '/api/v1/org/personas', $admin, $persona(['PER_Employee_Code' => $codigo])));
+        self::assertSame([409, 'NATIONAL_ID_ALREADY_EXISTS'], $this->detalle('POST', '/api/v1/org/personas', $admin, $persona(['national_id' => ['country' => 'pe', 'number' => ' '.$numero]])));
+        self::assertSame([400, 'NATIONAL_ID_INVALID'], $this->detalle('POST', '/api/v1/org/personas', $admin, $persona(['national_id' => ['country' => 'GT', 'number' => '123']])));
+
+        $ruta = "/api/v1/org/personas/{$p['PER_Persona']}";
+        self::assertSame([200, ['national_id' => $documento]], $this->pedir('GET', "{$ruta}/documento", $admin));
+        self::assertSame(1, D::contar('SELECT COUNT(*) FROM "INV_AUDITORIA_SISTEMA" WHERE "AUD_Accion" = \'VIEW_NATIONAL_ID\' AND "AUD_Snapshot_JSON" LIKE :p', ['p' => "%{$p['PER_Persona']}%"]));
+        self::assertSame(0, D::contar('SELECT COUNT(*) FROM "INV_AUDITORIA_SISTEMA" WHERE "AUD_Snapshot_JSON" LIKE :n', ['n' => "%{$numero}%"]), 'El número no queda en la bitácora.');
+        foreach (['TECNICO', 'AUDITOR'] as $rol) {
+            $otro = $this->token(D::crearUsuario(['rol' => $rol, 'sedes' => [$sede]]));
+            self::assertSame($p['PER_National_Id_Hint'], $this->pedir('GET', $ruta, $otro)[1]['PER_National_Id_Hint'], $rol);
+            self::assertSame([403, 'NOT_ENOUGH_PERMISSIONS'], $this->detalle('GET', "{$ruta}/documento", $otro), $rol);
+        }
+        $iam = $this->token(D::crearUsuario(['rol' => 'ADMIN_SEGURIDAD', 'global' => true]));
+        self::assertSame([403, 'NOT_ENOUGH_PERMISSIONS'], $this->detalle('POST', '/api/v1/org/personas', $iam, $persona(['national_id' => ['country' => 'PE', 'number' => '87654321']])));
+
+        // Cambiar otra cosa no toca el documento; null lo quita y libera el número.
+        self::assertSame($p['PER_National_Id_Hint'], $this->pedir('PATCH', $ruta, $admin, ['PER_Segundo_Nombre' => 'Sola'])[1]['PER_National_Id_Hint']);
+        self::assertNull($this->pedir('PATCH', $ruta, $admin, ['national_id' => null])[1]['PER_National_Id_Hint']);
+        self::assertSame(201, $this->pedir('POST', '/api/v1/org/personas', $admin, $persona(['national_id' => $documento]))[0]);
+    }
+
     /** Mejora 15: quien crea cuentas registra al empleado que falta; editarlo o darlo de baja sigue siendo de TI. */
     public function testIamCreaLaPersonaQueFaltaPeroNoLaEdita(): void
     {

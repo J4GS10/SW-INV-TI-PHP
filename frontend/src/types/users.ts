@@ -19,6 +19,11 @@ export interface PersonaResumen {
   /** Teléfono completo E.164 (+50255551234), calculado por la base. */
   PER_Telefono_E164?: string | null;
   PER_Estado: boolean;
+  /** Único dentro del país de su sede. */
+  PER_Employee_Code?: string | null;
+  PER_National_Id_Country?: string | null;
+  /** Cifras visibles del documento de identidad; el completo se pide aparte. */
+  PER_National_Id_Hint?: string | null;
   DEP_Departamento: number;
   CAR_Cargo: number;
   created_at: string; // Fecha ISO

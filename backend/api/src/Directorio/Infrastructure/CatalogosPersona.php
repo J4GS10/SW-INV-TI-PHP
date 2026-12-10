@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Directorio\Infrastructure;
 
+use App\Db\ClaveFlexible;
 use App\Db\InsercionOracle;
 use Doctrine\DBAL\Connection;
 
@@ -45,7 +46,7 @@ final class CatalogosPersona
     private function obtenerOCrear(array &$cache, string $nombre, \Closure $crear): int
     {
         $nombre = mb_substr(trim($nombre), 0, 100);
-        $clave = mb_strtolower($nombre);
+        $clave = ClaveFlexible::texto($nombre);
 
         return $cache[$clave] ??= (int) $crear($this->conexion, $nombre);
     }
@@ -55,7 +56,7 @@ final class CatalogosPersona
     {
         $mapa = [];
         foreach ($this->conexion->fetchAllNumeric($sql) as [$nombre, $id]) {
-            $mapa[mb_strtolower((string) $nombre)] = (int) $id;
+            $mapa[ClaveFlexible::texto((string) $nombre)] = (int) $id;
         }
 
         return $mapa;

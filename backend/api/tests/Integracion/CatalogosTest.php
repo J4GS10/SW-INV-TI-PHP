@@ -46,6 +46,26 @@ final class CatalogosTest extends WebTestCase
         self::assertSame([422, 'VALIDATION_ERROR'], $this->detalle('POST', '/api/v1/cat/tipos-activo', ['TAC_Nombre' => 'X1', 'TAC_Clase' => 'NAVE']));
     }
 
+    public function testLosNombresNoSeRepitenAunqueCambienSignosYLoEliminadoLiberaElSuyo(): void
+    {
+        $n = D::sufijo();
+        [$e, $marca] = $this->pedir('POST', '/api/v1/cat/marcas', ['MAR_Nombre' => "Tecnología {$n}, S.A."]);
+        self::assertSame(201, $e);
+        self::assertSame([400, 'BRAND_ALREADY_EXISTS'], $this->detalle('POST', '/api/v1/cat/marcas', ['MAR_Nombre' => "TECNOLOGIA {$n} SA"]));
+        // La garantía es de la base: también rechaza a quien no pase por la comprobación previa.
+        try {
+            D::conexion()->insert('"INV_MARCA"', ['"MAR_Nombre"' => "Tecnologia-{$n}-SA"]);
+            self::fail('Oracle admitió la misma marca con otra escritura.');
+        } catch (\Doctrine\DBAL\Exception\UniqueConstraintViolationException $x) {
+            self::assertSame('BRAND_ALREADY_EXISTS', \App\Db\Unicidad::codigo($x));
+        }
+        // El modelo no se repite dentro de su marca, con el mismo código de error en el alta y en la edición.
+        [, $modelo] = $this->pedir('POST', '/api/v1/cat/modelos', ['MOD_Nombre' => 'ThinkPad T-14', 'MAR_Marca' => $marca['MAR_Marca']]);
+        self::assertSame([409, 'MODEL_ALREADY_EXISTS'], $this->detalle('POST', '/api/v1/cat/modelos', ['MOD_Nombre' => 'thinkpad t14', 'MAR_Marca' => $marca['MAR_Marca']]));
+        self::assertSame(204, $this->pedir('DELETE', "/api/v1/cat/modelos/{$modelo['MOD_Modelo']}")[0]);
+        self::assertSame(201, $this->pedir('POST', '/api/v1/cat/modelos', ['MOD_Nombre' => 'thinkpad t14', 'MAR_Marca' => $marca['MAR_Marca']])[0]);
+    }
+
     public function testComponentesSegunLaClase(): void
     {
         [, $periferico] = $this->pedir('POST', '/api/v1/cat/tipos-activo', ['TAC_Nombre' => 'Periférico '.D::sufijo(), 'TAC_Clase' => 'PERIFERICO']);
@@ -64,7 +84,7 @@ final class CatalogosTest extends WebTestCase
         $nombre = 'Marca '.D::sufijo();
         [$e, $marca] = $this->pedir('POST', '/api/v1/cat/marcas', ['MAR_Nombre' => $nombre]);
         self::assertSame([201, ['MAR_Marca', 'MAR_Nombre', 'row_version']], [$e, array_keys($marca)]);
-        self::assertSame([409, 'BRAND_ALREADY_EXISTS'], $this->detalle('POST', '/api/v1/cat/marcas', ['MAR_Nombre' => ' '.strtoupper($nombre)]));
+        self::assertSame([400, 'BRAND_ALREADY_EXISTS'], $this->detalle('POST', '/api/v1/cat/marcas', ['MAR_Nombre' => ' '.strtoupper($nombre)]));
 
         [$e, $modelo] = $this->pedir('POST', '/api/v1/cat/modelos', ['MOD_Nombre' => 'Modelo 100%_A', 'MAR_Marca' => $marca['MAR_Marca'], 'MOD_Anio_Lanzamiento' => 2024]);
         self::assertSame(201, $e);

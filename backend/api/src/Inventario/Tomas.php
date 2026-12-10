@@ -139,7 +139,7 @@ final readonly class Tomas
             }
             $codigo = trim($codigo);
             // Se busca en toda la empresa: un equipo de otra sede también es un hallazgo.
-            $activo = $this->datos->activoPorCodigo($codigo);
+            $activo = $this->datos->activoPorCodigo($codigo, (int) $t['SED_Sede']);
             $activo = false === $activo ? null : $activo;
             $baja = $this->estados->idDe(EstadosActivo::BAJA);
             $areaLectura = $area ?? (null === $t['ARE_Area'] ? null : (int) $t['ARE_Area']);

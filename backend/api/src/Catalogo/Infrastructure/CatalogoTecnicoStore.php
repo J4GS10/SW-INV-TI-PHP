@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Catalogo\Infrastructure;
 
+use App\Db\ClaveFlexible;
 use App\Db\InsercionOracle;
 use App\Seguridad\Alcance;
 use Doctrine\DBAL\Connection;
@@ -27,12 +28,12 @@ final readonly class CatalogoTecnicoStore
 
     public function existeTipoDeActivoLlamado(mixed $nombre): bool
     {
-        return false !== $this->conexion->fetchOne('SELECT 1 FROM "INV_TIPO_ACTIVO" WHERE "TAC_Nombre" = :n', ['n' => $nombre]);
+        return false !== $this->conexion->fetchOne('SELECT 1 FROM "INV_TIPO_ACTIVO" WHERE '.ClaveFlexible::igual('"TAC_Nombre"', ':n'), ['n' => $nombre]);
     }
 
     public function existeMarcaLlamada(mixed $nombre): bool
     {
-        return false !== $this->conexion->fetchOne('SELECT 1 FROM "INV_MARCA" WHERE "MAR_Nombre" = :n', ['n' => $nombre]);
+        return false !== $this->conexion->fetchOne('SELECT 1 FROM "INV_MARCA" WHERE '.ClaveFlexible::igual('"MAR_Nombre"', ':n'), ['n' => $nombre]);
     }
 
     /**
