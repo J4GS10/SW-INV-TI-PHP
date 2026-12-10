@@ -3,6 +3,7 @@ import { Box, TableCell, TableRow, Button, Chip, IconButton, TextField, MenuItem
 import AddIcon from '@mui/icons-material/Add';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
+import MergeIcon from '@mui/icons-material/CallMerge';
 import { useTranslation } from 'react-i18next';
 import { useSnackbar } from 'notistack';
 import { catalogService } from '../catalogService';
@@ -14,6 +15,7 @@ import TuneIcon from '@mui/icons-material/Tune';
 import { PageHeader, DataTableShell } from '../../../components/ui';
 import { SearchInput } from '../../../components/SearchInput';
 import { CollapsibleToolbar } from '../../../components/CollapsibleToolbar';
+import { MergeDialog } from '../../../components/MergeDialog';
 import { useConfirm } from '../../../components/confirm-context';
 import { useLiveRefresh } from '../../../hooks/useLiveRefresh';
 import { useLatestRequest } from '../../../hooks/useLatestRequest';
@@ -27,6 +29,7 @@ export const ModelsPage = () => {
     const [modelos, setModelos] = useState<Modelo[]>([]);
     const [conexiones, setConexiones] = useState<TipoConexion[]>([]);
     const [selectedMarca, setSelectedMarca] = useState<number | ''>(0);
+    const [merging, setMerging] = useState<Modelo | null>(null);
     const [loading, setLoading] = useState(false);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [modelToEdit, setModelToEdit] = useState<Modelo | undefined>(undefined);
@@ -96,6 +99,10 @@ export const ModelsPage = () => {
             loadModelos();
     };
     const getConnName = (id?: number | null) => conexiones.find(c => c.TCN_Tipo_Conexion === id)?.TCN_Nombre || '---';
+    // Solo se unen modelos de la misma marca y del mismo tipo de activo (o sin tipo, los antiguos).
+    const twinsOf = (m: Modelo) => modelos.filter((o) => o.MOD_Modelo !== m.MOD_Modelo && o.MAR_Marca === m.MAR_Marca
+        && (!o.TAC_Tipo_Activo || !m.TAC_Tipo_Activo || o.TAC_Tipo_Activo === m.TAC_Tipo_Activo));
+    const asOption = (m: Modelo) => ({ id: m.MOD_Modelo, name: m.MOD_Nombre });
     const filteredModelos = modelos.filter(m => m.MOD_Nombre.toLowerCase().includes(searchTerm.toLowerCase()));
     const selectedMarcaName = marcas.find(m => m.MAR_Marca === selectedMarca)?.MAR_Nombre;
     return (<Box>
@@ -124,6 +131,8 @@ export const ModelsPage = () => {
       </CollapsibleToolbar>
 
       <ModelSpecDefaultsDialog model={defaultsFor} onClose={() => setDefaultsFor(null)}/>
+      <MergeDialog from={merging && asOption(merging)} options={merging ? twinsOf(merging).map(asOption) : []} api={catalogService.modelMerges}
+        help={t('merge.help_models')} onClose={(done) => { setMerging(null); if (done) void loadModelos(); }}/>
       <ModelDialog open={isDialogOpen} defaultMarcaId={Number(selectedMarca) || undefined} onClose={handleCloseDialog} modelToEdit={modelToEdit}/>
 
       <DataTableShell
@@ -152,6 +161,11 @@ export const ModelsPage = () => {
                   <EditIcon fontSize="small"/>
                 </IconButton>
               </Tooltip>
+              {twinsOf(row).length > 0 && (<Tooltip title={t('catalog_center.merge')}>
+                <IconButton aria-label={`${t('catalog_center.merge')}: ${row.MOD_Nombre}`} size="small" onClick={() => setMerging(row)}>
+                  <MergeIcon fontSize="small"/>
+                </IconButton>
+              </Tooltip>)}
               <Tooltip title={t('common.delete')}>
                 <IconButton aria-label={t('common.delete')} size="small" onClick={() => handleDelete(row.MOD_Modelo)} sx={{ color: 'error.main' }}>
                   <DeleteIcon fontSize="small"/>

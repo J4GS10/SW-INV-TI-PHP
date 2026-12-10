@@ -2365,6 +2365,9 @@
         "CATALOG_SYSTEM_ITEM": "Es un registro del sistema: no se puede renombrar, desactivar ni fusionar.",
         "CATALOG_ITEM_MERGED": "El registro ya se fusionó en otro.",
         "CATALOG_MERGE_INCOMPATIBLE": "No se pueden fusionar: guardan datos distintos. Solo se unen especificaciones del mismo tipo de dato y unidad.",
+        "CATALOG_MERGE_FIELD_INVALID": "El dato elegido ya no difiere entre los dos registros. Vuelva a revisar la vista previa.",
+        "MODEL_MERGE_OTHER_BRAND": "Solo se unen modelos de la misma marca.",
+        "MODEL_MERGE_OTHER_TYPE": "No se pueden unir: son de distinto tipo de activo.",
         "CATALOG_MERGE_SAME_ITEM": "Elija un registro distinto como destino.",
         "CATALOG_MERGE_TARGET_INACTIVE": "El registro destino está inactivo.",
         "CATALOG_MERGE_CONFLICT": "No se pudo fusionar: el destino ya tiene registros equivalentes. Revise los duplicados.",
@@ -3862,6 +3865,15 @@
         },
         "refs": {
             "INV_MODELO__MAR_Marca": "Modelos",
+            "INV_ACTIVO__PRV_Proveedor": "Activos",
+            "INV_LICENCIA__LIC_Proveedor": "Licencias",
+            "PUR_GOODS_RECEIPT__GRC_PRV_SUPPLIER": "Ingresos a bodega",
+            "INV_ACTIVO__MOD_Modelo": "Activos",
+            "INV_CONSUMIBLE_COMPATIBLE__MOD_Modelo": "Consumibles compatibles",
+            "PUR_GOODS_RECEIPT_LINE__GRL_MOD_MODEL": "Líneas de ingreso",
+            "CAT_MODEL_SPECIFICATION__MSP_MOD_MODEL": "Valores de fábrica",
+            "INV_ESPECIFICACION__ESP_CMP_Component": "Activos",
+            "CAT_MODEL_SPECIFICATION__MSP_CMP_COMPONENT": "Valores de fábrica de modelos",
             "INV_SOFTWARE__MAR_Marca": "Software",
             "INV_ACTIVO__MAR_Marca": "Activos de esos modelos",
             "INV_MODELO__TCN_Tipo_Conexion": "Modelos",
@@ -4868,10 +4880,6 @@
         "empty": "No hay registros con ese filtro.",
         "no_types": "Ninguna característica se elige del catálogo técnico.",
         "merge": "Fusionar",
-        "merge_title": "Fusionar «{{name}}»",
-        "merge_into": "Es lo mismo que…",
-        "merge_help": "Sus {{count}} activo(s) pasan al registro elegido y este queda inactivo. Úselo para unir duplicados.",
-        "merged": "«{{from}}» se unió a «{{into}}» ({{count}} activo(s)).",
         "merged_chip": "Fusionado",
         "inactive_chip": "Inactivo",
         "deactivate": "Desactivar",
@@ -4995,5 +5003,33 @@
         "confirm": "Intercambiar",
         "done": "Hostname intercambiado.",
         "offer": "Intercambiar con {{code}}"
+    },
+    "merge": {
+        "irreversible": "Esta unión no se puede deshacer.",
+        "different": "Los dos registros tienen datos distintos. Elija cuál queda:",
+        "keep": "{{value}} (del destino)",
+        "take": "{{value}} (del que se une)",
+        "added": "El destino no los tenía y los recibe:",
+        "discarded": "Los dos tienen estos valores de fábrica; queda el del destino:",
+        "discarded_value": "Queda «{{into}}»; se descarta «{{from}}»",
+        "twins": "Estos modelos están en las dos marcas y pasarán a ser uno solo: {{names}}.",
+        "clashes": "No se pueden unir hasta corregir esto:",
+        "clash": {
+            "document": "El documento {{name}} está registrado con los dos proveedores ({{from}} y {{into}}).",
+            "serial": "La serie {{name}} está en dos equipos: {{from}} y {{into}}.",
+            "model_type": "El modelo «{{name}}» está en las dos marcas con distinto tipo de activo."
+        },
+        "help_models": "Solo aparecen modelos de la misma marca y del mismo tipo de activo.",
+        "fields": {
+            "tax_id": "Identificación fiscal",
+            "contact": "Contacto",
+            "email": "Correo",
+            "phone": "Teléfono",
+            "address": "Dirección",
+            "asset_type": "Tipo de activo",
+            "release_year": "Año de lanzamiento",
+            "connection_type": "Tipo de conexión",
+            "support_end": "Fin de soporte"
+        }
     }
 }

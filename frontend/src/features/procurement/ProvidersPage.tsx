@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Box, TableCell, TableRow, Button, IconButton, Chip } from '@mui/material';
+import { Box, TableCell, TableRow, Button, IconButton, Chip, Tooltip } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
+import MergeIcon from '@mui/icons-material/CallMerge';
 import { useTranslation } from 'react-i18next';
 import { emptyStateProps } from '../../utils/emptyState';
 import { formatE164 } from '../../utils/phone';
@@ -17,6 +18,7 @@ import { getApiErrorDetail } from '../../api/errors';
 import { ExportMenuButton } from '../../components/ExportMenuButton';
 import { usePermissions } from '../../hooks/usePermissions';
 import { CollapsibleToolbar } from '../../components/CollapsibleToolbar';
+import { MergeDialog } from '../../components/MergeDialog';
 import { useConfirm } from '../../components/confirm-context';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
 import { useLatestRequest } from '../../hooks/useLatestRequest';
@@ -31,6 +33,7 @@ export const ProvidersPage = () => {
     const [search, setSearch] = useState('');
     const [dialogOpen, setDialogOpen] = useState(false);
     const [toEdit, setToEdit] = useState<Proveedor | null>(null);
+    const [merging, setMerging] = useState<Proveedor | null>(null);
     const latestLoad = useLatestRequest();
     const load = useCallback(async () => {
         const isLatest = latestLoad();
@@ -62,6 +65,8 @@ export const ProvidersPage = () => {
                 : t('common.error_generic'), { variant: 'error' });
         }
     };
+    const asOption = (p: Proveedor) => ({ id: p.PRV_Proveedor, name: p.PRV_Nombre });
+    const targetsOf = (p: Proveedor) => items.filter((o) => o.PRV_Activo && o.PRV_Proveedor !== p.PRV_Proveedor);
     const filtered = items.filter((p) => p.PRV_Nombre.toLowerCase().includes(search.toLowerCase()) ||
         (p.PRV_Contacto ?? '').toLowerCase().includes(search.toLowerCase()));
     return (<Box>
@@ -80,6 +85,9 @@ export const ProvidersPage = () => {
 
       <ProviderDialog open={dialogOpen} toEdit={toEdit} onClose={(r) => { setDialogOpen(false); setToEdit(null); if (r)
         load(); }}/>
+
+      <MergeDialog from={merging && asOption(merging)} options={merging ? targetsOf(merging).map(asOption) : []} api={procurementService.supplierMerges}
+        onClose={(done) => { setMerging(null); if (done) void load(); }}/>
 
       <DataTableShell
         columns={[
@@ -106,6 +114,11 @@ export const ProvidersPage = () => {
                     {canPurchase && (<IconButton size="small" aria-label={`${t('common.edit')}: ${p.PRV_Nombre}`} sx={{ color: 'primary.main' }} onClick={() => { setToEdit(p); setDialogOpen(true); }}>
                       <EditIcon fontSize="small"/>
                     </IconButton>)}
+                    {canPurchase && targetsOf(p).length > 0 && (<Tooltip title={t('catalog_center.merge')}>
+                      <IconButton size="small" aria-label={`${t('catalog_center.merge')}: ${p.PRV_Nombre}`} onClick={() => setMerging(p)}>
+                        <MergeIcon fontSize="small"/>
+                      </IconButton>
+                    </Tooltip>)}
                     {canAdminInventory && (<IconButton size="small" aria-label={`${t('common.delete')}: ${p.PRV_Nombre}`} sx={{ color: 'error.main' }} onClick={() => handleDelete(p)}>
                       <DeleteIcon fontSize="small"/>
                     </IconButton>)}

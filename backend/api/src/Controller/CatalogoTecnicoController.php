@@ -30,6 +30,7 @@ final readonly class CatalogoTecnicoController
     public function __construct(
         private Operaciones $crud,
         private \App\Catalogo\CatalogoTecnico $catalogo,
+        private \App\Http\MergeRequest $merges,
     ) {
     }
 
@@ -251,6 +252,21 @@ final readonly class CatalogoTecnicoController
     public function eliminarModelo(Request $r): Response
     {
         return $this->eliminarEnUso(T::modelo(), $r, 'MODEL_NOT_FOUND', 'MOD_Nombre', 'CANNOT_DELETE_MODEL_IN_USE');
+    }
+
+    /** Qué se movería, qué datos difieren y qué se descartaría al unir `{id}` en `{into}`. */
+    #[Route('/modelos/{id}/merge/{into}', methods: ['GET'])]
+    #[Autenticado(roles: Roles::ADMIN)]
+    public function modelMergePreview(Request $r): JsonResponse
+    {
+        return $this->merges->preview(\App\Catalogo\RecordMerge::MODEL, Peticion::enteroDeRuta($r), Peticion::enteroDeRuta($r, 'into'));
+    }
+
+    #[Route('/modelos/{id}/merge/{into}', methods: ['POST'])]
+    #[Autenticado(roles: Roles::ADMIN)]
+    public function mergeModels(Request $r): JsonResponse
+    {
+        return $this->merges->merge(\App\Catalogo\RecordMerge::MODEL, Peticion::enteroDeRuta($r), Peticion::enteroDeRuta($r, 'into'), $r);
     }
 
     /** Marca del modelo y el tipo de activo con que más se registra (entre los activos visibles). */

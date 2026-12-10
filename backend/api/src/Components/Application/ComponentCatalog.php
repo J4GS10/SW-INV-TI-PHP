@@ -114,6 +114,38 @@ final readonly class ComponentCatalog
     }
 
     /**
+     * What merging would move, in every site: the assets and the models that use `$from`.
+     *
+     * @return array{conteos: object, total: int}
+     */
+    public function mergePreview(int $from, int $into): array
+    {
+        $this->requireGlobalScope();
+        [$source] = $this->mergePair($from, $into);
+        $counts = array_filter(['INV_ESPECIFICACION.ESP_CMP_Component' => (int) $source['ASSETS'], 'CAT_MODEL_SPECIFICATION.MSP_CMP_COMPONENT' => (int) $source['MODELS']]);
+
+        return ['conteos' => (object) $counts, 'total' => array_sum($counts)];
+    }
+
+    /** @return array{0: array<string, mixed>, 1: array<string, mixed>} both components, once it is clear they can be merged */
+    private function mergePair(int $from, int $into): array
+    {
+        if ($from === $into) {
+            throw ErrorDominio::noProcesable('CATALOG_MERGE_SAME_ITEM');
+        }
+        $source = $this->required($from);
+        $target = $this->required($into);
+        if ((int) $source['CMP_TES_SPECIFICATION_TYPE'] !== (int) $target['CMP_TES_SPECIFICATION_TYPE']) {
+            throw ErrorDominio::noProcesable('COMPONENT_MERGE_OTHER_TYPE');
+        }
+        if (1 !== (int) $target['CMP_ACTIVE'] || null !== $source['CMP_MERGED_INTO']) {
+            throw ErrorDominio::conflicto('CATALOG_ITEM_MERGED');
+        }
+
+        return [$source, $target];
+    }
+
+    /**
      * Two entries that are the same component become one: the assets and models of `$from` move to `$into`,
      * and `$from` stays inactive, pointing to it. It moves records of every site, so it needs a global scope.
      *
@@ -131,14 +163,7 @@ final readonly class ComponentCatalog
             foreach ([min($from, $into), max($from, $into)] as $id) {
                 $this->components->lock($id) || throw ErrorDominio::noEncontrado('COMPONENT_NOT_FOUND');
             }
-            $source = $this->required($from);
-            $target = $this->required($into);
-            if ((int) $source['CMP_TES_SPECIFICATION_TYPE'] !== (int) $target['CMP_TES_SPECIFICATION_TYPE']) {
-                throw ErrorDominio::noProcesable('COMPONENT_MERGE_OTHER_TYPE');
-            }
-            if (1 !== (int) $target['CMP_ACTIVE'] || null !== $source['CMP_MERGED_INTO']) {
-                throw ErrorDominio::conflicto('CATALOG_ITEM_MERGED');
-            }
+            [$source, $target] = $this->mergePair($from, $into);
             $moved = $this->components->repoint($from, (string) $target['CMP_NAME']);
             $this->components->markMerged($from, $into, $user);
             $this->audit->registrarAuditoria('CATALOG_MERGE', 'CAT_COMPONENT', ['origen' => $from, 'origen_nombre' => $source['CMP_NAME'],

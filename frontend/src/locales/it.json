@@ -2365,6 +2365,9 @@
         "CATALOG_SYSTEM_ITEM": "È una voce di sistema: non si può rinominare, disattivare né unire.",
         "CATALOG_ITEM_MERGED": "La voce è già stata unita a un'altra.",
         "CATALOG_MERGE_INCOMPATIBLE": "Non si possono unire: contengono dati diversi. Si uniscono solo specifiche con lo stesso tipo di dato e unità.",
+        "CATALOG_MERGE_FIELD_INVALID": "Il dato scelto non è più diverso tra le due voci. Ricontrolli l’anteprima.",
+        "MODEL_MERGE_OTHER_BRAND": "Si possono unire solo modelli della stessa marca.",
+        "MODEL_MERGE_OTHER_TYPE": "Non si possono unire: sono di tipo di bene diverso.",
         "CATALOG_MERGE_SAME_ITEM": "Scelga una voce diversa come destinazione.",
         "CATALOG_MERGE_TARGET_INACTIVE": "La voce di destinazione è inattiva.",
         "CATALOG_MERGE_CONFLICT": "Impossibile unire: la destinazione ha già record equivalenti. Verifichi i duplicati.",
@@ -3862,6 +3865,15 @@
         },
         "refs": {
             "INV_MODELO__MAR_Marca": "Modelli",
+            "INV_ACTIVO__PRV_Proveedor": "Beni",
+            "INV_LICENCIA__LIC_Proveedor": "Licenze",
+            "PUR_GOODS_RECEIPT__GRC_PRV_SUPPLIER": "Entrate in magazzino",
+            "INV_ACTIVO__MOD_Modelo": "Beni",
+            "INV_CONSUMIBLE_COMPATIBLE__MOD_Modelo": "Consumabili compatibili",
+            "PUR_GOODS_RECEIPT_LINE__GRL_MOD_MODEL": "Righe di entrata",
+            "CAT_MODEL_SPECIFICATION__MSP_MOD_MODEL": "Valori di fabbrica",
+            "INV_ESPECIFICACION__ESP_CMP_Component": "Beni",
+            "CAT_MODEL_SPECIFICATION__MSP_CMP_COMPONENT": "Valori di fabbrica dei modelli",
             "INV_SOFTWARE__MAR_Marca": "Software",
             "INV_ACTIVO__MAR_Marca": "Beni di quei modelli",
             "INV_MODELO__TCN_Tipo_Conexion": "Modelli",
@@ -4868,10 +4880,6 @@
         "empty": "Nessuna voce con questo filtro.",
         "no_types": "Nessuna caratteristica si sceglie dal catalogo tecnico.",
         "merge": "Unisci",
-        "merge_title": "Unisci «{{name}}»",
-        "merge_into": "È lo stesso di…",
-        "merge_help": "I suoi {{count}} bene/i passano alla voce scelta e questa diventa inattiva. La usi per unire i duplicati.",
-        "merged": "«{{from}}» è stato unito a «{{into}}» ({{count}} bene/i).",
         "merged_chip": "Unito",
         "inactive_chip": "Inattivo",
         "deactivate": "Disattiva",
@@ -4995,5 +5003,33 @@
         "confirm": "Scambia",
         "done": "Hostname scambiati.",
         "offer": "Scambia con {{code}}"
+    },
+    "merge": {
+        "irreversible": "Questa unione non si può annullare.",
+        "different": "Le due voci hanno dati diversi. Scelga quale resta:",
+        "keep": "{{value}} (della destinazione)",
+        "take": "{{value}} (di quella unita)",
+        "added": "La destinazione non li aveva e li riceve:",
+        "discarded": "Entrambi hanno questi valori di fabbrica; restano quelli della destinazione:",
+        "discarded_value": "Resta «{{into}}»; si scarta «{{from}}»",
+        "twins": "Questi modelli esistono in entrambe le marche e diventeranno uno solo: {{names}}.",
+        "clashes": "Non si possono unire finché non si corregge quanto segue:",
+        "clash": {
+            "document": "Il documento {{name}} è registrato con entrambi i fornitori ({{from}} e {{into}}).",
+            "serial": "Il numero di serie {{name}} è su due beni: {{from}} e {{into}}.",
+            "model_type": "Il modello «{{name}}» esiste in entrambe le marche con un tipo di bene diverso."
+        },
+        "help_models": "Compaiono solo modelli della stessa marca e dello stesso tipo di bene.",
+        "fields": {
+            "tax_id": "Partita IVA",
+            "contact": "Contatto",
+            "email": "E-mail",
+            "phone": "Telefono",
+            "address": "Indirizzo",
+            "asset_type": "Tipo di bene",
+            "release_year": "Anno di lancio",
+            "connection_type": "Tipo di connessione",
+            "support_end": "Fine del supporto"
+        }
     }
 }

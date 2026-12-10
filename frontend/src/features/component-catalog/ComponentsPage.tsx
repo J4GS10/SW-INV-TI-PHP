@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Autocomplete, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, FormControlLabel,
+  Box, Button, Chip, FormControlLabel,
   IconButton, MenuItem, Stack, Switch, Tab, TableCell, TableRow, Tabs, TextField, Tooltip, Typography,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
@@ -11,6 +11,7 @@ import RestoreIcon from '@mui/icons-material/Restore';
 import { useTranslation } from 'react-i18next';
 import { useSnackbar } from 'notistack';
 import { DataTableShell, EmptyState } from '../../components/ui';
+import { MergeDialog } from '../../components/MergeDialog';
 import { getApiErrorMessage } from '../../api/errors';
 import { useLiveTick } from '../../hooks/useLiveRefresh';
 import { usePermissions } from '../../hooks/usePermissions';
@@ -40,7 +41,6 @@ export const ComponentsPage = () => {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<CatalogComponent | null | undefined>(undefined);
   const [merging, setMerging] = useState<CatalogComponent | null>(null);
-  const [target, setTarget] = useState<CatalogComponent | null>(null);
   const [level, setLevel] = useState<UsageLevel>('family');
   const [site, setSite] = useState<number | ''>('');
   const [usage, setUsage] = useState<ComponentUsage[]>([]);
@@ -76,19 +76,6 @@ export const ComponentsPage = () => {
     try {
       await componentService.setActive(c.id, !c.active, c.row_version);
       enqueueSnackbar(t(c.active ? 'component_catalog.deactivated' : 'component_catalog.reactivated', { name: c.name }), { variant: 'success' });
-      await load();
-    } catch (err) {
-      enqueueSnackbar(getApiErrorMessage(err, t('common.error_save')), { variant: 'error' });
-    }
-  };
-
-  const merge = async () => {
-    if (!merging || !target) return;
-    try {
-      const result = await componentService.merge(merging.id, target.id);
-      enqueueSnackbar(t('component_catalog.merged', { from: merging.name, into: target.name, count: result.assets }), { variant: 'success' });
-      setMerging(null);
-      setTarget(null);
       await load();
     } catch (err) {
       enqueueSnackbar(getApiErrorMessage(err, t('common.error_save')), { variant: 'error' });
@@ -155,7 +142,7 @@ export const ComponentsPage = () => {
                 <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
                   {!c.merged_into && (<>
                     <Tooltip title={t('common.edit')}><IconButton size="small" onClick={() => setEditing(c)} aria-label={t('common.edit')}><EditIcon fontSize="small"/></IconButton></Tooltip>
-                    {c.active && <Tooltip title={t('component_catalog.merge')}><IconButton size="small" onClick={() => { setMerging(c); setTarget(null); }} aria-label={t('component_catalog.merge')}><MergeIcon fontSize="small"/></IconButton></Tooltip>}
+                    {c.active && <Tooltip title={t('component_catalog.merge')}><IconButton size="small" onClick={() => setMerging(c)} aria-label={t('component_catalog.merge')}><MergeIcon fontSize="small"/></IconButton></Tooltip>}
                     <Tooltip title={t(c.active ? 'component_catalog.deactivate' : 'component_catalog.reactivate')}>
                       <IconButton size="small" onClick={() => { void toggle(c); }} aria-label={t(c.active ? 'component_catalog.deactivate' : 'component_catalog.reactivate')}>
                         {c.active ? <BlockIcon fontSize="small"/> : <RestoreIcon fontSize="small"/>}
@@ -202,19 +189,8 @@ export const ComponentsPage = () => {
           onExisting={() => { setEditing(undefined); void load(); }}/>
       )}
 
-      <Dialog open={!!merging} onClose={() => setMerging(null)} maxWidth="sm" fullWidth>
-        <DialogTitle>{t('component_catalog.merge_title', { name: merging?.name ?? '' })}</DialogTitle>
-        <DialogContent>
-          <DialogContentText sx={{ mb: 2 }}>{t('component_catalog.merge_help', { count: merging?.assets ?? 0 })}</DialogContentText>
-          <Autocomplete options={rows.filter((r) => r.active && r.id !== merging?.id)} value={target} onChange={(_, v) => setTarget(v)}
-            getOptionLabel={(c) => c.name} groupBy={(c) => c.manufacturer} autoHighlight
-            renderInput={(params) => <TextField {...params} label={t('component_catalog.merge_into')}/>}/>
-        </DialogContent>
-        <DialogActions>
-          <Button color="inherit" onClick={() => setMerging(null)}>{t('common.cancel')}</Button>
-          <Button variant="contained" color="warning" disabled={!target} onClick={() => { void merge(); }}>{t('component_catalog.merge')}</Button>
-        </DialogActions>
-      </Dialog>
+      <MergeDialog from={merging} options={rows.filter((r) => r.active)} api={componentService.merges}
+        onClose={(done) => { setMerging(null); if (done) void load(); }}/>
     </Box>
   );
 };

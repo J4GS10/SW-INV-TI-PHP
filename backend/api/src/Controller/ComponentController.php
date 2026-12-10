@@ -79,6 +79,14 @@ final readonly class ComponentController
         return new JsonResponse($this->catalog->update($id, $fields, $this->user(), ClienteHttp::ip($request)));
     }
 
+    /** What would move if `{id}` were merged into `{into}`. */
+    #[Route('/{id}/merge/{into}', requirements: ['into' => '\d+'], methods: ['GET'])]
+    #[Autenticado(roles: Roles::ADMIN)]
+    public function mergePreview(int $id, int $into): JsonResponse
+    {
+        return new JsonResponse($this->catalog->mergePreview($id, $into));
+    }
+
     /** `{id}` is the same component as `into`: its assets move there and it stays inactive. */
     #[Route('/{id}/merge', methods: ['POST'])]
     #[Autenticado(roles: Roles::ADMIN)]

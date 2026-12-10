@@ -8,6 +8,8 @@ use App\Dominio\Reloj;
 use App\Dominio\ErrorDominio;
 use App\Seguridad\Alcance;
 use App\Catalogo\Infrastructure\CatalogoStore;
+use App\Catalogo\Infrastructure\MergeStore;
+use App\Db\ClaveFlexible;
 use App\Db\Transaccion;
 
 /**
@@ -24,7 +26,8 @@ final class CatalogoGenerico
         private readonly Transaccion $transaccion,
         private readonly Alcance $alcance,
         private readonly \App\Db\SchemaReferences $esquema,
-        private readonly \App\Db\LogicalDelete $borrado,
+        private readonly MergeStore $uniones,
+        private readonly RecordMerge $registros,
     ) {
     }
 
@@ -185,21 +188,28 @@ final class CatalogoGenerico
         });
     }
 
-    /** @return array{conteos: object, total: int} */
+    /**
+     * Lo que se moverá y, al unir marcas, los modelos gemelos que pasarán a ser uno y lo que lo impediría.
+     *
+     * @return array{conteos: object, total: int, gemelos: list<string>, clashes: list<array{kind: string, name: string, from: string, into: string}>}
+     */
     public function previaFusion(string $clave, int $origenId, int $destinoId): array
     {
         $d = RegistroCatalogos::definicion($clave);
         [$origen] = $this->validarFusion($d, $origenId, $destinoId);
         $conteos = $this->conteos($d, $origen);
+        $gemelos = $choques = [];
         if ('marcas' === $d['clave']) {
             // Los activos de los modelos de la marca también cambian de marca.
             $conteos['INV_ACTIVO.MAR_Marca'] = $this->datos->activosDeMarca($origenId);
+            $gemelos = $this->gemelos($origenId, $destinoId);
+            $choques = $this->choquesDeMarcas($origenId, $destinoId, $gemelos);
         }
 
-        return ['conteos' => (object) $conteos, 'total' => array_sum($conteos)];
+        return ['conteos' => (object) $conteos, 'total' => array_sum($conteos), 'gemelos' => array_column($gemelos, 'nombre_destino'), 'clashes' => $choques];
     }
 
-    /** @return array{conteos: object, total: int, modelos_unidos: int} */
+    /** @return array{conteos: object, total: int, gemelos: list<string>, clashes: list<array{kind: string, name: string, from: string, into: string}>, modelos_unidos: int} */
     public function fusionar(string $clave, int $origenId, int $destinoId, callable $auditar): array
     {
         $d = RegistroCatalogos::definicion($clave);
@@ -210,8 +220,12 @@ final class CatalogoGenerico
         }
 
         return $this->transaccion->ejecutar(function () use ($d, $p, $clave, $origenId, $destinoId, $auditar): array {
+            $this->uniones->lock($d['tabla'], $d['pk'], $origenId, $destinoId);
             [$origen, $destino] = $this->validarFusion($d, $origenId, $destinoId);
             $previa = $this->previaFusion($clave, $origenId, $destinoId);
+            if ([] !== $previa['clashes']) {
+                throw ErrorDominio::conflicto('CATALOG_MERGE_CONFLICT');
+            }
             $nombreDestino = (string) $destino["{$p}_Nombre"];
             $unidos = $this->transaccion->sinViolaciones(function () use ($d, $p, $origen, $destino, $origenId, $destinoId, $nombreDestino): int {
                 $unidos = 'marcas' === $d['clave'] ? $this->fusionarModelosDeMarca($origenId, $destinoId) : 0;
@@ -359,31 +373,56 @@ final class CatalogoGenerico
         return [$origen, $destino];
     }
 
-    /**
-     * Modelos de la marca absorbida que ya existen en el destino (mismo nombre):
-     * sus referencias pasan al modelo del destino y el duplicado se elimina.
-     */
+    /** Los modelos gemelos (mismo nombre en las dos marcas) pasan a ser uno solo, el del destino (RecordMerge). */
     private function fusionarModelosDeMarca(int $origenId, int $destinoId): int
+    {
+        $gemelos = $this->gemelos($origenId, $destinoId);
+        foreach ($gemelos as $g) {
+            $this->registros->absorbTwinModel($g['origen'], $g['destino']);
+        }
+
+        return \count($gemelos);
+    }
+
+    /**
+     * Modelos de la marca absorbida que ya existen en el destino, con la misma comparación que su índice único.
+     *
+     * @return list<array{origen: int, destino: int, nombre_origen: string, nombre_destino: string}>
+     */
+    private function gemelos(int $origenId, int $destinoId): array
     {
         $destino = [];
         foreach ($this->datos->modelosDeMarca($destinoId) as [$id, $nombre]) {
-            $destino[mb_strtolower(trim((string) $nombre))] = (int) $id;
+            $destino[ClaveFlexible::texto((string) $nombre)] = [(int) $id, (string) $nombre];
         }
-        $unidos = 0;
+        $gemelos = [];
         foreach ($this->datos->modelosDeMarca($origenId) as [$id, $nombre]) {
-            $gemelo = $destino[mb_strtolower(trim((string) $nombre))] ?? null;
-            if (null === $gemelo) {
-                continue;
+            $gemelo = $destino[ClaveFlexible::texto((string) $nombre)] ?? null;
+            if (null !== $gemelo) {
+                $gemelos[] = ['origen' => (int) $id, 'destino' => $gemelo[0], 'nombre_origen' => (string) $nombre, 'nombre_destino' => $gemelo[1]];
             }
-            foreach ($this->referencias('INV_MODELO', 'MOD_Modelo') as $ref) {
-                $this->datos->reapuntar($ref['tabla'], $ref['columna'], $id, $gemelo);
-            }
-            // Sin referencias ya (se movieron al gemelo): se archiva, no se borra.
-            $this->borrado->archive('INV_MODELO', 'MOD_Modelo', (int) $id);
-            ++$unidos;
         }
 
-        return $unidos;
+        return $gemelos;
+    }
+
+    /**
+     * Lo que impediría unir dos marcas: una serie que las dos tienen, o un modelo del mismo nombre y otro tipo de activo.
+     *
+     * @param list<array{origen: int, destino: int, nombre_origen: string, nombre_destino: string}> $gemelos
+     *
+     * @return list<array{kind: string, name: string, from: string, into: string}>
+     */
+    private function choquesDeMarcas(int $origenId, int $destinoId, array $gemelos): array
+    {
+        $choques = array_map(static fn (array $s): array => ['kind' => 'serial', ...$s], $this->uniones->repeatedSerials($origenId, $destinoId));
+        foreach ($gemelos as $g) {
+            if (!$this->registros->sameAssetType($g['origen'], $g['destino'])) {
+                $choques[] = ['kind' => 'model_type', 'name' => $g['nombre_destino'], 'from' => $g['nombre_origen'], 'into' => $g['nombre_destino']];
+            }
+        }
+
+        return $choques;
     }
 
     /**

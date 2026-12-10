@@ -21,7 +21,7 @@ import { CatalogField } from '../../../components/CatalogField';
 import { useAuth } from '../../../context/auth-context';
 import { catalogItemLabel } from '../../../utils/catalogLabels';
 import { mergeAtomicValues } from '../../../utils/atomicValues';
-import { MergeDialog } from './MergeDialog';
+import { MergeDialog, type MergeApi, type MergePreview } from '../../../components/MergeDialog';
 import { ExtrasDialog } from './ExtrasDialog';
 import { camposPedidos, columnasPedidas } from './camposPedidos';
 import TuneIcon from '@mui/icons-material/Tune';
@@ -192,6 +192,11 @@ export const CatalogItemsPanel = ({ def }: Props) => {
   /** Una especificación solo se fusiona con otra que guarda el mismo dato. */
   const destinosDeFusion = (origen: CatalogoItem | null): CatalogoItem[] => items.filter((i) => i.activo
     && (clave !== SPEC_TYPES || (i.extras.TES_Data_Type === origen?.extras.TES_Data_Type && i.extras.UME_Unidad === origen?.extras.UME_Unidad)));
+  const uniones = useMemo<MergeApi<MergePreview>>(() => ({
+    preview: (origen, destino) => catalogoService.previaFusion(clave, origen, destino),
+    merge: (origen, destino) => catalogoService.fusionar(clave, origen, destino),
+  }), [clave]);
+  const opcion = (i: CatalogoItem) => ({ id: i.id, name: catalogItemLabel(t, clave, i) });
   const hayDuplicables = items.filter((i) => i.activo).length > 1;
 
   const extra = (item: CatalogoItem, e: CatalogoExtraDef) => {
@@ -382,7 +387,8 @@ export const CatalogItemsPanel = ({ def }: Props) => {
       <ExtrasDialog def={def} item={configurando} disabled={!canEdit} onClose={() => setConfigurando(null)}
         onSave={async (extras) => { if (configurando) await guardar(configurando, { extras }); }} />
       <MergeDialog
-        open={!!fusion} clave={clave} origen={fusion} items={destinosDeFusion(fusion)}
+        from={fusion && opcion(fusion)} options={destinosDeFusion(fusion).map(opcion)} api={uniones}
+        help={clave === SPEC_TYPES ? t('catalog_center.merge_help_specs') : undefined}
         onClose={(hecho) => { setFusion(null); if (hecho) void cargar(); }}
       />
     </Box>

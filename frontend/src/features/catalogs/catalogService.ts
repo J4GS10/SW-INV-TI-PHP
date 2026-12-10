@@ -1,4 +1,5 @@
 import client from '../../api/axios';
+import type { MergeApi, VersionedMergePreview } from '../../components/MergeDialog';
 import {
   Marca, MarcaCreate,
   TipoActivo, TipoActivoCreate,
@@ -130,6 +131,13 @@ export const catalogService = {
     const response = await client.patch<Modelo>(`/cat/modelos/${id}`, data);
     return response.data;
   },
+
+  /** Unir dos modelos de la misma marca: lo que usa el primero pasa al segundo. */
+  modelMerges: {
+    preview: async (from, into) => (await client.get(`/cat/modelos/${from}/merge/${into}`)).data,
+    merge: async (from, into, preview, take) =>
+      (await client.post(`/cat/modelos/${from}/merge/${into}`, { from_version: preview.from.version, into_version: preview.into.version, take })).data,
+  } satisfies MergeApi<VersionedMergePreview>,
 
   deleteModelo: async (id: number): Promise<void> => {
     await client.delete(`/cat/modelos/${id}`);

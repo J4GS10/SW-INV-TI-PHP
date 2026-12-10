@@ -30,6 +30,7 @@ final readonly class ComprasController
     public function __construct(
         private Compras $compras,
         private UsuarioActual $actual,
+        private \App\Http\MergeRequest $merges,
     ) {
     }
 
@@ -82,6 +83,21 @@ final readonly class ComprasController
         }
 
         return new JsonResponse($this->compras->cambiarProveedor($id, $d, $this->usuario(), ClienteHttp::ip($request)));
+    }
+
+    /** Qué se movería, qué datos difieren y qué impediría unir `{id}` en `{into}`. */
+    #[Route('/proveedores/{id}/merge/{into}', requirements: ['into' => '\d+'], methods: ['GET'])]
+    #[Autenticado(roles: Roles::ESCRITURA_COMPRAS)]
+    public function supplierMergePreview(int $id, int $into): JsonResponse
+    {
+        return $this->merges->preview(\App\Catalogo\RecordMerge::SUPPLIER, $id, $into);
+    }
+
+    #[Route('/proveedores/{id}/merge/{into}', requirements: ['into' => '\d+'], methods: ['POST'])]
+    #[Autenticado(roles: Roles::ESCRITURA_COMPRAS)]
+    public function mergeSuppliers(int $id, int $into, Request $request): JsonResponse
+    {
+        return $this->merges->merge(\App\Catalogo\RecordMerge::SUPPLIER, $id, $into, $request);
     }
 
     #[Route('/proveedores/{id}', methods: ['DELETE'])]

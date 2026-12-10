@@ -1,4 +1,5 @@
 import client from './axios';
+import type { MergePreview } from '../components/MergeDialog';
 import { apiCache } from './cache';
 import type { UserRole } from '../types/auth';
 
@@ -59,9 +60,7 @@ export interface CatalogoItemInput {
   extras?: Record<string, unknown>;
 }
 
-export interface FusionPrevia {
-  conteos: Record<string, number>;
-  total: number;
+export interface FusionPrevia extends MergePreview {
   modelos_unidos?: number;
 }
 

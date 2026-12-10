@@ -1,4 +1,5 @@
 import client from '../../api/axios';
+import type { MergeApi } from '../../components/MergeDialog';
 
 /** A component of the master catalog: a processor, an operating system, a graphics card… entered once. */
 export interface CatalogComponent {
@@ -62,8 +63,10 @@ export const componentService = {
     (await client.patch(`/components/${id}`, input)).data,
   setActive: async (id: number, active: boolean, row_version: number): Promise<CatalogComponent> =>
     (await client.patch(`/components/${id}`, { active, row_version })).data,
-  merge: async (id: number, into: number): Promise<{ assets: number; models: number; component: CatalogComponent }> =>
-    (await client.post(`/components/${id}/merge`, { into })).data,
+  merges: {
+    preview: async (from, into) => (await client.get(`/components/${from}/merge/${into}`)).data,
+    merge: async (from, into) => (await client.post(`/components/${from}/merge`, { into })).data,
+  } satisfies MergeApi,
   usage: async (specification_type: number, level: UsageLevel, site_id?: number): Promise<ComponentUsage[]> =>
     (await client.get('/components/usage', { params: { specification_type, level, site_id } })).data,
 };

@@ -2365,6 +2365,9 @@
         "CATALOG_SYSTEM_ITEM": "It is a system entry: it cannot be renamed, deactivated or merged.",
         "CATALOG_ITEM_MERGED": "The entry has already been merged into another one.",
         "CATALOG_MERGE_INCOMPATIBLE": "They cannot be merged: they hold different data. Only specifications of the same data type and unit can join.",
+        "CATALOG_MERGE_FIELD_INVALID": "The chosen value no longer differs between the two records. Check the preview again.",
+        "MODEL_MERGE_OTHER_BRAND": "Only models of the same brand can be merged.",
+        "MODEL_MERGE_OTHER_TYPE": "They cannot be merged: their asset types are different.",
         "CATALOG_MERGE_SAME_ITEM": "Choose a different entry as the target.",
         "CATALOG_MERGE_TARGET_INACTIVE": "The target entry is inactive.",
         "CATALOG_MERGE_CONFLICT": "The merge could not be completed: the target already has equivalent records. Please review the duplicates.",
@@ -3862,6 +3865,15 @@
         },
         "refs": {
             "INV_MODELO__MAR_Marca": "Models",
+            "INV_ACTIVO__PRV_Proveedor": "Assets",
+            "INV_LICENCIA__LIC_Proveedor": "Licenses",
+            "PUR_GOODS_RECEIPT__GRC_PRV_SUPPLIER": "Goods receipts",
+            "INV_ACTIVO__MOD_Modelo": "Assets",
+            "INV_CONSUMIBLE_COMPATIBLE__MOD_Modelo": "Compatible consumables",
+            "PUR_GOODS_RECEIPT_LINE__GRL_MOD_MODEL": "Receipt lines",
+            "CAT_MODEL_SPECIFICATION__MSP_MOD_MODEL": "Factory values",
+            "INV_ESPECIFICACION__ESP_CMP_Component": "Assets",
+            "CAT_MODEL_SPECIFICATION__MSP_CMP_COMPONENT": "Model factory values",
             "INV_SOFTWARE__MAR_Marca": "Software",
             "INV_ACTIVO__MAR_Marca": "Assets of those models",
             "INV_MODELO__TCN_Tipo_Conexion": "Models",
@@ -4868,10 +4880,6 @@
         "empty": "No entries match this filter.",
         "no_types": "No specification is picked from the technical catalog.",
         "merge": "Merge",
-        "merge_title": "Merge “{{name}}”",
-        "merge_into": "It is the same as…",
-        "merge_help": "Its {{count}} asset(s) move to the chosen entry and this one becomes inactive. Use it to join duplicates.",
-        "merged": "“{{from}}” was merged into “{{into}}” ({{count}} asset(s)).",
         "merged_chip": "Merged",
         "inactive_chip": "Inactive",
         "deactivate": "Deactivate",
@@ -4995,5 +5003,33 @@
         "confirm": "Swap",
         "done": "Hostnames swapped.",
         "offer": "Swap with {{code}}"
+    },
+    "merge": {
+        "irreversible": "This merge cannot be undone.",
+        "different": "The two records have different data. Choose which one stays:",
+        "keep": "{{value}} (from the target)",
+        "take": "{{value}} (from the merged one)",
+        "added": "The target did not have these and receives them:",
+        "discarded": "Both have these factory values; the target’s stay:",
+        "discarded_value": "“{{into}}” stays; “{{from}}” is discarded",
+        "twins": "These models exist in both brands and will become one: {{names}}.",
+        "clashes": "They cannot be merged until this is corrected:",
+        "clash": {
+            "document": "Document {{name}} is registered with both suppliers ({{from}} and {{into}}).",
+            "serial": "Serial number {{name}} is on two assets: {{from}} and {{into}}.",
+            "model_type": "Model “{{name}}” exists in both brands with a different asset type."
+        },
+        "help_models": "Only models of the same brand and asset type are listed.",
+        "fields": {
+            "tax_id": "Tax ID",
+            "contact": "Contact",
+            "email": "Email",
+            "phone": "Phone",
+            "address": "Address",
+            "asset_type": "Asset type",
+            "release_year": "Release year",
+            "connection_type": "Connection type",
+            "support_end": "End of support"
+        }
     }
 }
