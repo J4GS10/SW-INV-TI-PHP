@@ -10,6 +10,8 @@ import { EmbeddedPageContext } from '../../../components/ui/embeddedPage';
 import { LicenseTypesDialog } from '../../software/LicenseTypesDialog';
 import { CatalogItemsPanel } from './CatalogItemsPanel';
 import { KitsPanel } from './KitsPanel';
+import { useAuth } from '../../../context/auth-context';
+import { usePermissions } from '../../../hooks/usePermissions';
 import { useLiveTick } from '../../../hooks/useLiveRefresh';
 
 const ModelsPage = lazy(() => import('../models/ModelsPage').then((m) => ({ default: m.ModelsPage })));
@@ -17,7 +19,7 @@ const AssetTypesPage = lazy(() => import('../types/AssetTypesPage').then((m) => 
 const LocationsPage = lazy(() => import('../../locations/LocationsPage').then((m) => ({ default: m.LocationsPage })));
 const ComponentsPage = lazy(() => import('../../component-catalog/ComponentsPage').then((m) => ({ default: m.ComponentsPage })));
 
-const GROUPS: CatalogoGrupo[] = ['ACTIVOS', 'MOVIMIENTOS', 'LICENCIAS', 'CONSUMIBLES', 'MANTENIMIENTO', 'UBICACIONES', 'DOCUMENTOS'];
+const GROUPS: CatalogoGrupo[] = ['ACTIVOS', 'MOVIMIENTOS', 'LICENCIAS', 'CONSUMIBLES', 'MANTENIMIENTO', 'UBICACIONES', 'DOCUMENTOS', 'COMPRAS'];
 
 /** Entries that are not standard catalogs: they keep their own screen, shown inside this one. */
 const SPECIAL: Record<string, CatalogoGrupo> = {
@@ -44,6 +46,9 @@ const position = (key: string) => {
 export const CatalogCenterPage = () => {
   const { t } = useTranslation();
   const theme = useTheme();
+  const { user } = useAuth();
+  const { canAdminInventory } = usePermissions();
+  const role = user?.role;
   const compact = useMediaQuery(theme.breakpoints.down('md'));
   const [defs, setDefs] = useState<CatalogoDef[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -58,10 +63,10 @@ export const CatalogCenterPage = () => {
   const groups = useMemo(() => GROUPS.map((group) => ({
     group,
     keys: [
-      ...defs.filter((d) => d.grupo === group).map((d) => d.clave as string),
-      ...Object.entries(SPECIAL).filter(([, g]) => g === group).map(([k]) => k),
+      ...defs.filter((d) => d.grupo === group && !!role && d.administran.includes(role)).map((d) => d.clave as string),
+      ...Object.entries(SPECIAL).filter(([, g]) => canAdminInventory && g === group).map(([k]) => k),
     ].sort((a, b) => position(a) - position(b)),
-  })).filter((g) => g.keys.length > 0), [defs]);
+  })).filter((g) => g.keys.length > 0), [defs, role, canAdminInventory]);
 
   const pedido = params.get('c');
   const requested = pedido !== null ? (ALIAS[pedido] ?? pedido) : null;

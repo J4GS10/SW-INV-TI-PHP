@@ -438,7 +438,10 @@
             "spec_ip": "No es una dirección IP válida (192.168.1.20).",
             "spec_mac": "No es una dirección MAC válida (AA:BB:CC:DD:EE:FF).",
             "spec_imei": "El IMEI tiene 15 dígitos y el último es de control; revíselo.",
-            "spec_phone": "No es un número de teléfono válido (+502 5555 1234)."
+            "spec_phone": "No es un número de teléfono válido (+502 5555 1234).",
+            "order_required": "Indique la orden de compra.",
+            "order_invalid": "Formato: OC, país, año y 4 dígitos, como OCGT260007.",
+            "order_country": "La orden debe ser del país de la sede (OC{{country}}…)."
         },
         "purchase_section": "Lo que registró Compras",
         "purchase_section_help": "Documento, notas y archivos con los que llegó el ingreso.",
@@ -448,7 +451,24 @@
         "no_files": "Compras no adjuntó archivos.",
         "download": "Descargar",
         "download_file": "Descargar {{name}}",
-        "files_restricted": "Solo Compras, Administración de TI y Auditoría abren los archivos: pueden mostrar precios."
+        "files_restricted": "Solo Compras, Administración de TI y Auditoría abren los archivos: pueden mostrar precios.",
+        "origin": "Origen del ingreso",
+        "origin_help": "Define qué documentos se piden.",
+        "purchase_order": "Orden de compra",
+        "purchase_order_help": "El código del correo con el que se hizo la compra.",
+        "donor": "Donante",
+        "donor_help": "Persona u organización que lo entrega.",
+        "replaced_asset": "Equipo reemplazado",
+        "replaced_help": "El equipo que se devuelve al proveedor.",
+        "replaced_type": "Escriba el código o la serie.",
+        "replaced_notice": "Al confirmar se pedirá la baja de {{code}} por garantía. La aprueba otro administrador de TI.",
+        "attachment": "Archivo adjunto",
+        "attachment_missing": "Este origen exige un documento adjunto: sin él no se puede confirmar.",
+        "file_added": "Archivo agregado.",
+        "lines_no_value": "Este origen no tiene valor contable: los productos entran sin costo.",
+        "warnings": {
+            "PURCHASE_ORDER_YEAR_DIFFERS": "La orden es de otro año. Revise que sea la correcta."
+        }
     },
     "field_names": {
         "SYS_Color_Fondo": "Color de fondo",
@@ -934,7 +954,10 @@
         "access": {
             "General": "General",
             "Restringido": "Restringido"
-        }
+        },
+        "field_currency": "Moneda local",
+        "currency_help": "Se propone en los ingresos de sus sedes. Dólares y francos siempre se aceptan.",
+        "no_currency": "Sin definir"
     },
     "operations": {
         "sections": {
@@ -1695,7 +1718,8 @@
         "recv_justification_help": "Mínimo 5 caracteres. Queda registrada y se notifica a los administradores.",
         "close_requested": "El cierre con faltante quedó pendiente de aprobación de otro administrador de TI.",
         "cancel_requested": "La cancelación quedó pendiente de aprobación de otro administrador de TI.",
-        "err_provider_has_receipts": "No se puede eliminar porque tiene ingresos a bodega asociados."
+        "err_provider_has_receipts": "No se puede eliminar porque tiene ingresos a bodega asociados.",
+        "currency_pen": "Soles (PEN)"
     },
     "directory": {
         "title": "Directorio y notificaciones",
@@ -2467,7 +2491,16 @@
         "SUPPLIER_TAX_ID_ALREADY_EXISTS": "Ya existe un proveedor con esa identificación fiscal.",
         "SPECIFICATION_VALUE_INVALID_PHONE": "No es un número de teléfono válido (+502 5555 1234).",
         "PHONE_LINE_ALREADY_EXISTS": "Otro equipo en servicio ya tiene ese número de línea.",
-        "SUPPLIER_TAX_ID_INVALID": "El NIT no es válido: revise el número y su dígito verificador (1234567-8). Si el proveedor es de otro país, indique el país de su teléfono."
+        "SUPPLIER_TAX_ID_INVALID": "El NIT no es válido: revise el número y su dígito verificador (1234567-8). Si el proveedor es de otro país, indique el país de su teléfono.",
+        "PURCHASE_ORDER_INVALID": "La orden de compra no es válida: OC, país, año y 4 dígitos, como OCGT260007.",
+        "PURCHASE_ORDER_COUNTRY_MISMATCH": "La orden de compra es de otro país que la sede.",
+        "GOODS_RECEIPT_CURRENCY_NOT_FOR_SITE": "Esa moneda no se usa en la sede: elija la local, dólares o francos.",
+        "GOODS_RECEIPT_REQUIRES_ATTACHMENT": "Adjunte el documento que exige este origen antes de confirmar.",
+        "GOODS_RECEIPT_REQUIRES_REPLACED_ASSET": "Indique el equipo que se reemplaza.",
+        "GOODS_RECEIPT_REQUIRES_PURCHASE_ORDER": "Indique la orden de compra.",
+        "GOODS_RECEIPT_REQUIRES_DONOR": "Indique quién hace la donación.",
+        "GOODS_RECEIPT_ORIGIN_NOT_FOUND": "Ese origen del ingreso ya no está disponible.",
+        "GOODS_RECEIPT_REPLACED_ASSET_DECOMMISSIONED": "El equipo reemplazado ya está dado de baja."
     },
     "catalog": {
         "states": {
@@ -3641,7 +3674,8 @@
             "CONSUMIBLES": "Consumibles",
             "MANTENIMIENTO": "Mantenimiento",
             "UBICACIONES": "Ubicaciones",
-            "DOCUMENTOS": "Documentos"
+            "DOCUMENTOS": "Documentos",
+            "COMPRAS": "Compras"
         },
         "catalogs": {
             "marcas": "Marcas",
@@ -3667,7 +3701,9 @@
             "tipos-activo": "Tipos de activo",
             "tipos-licencia": "Tipos de licencia",
             "ubicaciones": "Ubicaciones",
-            "componentes": "Catálogo técnico"
+            "componentes": "Catálogo técnico",
+            "origenes-ingreso": "Orígenes del ingreso",
+            "condiciones-activo": "Condición del activo"
         },
         "hints": {
             "tipos-activo": "Empiece aquí. Cada tipo (Laptop, Monitor, Impresora) se configura en una sola pantalla: su código, qué se anota de cada equipo y qué componentes internos lleva, y cuáles se exigen al registrarlo. La columna Estado dice si ya sirve para registrar activos.",
@@ -3680,7 +3716,9 @@
             "motivos-movimiento": "Por qué se asigna, presta, transfiere o devuelve un equipo. «Aplica a» limita en qué movimiento se ofrece.",
             "motivos-baja": "El código se guarda en el historial de la baja; los de sistema no se pueden cambiar.",
             "marcas": "Fusione las marcas duplicadas (p. ej. «Kingstom» en «Kingston»): sus modelos y equipos pasan a la marca correcta.",
-            "componentes": "Cada procesador, sistema operativo o tarjeta gráfica se registra una sola vez y los activos lo eligen de aquí. Así los reportes («¿cuántas personas tienen un Core i7 de 11.ª generación?») no mezclan escrituras distintas."
+            "componentes": "Cada procesador, sistema operativo o tarjeta gráfica se registra una sola vez y los activos lo eligen de aquí. Así los reportes («¿cuántas personas tienen un Core i7 de 11.ª generación?») no mezclan escrituras distintas.",
+            "origenes-ingreso": "De dónde viene lo que llega a bodega. Cada origen decide qué se exige al registrarlo; lo que no exige queda opcional.",
+            "condiciones-activo": "Con qué estado físico entra un equipo. Cada origen del ingreso propone el suyo."
         },
         "name": "Nombre",
         "description": "Descripción",
@@ -3756,7 +3794,15 @@
             "UME_Unidad": "Unidad",
             "TES_Data_Type": "Tipo de dato",
             "TES_Min_Value": "Mínimo",
-            "TES_Max_Value": "Máximo"
+            "TES_Max_Value": "Máximo",
+            "OIN_Exige_Orden": "Exige orden de compra",
+            "OIN_Exige_Factura": "Exige factura",
+            "OIN_Exige_Proveedor": "Exige proveedor",
+            "OIN_Valor_Contable": "Tiene valor contable",
+            "OIN_Exige_Reemplazo": "Exige equipo reemplazado",
+            "OIN_Exige_Adjunto": "Exige documento adjunto",
+            "OIN_Exige_Donante": "Exige donante",
+            "CAC_Condicion": "Condición del equipo"
         },
         "applies": {
             "ALL": "Todos los movimientos",
@@ -3783,7 +3829,10 @@
             "INV_DETALLE_MANT__AMA_Accion": "Acciones registradas",
             "INV_AREA__TAR_Tipo_Area": "Áreas",
             "INV_EVIDENCIA__TEV_Tipo_Evidencia": "Evidencias",
-            "INV_ADJUNTO__ADJ_Categoria": "Adjuntos"
+            "INV_ADJUNTO__ADJ_Categoria": "Adjuntos",
+            "PUR_GOODS_RECEIPT__GRC_OIN_ORIGIN": "Ingresos a bodega",
+            "INV_ACTIVO__CAC_Condicion": "Activos",
+            "INV_ORIGEN_INGRESO__CAC_Condicion": "Orígenes del ingreso"
         },
         "kit_license": "Licencia",
         "kit_add_license": "Agregar licencia",
@@ -3970,6 +4019,17 @@
             "PERSONA": "Por persona (usuario nominal)",
             "CONCURRENTE": "Concurrente",
             "SITIO": "Por sitio / ilimitada"
+        },
+        "origenes-ingreso": {
+            "COMPRA": "Compra con orden",
+            "CAJA_CHICA": "Caja chica",
+            "DONACION": "Donación",
+            "GARANTIA": "Garantía o reposición"
+        },
+        "condiciones-activo": {
+            "NUEVO": "Nuevo",
+            "USADO": "Usado",
+            "REACONDICIONADO": "Reacondicionado"
         }
     },
     "row_actions": {

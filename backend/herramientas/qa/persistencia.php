@@ -216,7 +216,8 @@ function write(Api $api, Connection $db, string $mailpit): void
     $model = $api->ok(201, 'POST', '/api/v1/goods-receipts/catalog/models', $technician, ['asset_type_id' => $type, 'brand' => "Marca {$tag}", 'model' => "Modelo {$tag}"])['model_id'];
     $today = (new DateTimeImmutable('now', new DateTimeZone('America/Guatemala')))->format('Y-m-d');
     $document = 'PERSIST-'.$tag;
-    $receipt = $api->ok(201, 'POST', '/api/v1/goods-receipts', $buying, ['supplier_id' => $supplier, 'document_number' => $document, 'received_date' => $today, 'site_id' => $site, 'currency' => 'GTQ',
+    $country = array_column($api->ok(200, 'GET', '/api/v1/org/sedes', $buying), 'pais_iso', 'SED_Sede')[$site] ?? 'GT';
+    $receipt = $api->ok(201, 'POST', '/api/v1/goods-receipts', $buying, ['supplier_id' => $supplier, 'document_number' => $document, 'purchase_order' => 'OC'.$country.substr($today, 2, 2).'0001', 'received_date' => $today, 'site_id' => $site, 'currency' => 'GTQ',
         'lines' => [['item_text' => 'Laptop persistencia', 'quantity' => 1, 'unit_cost' => '1000.00', 'warranty_months' => 12]]], ['Idempotency-Key' => bin2hex(random_bytes(16))]);
     $attachmentBytes = png(30);
     $attachment = $api->ok(201, 'POST', "/api/v1/adjuntos/ingresos/{$receipt['id']}", $buying, upload: $attachmentBytes);

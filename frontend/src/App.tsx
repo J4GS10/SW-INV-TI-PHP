@@ -346,9 +346,13 @@ const ThemedApp = () => {
                     <Route path="/compras/proveedores" element={<ProvidersPage />}/>
                   </Route>
 
+                  {/* Compras solo ve aquí sus propios catálogos (orígenes del ingreso). */}
+                  <Route element={<ProtectedRoute allowedRoles={PURCHASE_WRITE_ROLES}/>}>
+                    <Route path="/config/catalogos" element={<CatalogCenterPage />}/>
+                  </Route>
+
                   <Route element={<ProtectedRoute allowedRoles={INVENTORY_ADMIN_ROLES}/>}>
                     <Route path="/operaciones/alta-empleado" element={<OnboardingPage />}/>
-                    <Route path="/config/catalogos" element={<CatalogCenterPage />}/>
                     <Route path="/config/importar" element={<ImportAssetsPage />}/>
                     <Route path="/config/marcas" element={<Navigate to="/config/catalogos?c=marcas" replace />}/>
                     <Route path="/config/ubicaciones" element={<Navigate to="/config/catalogos?c=ubicaciones" replace />}/>

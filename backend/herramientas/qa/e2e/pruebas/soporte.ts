@@ -286,3 +286,9 @@ export async function recargar(page: Page): Promise<void> {
     }
   }
 }
+
+/** Llena la orden de compra con el ejemplo del campo, que ya trae el país de la sede y el año. */
+export async function llenarOrdenDeCompra(pagina: Page) {
+  const campo = pagina.getByLabel('Orden de compra');
+  await campo.fill((await campo.getAttribute('placeholder')) ?? '');
+}

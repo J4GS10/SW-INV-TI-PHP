@@ -15,6 +15,7 @@ final class Entidades
         return new Entidad('INV_PAIS', 'PAI_Pais', [
             Campo::texto('PAI_Nombre', true, 2, 100),
             Campo::texto('PAI_Codigo_ISO', true, 2, 5),
+            Campo::texto('PAI_Moneda', false, 3, 3),
         ]);
     }
 

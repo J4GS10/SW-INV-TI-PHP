@@ -438,7 +438,10 @@
             "spec_ip": "Not a valid IP address (192.168.1.20).",
             "spec_mac": "Not a valid MAC address (AA:BB:CC:DD:EE:FF).",
             "spec_imei": "An IMEI has 15 digits and the last one is a check digit; please check it.",
-            "spec_phone": "Not a valid phone number (+502 5555 1234)."
+            "spec_phone": "Not a valid phone number (+502 5555 1234).",
+            "order_required": "Enter the purchase order.",
+            "order_invalid": "Format: OC, country, year and 4 digits, as in OCGT260007.",
+            "order_country": "The order must be from the site's country (OC{{country}}…)."
         },
         "purchase_section": "What Purchasing registered",
         "purchase_section_help": "Document, notes and files the receipt arrived with.",
@@ -448,7 +451,24 @@
         "no_files": "Purchasing attached no files.",
         "download": "Download",
         "download_file": "Download {{name}}",
-        "files_restricted": "Only Purchasing, IT Administration and Audit open the files: they may show prices."
+        "files_restricted": "Only Purchasing, IT Administration and Audit open the files: they may show prices.",
+        "origin": "Receipt origin",
+        "origin_help": "It sets which documents are required.",
+        "purchase_order": "Purchase order",
+        "purchase_order_help": "The code in the email used to place the order.",
+        "donor": "Donor",
+        "donor_help": "Person or organization giving it.",
+        "replaced_asset": "Replaced asset",
+        "replaced_help": "The asset returned to the supplier.",
+        "replaced_type": "Type the code or the serial number.",
+        "replaced_notice": "Confirming will request the disposal of {{code}} under warranty. Another IT administrator approves it.",
+        "attachment": "Attached file",
+        "attachment_missing": "This origin requires an attached document: it cannot be confirmed without one.",
+        "file_added": "File added.",
+        "lines_no_value": "This origin has no book value: the products enter at no cost.",
+        "warnings": {
+            "PURCHASE_ORDER_YEAR_DIFFERS": "The order is from another year. Check that it is the right one."
+        }
     },
     "field_names": {
         "SYS_Color_Fondo": "Background color",
@@ -934,7 +954,10 @@
         "access": {
             "General": "General",
             "Restringido": "Restricted"
-        }
+        },
+        "field_currency": "Local currency",
+        "currency_help": "Suggested in the receipts of its sites. Dollars and francs are always accepted.",
+        "no_currency": "Not set"
     },
     "operations": {
         "sections": {
@@ -1695,7 +1718,8 @@
         "recv_justification_help": "At least 5 characters. It is recorded and notified to the administrators.",
         "close_requested": "Closing with shortage is awaiting approval by another IT administrator.",
         "cancel_requested": "The cancellation is awaiting approval by another IT administrator.",
-        "err_provider_has_receipts": "It cannot be deleted because it has goods receipts."
+        "err_provider_has_receipts": "It cannot be deleted because it has goods receipts.",
+        "currency_pen": "Peruvian soles (PEN)"
     },
     "directory": {
         "title": "Directory & notifications",
@@ -2467,7 +2491,16 @@
         "SUPPLIER_TAX_ID_ALREADY_EXISTS": "A supplier with that tax ID already exists.",
         "SPECIFICATION_VALUE_INVALID_PHONE": "Not a valid phone number (+502 5555 1234).",
         "PHONE_LINE_ALREADY_EXISTS": "Another device in service already has that phone line.",
-        "SUPPLIER_TAX_ID_INVALID": "Invalid NIT: check the number and its check digit (1234567-8). For a supplier from another country, set the country of its phone."
+        "SUPPLIER_TAX_ID_INVALID": "Invalid NIT: check the number and its check digit (1234567-8). For a supplier from another country, set the country of its phone.",
+        "PURCHASE_ORDER_INVALID": "The purchase order is not valid: OC, country, year and 4 digits, as in OCGT260007.",
+        "PURCHASE_ORDER_COUNTRY_MISMATCH": "The purchase order is from a different country than the site.",
+        "GOODS_RECEIPT_CURRENCY_NOT_FOR_SITE": "That currency is not used at the site: choose the local one, dollars or francs.",
+        "GOODS_RECEIPT_REQUIRES_ATTACHMENT": "Attach the document this origin requires before confirming.",
+        "GOODS_RECEIPT_REQUIRES_REPLACED_ASSET": "Choose the asset being replaced.",
+        "GOODS_RECEIPT_REQUIRES_PURCHASE_ORDER": "Enter the purchase order.",
+        "GOODS_RECEIPT_REQUIRES_DONOR": "Enter who is making the donation.",
+        "GOODS_RECEIPT_ORIGIN_NOT_FOUND": "That receipt origin is no longer available.",
+        "GOODS_RECEIPT_REPLACED_ASSET_DECOMMISSIONED": "The replaced asset has already been decommissioned."
     },
     "catalog": {
         "states": {
@@ -3641,7 +3674,8 @@
             "CONSUMIBLES": "Consumables",
             "MANTENIMIENTO": "Maintenance",
             "UBICACIONES": "Locations",
-            "DOCUMENTOS": "Documents"
+            "DOCUMENTOS": "Documents",
+            "COMPRAS": "Purchasing"
         },
         "catalogs": {
             "marcas": "Brands",
@@ -3667,7 +3701,9 @@
             "tipos-activo": "Asset types",
             "tipos-licencia": "License types",
             "ubicaciones": "Locations",
-            "componentes": "Technical catalog"
+            "componentes": "Technical catalog",
+            "origenes-ingreso": "Receipt origins",
+            "condiciones-activo": "Asset condition"
         },
         "hints": {
             "tipos-activo": "Start here. Each type (Laptop, Monitor, Printer) is set up on a single screen: its code, what is recorded for each device and which internal components it has, and which ones are required when registering it. The Status column says whether it is ready to register assets.",
@@ -3680,7 +3716,9 @@
             "motivos-movimiento": "Why equipment is assigned, lent, transferred or returned. “Applies to” limits where each reason is offered.",
             "motivos-baja": "The code is stored in the disposal history; system entries cannot be changed.",
             "marcas": "Merge duplicated brands (for example “Kingstom” into “Kingston”): their models and assets move to the right brand.",
-            "componentes": "Each processor, operating system or graphics card is entered once and assets pick it from here, so reports (“how many people have an 11th-gen Core i7?”) never mix different spellings."
+            "componentes": "Each processor, operating system or graphics card is entered once and assets pick it from here, so reports (“how many people have an 11th-gen Core i7?”) never mix different spellings.",
+            "origenes-ingreso": "Where what reaches storage comes from. Each origin decides what is required when registering it; the rest is optional.",
+            "condiciones-activo": "The physical condition an asset enters with. Each receipt origin sets its own."
         },
         "name": "Name",
         "description": "Description",
@@ -3756,7 +3794,15 @@
             "UME_Unidad": "Unit",
             "TES_Data_Type": "Data type",
             "TES_Min_Value": "Minimum",
-            "TES_Max_Value": "Maximum"
+            "TES_Max_Value": "Maximum",
+            "OIN_Exige_Orden": "Requires purchase order",
+            "OIN_Exige_Factura": "Requires invoice",
+            "OIN_Exige_Proveedor": "Requires supplier",
+            "OIN_Valor_Contable": "Has book value",
+            "OIN_Exige_Reemplazo": "Requires replaced asset",
+            "OIN_Exige_Adjunto": "Requires attached document",
+            "OIN_Exige_Donante": "Requires donor",
+            "CAC_Condicion": "Asset condition"
         },
         "applies": {
             "ALL": "All movements",
@@ -3783,7 +3829,10 @@
             "INV_DETALLE_MANT__AMA_Accion": "Recorded actions",
             "INV_AREA__TAR_Tipo_Area": "Areas",
             "INV_EVIDENCIA__TEV_Tipo_Evidencia": "Evidence",
-            "INV_ADJUNTO__ADJ_Categoria": "Attachments"
+            "INV_ADJUNTO__ADJ_Categoria": "Attachments",
+            "PUR_GOODS_RECEIPT__GRC_OIN_ORIGIN": "Goods receipts",
+            "INV_ACTIVO__CAC_Condicion": "Assets",
+            "INV_ORIGEN_INGRESO__CAC_Condicion": "Receipt origins"
         },
         "kit_license": "License",
         "kit_add_license": "Add license",
@@ -3970,6 +4019,17 @@
             "PERSONA": "Per person (named user)",
             "CONCURRENTE": "Concurrent",
             "SITIO": "Site / unlimited"
+        },
+        "origenes-ingreso": {
+            "COMPRA": "Purchase with order",
+            "CAJA_CHICA": "Petty cash",
+            "DONACION": "Donation",
+            "GARANTIA": "Warranty or replacement"
+        },
+        "condiciones-activo": {
+            "NUEVO": "New",
+            "USADO": "Used",
+            "REACONDICIONADO": "Refurbished"
         }
     },
     "row_actions": {

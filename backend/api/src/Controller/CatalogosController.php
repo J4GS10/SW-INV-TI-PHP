@@ -11,6 +11,7 @@ use App\Catalogo\CatalogoGenerico;
 use App\Catalogo\RegistroCatalogos;
 use App\Crud\Campo;
 use App\Crud\Operaciones;
+use App\Dominio\ErrorDominio;
 use App\Dominio\Roles;
 use App\Validacion\Entrada;
 use App\Seguridad\Autenticado;
@@ -152,9 +153,10 @@ final readonly class CatalogosController
     }
 
     #[Route('/{clave}', methods: ['POST'])]
-    #[Autenticado(roles: Roles::ADMIN)]
+    #[Autenticado(roles: Roles::ESCRITURA_COMPRAS)]
     public function crearItem(string $clave, Request $r): JsonResponse
     {
+        $this->exigirAdministrador($clave);
         $datos = $this->datosItem($r, true);
 
         return new JsonResponse($this->catalogos->crear($clave, $datos, $this->auditor($r)), 201);
@@ -162,9 +164,10 @@ final readonly class CatalogosController
 
     #[Route('/{clave}/{item}', methods: ['PATCH'], requirements: ['item' => '[^/]+'])]
     #[Versioned(catalog: 'clave', parameter: 'item')]
-    #[Autenticado(roles: Roles::ADMIN)]
+    #[Autenticado(roles: Roles::ESCRITURA_COMPRAS)]
     public function editarItem(string $clave, Request $r): JsonResponse
     {
+        $this->exigirAdministrador($clave);
         $id = Peticion::enteroDeRuta($r, 'item');
         $datos = $this->datosItem($r, false);
 
@@ -172,9 +175,10 @@ final readonly class CatalogosController
     }
 
     #[Route('/{clave}/reordenar', methods: ['POST'], priority: 5)]
-    #[Autenticado(roles: Roles::ADMIN)]
+    #[Autenticado(roles: Roles::ESCRITURA_COMPRAS)]
     public function reordenar(string $clave, Request $r): Response
     {
+        $this->exigirAdministrador($clave);
         $entrada = Peticion::json($r);
         $ids = $entrada->lista('ids', 500);
         if (null === $ids) {
@@ -195,20 +199,32 @@ final readonly class CatalogosController
 
     /** Cuántos registros se moverán si se fusiona `origen` en `destino`. */
     #[Route('/{clave}/{origen}/fusionar/{destino}', methods: ['GET'])]
-    #[Autenticado(roles: Roles::ADMIN)]
+    #[Autenticado(roles: Roles::ESCRITURA_COMPRAS)]
     public function previaFusion(string $clave, Request $r): JsonResponse
     {
+        $this->exigirAdministrador($clave);
+
         return new JsonResponse($this->catalogos->previaFusion($clave, Peticion::enteroDeRuta($r, 'origen'), Peticion::enteroDeRuta($r, 'destino')));
     }
 
     #[Route('/{clave}/{origen}/fusionar/{destino}', methods: ['POST'])]
-    #[Autenticado(roles: Roles::ADMIN)]
+    #[Autenticado(roles: Roles::ESCRITURA_COMPRAS)]
     public function fusionar(string $clave, Request $r): JsonResponse
     {
+        $this->exigirAdministrador($clave);
+
         return new JsonResponse($this->catalogos->fusionar($clave, Peticion::enteroDeRuta($r, 'origen'), Peticion::enteroDeRuta($r, 'destino'), $this->auditor($r)));
     }
 
     // ── apoyo ───────────────────────────────────────────────────────────────
+
+    /** Cada catálogo dice quién lo administra (RegistroCatalogos, «roles»): Compras, solo los suyos. */
+    private function exigirAdministrador(string $clave): void
+    {
+        if (!\in_array($this->actual->usuario()->rol, RegistroCatalogos::definicion($clave)['roles'], true)) {
+            throw ErrorDominio::prohibido('INSUFFICIENT_PERMISSIONS');
+        }
+    }
 
     /** @return array<string, mixed> */
     private function datosItem(Request $r, bool $creacion): array

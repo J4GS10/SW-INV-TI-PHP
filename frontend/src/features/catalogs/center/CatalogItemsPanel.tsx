@@ -18,7 +18,7 @@ import { getApiErrorMessage } from '../../../api/errors';
 import { DataTableShell } from '../../../components/ui';
 import { SearchInput } from '../../../components/SearchInput';
 import { CatalogField } from '../../../components/CatalogField';
-import { usePermissions } from '../../../hooks/usePermissions';
+import { useAuth } from '../../../context/auth-context';
 import { catalogItemLabel } from '../../../utils/catalogLabels';
 import { mergeAtomicValues } from '../../../utils/atomicValues';
 import { MergeDialog } from './MergeDialog';
@@ -79,7 +79,8 @@ const SpecUsage = ({ uso }: { uso?: { tipos: number; valores: string[] } }) => {
 export const CatalogItemsPanel = ({ def }: Props) => {
   const { t } = useTranslation();
   const { enqueueSnackbar } = useSnackbar();
-  const { canAdminInventory } = usePermissions();
+  const { user } = useAuth();
+  const canEdit = !!user && def.administran.includes(user.role);
   const [items, setItems] = useState<CatalogoItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [busqueda, setBusqueda] = useState('');
@@ -195,7 +196,7 @@ export const CatalogItemsPanel = ({ def }: Props) => {
 
   const extra = (item: CatalogoItem, e: CatalogoExtraDef) => {
     const valor = item.extras[e.columna];
-    const bloqueado = !canAdminInventory;
+    const bloqueado = !canEdit;
     if (e.tipo === 'bool') {
       return (
         <FormControlLabel
@@ -257,12 +258,12 @@ export const CatalogItemsPanel = ({ def }: Props) => {
   };
 
   const descripcion = (item: CatalogoItem) => (
-    <CampoEnLinea key={item.descripcion ?? ''} value={item.descripcion ?? ''} max={255} disabled={!canAdminInventory}
+    <CampoEnLinea key={item.descripcion ?? ''} value={item.descripcion ?? ''} max={255} disabled={!canEdit}
       placeholder={ancha ? t('catalog_center.description') : undefined}
       onSave={(v) => void guardar(item, { descripcion: v || null })} />
   );
 
-  const fusionar = (item: CatalogoItem) => canAdminInventory && !item.sistema && item.activo && hayDuplicables && (
+  const fusionar = (item: CatalogoItem) => canEdit && !item.sistema && item.activo && hayDuplicables && (
     <Tooltip title={t('catalog_center.merge_hint')}>
       <Button size="small" color="inherit" startIcon={<CallMergeIcon />} onClick={() => setFusion(item)} sx={{ whiteSpace: 'nowrap' }}>
         {t('catalog_center.merge')}
@@ -288,7 +289,7 @@ export const CatalogItemsPanel = ({ def }: Props) => {
         <FormControlLabel control={<Switch checked={inactivos} onChange={(e) => setInactivos(e.target.checked)} />}
           label={t('catalog_center.show_inactive')} />
       </Stack>
-      {canAdminInventory && (
+      {canEdit && (
         <Stack direction="row" spacing={1} sx={{ mb: 1.5 }} alignItems="flex-start">
           <TextField size="small" fullWidth value={nuevo} label={t('catalog_center.new_item')}
             helperText={porAgregar.length > 1 ? t('catalog_center.will_add', { count: porAgregar.length, names: porAgregar.join(' · ') }) : t('catalog_center.new_item_help')}
@@ -309,13 +310,13 @@ export const CatalogItemsPanel = ({ def }: Props) => {
         renderRow={(item) => (
           <TableRow
             key={item.id}
-            draggable={canAdminInventory && !busqueda}
+            draggable={canEdit && !busqueda}
             onDragStart={() => setArrastrando(item.id)}
             onDragOver={(e) => e.preventDefault()}
             onDrop={() => void soltar(item.id)}
             sx={{ opacity: item.activo ? 1 : 0.55, '&:hover': { bgcolor: 'action.hover' } }}
           >
-            <TableCell sx={{ cursor: canAdminInventory && !busqueda ? 'grab' : 'default', color: 'text.disabled', px: 1 }}>
+            <TableCell sx={{ cursor: canEdit && !busqueda ? 'grab' : 'default', color: 'text.disabled', px: 1 }}>
               <DragIndicatorIcon fontSize="small" />
             </TableCell>
             <TableCell sx={{ minWidth: ancha ? 210 : 150 }}>
@@ -327,7 +328,7 @@ export const CatalogItemsPanel = ({ def }: Props) => {
                   </Tooltip>
                 </Stack>
               ) : (
-                <CampoEnLinea key={item.nombre} value={item.nombre} max={def.largo_nombre} disabled={!canAdminInventory || !!item.fusionado_en}
+                <CampoEnLinea key={item.nombre} value={item.nombre} max={def.largo_nombre} disabled={!canEdit || !!item.fusionado_en}
                   onSave={(v) => v && void guardar(item, { nombre: v })} />
               )}
               {clave === SPEC_TYPES && <SpecUsage uso={usoEspec.get(item.id)} />}
@@ -351,7 +352,7 @@ export const CatalogItemsPanel = ({ def }: Props) => {
                   )}
                 </Stack>
                 <Button size="small" startIcon={<TuneIcon />} onClick={() => setConfigurando(item)}>
-                  {canAdminInventory ? t('catalog_center.requested.configure') : t('catalog_center.requested.view')}
+                  {canEdit ? t('catalog_center.requested.configure') : t('catalog_center.requested.view')}
                 </Button>
               </TableCell>
             )}
@@ -365,7 +366,7 @@ export const CatalogItemsPanel = ({ def }: Props) => {
             <TableCell align="right" sx={{ color: 'text.secondary' }}>{item.uso}</TableCell>
             <TableCell align="center">
               <Switch size="small" checked={item.activo}
-                disabled={!canAdminInventory || item.sistema || !!item.fusionado_en}
+                disabled={!canEdit || item.sistema || !!item.fusionado_en}
                 onChange={(e) => void guardar(item, { activo: e.target.checked })}
                 slotProps={{ input: { 'aria-label': t('catalog_center.active') } }} />
               {ancha && <Box sx={{ mt: 0.5 }}>{fusionar(item)}</Box>}
@@ -378,7 +379,7 @@ export const CatalogItemsPanel = ({ def }: Props) => {
         {t('catalog_center.drag_hint')} {hayDuplicables && t('catalog_center.merge_hint')}
       </Typography>
 
-      <ExtrasDialog def={def} item={configurando} disabled={!canAdminInventory} onClose={() => setConfigurando(null)}
+      <ExtrasDialog def={def} item={configurando} disabled={!canEdit} onClose={() => setConfigurando(null)}
         onSave={async (extras) => { if (configurando) await guardar(configurando, { extras }); }} />
       <MergeDialog
         open={!!fusion} clave={clave} origen={fusion} items={destinosDeFusion(fusion)}

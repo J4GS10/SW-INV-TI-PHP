@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Autocomplete, Box, Button, IconButton, MenuItem, Stack, TextField, Tooltip, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
@@ -15,6 +15,11 @@ import { useSedes } from '../../hooks/useSedes';
 import { procurementService } from '../procurement/procurementService';
 import type { Proveedor } from '../../types/procurement';
 import { goodsReceiptService, receiptRules } from './goodsReceiptService';
+import type { OriginRequirements, ReceiptOrigin, ReplaceableAsset } from './goodsReceiptService';
+import { ReplacedAssetField } from './ReplacedAssetField';
+import { currenciesForSite, normalizePurchaseOrder, orderYearDiffers, purchaseOrderProblem } from './purchaseOrder';
+import { CURRENCIES } from '../../utils/currency';
+import { catalogCodeLabel } from '../../utils/catalogLabels';
 import { DateField } from '../../components/ui/DateField';
 
 interface LineDraft {
@@ -26,6 +31,10 @@ interface LineDraft {
 }
 
 interface ReceiptDraft {
+  originId: number | null;
+  purchaseOrder: string;
+  donor: string;
+  replaced: ReplaceableAsset | null;
   supplierId: number | null;
   documentNumber: string;
   receivedDate: string;
@@ -35,7 +44,8 @@ interface ReceiptDraft {
   lines: Omit<LineDraft, 'key'>[];
 }
 
-const CURRENCIES = ['GTQ', 'USD', 'CHF'];
+/** A purchase, until the origins load: the same the server assumes when none is sent. */
+const PURCHASE: OriginRequirements = { purchase_order: true, invoice: true, supplier: true, book_value: true, replaced_asset: false, attachment: false, donor: false };
 let nextKey = 1;
 const emptyLine = (): LineDraft => ({ key: nextKey++, item_text: '', quantity: '1', unit_cost: '', warranty_months: '' });
 
@@ -45,6 +55,11 @@ export const GoodsReceiptFormPage = () => {
   const navigate = useNavigate();
   const { enqueueSnackbar } = useSnackbar();
   const { sedes, loading: loadingSedes } = useSedes();
+  const [origins, setOrigins] = useState<ReceiptOrigin[]>([]);
+  const [originId, setOriginId] = useState<number | null>(null);
+  const [purchaseOrder, setPurchaseOrder] = useState('');
+  const [donor, setDonor] = useState('');
+  const [replaced, setReplaced] = useState<ReplaceableAsset | null>(null);
   const [suppliers, setSuppliers] = useState<Proveedor[]>([]);
   const [supplierId, setSupplierId] = useState<number | null>(null);
   const [supplierText, setSupplierText] = useState('');
@@ -57,7 +72,7 @@ export const GoodsReceiptFormPage = () => {
   const [lines, setLines] = useState<LineDraft[]>([emptyLine()]);
   const [file, setFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
-  const dirty = !saving && (!!documentNumber.trim() || !!notes.trim() || !!file || lines.some((l) => !!l.item_text.trim()));
+  const dirty = !saving && (!!documentNumber.trim() || !!purchaseOrder.trim() || !!donor.trim() || !!replaced || !!notes.trim() || !!file || lines.some((l) => !!l.item_text.trim()));
   useUnsavedChanges(dirty, t('common.unsaved_leave'));
   const idempotencyKey = useRef(crypto.randomUUID());
 
@@ -65,11 +80,15 @@ export const GoodsReceiptFormPage = () => {
   const restored = useRef(false);
   const touched = useRef({ site: false, currency: false });
   const draft = useFormDraft<ReceiptDraft>({
-    form: 'goods-receipt', version: 1, dirty, warnOnLeave: false,
-    values: { supplierId, documentNumber, receivedDate, site, currency, notes, lines: lines.map((line) => ({ item_text: line.item_text, quantity: line.quantity, unit_cost: line.unit_cost, warranty_months: line.warranty_months })) },
+    form: 'goods-receipt', version: 2, dirty, warnOnLeave: false,
+    values: { originId, purchaseOrder, donor, replaced, supplierId, documentNumber, receivedDate, site, currency, notes, lines: lines.map((line) => ({ item_text: line.item_text, quantity: line.quantity, unit_cost: line.unit_cost, warranty_months: line.warranty_months })) },
     onRestore: (values) => {
       restored.current = true;
       touched.current = { site: true, currency: true };
+      setOriginId(values.originId);
+      setPurchaseOrder(values.purchaseOrder);
+      setDonor(values.donor);
+      setReplaced(values.replaced);
       setSupplierId(values.supplierId);
       setDocumentNumber(values.documentNumber);
       setReceivedDate(values.receivedDate);
@@ -91,20 +110,32 @@ export const GoodsReceiptFormPage = () => {
   useEffect(() => {
     // Valores sugeridos (proveedor, moneda, fecha, sede): si no llegan, el formulario se llena a mano.
     goodsReceiptService.formContext().then((context) => {
+      setOrigins(context.origins);
+      const purchase = context.origins.find((o) => o.code === 'COMPRA') ?? context.origins[0];
+      setOriginId((current) => (context.origins.some((o) => o.id === current) ? current : purchase?.id ?? null));
       if (restored.current) return;
       setSupplierId(context.supplier_id);
       setCurrency(context.currency);
       setReceivedDate(context.received_date);
       if (context.site_id) setSite(context.site_id);
-    }).catch(() => undefined);
-  }, []);
+    }).catch(() => enqueueSnackbar(t('common.error_loading'), { variant: 'warning' }));
+  }, [enqueueSnackbar, t]);
+
+  // El origen decide qué se pide; lo que no aplica no se muestra ni se envía.
+  const needs = origins.find((o) => o.id === originId)?.requirements ?? PURCHASE;
+  const show = { supplier: needs.supplier || !needs.donor, document: needs.invoice || !needs.donor, order: needs.purchase_order || needs.book_value };
+  const selectedSite = sedes.find((s) => s.SED_Sede === site);
+  const siteCurrencies = currenciesForSite(CURRENCIES, selectedSite?.moneda);
+  // La moneda elegida puede no servir en la sede nueva: se usa la local sin perder lo que la persona eligió.
+  const effectiveCurrency = siteCurrencies.includes(currency) ? currency : selectedSite?.moneda ?? siteCurrencies[0];
+  const orderProblem = show.order ? purchaseOrderProblem(purchaseOrder, needs.purchase_order, selectedSite?.pais_iso) : null;
 
   // Al elegir proveedor: moneda y sede de su último ingreso, salvo que el usuario ya las haya cambiado.
   const [fromSupplier, setFromSupplier] = useState(false);
   const applySupplierContext = async (supplier: number) => {
     const context = await goodsReceiptService.supplierContext(supplier).catch(() => null);
     let applied = false;
-    if (context?.currency && CURRENCIES.includes(context.currency) && !touched.current.currency) {
+    if (context?.currency && !touched.current.currency) {
       setCurrency(context.currency);
       applied = true;
     }
@@ -126,25 +157,30 @@ export const GoodsReceiptFormPage = () => {
     }
   };
 
-  const lineError = (line: LineDraft) => ({
+  const bookValue = needs.book_value;
+  const lineError = useCallback((line: LineDraft) => ({
     item_text: line.item_text.trim() ? null : 'item_required',
     quantity: receiptRules.quantityError(line.quantity),
-    unit_cost: receiptRules.costError(line.unit_cost),
+    unit_cost: bookValue ? receiptRules.costError(line.unit_cost) : null,
     warranty_months: receiptRules.warrantyError(line.warranty_months),
-  });
+  }), [bookValue]);
   const dateError = receiptRules.dateError(receivedDate);
   // What still blocks saving, named: a disabled button alone does not say what to fix.
   const missing = useMemo(() => {
     const fields: string[] = [];
-    if (!supplierId) fields.push(t('goods_receipt.supplier'));
-    if (documentNumber.trim() === '' || documentTaken) fields.push(t('goods_receipt.document'));
+    if (needs.supplier && !supplierId) fields.push(t('goods_receipt.supplier'));
+    if (needs.donor && !donor.trim()) fields.push(t('goods_receipt.donor'));
+    if (needs.replaced_asset && !replaced) fields.push(t('goods_receipt.replaced_asset'));
+    if (orderProblem) fields.push(t('goods_receipt.purchase_order'));
+    if ((needs.invoice && documentNumber.trim() === '') || (show.document && documentTaken)) fields.push(t('goods_receipt.document'));
+    if (needs.attachment && !file) fields.push(t('goods_receipt.attachment'));
     if (dateError) fields.push(t('goods_receipt.received_date'));
     lines.forEach((line, index) => {
       if (Object.values(lineError(line)).some((e) => e !== null)) fields.push(t('goods_receipt.missing_line', { n: index + 1 }));
     });
     return fields;
-  }, [supplierId, documentNumber, documentTaken, dateError, lines, t]);
-  const canSave = missing.length === 0 && lines.length > 0;
+  }, [needs, supplierId, donor, replaced, orderProblem, documentNumber, show.document, documentTaken, file, dateError, lines, lineError, t]);
+  const canSave = originId !== null && missing.length === 0 && lines.length > 0;
 
   const checkDocument = async () => {
     if (!supplierId || !documentNumber.trim()) return;
@@ -155,11 +191,14 @@ export const GoodsReceiptFormPage = () => {
   const copy = (line: LineDraft) => setLines((all) => [...all, { ...line, key: nextKey++ }]);
 
   const save = async () => {
+    if (originId === null) return;
     setSaving(true);
     try {
       const saved = await goodsReceiptService.register({
-        supplier_id: supplierId as number, document_number: documentNumber.trim(), received_date: receivedDate, site_id: site === '' ? null : site, currency, notes: notes.trim() || undefined,
-        lines: lines.map((line) => ({ item_text: line.item_text.trim(), quantity: Number(line.quantity), unit_cost: line.unit_cost, warranty_months: line.warranty_months === '' ? null : Number(line.warranty_months) })),
+        origin_id: originId, supplier_id: show.supplier ? supplierId : null, document_number: (show.document && documentNumber.trim()) || null,
+        purchase_order: (show.order && normalizePurchaseOrder(purchaseOrder)) || null, donor: (needs.donor && donor.trim()) || null, replaced_asset_id: needs.replaced_asset ? replaced?.id ?? null : null,
+        received_date: receivedDate, site_id: site === '' ? null : site, currency: effectiveCurrency, notes: notes.trim() || undefined,
+        lines: lines.map((line) => ({ item_text: line.item_text.trim(), quantity: Number(line.quantity), unit_cost: bookValue ? line.unit_cost : '0', warranty_months: line.warranty_months === '' ? null : Number(line.warranty_months) })),
       }, idempotencyKey.current);
       if (file) {
         try {
@@ -186,35 +225,48 @@ export const GoodsReceiptFormPage = () => {
       <DraftNotice draft={draft}/>
       <Stack spacing={3}>
         <SectionCard title={t('goods_receipt.document_section')}>
+          <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ mb: 2 }}>
+            <TextField sx={{ flex: 1 }} select required label={t('goods_receipt.origin')} value={origins.some((o) => o.id === originId) ? originId : ''} helperText={t('goods_receipt.origin_help')}
+              onChange={(e) => setOriginId(Number(e.target.value))}>
+              {origins.map((o) => <MenuItem key={o.id} value={o.id}>{catalogCodeLabel(t, 'origenes-ingreso', o.code, o.name)}</MenuItem>)}
+            </TextField>
+            <Box sx={{ flex: 1 }}><SedeField value={site} onChange={(value) => { touched.current.site = true; setSite(value); }} sedes={sedes} loading={loadingSedes}/></Box>
+            {show.order && <TextField sx={{ flex: 1 }} required={needs.purchase_order} label={t('goods_receipt.purchase_order')} value={purchaseOrder} placeholder={`OC${selectedSite?.pais_iso ?? 'GT'}${receivedDate.slice(2, 4)}0001`}
+              onChange={(e) => setPurchaseOrder(e.target.value)} onBlur={() => setPurchaseOrder(normalizePurchaseOrder(purchaseOrder))} inputProps={{ maxLength: 30 }}
+              error={!!orderProblem && purchaseOrder.trim() !== ''}
+              helperText={orderProblem && purchaseOrder.trim() !== '' ? t(`goods_receipt.errors.${orderProblem}`, { country: selectedSite?.pais_iso })
+                : t(orderYearDiffers(purchaseOrder, receivedDate) ? 'goods_receipt.warnings.PURCHASE_ORDER_YEAR_DIFFERS' : 'goods_receipt.purchase_order_help')}/>}
+            {needs.donor && <TextField sx={{ flex: 1 }} required label={t('goods_receipt.donor')} value={donor} onChange={(e) => setDonor(e.target.value)} helperText={t('goods_receipt.donor_help')} inputProps={{ maxLength: 200 }}/>}
+            {needs.replaced_asset && <ReplacedAssetField value={replaced} onChange={setReplaced}/>}
+          </Stack>
           <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
-            <Autocomplete sx={{ flex: 2 }} options={suppliers} value={suppliers.find((s) => s.PRV_Proveedor === supplierId) ?? null}
+            {show.supplier && <Autocomplete sx={{ flex: 2 }} options={suppliers} value={suppliers.find((s) => s.PRV_Proveedor === supplierId) ?? null}
               getOptionLabel={(s) => s.PRV_Nombre} isOptionEqualToValue={(a, b) => a.PRV_Proveedor === b.PRV_Proveedor}
               onChange={(_, s) => { setSupplierId(s?.PRV_Proveedor ?? null); setDocumentTaken(false); if (s) void applySupplierContext(s.PRV_Proveedor); }}
               onInputChange={(_, text) => setSupplierText(text)}
               noOptionsText={supplierText.trim().length >= 2
                 ? <Button size="small" onMouseDown={(e) => e.preventDefault()} onClick={() => { void createSupplier(); }}>{t('goods_receipt.create_supplier', { name: supplierText.trim() })}</Button>
                 : t('goods_receipt.no_supplier')}
-              renderInput={(params) => <TextField {...params} required label={t('goods_receipt.supplier')} error={!supplierId && documentNumber !== ''} helperText={!supplierId && documentNumber !== '' ? t('goods_receipt.errors.supplier_required') : undefined}/>}/>
-            <TextField sx={{ flex: 1 }} required label={t('goods_receipt.document')} value={documentNumber} placeholder="F-001234"
+              renderInput={(params) => <TextField {...params} required={needs.supplier} label={t('goods_receipt.supplier')} error={needs.supplier && !supplierId && documentNumber !== ''} helperText={needs.supplier && !supplierId && documentNumber !== '' ? t('goods_receipt.errors.supplier_required') : undefined}/>}/>}
+            {show.document && <TextField sx={{ flex: 1 }} required={needs.invoice} label={t('goods_receipt.document')} value={documentNumber} placeholder="F-001234"
               onChange={(e) => { setDocumentNumber(e.target.value); setDocumentTaken(false); }} onBlur={() => { void checkDocument(); }}
-              error={documentTaken} helperText={documentTaken ? t('goods_receipt.errors.document_taken') : t('goods_receipt.document_help')} inputProps={{ maxLength: 60 }}/>
+              error={documentTaken} helperText={documentTaken ? t('goods_receipt.errors.document_taken') : t('goods_receipt.document_help')} inputProps={{ maxLength: 60 }}/>}
             <DateField sx={{ flex: 1 }} required label={t('goods_receipt.received_date')} value={receivedDate} onChange={(e) => setReceivedDate(e.target.value)}
               error={!!dateError} helperText={message(dateError)} slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: receiptRules.today() } }}/>
           </Stack>
           <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ mt: 2 }}>
-            <Box sx={{ flex: 1 }}><SedeField value={site} onChange={(value) => { touched.current.site = true; setSite(value); }} sedes={sedes ?? []} loading={loadingSedes}/></Box>
-            <TextField sx={{ flex: 1 }} select label={t('goods_receipt.currency')} value={currency} onChange={(e) => { touched.current.currency = true; setCurrency(e.target.value); }}
+            {bookValue && <TextField sx={{ flex: 1 }} select label={t('goods_receipt.currency')} value={effectiveCurrency} onChange={(e) => { touched.current.currency = true; setCurrency(e.target.value); }}
               helperText={fromSupplier ? t('suggestions.hint', { reason: t('suggestions.reasons.supplier_last_receipt') }) : undefined}>
-              {CURRENCIES.map((c) => <MenuItem key={c} value={c}>{c}</MenuItem>)}
-            </TextField>
+              {siteCurrencies.map((c) => <MenuItem key={c} value={c}>{c}</MenuItem>)}
+            </TextField>}
             <Button sx={{ flex: 1 }} component="label" variant="outlined" startIcon={<UploadFileIcon />}>
-              {file ? file.name : t('goods_receipt.attach')}
+              {file ? file.name : `${t('goods_receipt.attach')}${needs.attachment ? ' *' : ''}`}
               <input hidden type="file" accept="image/*,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)}/>
             </Button>
           </Stack>
         </SectionCard>
 
-        <SectionCard title={t('goods_receipt.lines_section')} subtitle={t('goods_receipt.lines_help')}>
+        <SectionCard title={t('goods_receipt.lines_section')} subtitle={t(bookValue ? 'goods_receipt.lines_help' : 'goods_receipt.lines_no_value')}>
           <Stack spacing={1.5}>
             {lines.map((line, index) => {
               const errors = lineError(line);
@@ -224,8 +276,8 @@ export const GoodsReceiptFormPage = () => {
                     error={touched && !!errors.item_text} helperText={touched ? message(errors.item_text) : undefined}/>
                   <TextField sx={{ flex: 1 }} size="small" required label={t('goods_receipt.quantity')} value={line.quantity} onChange={(e) => change(line.key, 'quantity', e.target.value)} inputProps={{ inputMode: 'numeric' }}
                     error={!!errors.quantity} helperText={message(errors.quantity)}/>
-                  <TextField sx={{ flex: 1 }} size="small" required label={t('goods_receipt.unit_cost')} placeholder="1250.00" value={line.unit_cost} onChange={(e) => change(line.key, 'unit_cost', e.target.value)} inputProps={{ inputMode: 'decimal' }}
-                    error={touched && !!errors.unit_cost} helperText={touched ? message(errors.unit_cost) : undefined}/>
+                  {bookValue && <TextField sx={{ flex: 1 }} size="small" required label={t('goods_receipt.unit_cost')} placeholder="1250.00" value={line.unit_cost} onChange={(e) => change(line.key, 'unit_cost', e.target.value)} inputProps={{ inputMode: 'decimal' }}
+                    error={touched && !!errors.unit_cost} helperText={touched ? message(errors.unit_cost) : undefined}/>}
                   <TextField sx={{ flex: 1 }} size="small" label={t('goods_receipt.warranty_months')} value={line.warranty_months} onChange={(e) => change(line.key, 'warranty_months', e.target.value)} inputProps={{ inputMode: 'numeric' }}
                     error={!!errors.warranty_months} helperText={message(errors.warranty_months)}/>
                   <Tooltip title={t('goods_receipt.copy_line')}><IconButton aria-label={t('goods_receipt.copy_line')} onClick={() => copy(line)}><ContentCopyIcon fontSize="small"/></IconButton></Tooltip>

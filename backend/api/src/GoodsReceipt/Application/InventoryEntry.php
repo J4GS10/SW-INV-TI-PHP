@@ -31,6 +31,7 @@ final readonly class InventoryEntry
         private Secuencias $sequences,
         private EstadosActivo $states,
         private \App\Inventario\Licencias $licenses,
+        private \App\Inventario\Solicitudes $requests,
     ) {
     }
 
@@ -38,7 +39,9 @@ final readonly class InventoryEntry
     {
         $receipt = $this->presenter->required($id);
         $site = (int) $receipt['GRC_SED_SITE'];
-        $document = ['INGRESO', "{$receipt['GRC_CODE']} · {$receipt['GRC_DOCUMENT_NUMBER']}"];
+        $document = ['INGRESO', implode(' · ', array_filter([$receipt['GRC_CODE'], $receipt['GRC_DOCUMENT_NUMBER'], $receipt['GRC_PURCHASE_ORDER'] ?? null]))];
+        $origin = $this->inventory->origin((int) $receipt['GRC_OIN_ORIGIN'], includeInactive: true);
+        $receipt['CONDITION'] = null === $origin || null === $origin['CAC_Condicion'] ? null : (int) $origin['CAC_Condicion'];
         $origin = "Ingreso {$receipt['GRC_CODE']}";
         $detail = null === $approval ? null : ['aprobacion' => $approval];
         $created = 0;
@@ -54,6 +57,7 @@ final readonly class InventoryEntry
                 default => null,
             };
         }
+        $this->requestReplacedDisposal($receipt, $user, $ip);
         $this->receipts->updateHeader($id, ['GRC_STATUS' => GoodsReceiptStatus::Confirmed->value]);
         $this->receipts->addEvent($id, 'CONFIRMED', $user, ['assets_created' => $created, 'approval' => $approval]);
         $this->closeIfDone($id, $user);
@@ -70,6 +74,28 @@ final readonly class InventoryEntry
         $this->receipts->addEvent($id, 'COMPLETED', $user);
 
         return GoodsReceiptStatus::Completed->value;
+    }
+
+    /**
+     * A warranty replacement: the asset that leaves goes back to the supplier. Its disposal is requested here and,
+     * like every disposal, another IT administrator approves it.
+     *
+     * @param array<string, mixed> $receipt
+     */
+    private function requestReplacedDisposal(array $receipt, string $user, ?string $ip): void
+    {
+        $asset = $receipt['GRC_ACT_REPLACED_ASSET'] ?? null;
+        if (null === $asset) {
+            return;
+        }
+        // Someone may have disposed of it, or asked for it, since the receipt was registered: there is nothing left to request.
+        $current = $this->inventory->assetToReplace((string) $asset, ['1 = 1', []]);
+        if (null !== ($current['ACT_Baja_Fecha'] ?? null) || $this->requests->tieneBajaPendiente((string) $asset)) {
+            return;
+        }
+        $this->requests->solicitarBaja((string) $asset, ['motivo' => 'GARANTIA_REEMPLAZO', 'destino' => 'DEVOLUCION_PROVEEDOR',
+            'fecha' => null, 'documento' => (string) $receipt['GRC_CODE'], 'observacion' => "Reemplazado por garantía en el ingreso {$receipt['GRC_CODE']}.",
+            'retirar_componentes' => false], $user, $ip);
     }
 
     /**
@@ -92,8 +118,8 @@ final readonly class InventoryEntry
             $code = $this->sequences->siguiente("ASSET_{$prefix}", $prefix);
             $months = null === $line['GRL_WARRANTY_MONTHS'] ? null : (int) $line['GRL_WARRANTY_MONTHS'];
             $this->inventory->insertPendingAsset(['id' => $id, 'code' => $code, 'bought' => $receipt['RECEIVED_DATE'], 'cost' => $line['GRL_UNIT_COST'], 'currency' => $receipt['GRC_CURRENCY'],
-                'invoice' => mb_substr((string) $receipt['GRC_DOCUMENT_NUMBER'], 0, 60), 'supplier' => $receipt['GRC_PRV_SUPPLIER'], 'model' => $line['GRL_MOD_MODEL'],
-                'type' => $line['GRL_TAC_ASSET_TYPE'], 'state' => $storage, 'site' => $site], $months);
+                'invoice' => null === $receipt['GRC_DOCUMENT_NUMBER'] ? null : mb_substr((string) $receipt['GRC_DOCUMENT_NUMBER'], 0, 60), 'supplier' => $receipt['GRC_PRV_SUPPLIER'], 'model' => $line['GRL_MOD_MODEL'],
+                'type' => $line['GRL_TAC_ASSET_TYPE'], 'state' => $storage, 'site' => $site, 'condition' => $receipt['CONDITION']], $months);
             $this->receipts->linkUnit((int) $line['GRL_GOODS_RECEIPT_LINE'], $id);
             foreach ($defaults as $default) {
                 $this->assetData->agregarEspecificacion($id, $default['TES_Tipo_Especificacion'], $default['DEFAULT_VALUE']);

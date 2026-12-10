@@ -57,7 +57,9 @@ final readonly class OrganizacionController
         return new JsonResponse(array_map(static fn (array $f): array => ['SED_Sede' => (int) $f['SED_Sede'], 'SED_Nombre' => $f['SED_Nombre'],
             'ubicacion' => implode(', ', array_filter([$f['MUN_Nombre'], $f['PAI_Nombre']])),
             // País de la sede (ISO): el teléfono de quien trabaja ahí se propone con su código de marcación.
-            'pais_iso' => null === $f['PAI_Codigo_ISO'] ? null : strtoupper((string) $f['PAI_Codigo_ISO'])], $filas));
+            'pais_iso' => null === $f['PAI_Codigo_ISO'] ? null : strtoupper((string) $f['PAI_Codigo_ISO']),
+            // Moneda local de su país: el ingreso a bodega la propone y admite además USD y CHF.
+            'moneda' => $f['PAI_Moneda'] ?? null], $filas));
     }
 
     // ================= DEPARTAMENTOS =================

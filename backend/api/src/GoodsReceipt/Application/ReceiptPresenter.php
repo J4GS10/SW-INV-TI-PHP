@@ -8,7 +8,9 @@ use App\Dominio\ErrorDominio;
 use App\Dominio\Ident;
 use App\Dominio\Listado;
 use App\Dominio\Reloj;
+use App\GoodsReceipt\Domain\PurchaseOrderCode;
 use App\GoodsReceipt\Domain\ReceiptInput;
+use App\GoodsReceipt\Domain\ReceiptOrigin;
 use App\GoodsReceipt\Infrastructure\GoodsReceiptRepository;
 use App\Seguridad\Alcance;
 
@@ -55,7 +57,15 @@ final readonly class ReceiptPresenter
     {
         $when = null === $r['GRC_CONFIRMED_AT'] ? null : Reloj::desdeBd((string) $r['GRC_CONFIRMED_AT']);
 
-        return ['id' => (int) $r['GRC_GOODS_RECEIPT'], 'code' => $r['GRC_CODE'], 'status' => $r['GRC_STATUS'], 'supplier_id' => (int) $r['GRC_PRV_SUPPLIER'], 'supplier' => $r['SUPPLIER_NAME'],
+        $origin = ReceiptOrigin::fromRow($r);
+        $order = null === $r['GRC_PURCHASE_ORDER'] ? null : PurchaseOrderCode::of((string) $r['GRC_PURCHASE_ORDER']);
+
+        return ['id' => (int) $r['GRC_GOODS_RECEIPT'], 'code' => $r['GRC_CODE'], 'status' => $r['GRC_STATUS'], 'supplier_id' => ReceiptInput::intOrNull($r['GRC_PRV_SUPPLIER']), 'supplier' => $r['SUPPLIER_NAME'],
+            'origin_id' => $origin->id, 'origin' => $r['ORIGIN_NAME'], 'origin_code' => $origin->code, 'requirements' => $origin->requirements(),
+            'purchase_order' => $order?->value, 'donor' => $r['GRC_DONOR'], 'replaced_asset_code' => $r['REPLACED_CODE'],
+            'replaced_asset_id' => null === $r['GRC_ACT_REPLACED_ASSET'] ? null : Ident::aTexto((string) $r['GRC_ACT_REPLACED_ASSET']),
+            // Una orden de otro año se acepta (la de diciembre llega en enero), pero la pantalla lo avisa.
+            'warnings' => null !== $order && $order->yearDiffersFrom((string) $r['RECEIVED_DATE']) ? ['PURCHASE_ORDER_YEAR_DIFFERS'] : [],
             'document_number' => $r['GRC_DOCUMENT_NUMBER'], 'received_date' => $r['RECEIVED_DATE'], 'site_id' => (int) $r['GRC_SED_SITE'], 'site' => $r['SITE_NAME'], 'currency' => $r['GRC_CURRENCY'],
             'notes' => $r['GRC_NOTES'], 'difference_reason' => $r['GRC_DIFFERENCE_REASON'], 'approval_id' => ReceiptInput::intOrNull($r['GRC_APR_APPROVAL']), 'confirmed_at' => null === $when ? null : Reloj::iso($when),
             'created_by' => null === $r['GRC_USU_CREATED_BY'] ? null : Ident::aTexto((string) $r['GRC_USU_CREATED_BY']),

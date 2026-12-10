@@ -63,7 +63,7 @@ final class RoleResponsibilitiesTest extends WebTestCase
         foreach (['SUPER_ADMIN', 'ADMIN_SEGURIDAD'] as $role) {
             $rls->fijarUsuario(D::crearUsuario(['rol' => $role, 'global' => true])['id']);
             try {
-                foreach (['INV_ACTIVO', 'INV_MOVIMIENTO', 'INV_KARDEX', 'INV_CONSUMIBLE', 'INV_APROBACION', 'INV_ORDEN_COMPRA'] as $table) {
+                foreach (['INV_ACTIVO', 'INV_MOVIMIENTO', 'INV_KARDEX', 'INV_CONSUMIBLE', 'INV_APROBACION', 'PUR_GOODS_RECEIPT'] as $table) {
                     self::assertSame(0, (int) $connection->fetchOne("SELECT COUNT(*) FROM \"{$table}\""), "{$role} {$table}");
                 }
                 // Linking an account to a person still works.

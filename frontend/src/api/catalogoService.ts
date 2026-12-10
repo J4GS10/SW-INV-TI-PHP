@@ -1,5 +1,6 @@
 import client from './axios';
 import { apiCache } from './cache';
+import type { UserRole } from '../types/auth';
 
 /** Catálogos administrables del Centro de catálogos (backend: /catalogos). */
 export type CatalogoClave =
@@ -9,10 +10,11 @@ export type CatalogoClave =
   | 'tipos-mantenimiento' | 'tipos-falla' | 'acciones-mantenimiento'
   | 'tipos-area'
   | 'tipos-documento' | 'tipos-evidencia'
+  | 'condiciones-activo' | 'origenes-ingreso'
   | 'modelos-comerciales' | 'metodos-activacion' | 'formas-conteo';
 
 export type CatalogoGrupo =
-  'ACTIVOS' | 'MOVIMIENTOS' | 'LICENCIAS' | 'CONSUMIBLES' | 'MANTENIMIENTO' | 'UBICACIONES' | 'DOCUMENTOS';
+  'ACTIVOS' | 'MOVIMIENTOS' | 'LICENCIAS' | 'CONSUMIBLES' | 'MANTENIMIENTO' | 'UBICACIONES' | 'DOCUMENTOS' | 'COMPRAS';
 
 export type MovimientoAplica = 'ASIGNACION' | 'DEVOLUCION' | 'TRANSFERENCIA' | 'PRESTAMO' | 'INSTALACION' | 'RETIRO';
 
@@ -29,6 +31,8 @@ export interface CatalogoDef {
   tiene_codigo: boolean;
   tiene_descripcion: boolean;
   largo_nombre: number;
+  /** Roles que lo administran: los demás no lo ven en el centro de catálogos. */
+  administran: UserRole[];
   extras: CatalogoExtraDef[];
 }
 

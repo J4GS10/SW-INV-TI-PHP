@@ -24,7 +24,7 @@ use App\Seguridad\Alcance;
  */
 final readonly class Activos
 {
-    public const array MONEDAS = ['GTQ', 'USD', 'CHF'];
+    public const array MONEDAS = \App\Dominio\Moneda::ADMITIDAS;
 
     public function __construct(
         private ActivosStore $datos,

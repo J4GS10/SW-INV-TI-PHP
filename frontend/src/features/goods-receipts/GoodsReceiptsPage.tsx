@@ -61,6 +61,7 @@ export const GoodsReceiptsPage = () => {
         columns={[
           { key: 'code', label: t('goods_receipt.code'), serverSortable: true },
           { key: 'supplier', label: t('goods_receipt.supplier'), serverSortable: true },
+          { key: 'purchase_order', label: t('goods_receipt.purchase_order'), serverSortable: true },
           { key: 'document', label: t('goods_receipt.document'), serverSortable: true },
           { key: 'date', label: t('goods_receipt.received_date'), serverSortable: true },
           { key: 'site', label: t('goods_receipt.site'), serverSortable: true },
@@ -74,8 +75,9 @@ export const GoodsReceiptsPage = () => {
         emptyDescription={t('goods_receipt.empty_help')}
         renderRow={(r) => (<TableRow key={r.id} hover sx={{ cursor: 'pointer' }} {...rowLink(() => navigate(`/ingresos/${r.id}`))}>
             <TableCell>{r.code}</TableCell>
-            <TableCell>{r.supplier}</TableCell>
-            <TableCell>{r.document_number}</TableCell>
+            <TableCell>{r.supplier ?? r.donor ?? '—'}</TableCell>
+            <TableCell>{r.purchase_order ?? '—'}</TableCell>
+            <TableCell>{r.document_number ?? '—'}</TableCell>
             <TableCell>{formatDate(r.received_date, i18n.language)}</TableCell>
             <TableCell>{r.site}</TableCell>
             <TableCell><Chip size="small" color={statusColor(r.status)} label={t(`goods_receipt.states.${r.status}`)}/></TableCell>

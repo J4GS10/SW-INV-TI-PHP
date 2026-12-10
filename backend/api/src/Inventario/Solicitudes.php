@@ -64,6 +64,12 @@ final readonly class Solicitudes
         }
     }
 
+    /** Si ese activo ya tiene una baja esperando aprobación. */
+    public function tieneBajaPendiente(string $activo): bool
+    {
+        return null !== $this->datos->bajaPendienteDe($activo);
+    }
+
     /**
      * La baja se valida ahora y se ejecuta cuando el Jefe de TI la aprueba.
      *

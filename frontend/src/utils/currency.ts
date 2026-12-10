@@ -1,10 +1,10 @@
 import { normalizeLanguage } from '../types/language';
 
 /**
- * Monedas admitidas (espejo de app/core/currency.py). Cada monto conserva la
+ * Monedas admitidas (espejo de App\Dominio\Moneda). Cada monto conserva la
  * moneda en que se pagó: no se convierte ni se suman monedas distintas.
  */
-export const CURRENCIES = ['GTQ', 'USD', 'CHF'] as const;
+export const CURRENCIES = ['GTQ', 'USD', 'CHF', 'PEN'] as const;
 export type Currency = typeof CURRENCIES[number];
 export const DEFAULT_CURRENCY: Currency = 'GTQ';
 
@@ -13,6 +13,7 @@ export const CURRENCY_LABEL_KEY: Record<Currency, string> = {
   GTQ: 'procurement.currency_gtq',
   USD: 'procurement.currency_usd',
   CHF: 'procurement.currency_chf',
+  PEN: 'procurement.currency_pen',
 };
 
 const LOCALE = { es: 'es-GT', en: 'en-US', it: 'it-IT' } as const;

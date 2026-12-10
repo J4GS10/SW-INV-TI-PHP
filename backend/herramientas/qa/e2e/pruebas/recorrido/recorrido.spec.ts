@@ -16,7 +16,7 @@
  * aviso) se anota como fallo suave (expect.soft) para que el recorrido siga y el informe lo liste todo.
  */
 import { test, expect, type Page, type APIRequestContext, type Browser, request as pwRequest } from '@playwright/test';
-import { SEDES, URL_QA, claveAleatoria, conCerrojo, consulta, ejecutar, iniciarSesionUi, irA, sesionApi, sufijo, totpNuevo } from '../soporte';
+import { SEDES, URL_QA, claveAleatoria, conCerrojo, consulta, ejecutar, iniciarSesionUi, irA, llenarOrdenDeCompra, sesionApi, sufijo, totpNuevo } from '../soporte';
 import { area, hex, kardexDe, persona, uuid } from '../datos';
 import { leerQr } from '../qr';
 
@@ -402,6 +402,7 @@ test('4. catálogo e ingreso a bodega: Compras registra, el técnico clasifica, 
   await compras.getByRole('combobox', { name: 'Proveedor' }).fill(r.proveedor);
   await compras.getByRole('option', { name: r.proveedor }).click();
   await compras.getByLabel('Factura o envío').fill(`F-RT-${s}`);
+  await llenarOrdenDeCompra(compras);
   await compras.getByRole('textbox', { name: 'Producto' }).fill(r.producto);
   await compras.getByRole('textbox', { name: 'Cantidad' }).fill('1');
   await compras.getByRole('textbox', { name: 'Costo unitario' }).fill('-5');

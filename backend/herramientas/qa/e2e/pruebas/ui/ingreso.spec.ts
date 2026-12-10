@@ -3,7 +3,7 @@
  * clasifica y confirma, completa la serie y queda el acta. Valida también los avisos mientras se escribe.
  */
 import { test, expect } from '@playwright/test';
-import { iniciarSesionUi, sesionApi, sufijo } from '../soporte';
+import { iniciarSesionUi, llenarOrdenDeCompra, sesionApi, sufijo } from '../soporte';
 import { tipoYModelo } from '../datos';
 
 /** PNG válido de 1×1 píxel: el servidor revisa el contenido del archivo, no solo su extensión. */
@@ -28,6 +28,7 @@ test('Compras registra, TI confirma y el técnico completa', async ({ browser })
   await compras.getByRole('combobox', { name: 'Proveedor' }).fill(nombreProveedor);
   await compras.getByRole('option', { name: nombreProveedor }).click();
   await compras.getByLabel('Factura o envío').fill(factura);
+  await llenarOrdenDeCompra(compras);
   await compras.getByRole('textbox', { name: 'Producto' }).fill(producto);
 
   // Avisa mientras se escribe, no al guardar.
@@ -51,6 +52,7 @@ test('Compras registra, TI confirma y el técnico completa', async ({ browser })
   await compras.goto('/ingresos/nuevo');
   await expect(compras.getByRole('combobox', { name: 'Proveedor' })).toHaveValue(nombreProveedor);
   await compras.getByLabel('Factura o envío').fill(factura);
+  await llenarOrdenDeCompra(compras);
   await compras.getByLabel('Factura o envío').blur();
   await expect(compras.getByText('Esta factura ya está registrada')).toBeVisible();
 
@@ -114,6 +116,7 @@ test('un ingreso a medio escribir sobrevive a una recarga como borrador', async 
   await compras.getByRole('combobox', { name: 'Proveedor' }).fill(nombreProveedor);
   await compras.getByRole('option', { name: nombreProveedor }).click();
   await compras.getByLabel('Factura o envío').fill(factura);
+  await llenarOrdenDeCompra(compras);
   await compras.getByRole('textbox', { name: 'Producto' }).fill(producto);
   await compras.getByRole('textbox', { name: 'Costo unitario' }).fill('980.50');
   await compras.getByRole('textbox', { name: 'Cantidad' }).fill('3');

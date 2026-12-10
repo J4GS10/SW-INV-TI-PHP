@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Catalogo;
 
 use App\Dominio\ErrorDominio;
+use App\Dominio\Roles;
 
 /**
  * Catálogos estándar administrables desde el centro de catálogos. Cada uno se
@@ -19,10 +20,11 @@ use App\Dominio\ErrorDominio;
  *  - codigos: [[tabla, columna]] que guardan el CÓDIGO (sin FK) y se trasladan al fusionar
  *  - permite_crear: false si la lógica depende solo de los registros del sistema
  *  - sistema: códigos de los registros del sistema (no se renombran, desactivan ni fusionan)
+ *  - roles: quiénes lo administran (por defecto ADMIN_TI); los demás roles de la aplicación solo lo leen
  */
 final class RegistroCatalogos
 {
-    public const array GRUPOS = ['ACTIVOS', 'MOVIMIENTOS', 'LICENCIAS', 'CONSUMIBLES', 'MANTENIMIENTO', 'UBICACIONES', 'DOCUMENTOS'];
+    public const array GRUPOS = ['ACTIVOS', 'MOVIMIENTOS', 'LICENCIAS', 'CONSUMIBLES', 'MANTENIMIENTO', 'UBICACIONES', 'DOCUMENTOS', 'COMPRAS'];
     public const array APLICA_A = ['ASIGNACION', 'DEVOLUCION', 'TRANSFERENCIA', 'PRESTAMO'];
     private const array CREDENCIALES = ['usuario', 'secreto', 'serial', 'clave', 'servidor', 'archivo', 'dispositivo'];
 
@@ -56,12 +58,20 @@ final class RegistroCatalogos
             'largo_nombre' => $o['largo_nombre'] ?? 100, 'codigo' => $o['codigo'] ?? true, 'descripcion' => true,
             'extras' => $o['extras'] ?? [], 'codigo_automatico' => $o['codigo_automatico'] ?? false,
             'largo_codigo' => $o['largo_codigo'] ?? 40, 'textos' => $o['textos'] ?? [], 'codigos' => $o['codigos'] ?? [],
-            'permite_crear' => $o['permite_crear'] ?? true, 'sistema' => $o['sistema'] ?? [],
+            'permite_crear' => $o['permite_crear'] ?? true, 'sistema' => $o['sistema'] ?? [], 'roles' => $o['roles'] ?? Roles::ADMIN,
         ];
 
         $lista = [
             $d('marcas', 'INV_MARCA', 'MAR_Marca', 'MAR', 'ACTIVOS', ['codigo' => false,
                 'textos' => ['INV_SOFTWARE.MAR_Marca' => ['SOF_Fabricante', 'MAR_Nombre']]]),
+            $d('condiciones-activo', 'INV_CONDICION_ACTIVO', 'CAC_Condicion', 'CAC', 'ACTIVOS', ['codigo_automatico' => true,
+                'sistema' => ['NUEVO', 'REACONDICIONADO', 'USADO']]),
+            // Lo administran Compras y TI: cada origen dice qué exige el ingreso (decisión del 2026-12-10).
+            $d('origenes-ingreso', 'INV_ORIGEN_INGRESO', 'OIN_Origen', 'OIN', 'COMPRAS', ['codigo_automatico' => true, 'roles' => Roles::ESCRITURA_COMPRAS,
+                'extras' => ['OIN_Exige_Orden' => ['bool', 0, null, null], 'OIN_Exige_Factura' => ['bool', 0, null, null], 'OIN_Exige_Proveedor' => ['bool', 0, null, null],
+                    'OIN_Valor_Contable' => ['bool', 0, null, null], 'OIN_Exige_Reemplazo' => ['bool', 0, null, null], 'OIN_Exige_Adjunto' => ['bool', 0, null, null],
+                    'OIN_Exige_Donante' => ['bool', 0, null, null], 'CAC_Condicion' => ['catalogo', 0, 'condiciones-activo', null]],
+                'sistema' => ['CAJA_CHICA', 'COMPRA', 'DONACION', 'GARANTIA']]),
             $d('tipos-conexion', 'INV_TIPO_CONEXION', 'TCN_Tipo_Conexion', 'TCN', 'ACTIVOS', ['codigo' => false, 'largo_nombre' => 50]),
             $d('tipos-especificacion', 'INV_TIPO_ESPECIFICACION', 'TES_Tipo_Especificacion', 'TES', 'ACTIVOS', ['codigo' => false,
                 'extras' => ['UME_Unidad' => ['catalogo', 0, 'unidades-medida', ['TES_Unidad_Medida', 'UME_Simbolo']],

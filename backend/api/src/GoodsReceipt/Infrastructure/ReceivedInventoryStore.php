@@ -97,13 +97,75 @@ final readonly class ReceivedInventoryStore
     /** @return array<string, mixed>|false GRC_PRV_SUPPLIER and GRC_CURRENCY of the last receipt that user registered */
     public function lastReceiptOf(string $user): array|false
     {
-        return $this->connection->fetchAssociative('SELECT GRC_PRV_SUPPLIER, GRC_CURRENCY FROM PUR_GOODS_RECEIPT WHERE GRC_USU_CREATED_BY = :u ORDER BY GRC_GOODS_RECEIPT DESC FETCH FIRST 1 ROWS ONLY', ['u' => $user]);
+        return $this->connection->fetchAssociative('SELECT GRC_PRV_SUPPLIER, GRC_CURRENCY, GRC_OIN_ORIGIN FROM PUR_GOODS_RECEIPT WHERE GRC_USU_CREATED_BY = :u ORDER BY GRC_GOODS_RECEIPT DESC FETCH FIRST 1 ROWS ONLY', ['u' => $user]);
     }
 
     /** @return array<string, mixed>|false GRC_CURRENCY and GRC_SED_SITE of the last receipt from that supplier (VPD limits it to the user's sites) */
     public function lastReceiptFrom(int $supplier): array|false
     {
         return $this->connection->fetchAssociative("SELECT GRC_CURRENCY, GRC_SED_SITE FROM PUR_GOODS_RECEIPT WHERE GRC_PRV_SUPPLIER = :s AND GRC_STATUS <> 'CANCELLED' ORDER BY GRC_GOODS_RECEIPT DESC FETCH FIRST 1 ROWS ONLY", ['s' => $supplier]);
+    }
+
+    /** @return array<string, mixed>|null an origin of receipts (INV_ORIGEN_INGRESO) by id, or by code when $id is null; only active ones unless asked */
+    public function origin(?int $id, string $code = 'COMPRA', bool $includeInactive = false): ?array
+    {
+        $row = $this->connection->fetchAssociative('SELECT * FROM "INV_ORIGEN_INGRESO" WHERE '.($includeInactive ? '' : '"OIN_Activo" = 1 AND ')
+            .(null === $id ? '"OIN_Codigo" = :v' : '"OIN_Origen" = :v'), ['v' => $id ?? $code]);
+
+        return false === $row ? null : $row;
+    }
+
+    /** @return list<array<string, mixed>> the active origins of receipts, in the order the catalog gives them */
+    public function activeOrigins(): array
+    {
+        return $this->connection->fetchAllAssociative('SELECT * FROM "INV_ORIGEN_INGRESO" WHERE "OIN_Activo" = 1 ORDER BY "OIN_Orden", "OIN_Nombre"');
+    }
+
+    /** @return array{country: ?string, currency: ?string} ISO country and local currency of a site, from its municipality */
+    public function siteCountry(int $site): array
+    {
+        $row = $this->connection->fetchAssociative('SELECT p."PAI_Codigo_ISO", p."PAI_Moneda" FROM "INV_SEDE" s '
+            .'JOIN "INV_MUNICIPIO" m ON m."MUN_Municipio" = s."MUN_Municipio" JOIN "INV_ESTADO" e ON e."EST_Estado" = m."EST_Estado" '
+            .'JOIN "INV_PAIS" p ON p."PAI_Pais" = e."PAI_Pais" WHERE s."SED_Sede" = :s', ['s' => $site]);
+
+        return false === $row ? ['country' => null, 'currency' => null]
+            : ['country' => null === $row['PAI_Codigo_ISO'] ? null : strtoupper((string) $row['PAI_Codigo_ISO']), 'currency' => $row['PAI_Moneda'] ?? null];
+    }
+
+    public function receiptAttachments(int $receipt): int
+    {
+        return (int) $this->connection->fetchOne('SELECT COUNT(*) FROM "INV_ADJUNTO" WHERE "GRC_Goods_Receipt" = :r', ['r' => $receipt]);
+    }
+
+    /**
+     * @param array{0: string, 1: array<string, mixed>} $scope filter over a."SED_Sede" and its parameters
+     *
+     * @return array<string, mixed>|null code and disposal date of an asset within that scope, or null
+     */
+    public function assetToReplace(string $asset, array $scope): ?array
+    {
+        [$filter, $params] = $scope;
+        $row = $this->connection->fetchAssociative('SELECT a."ACT_Codigo_Interno", a."ACT_Baja_Fecha" FROM "INV_ACTIVO" a WHERE a."ACT_Activo" = :a AND '.$filter, [...$params, 'a' => $asset]);
+
+        return false === $row ? null : $row;
+    }
+
+    /**
+     * Assets still in inventory whose code or serial number contains the text: what a warranty may replace.
+     *
+     * @param array{0: string, 1: array<string, mixed>} $scope filter over a."SED_Sede" and its parameters
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function replaceableAssets(string $text, array $scope): array
+    {
+        [$filter, $params] = $scope;
+
+        return $this->connection->fetchAllAssociative(
+            'SELECT a."ACT_Activo", a."ACT_Codigo_Interno", a."ACT_Serie_Fabricante", r."MAR_Nombre", m."MOD_Nombre" FROM "INV_ACTIVO" a '
+            .'LEFT JOIN "INV_MODELO" m ON m."MOD_Modelo" = a."MOD_Modelo" LEFT JOIN "INV_MARCA" r ON r."MAR_Marca" = m."MAR_Marca" '
+            .'WHERE a."ACT_Baja_Fecha" IS NULL AND (INSTR(UPPER(a."ACT_Codigo_Interno"), UPPER(:q)) > 0 OR INSTR(UPPER(a."ACT_Serie_Fabricante"), UPPER(:q)) > 0) AND '.$filter
+            .' ORDER BY a."ACT_Codigo_Interno" FETCH FIRST 20 ROWS ONLY', [...$params, 'q' => $text]);
     }
 
     public function supplierIsActive(int $supplier): bool
@@ -114,14 +176,14 @@ final readonly class ReceivedInventoryStore
     /**
      * Creates an asset in storage that still waits for its serial number; the warranty ends `$warrantyMonths` after the purchase.
      *
-     * @param array{id: string, code: string, bought: mixed, cost: mixed, currency: mixed, invoice: string, supplier: mixed, model: mixed, type: mixed, state: int, site: int} $asset
+     * @param array{id: string, code: string, bought: mixed, cost: mixed, currency: mixed, invoice: ?string, supplier: mixed, model: mixed, type: mixed, state: int, site: int, condition: ?int} $asset
      */
     public function insertPendingAsset(array $asset, ?int $warrantyMonths): void
     {
         $this->connection->executeStatement('INSERT INTO "INV_ACTIVO" ("ACT_Activo", "ACT_Codigo_Interno", "ACT_Fecha_Compra", "ACT_Fin_Garantia", "ACT_Costo", "ACT_Moneda", "ACT_Factura", '
-            .'"PRV_Proveedor", "MOD_Modelo", "TAC_Tipo_Activo", "EOP_Estado_Operativo", "SED_Sede", "ACT_Instalado", "ACT_Pending_Completion") VALUES '
+            .'"PRV_Proveedor", "MOD_Modelo", "TAC_Tipo_Activo", "EOP_Estado_Operativo", "SED_Sede", "ACT_Instalado", "ACT_Pending_Completion", "CAC_Condicion") VALUES '
             ."(:id, :code, TO_DATE(:bought, 'YYYY-MM-DD'), CASE WHEN :months IS NULL THEN NULL ELSE ADD_MONTHS(TO_DATE(:bought2, 'YYYY-MM-DD'), :months2) END, :cost, :currency, :invoice, "
-            .':supplier, :model, :type, :state, :site, 0, 1)', [...$asset, 'bought2' => $asset['bought'], 'months' => $warrantyMonths, 'months2' => $warrantyMonths]);
+            .':supplier, :model, :type, :state, :site, 0, 1, :condition)', [...$asset, 'bought2' => $asset['bought'], 'months' => $warrantyMonths, 'months2' => $warrantyMonths]);
     }
 
     public function specificationId(string $asset, int $type): int

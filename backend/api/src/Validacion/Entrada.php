@@ -137,7 +137,7 @@ final class Entrada
         return $valor;
     }
 
-    /** Moneda admitida (GTQ, USD, CHF), en mayúsculas; acepta minúsculas como el backend anterior. */
+    /** Moneda admitida (App\Dominio\Moneda), en mayúsculas; acepta minúsculas como el backend anterior. */
     public function moneda(string $campo): ?string
     {
         $valor = $this->texto($campo, opcional: true);
@@ -145,7 +145,7 @@ final class Entrada
             return null;
         }
         $codigo = strtoupper(trim($valor));
-        if (!\in_array($codigo, ['GTQ', 'USD', 'CHF'], true)) {
+        if (!\in_array($codigo, \App\Dominio\Moneda::ADMITIDAS, true)) {
             $this->errorDeValor($campo, 'UNSUPPORTED_CURRENCY', $valor);
 
             return null;

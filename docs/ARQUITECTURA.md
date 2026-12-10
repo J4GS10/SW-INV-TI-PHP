@@ -432,7 +432,9 @@ erDiagram
 | Tomas | `INV_TOMA_INVENTARIO`, `INV_TOMA_LECTURA`, `INV_FALTANTE` | Conteo físico |
 | Sistema | `INV_USUARIO`, `INV_USUARIO_FOTO`, `SYS_SESION`, `SYS_EMAIL_OUTBOX`, `SYS_CONFIGURACION`, `SYS_IDEMPOTENCY_KEY`, `SYS_OPERATIONAL_ALERT` | Cuentas y operación |
 
-`INV_ORDEN_COMPRA` y `INV_RECEPCION` siguen en la base, vacías y sin uso, porque se retiró ese módulo (ver [pendientes](PENDIENTES.md)).
+Las órdenes de compra se gestionan por correo: el ingreso solo guarda su código (`GRC_PURCHASE_ORDER`, por ejemplo `OCGT260007`: OC, país de la sede, año y 4 dígitos). Las tablas del módulo retirado se borraron el 2026-12-10.
+
+Cada ingreso tiene un **origen** (`INV_ORIGEN_INGRESO`: compra, caja chica, donación, garantía o los que agreguen Compras y TI), y sus columnas dicen qué exige: orden, factura, proveedor, donante, adjunto o equipo reemplazado, si tiene valor contable y con qué condición entra el equipo. Al confirmar una garantía se pide la baja del equipo reemplazado, que aprueba otro administrador de TI.
 
 ### Estados de un activo
 

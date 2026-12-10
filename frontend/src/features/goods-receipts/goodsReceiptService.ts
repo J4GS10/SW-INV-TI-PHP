@@ -36,13 +36,58 @@ export interface GoodsReceiptEvent {
   detail: Record<string, unknown> | null;
 }
 
+/** What an origin asks for; the API applies the same rules. */
+export interface OriginRequirements {
+  purchase_order: boolean;
+  invoice: boolean;
+  supplier: boolean;
+  book_value: boolean;
+  replaced_asset: boolean;
+  attachment: boolean;
+  donor: boolean;
+}
+
+export interface ReceiptOrigin {
+  id: number;
+  code: string;
+  name: string;
+  requirements: OriginRequirements;
+}
+
+/** An asset a warranty may replace: only what identifies it. */
+export interface ReplaceableAsset {
+  id: string;
+  code: string;
+  serial: string | null;
+  product: string;
+}
+
+export interface ReceiptFormContext {
+  site_id: number | null;
+  received_date: string;
+  supplier_id: number | null;
+  currency: string;
+  origin_id: number | null;
+  origins: ReceiptOrigin[];
+}
+
 export interface GoodsReceipt {
   id: number;
   code: string;
   status: GoodsReceiptStatus;
-  supplier_id: number;
-  supplier: string;
-  document_number: string;
+  supplier_id: number | null;
+  supplier: string | null;
+  document_number: string | null;
+  origin_id: number;
+  origin: string;
+  origin_code: string;
+  requirements: OriginRequirements;
+  purchase_order: string | null;
+  donor: string | null;
+  replaced_asset_id: string | null;
+  replaced_asset_code: string | null;
+  /** Avisos que no impiden guardar (la orden es de otro año). */
+  warnings: string[];
   received_date: string;
   site_id: number;
   site: string;
@@ -66,8 +111,12 @@ export interface NewLine {
 }
 
 export interface NewGoodsReceipt {
-  supplier_id: number;
-  document_number: string;
+  origin_id: number;
+  supplier_id: number | null;
+  document_number: string | null;
+  purchase_order: string | null;
+  donor: string | null;
+  replaced_asset_id: string | null;
   received_date: string;
   site_id: number | null;
   currency: string;
@@ -106,7 +155,7 @@ export interface PendingUnit {
   item_text: string;
   receipt_id: number;
   receipt_code: string;
-  document_number: string;
+  document_number: string | null;
   site: string;
   type: string | null;
   product: string;
@@ -137,14 +186,15 @@ export const statusColor = (status: GoodsReceiptStatus) => {
 const BASE = '/goods-receipts';
 
 export const goodsReceiptService = {
-  /** Una página de ingresos, filtrada (`status`, `q`: código, documento o proveedor) y ordenada en el servidor. */
+  /** Una página de ingresos, filtrada (`status`, `q`: código, orden de compra, documento, proveedor o donante) y ordenada en el servidor. */
   list: async (pedido: PedidoPagina & { status?: GoodsReceiptStatus; q?: string }) =>
     (await client.get<Pagina<GoodsReceipt>>(BASE, { params: pedido })).data,
   get: async (id: number) => (await client.get<GoodsReceipt>(`${BASE}/${id}`)).data,
   /** Moneda y sede del último ingreso de ese proveedor (null si no tiene). */
   supplierContext: async (supplierId: number) =>
     (await client.get<{ currency: string | null; site_id: number | null }>(`${BASE}/form-context/suppliers/${supplierId}`)).data,
-  formContext: async () => (await client.get<{ site_id: number | null; received_date: string; supplier_id: number | null; currency: string }>(`${BASE}/form-context`)).data,
+  formContext: async () => (await client.get<ReceiptFormContext>(`${BASE}/form-context`)).data,
+  replaceableAssets: async (q: string) => (await client.get<ReplaceableAsset[]>(`${BASE}/replaceable-assets`, { params: { q } })).data,
   // La llave evita un ingreso duplicado por doble clic o reintento de red.
   register: async (data: NewGoodsReceipt, idempotencyKey: string) =>
     (await client.post<GoodsReceipt>(BASE, data, { headers: { 'Idempotency-Key': idempotencyKey } })).data,

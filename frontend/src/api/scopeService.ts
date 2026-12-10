@@ -9,6 +9,8 @@ export interface SedeAlcance {
   ubicacion?: string;
   /** País de la sede (ISO, «GT»): propone el código del teléfono. */
   pais_iso?: string | null;
+  /** Moneda local de ese país; null si no tiene. */
+  moneda?: string | null;
 }
 
 /** Alcance de datos por sede y sesiones del propio usuario. */

@@ -11,7 +11,7 @@ use App\Validacion\ErrorValidacion;
 final class ReceiptInput
 {
     public const array LINE_TYPES = ['ASSET', 'CONSUMABLE', 'LICENSE', 'OTHER'];
-    public const array CURRENCIES = ['GTQ', 'USD', 'CHF'];
+    public const array CURRENCIES = \App\Dominio\Moneda::ADMITIDAS;
 
     /** @return list<array{item: string, quantity: int, cost: string, warranty: ?int}> */
     public static function lines(mixed $lines): array
@@ -92,6 +92,14 @@ final class ReceiptInput
         $id = self::integer($value);
 
         return null === $id || 0 === $id ? throw self::invalid($field, $value) : $id;
+    }
+
+    /** An asset id as the API writes it (UUID with or without dashes) → hex; anything else = 422. */
+    public static function uuid(mixed $value, string $field): string
+    {
+        $hex = \is_string($value) ? strtolower(str_replace('-', '', trim($value))) : '';
+
+        return 1 === preg_match('/^[0-9a-f]{32}$/', $hex) ? $hex : throw self::invalid($field, $value);
     }
 
     public static function invalid(string $field, mixed $value): ErrorValidacion

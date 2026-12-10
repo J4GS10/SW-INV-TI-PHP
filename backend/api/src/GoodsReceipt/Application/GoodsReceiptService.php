@@ -8,7 +8,10 @@ use App\Correo\Notificador;
 use App\Db\Transaccion;
 use App\Dominio\ErrorDominio;
 use App\Dominio\Reloj;
+use App\Dominio\Moneda;
 use App\GoodsReceipt\Domain\GoodsReceiptStatus;
+use App\GoodsReceipt\Domain\PurchaseOrderCode;
+use App\GoodsReceipt\Domain\ReceiptOrigin;
 use App\GoodsReceipt\Domain\ReceiptInput;
 use App\GoodsReceipt\Infrastructure\GoodsReceiptRepository;
 use App\GoodsReceipt\Infrastructure\ReceivedInventoryStore;
@@ -54,19 +57,25 @@ final readonly class GoodsReceiptService
      */
     public function register(array $input, string $user, ?string $ip): array
     {
-        $header = $this->validHeader($input);
-        $lines = ReceiptInput::lines($input['lines'] ?? null);
+        $origin = $this->origin($input['origin_id'] ?? null);
+        $header = $this->validHeader($input, $origin);
+        $lines = self::costed(ReceiptInput::lines($input['lines'] ?? null), $origin);
 
-        return $this->transaction->ejecutar(function () use ($header, $lines, $user, $ip): array {
+        return $this->transaction->ejecutar(function () use ($origin, $header, $lines, $user, $ip): array {
             $site = (int) $this->scope->exigirSede($header['site_id']);
-            $this->requireFreeDocument($header['supplier_id'], $header['document_number']);
+            $currency = $this->siteRules($header['purchase_order'], $header['currency'], $site);
+            if (null !== $header['supplier_id'] && null !== $header['document_number']) {
+                $this->requireFreeDocument($header['supplier_id'], $header['document_number']);
+            }
+            $this->requireReplaceable($header['replaced_asset']);
             $code = $this->sequences->siguiente('GOODS_RECEIPT', 'ING-');
             $id = $this->receipts->insertHeader(['GRC_CODE' => $code, 'GRC_PRV_SUPPLIER' => $header['supplier_id'], 'GRC_DOCUMENT_NUMBER' => $header['document_number'],
-                'GRC_SED_SITE' => $site, 'GRC_CURRENCY' => $header['currency'], 'GRC_NOTES' => $header['notes'], 'GRC_USU_CREATED_BY' => $user], $header['received_date']);
+                'GRC_SED_SITE' => $site, 'GRC_CURRENCY' => $currency, 'GRC_NOTES' => $header['notes'], 'GRC_USU_CREATED_BY' => $user, 'GRC_OIN_ORIGIN' => $origin->id,
+                'GRC_PURCHASE_ORDER' => $header['purchase_order']?->value, 'GRC_DONOR' => $header['donor'], 'GRC_ACT_REPLACED_ASSET' => $header['replaced_asset']], $header['received_date']);
             $this->insertLines($id, $lines);
             $this->receipts->addEvent($id, 'REGISTERED', $user, ['document' => $header['document_number'], 'lines' => \count($lines)]);
             $this->audit->registrarAuditoria('CREATE', 'PUR_GOODS_RECEIPT', ['id' => $id, 'code' => $code, 'document' => $header['document_number']], $user, $ip, sedeId: $site);
-            $this->transaction->alConfirmar(fn () => $this->notifier->enviar('ingreso_registrado', ['codigo' => $code, 'documento' => $header['document_number'], 'lineas' => \count($lines)]));
+            $this->transaction->alConfirmar(fn () => $this->notifier->enviar('ingreso_registrado', ['codigo' => $code, 'documento' => $header['document_number'] ?? '—', 'lineas' => \count($lines)]));
 
             return $this->presenter->present($id);
         });
@@ -85,18 +94,29 @@ final readonly class GoodsReceiptService
             if (\array_key_exists('notes', $input)) {
                 $changes['GRC_NOTES'] = ReceiptInput::optionalText($input['notes'], 500);
             }
+            $origin = $this->origin((int) $receipt['GRC_OIN_ORIGIN'], true);
             if (\array_key_exists('document_number', $input)) {
-                $document = ReceiptInput::requiredText($input['document_number'], 60, 'GOODS_RECEIPT_REQUIRES_DOCUMENT');
-                if (0 !== strcasecmp(trim((string) $receipt['GRC_DOCUMENT_NUMBER']), $document)) {
+                $document = $origin->requiresInvoice ? ReceiptInput::requiredText($input['document_number'], 60, 'GOODS_RECEIPT_REQUIRES_DOCUMENT')
+                    : ReceiptInput::optionalText($input['document_number'], 60, 'document_number');
+                if (null !== $document && null !== $receipt['GRC_PRV_SUPPLIER'] && 0 !== strcasecmp(trim((string) $receipt['GRC_DOCUMENT_NUMBER']), $document)) {
                     $this->requireFreeDocument((int) $receipt['GRC_PRV_SUPPLIER'], $document);
                 }
                 $changes['GRC_DOCUMENT_NUMBER'] = $document;
+            }
+            if (\array_key_exists('purchase_order', $input)) {
+                $order = self::purchaseOrder($input['purchase_order'], $origin);
+                $this->siteRules($order, (string) $receipt['GRC_CURRENCY'], (int) $receipt['GRC_SED_SITE']);
+                $changes['GRC_PURCHASE_ORDER'] = $order?->value;
+            }
+            if (\array_key_exists('donor', $input)) {
+                $changes['GRC_DONOR'] = $origin->requiresDonor ? ReceiptInput::requiredText($input['donor'], 200, 'GOODS_RECEIPT_REQUIRES_DONOR')
+                    : ReceiptInput::optionalText($input['donor'], 200, 'donor');
             }
             $changes['GRC_USU_UPDATED_BY'] = $user;
             $changes['GRC_UPDATED_AT'] = Reloj::aBd(Reloj::ahora());
             $this->receipts->updateHeader($id, $changes);
             if (\array_key_exists('lines', $input)) {
-                $lines = ReceiptInput::lines($input['lines']);
+                $lines = self::costed(ReceiptInput::lines($input['lines']), $origin);
                 $this->receipts->deleteLines($id);
                 $this->insertLines($id, $lines);
             }
@@ -137,6 +157,9 @@ final readonly class GoodsReceiptService
             }
             if ((string) $receipt['GRC_USU_CREATED_BY'] === $user) {
                 throw ErrorDominio::prohibido('GOODS_RECEIPT_CANNOT_CONFIRM_OWN');
+            }
+            if ($this->origin((int) $receipt['GRC_OIN_ORIGIN'], true)->requiresAttachment && 0 === $this->inventory->receiptAttachments($id)) {
+                throw ErrorDominio::noProcesable('GOODS_RECEIPT_REQUIRES_ATTACHMENT');
             }
             $differences = $this->classifier->classify($id, $input['lines'] ?? null, $user);
             $this->receipts->updateHeader($id, ['GRC_USU_CONFIRMED_BY' => $user, 'GRC_CONFIRMED_AT' => Reloj::aBd(Reloj::ahora())]);
@@ -201,7 +224,25 @@ final readonly class GoodsReceiptService
         $last = $this->inventory->lastReceiptOf($user);
 
         return ['site_id' => $this->scope->sedePorDefecto(), 'received_date' => $this->today(),
-            'supplier_id' => false === $last ? null : (int) $last['GRC_PRV_SUPPLIER'], 'currency' => false === $last ? 'GTQ' : $last['GRC_CURRENCY']];
+            'supplier_id' => false === $last ? null : ReceiptInput::intOrNull($last['GRC_PRV_SUPPLIER']), 'currency' => false === $last ? 'GTQ' : $last['GRC_CURRENCY'],
+            'origin_id' => false === $last ? null : ReceiptInput::intOrNull($last['GRC_OIN_ORIGIN'] ?? null),
+            'origins' => array_map(static function (array $row): array {
+                $origin = ReceiptOrigin::fromRow($row);
+
+                return ['id' => $origin->id, 'code' => $origin->code, 'name' => $row['OIN_Nombre'], 'requirements' => $origin->requirements()];
+            }, $this->inventory->activeOrigins())];
+    }
+
+    /** @return list<array{id: string, code: string, serial: ?string, product: string}> assets of the user's sites a warranty may replace; nothing until two characters */
+    public function replaceableAssets(string $text): array
+    {
+        $text = trim($text);
+        if (mb_strlen($text) < 2) {
+            return [];
+        }
+
+        return array_map(static fn (array $a): array => ['id' => \App\Dominio\Ident::aTexto((string) $a['ACT_Activo']), 'code' => (string) $a['ACT_Codigo_Interno'],
+            'serial' => $a['ACT_Serie_Fabricante'], 'product' => trim($a['MAR_Nombre'].' '.$a['MOD_Nombre'])], $this->inventory->replaceableAssets($text, $this->scope->filtroSede('a."SED_Sede"')));
     }
 
     /** @return array{currency: ?string, site_id: ?int} what the form takes from the last receipt of that supplier */
@@ -232,14 +273,19 @@ final readonly class GoodsReceiptService
     }
 
     /**
+     * What the receipt says, checked against what its origin demands (supplier, invoice, purchase order, donor,
+     * replaced asset). The rules that depend on the site (the order's country, the local currency) wait for it.
+     *
      * @param array<string, mixed> $input
      *
-     * @return array{supplier_id: int, document_number: string, received_date: string, site_id: ?int, currency: string, notes: ?string}
+     * @return array{supplier_id: ?int, document_number: ?string, received_date: string, site_id: ?int, currency: ?string, notes: ?string,
+     *     purchase_order: ?PurchaseOrderCode, donor: ?string, replaced_asset: ?string}
      */
-    private function validHeader(array $input): array
+    private function validHeader(array $input, ReceiptOrigin $origin): array
     {
-        $supplier = ReceiptInput::integer($input['supplier_id'] ?? null) ?? 0;
-        if (!$this->inventory->supplierIsActive($supplier)) {
+        $supplier = ReceiptInput::integer($input['supplier_id'] ?? null);
+        $supplier = 0 === $supplier ? null : $supplier;
+        if (($origin->requiresSupplier || null !== $supplier) && !$this->inventory->supplierIsActive($supplier ?? 0)) {
             throw ErrorDominio::noEncontrado('SUPPLIER_NOT_FOUND');
         }
         $date = $input['received_date'] ?? $this->today();
@@ -253,13 +299,82 @@ final readonly class GoodsReceiptService
         if ($date > $this->today()) {
             throw ErrorDominio::invalido('GOODS_RECEIPT_DATE_IN_THE_FUTURE');
         }
-        $currency = $input['currency'] ?? 'GTQ';
-        if (!\in_array($currency, ReceiptInput::CURRENCIES, true)) {
+        $currency = $input['currency'] ?? null;
+        if (null !== $currency && !\in_array($currency, ReceiptInput::CURRENCIES, true)) {
             throw ErrorDominio::invalido('GOODS_RECEIPT_INVALID_CURRENCY');
         }
+        $replaced = $input['replaced_asset_id'] ?? null;
+        if ($origin->requiresReplacedAsset && (null === $replaced || '' === $replaced)) {
+            throw ErrorDominio::invalido('GOODS_RECEIPT_REQUIRES_REPLACED_ASSET');
+        }
 
-        return ['supplier_id' => $supplier, 'document_number' => ReceiptInput::requiredText($input['document_number'] ?? null, 60, 'GOODS_RECEIPT_REQUIRES_DOCUMENT'), 'received_date' => $date,
-            'site_id' => ReceiptInput::optionalId($input['site_id'] ?? null, 'site_id'), 'currency' => $currency, 'notes' => ReceiptInput::optionalText($input['notes'] ?? null, 500, 'notes')];
+        return ['supplier_id' => $supplier,
+            'document_number' => $origin->requiresInvoice ? ReceiptInput::requiredText($input['document_number'] ?? null, 60, 'GOODS_RECEIPT_REQUIRES_DOCUMENT')
+                : ReceiptInput::optionalText($input['document_number'] ?? null, 60, 'document_number'),
+            'received_date' => $date, 'site_id' => ReceiptInput::optionalId($input['site_id'] ?? null, 'site_id'), 'currency' => $currency,
+            'notes' => ReceiptInput::optionalText($input['notes'] ?? null, 500, 'notes'), 'purchase_order' => self::purchaseOrder($input['purchase_order'] ?? null, $origin),
+            'donor' => $origin->requiresDonor ? ReceiptInput::requiredText($input['donor'] ?? null, 200, 'GOODS_RECEIPT_REQUIRES_DONOR')
+                : ReceiptInput::optionalText($input['donor'] ?? null, 200, 'donor'),
+            'replaced_asset' => null === $replaced || '' === $replaced ? null : ReceiptInput::uuid($replaced, 'replaced_asset_id')];
+    }
+
+    /** The origin chosen, or «purchase» when none is sent; an inactive or unknown one is a 404. */
+    private function origin(mixed $id, bool $evenInactive = false): ReceiptOrigin
+    {
+        $origin = null === $id ? $this->inventory->origin(null, ReceiptOrigin::PURCHASE)
+            : $this->inventory->origin(ReceiptInput::integer($id) ?? 0, includeInactive: $evenInactive);
+
+        return null === $origin ? throw ErrorDominio::noEncontrado('GOODS_RECEIPT_ORIGIN_NOT_FOUND') : ReceiptOrigin::fromRow($origin);
+    }
+
+    private static function purchaseOrder(mixed $value, ReceiptOrigin $origin): ?PurchaseOrderCode
+    {
+        $text = ReceiptInput::optionalText($value, 30, 'purchase_order');
+        if (null === $text) {
+            return $origin->requiresPurchaseOrder ? throw ErrorDominio::invalido('GOODS_RECEIPT_REQUIRES_PURCHASE_ORDER') : null;
+        }
+
+        return PurchaseOrderCode::of($text);
+    }
+
+    /**
+     * The order belongs to the site's country, and the money is the site's local currency, USD or CHF. Without a
+     * currency the receipt takes the local one.
+     */
+    private function siteRules(?PurchaseOrderCode $order, ?string $currency, int $site): string
+    {
+        ['country' => $country, 'currency' => $local] = $this->inventory->siteCountry($site);
+        $order?->requireCountry($country);
+        $currency ??= $local ?? 'GTQ';
+        if (null !== $local && !\in_array($currency, [$local, ...Moneda::INTERNACIONALES], true)) {
+            throw ErrorDominio::noProcesable('GOODS_RECEIPT_CURRENCY_NOT_FOR_SITE');
+        }
+
+        return $currency;
+    }
+
+    /** The asset a warranty replaces exists, the user may see it and it is still in inventory. */
+    private function requireReplaceable(?string $asset): void
+    {
+        if (null === $asset) {
+            return;
+        }
+        $row = $this->inventory->assetToReplace($asset, $this->scope->filtroSede('a."SED_Sede"')) ?? throw ErrorDominio::noEncontrado('ASSET_NOT_FOUND');
+        if (null !== $row['ACT_Baja_Fecha']) {
+            throw ErrorDominio::conflicto('GOODS_RECEIPT_REPLACED_ASSET_DECOMMISSIONED');
+        }
+    }
+
+    /**
+     * Without book value (a donation, a warranty replacement) the units enter at zero cost: accounting values them apart.
+     *
+     * @param list<array{item: string, quantity: int, cost: string, warranty: ?int}> $lines
+     *
+     * @return list<array{item: string, quantity: int, cost: string, warranty: ?int}>
+     */
+    private static function costed(array $lines, ReceiptOrigin $origin): array
+    {
+        return $origin->hasBookValue ? $lines : array_map(static fn (array $line): array => [...$line, 'cost' => '0'], $lines);
     }
 
     /** @param list<array{item: string, quantity: int, cost: string, warranty: ?int}> $lines */

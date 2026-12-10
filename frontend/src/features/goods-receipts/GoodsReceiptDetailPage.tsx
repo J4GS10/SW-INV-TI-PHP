@@ -14,9 +14,11 @@ import type { ClassifiedLine, GoodsReceipt, GoodsReceiptLine, LineType } from '.
 import { Dialog } from '../../components/ui/Dialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
 import { useCatalogLabel } from '../../hooks/useCatalogo';
+import { catalogCodeLabel } from '../../utils/catalogLabels';
 import { attachmentService, type Adjunto } from '../attachments/attachmentService';
 import AttachFileIcon from '@mui/icons-material/AttachFile';
 import DownloadIcon from '@mui/icons-material/Download';
+import UploadFileIcon from '@mui/icons-material/UploadFile';
 import VisibilityIcon from '@mui/icons-material/VisibilityOutlined';
 import { useFilePreview } from '../../components/file-preview/file-preview-context';
 import { formatDate, formatDateTimeValue } from '../../utils/dates';
@@ -51,10 +53,26 @@ export const GoodsReceiptDetailPage = () => {
   const { canOperate, canPurchase, canSeeCosts, canOpenPurchaseDocs } = usePermissions();
   // Lo que adjuntó Compras: todos ven qué es; abrirlo solo quien puede ver precios.
   const [files, setFiles] = useState<Adjunto[]>([]);
+  const [filesLoaded, setFilesLoaded] = useState(false);
   const categoryLabel = useCatalogLabel('tipos-evidencia');
   useEffect(() => {
-    goodsReceiptService.attachments(receiptId).then(setFiles).catch(() => setFiles([]));
+    goodsReceiptService.attachments(receiptId).then((found) => { setFiles(found); setFilesLoaded(true); }).catch(() => setFiles([]));
   }, [receiptId]);
+  const [attaching, setAttaching] = useState(false);
+  /** Compras agrega el documento que falta (el origen puede exigirlo para confirmar). */
+  const addFile = async (file: File) => {
+    setAttaching(true);
+    try {
+      await goodsReceiptService.attach(receiptId, file);
+      setFiles(await goodsReceiptService.attachments(receiptId));
+      setFilesLoaded(true);
+      enqueueSnackbar(t('goods_receipt.file_added'), { variant: 'success' });
+    } catch (error: unknown) {
+      enqueueSnackbar(getApiErrorMessage(error, t('common.error_save')), { variant: 'error' });
+    } finally {
+      setAttaching(false);
+    }
+  };
   const [receipt, setReceipt] = useState<GoodsReceipt | null>(null);
   const [drafts, setDrafts] = useState<Record<number, Draft>>({});
   const [reason, setReason] = useState('');
@@ -196,10 +214,11 @@ export const GoodsReceiptDetailPage = () => {
 
   if (!receipt) return null;
   const entered = receipt.status === 'CONFIRMED' || receipt.status === 'COMPLETED';
+  const missingAttachment = receipt.status === 'REGISTERED' && receipt.requirements.attachment && filesLoaded && files.length === 0;
   const registeredBy = (receipt.events ?? []).find((e) => e.event === 'REGISTERED') ?? null;
 
   return (<Box sx={{ maxWidth: 1200, mx: 'auto' }}>
-      <PageHeader title={`${t('goods_receipt.code')} ${receipt.code}`} subtitle={`${receipt.supplier} · ${receipt.document_number} · ${receipt.received_date} · ${receipt.site}`}
+      <PageHeader title={`${t('goods_receipt.code')} ${receipt.code}`} subtitle={[receipt.supplier ?? receipt.donor, receipt.purchase_order, receipt.document_number, formatDate(receipt.received_date, i18n.language), receipt.site].filter(Boolean).join(' · ')}
         actions={<Stack direction="row" spacing={1} alignItems="center">
             <Chip color={statusColor(receipt.status)} label={t(`goods_receipt.states.${receipt.status}`)}/>
             {entered && <Button variant="outlined" onClick={() => { void downloadAct(); }}>{t('goods_receipt.download_act')}</Button>}
@@ -208,6 +227,9 @@ export const GoodsReceiptDetailPage = () => {
           </Stack>}/>
       {receipt.status === 'REGISTERED' && !canOperate && <Alert severity="info" sx={{ mb: 2 }}>{t('goods_receipt.waiting_it')}</Alert>}
       {receipt.status === 'REGISTERED' && canOperate && !canConfirm && <Alert severity="info" sx={{ mb: 2 }}>{t('goods_receipt.other_must_confirm')}</Alert>}
+      {missingAttachment && <Alert severity="warning" sx={{ mb: 2 }}>{t('goods_receipt.attachment_missing')}</Alert>}
+      {receipt.warnings.map((code) => <Alert key={code} severity="info" sx={{ mb: 2 }}>{t(`goods_receipt.warnings.${code}`)}</Alert>)}
+      {receipt.replaced_asset_code && receipt.status === 'REGISTERED' && canOperate && <Alert severity="info" sx={{ mb: 2 }}>{t('goods_receipt.replaced_notice', { code: receipt.replaced_asset_code })}</Alert>}
       {receipt.status === 'PENDING_APPROVAL' && <Alert severity="warning" sx={{ mb: 2 }}>{t('goods_receipt.pending_approval_help')}: {receipt.difference_reason}</Alert>}
 
       {/* Lo que registró Compras, para que TI confirme sabiendo qué llegó y con qué documento. */}
@@ -215,9 +237,13 @@ export const GoodsReceiptDetailPage = () => {
         <Box component="dl" sx={{ m: 0, display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', md: 'repeat(3, minmax(0, 1fr))' },
           '& dt': { typography: 'caption', color: 'text.secondary' }, '& dd': { m: 0, typography: 'body2', overflowWrap: 'anywhere' } }}>
           {([
+            ['goods_receipt.origin', catalogCodeLabel(t, 'origenes-ingreso', receipt.origin_code, receipt.origin)],
             ['goods_receipt.supplier', receipt.supplier],
+            ['goods_receipt.purchase_order', receipt.purchase_order],
             ['goods_receipt.document', receipt.document_number],
-            ['goods_receipt.received_date', receipt.received_date],
+            ...(receipt.donor ? [['goods_receipt.donor', receipt.donor] as const] : []),
+            ...(receipt.replaced_asset_code ? [['goods_receipt.replaced_asset', receipt.replaced_asset_code] as const] : []),
+            ['goods_receipt.received_date', formatDate(receipt.received_date, i18n.language)],
             ['goods_receipt.site', receipt.site],
             ['goods_receipt.currency', receipt.currency],
             ['goods_receipt.registered_by', registeredBy ? `${registeredBy.user ?? '—'} · ${formatDateTimeValue(registeredBy.at, i18n.language)}` : '—'],
@@ -246,6 +272,10 @@ export const GoodsReceiptDetailPage = () => {
                 </Stack>))}
               {!canOpenPurchaseDocs && <Typography variant="caption" color="text.secondary">{t('goods_receipt.files_restricted')}</Typography>}
             </Stack>)}
+          {canPurchase && receipt.status === 'REGISTERED' && (<Button component="label" size="small" variant="outlined" startIcon={<UploadFileIcon/>} disabled={attaching} sx={{ mt: 1 }}>
+              {t('goods_receipt.attach')}
+              <input hidden type="file" accept="image/*,application/pdf" onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ''; if (file) void addFile(file); }}/>
+            </Button>)}
         </Box>
       </SectionCard>
 

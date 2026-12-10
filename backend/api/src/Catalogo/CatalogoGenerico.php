@@ -40,7 +40,7 @@ final class CatalogoGenerico
         }
 
         return ['clave' => $d['clave'], 'grupo' => $d['grupo'], 'tiene_codigo' => $d['codigo'], 'tiene_descripcion' => $d['descripcion'],
-            'largo_nombre' => $d['largo_nombre'], 'permite_crear' => $d['permite_crear'], 'extras' => $extras];
+            'largo_nombre' => $d['largo_nombre'], 'permite_crear' => $d['permite_crear'], 'extras' => $extras, 'administran' => $d['roles']];
     }
 
     /** @return list<array<string, mixed>> */

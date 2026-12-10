@@ -18,6 +18,8 @@ Un solo nombre para cada cosa, en español, inglés e italiano. Se aplica a text
 | Baja | Decommission | Dismissione | Salida definitiva del inventario, con aprobación | «Baja» como prioridad |
 | Urgente, Normal, Informativa | Urgent, Normal, For information | Urgente, Normale, Informativa | Prioridad de un pendiente | «Alta», «Media», «Baja» |
 | Ingreso | Goods receipt | Entrata in magazzino | Lo que Compras registra como recibido | |
+| Origen del ingreso | Receipt origin | Origine dell'entrata | De dónde viene lo recibido y qué se exige al registrarlo | |
+| Orden de compra | Purchase order | Ordine di acquisto | Código del correo con el que se hizo la compra (`OCGT260007`); no se gestiona en el sistema | |
 | Por completar | To complete | Da completare | Activo ingresado al que le falta la serie o sus datos | |
 | Ficha | Detail | Scheda | Pantalla con toda la información de un activo | |
 

@@ -223,6 +223,92 @@ final class GoodsReceiptFlowTest extends PruebaApi
         self::assertSame(403, $this->pedir('POST', '/api/v1/goods-receipts/catalog/models', ['asset_type_id' => $this->assetType, 'brand' => $brand, 'model' => 'x'], $this->purchasing)[0]);
     }
 
+    /** Cada origen dice qué exige el ingreso: orden de compra de la sede, donante, adjunto; sin valor contable entra a costo cero. */
+    public function testTheOriginDecidesWhatTheReceiptDemands(): void
+    {
+        $origins = array_column($this->ok(200, 'GET', '/api/v1/goods-receipts/form-context', token: $this->purchasing)['origins'], 'id', 'code');
+        self::assertSame(['CAJA_CHICA', 'COMPRA', 'DONACION', 'GARANTIA'], array_values(array_intersect(['CAJA_CHICA', 'COMPRA', 'DONACION', 'GARANTIA'], array_keys($origins))));
+
+        // Compra: la orden es obligatoria, con su formato, y del país de la sede.
+        $body = $this->body('F-'.D::sufijo());
+        unset($body['purchase_order']);
+        self::assertSame([400, 'GOODS_RECEIPT_REQUIRES_PURCHASE_ORDER'], $this->detalle('POST', '/api/v1/goods-receipts', $body, $this->purchasing));
+        self::assertSame([400, 'PURCHASE_ORDER_INVALID'], $this->detalle('POST', '/api/v1/goods-receipts', [...$body, 'purchase_order' => 'OC-123'], $this->purchasing));
+        self::assertSame([422, 'PURCHASE_ORDER_COUNTRY_MISMATCH'], $this->detalle('POST', '/api/v1/goods-receipts', [...$body, 'purchase_order' => 'OCGT260001'], $this->purchasing));
+        $lastYear = substr((string) ((int) substr($this->today(), 0, 4) - 1), 2, 2);
+        $receipt = $this->ok(201, 'POST', '/api/v1/goods-receipts', [...$body, 'purchase_order' => "oc zq {$lastYear}-0007"], $this->purchasing);
+        self::assertSame("OCZQ{$lastYear}0007", $receipt['purchase_order'], 'Se guarda en una sola forma.');
+        self::assertSame(['PURCHASE_ORDER_YEAR_DIFFERS'], $receipt['warnings'], 'Una orden del año anterior se acepta con aviso.');
+        self::assertSame(1, $this->ok(200, 'GET', "/api/v1/goods-receipts?q=OCZQ{$lastYear}0007", token: $this->purchasing)['total']);
+
+        // Donación: sin proveedor, factura ni orden; pide el donante, entra a costo cero y no se confirma sin el acta adjunta.
+        $donation = ['origin_id' => $origins['DONACION'], 'site_id' => $this->site, 'received_date' => $this->today(),
+            'lines' => [['item_text' => 'Laptop donada', 'quantity' => 1, 'unit_cost' => '900.00']]];
+        self::assertSame([400, 'GOODS_RECEIPT_REQUIRES_DONOR'], $this->detalle('POST', '/api/v1/goods-receipts', $donation, $this->purchasing));
+        $donated = $this->ok(201, 'POST', '/api/v1/goods-receipts', [...$donation, 'donor' => 'Fundación de prueba'], $this->purchasing);
+        self::assertNull($donated['supplier_id']);
+        self::assertSame('0.00', $donated['lines'][0]['unit_cost']);
+        self::assertTrue($donated['requirements']['attachment']);
+        self::assertSame([422, 'GOODS_RECEIPT_REQUIRES_ATTACHMENT'], $this->detalle('POST', "/api/v1/goods-receipts/{$donated['id']}/confirm", ['lines' => []], $this->admin));
+
+        self::assertSame([], $this->ok(200, 'GET', '/api/v1/goods-receipts/replaceable-assets?q=x', token: $this->purchasing), 'Con un carácter no se busca.');
+        self::assertSame(403, $this->pedir('GET', '/api/v1/goods-receipts/replaceable-assets?q=LAP', token: $this->technician)[0]);
+
+        // Garantía: exige el equipo que sale.
+        self::assertSame([400, 'GOODS_RECEIPT_REQUIRES_REPLACED_ASSET'], $this->detalle('POST', '/api/v1/goods-receipts',
+            ['origin_id' => $origins['GARANTIA'], 'supplier_id' => $this->supplier, 'site_id' => $this->site, 'lines' => $donation['lines']], $this->purchasing));
+    }
+
+    /** Garantía: al confirmar entra el equipo nuevo sin costo y se pide la baja del que sale, que aprueba otra persona. */
+    public function testAWarrantyReceiptRequestsTheDisposalOfTheReplacedAsset(): void
+    {
+        I::codigo('INV_MOTIVO_BAJA', 'MBA', 'MBA_Motivo', 'GARANTIA_REEMPLAZO');
+        I::codigo('INV_DESTINO_BAJA', 'DBA', 'DBA_Destino', 'DEVOLUCION_PROVEEDOR');
+        $bought = $this->register('F-'.D::sufijo());
+        $this->ok(200, 'POST', "/api/v1/goods-receipts/{$bought['id']}/confirm", $this->classification($bought), $this->technician);
+        $unit = $this->ok(200, 'GET', '/api/v1/goods-receipts/pending-units', token: $this->technician)[0];
+        $this->ok(200, 'PATCH', "/api/v1/goods-receipts/units/{$unit['asset_id']}", ['serial' => 'SN-'.D::sufijo()], $this->technician);
+
+        $found = $this->ok(200, 'GET', '/api/v1/goods-receipts/replaceable-assets?q='.strtolower($unit['code']), token: $this->purchasing);
+        self::assertSame([$unit['asset_id']], array_column($found, 'id'));
+        self::assertSame(['id', 'code', 'serial', 'product'], array_keys($found[0]), 'Sin costos ni asignaciones.');
+        $outsider = $this->tokenDe(D::crearUsuario(['rol' => 'COMPRAS', 'sedes' => [D::crearSede('Otra '.D::sufijo())]]));
+        self::assertSame([], $this->ok(200, 'GET', "/api/v1/goods-receipts/replaceable-assets?q={$unit['code']}", token: $outsider), 'Solo los de sus sedes.');
+
+        $origins = array_column($this->ok(200, 'GET', '/api/v1/goods-receipts/form-context', token: $this->purchasing)['origins'], 'id', 'code');
+        $body = ['origin_id' => $origins['GARANTIA'], 'supplier_id' => $this->supplier, 'site_id' => $this->site, 'received_date' => $this->today(), 'replaced_asset_id' => $unit['asset_id'],
+            'lines' => [['item_text' => 'Laptop de reemplazo', 'quantity' => 1, 'unit_cost' => '0']]];
+        $confirm = function () use ($body): array {
+            $receipt = $this->ok(201, 'POST', '/api/v1/goods-receipts', $body, $this->purchasing);
+
+            return $this->ok(200, 'POST', "/api/v1/goods-receipts/{$receipt['id']}/confirm", ['lines' => [['id' => $receipt['lines'][0]['id'], 'received_quantity' => 1,
+                'line_type' => 'ASSET', 'asset_type_id' => $this->assetType, 'model_id' => $this->model]]], $this->technician);
+        };
+        self::assertSame($unit['code'], $confirm()['replaced_asset_code']);
+        $pending = "SELECT COUNT(*) FROM \"INV_APROBACION\" WHERE \"ACT_Activo\" = :a AND \"APR_Tipo\" = 'BAJA'";
+        $hex = ['a' => str_replace('-', '', $unit['asset_id'])];
+        self::assertSame(1, D::contar($pending, $hex));
+
+        // Una baja ya pedida no atasca otro ingreso del mismo equipo ni se pide dos veces.
+        $confirm();
+        self::assertSame(1, D::contar($pending, $hex));
+    }
+
+    /** Compras administra los orígenes del ingreso, pero no los catálogos de TI. */
+    public function testPurchasingAdministersOnlyItsOwnCatalogs(): void
+    {
+        $origin = $this->ok(201, 'POST', '/api/v1/catalogos/origenes-ingreso', ['nombre' => 'Traslado '.D::sufijo(),
+            'extras' => ['OIN_Exige_Proveedor' => false, 'OIN_Valor_Contable' => false]], $this->purchasing);
+        self::assertFalse($origin['extras']['OIN_Exige_Orden']);
+        self::assertSame(403, $this->pedir('POST', '/api/v1/catalogos/marcas', ['nombre' => 'Marca '.D::sufijo()], $this->purchasing)[0]);
+        $this->ok(200, 'PATCH', "/api/v1/catalogos/origenes-ingreso/{$origin['id']}", ['activo' => false], $this->admin);
+    }
+
+    private function today(): string
+    {
+        return (new \DateTimeImmutable('now', new \DateTimeZone('America/Guatemala')))->format('Y-m-d');
+    }
+
     /** @return array<string, mixed> */
     private function register(string $document): array
     {
@@ -232,7 +318,9 @@ final class GoodsReceiptFlowTest extends PruebaApi
     /** @return array<string, mixed> */
     private function body(string $document): array
     {
-        return ['supplier_id' => $this->supplier, 'document_number' => $document, 'received_date' => (new \DateTimeImmutable('now', new \DateTimeZone('America/Guatemala')))->format('Y-m-d'), 'site_id' => $this->site, 'currency' => 'GTQ',
+        return ['supplier_id' => $this->supplier, 'document_number' => $document, 'received_date' => $this->today(), 'site_id' => $this->site, 'currency' => 'GTQ',
+            // Las sedes de prueba son del país ZQ: su orden de compra es OCZQ + año + 4 dígitos.
+            'purchase_order' => 'OCZQ'.substr($this->today(), 2, 2).\sprintf('%04d', random_int(0, 9999)),
             'lines' => [
                 ['item_text' => 'Laptop Dell', 'quantity' => 2, 'unit_cost' => '1000.00', 'warranty_months' => 12],
                 ['item_text' => 'Tóner negro', 'quantity' => 5, 'unit_cost' => '10.00'],

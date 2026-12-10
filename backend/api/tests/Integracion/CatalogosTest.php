@@ -93,7 +93,8 @@ final class CatalogosTest extends WebTestCase
     public function testCatalogoGenericoCrearEditarSistemaYCampos(): void
     {
         [, $catalogos] = $this->pedir('GET', '/api/v1/catalogos');
-        self::assertCount(17, $catalogos);
+        // 17 de antes, más la condición del activo y los orígenes del ingreso (2026-12-10).
+        self::assertCount(19, $catalogos);
 
         $codigoSistema = 'BODEGA';
         if (false === D::conexion()->fetchOne('SELECT 1 FROM "INV_TIPO_AREA" WHERE "TAR_Codigo" = :c', ['c' => $codigoSistema])) {

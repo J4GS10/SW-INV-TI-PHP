@@ -95,6 +95,14 @@ final readonly class GoodsReceiptController
         return new JsonResponse($this->service->supplierContext($supplier));
     }
 
+    /** El equipo que sale por garantía: Compras lo elige por código o serie, sin ver el resto del inventario ni sus costos. */
+    #[Route('/replaceable-assets', methods: ['GET'])]
+    #[Autenticado(roles: self::REGISTRARS)]
+    public function replaceableAssets(Request $request): JsonResponse
+    {
+        return new JsonResponse($this->service->replaceableAssets(mb_substr((string) $request->query->get('q', ''), 0, 60)));
+    }
+
     #[Route('/checks/document', methods: ['GET'])]
     #[Autenticado(roles: self::REGISTRARS)]
     public function checkDocument(Request $request): JsonResponse

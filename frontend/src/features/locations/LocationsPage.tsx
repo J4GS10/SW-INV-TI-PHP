@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Box, Typography, Paper, List, ListItemButton, ListItemText, ListItemSecondaryAction, Breadcrumbs, Link, Button, TextField, DialogTitle, DialogContent, DialogActions, CircularProgress, IconButton, Tooltip } from '@mui/material';
+import { Box, Typography, Paper, List, ListItemButton, ListItemText, ListItemSecondaryAction, Breadcrumbs, Link, Button, TextField, DialogTitle, DialogContent, DialogActions, CircularProgress, IconButton, MenuItem, Tooltip } from '@mui/material';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 import AddIcon from '@mui/icons-material/Add';
 import FolderIcon from '@mui/icons-material/Folder';
@@ -15,6 +15,7 @@ import { useConfirm } from '../../components/confirm-context';
 import { Dialog } from '../../components/ui/Dialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
 import { withRowVersion } from '../../api/rowVersion';
+import { CURRENCIES, CURRENCY_LABEL_KEY } from '../../utils/currency';
 type LevelType = 'PAIS' | 'ESTADO' | 'MUNICIPIO' | 'SEDE' | 'EDIFICIO' | 'NIVEL' | 'AREA';
 interface BreadcrumbItem {
     type: LevelType;
@@ -110,6 +111,8 @@ export const LocationsPage = () => {
     const [extra, setExtra] = useState('');
     // Áreas: tipo del catálogo (Bodega, Oficina…); el nivel de acceso es General o Restringido.
     const [tipoArea, setTipoArea] = useState<number | null>(null);
+    // Países: moneda local, que el ingreso a bodega propone en sus sedes.
+    const [currency, setCurrency] = useState('');
     const meta = LEVEL_META[currentLevel];
     const api = apiByLevel[currentLevel];
     const loadItems = useCallback(async () => {
@@ -157,12 +160,14 @@ export const LocationsPage = () => {
         setName('');
         setExtra(currentLevel === 'AREA' ? 'General' : '');
         setTipoArea(null);
+        setCurrency('');
         setDialogOpen(true);
     };
     const openEdit = (item: LocationItem) => {
         setEditing(item);
         setName(fieldAsString(item, meta.nameField));
         setExtra(meta.extra ? fieldAsString(item, meta.extra) : '');
+        setCurrency(currentLevel === 'PAIS' ? fieldAsString(item, 'PAI_Moneda') : '');
         setTipoArea(currentLevel === 'AREA' ? (fieldAsNumber(item, 'TAR_Tipo_Area') || null) : null);
         setDialogOpen(true);
     };
@@ -181,6 +186,8 @@ export const LocationsPage = () => {
             payload[meta.parentField] = parentId;
         if (currentLevel === 'AREA')
             payload.TAR_Tipo_Area = tipoArea;
+        if (currentLevel === 'PAIS')
+            payload.PAI_Moneda = currency || null;
         // Validación específica de PAIS: ISO requerido
         if (currentLevel === 'PAIS' && !extra.trim()) {
             enqueueSnackbar(t('locations.iso_required'), { variant: 'warning' });
@@ -247,7 +254,7 @@ export const LocationsPage = () => {
             {items.map((item) => {
                 const id = fieldAsNumber(item, meta.idField);
                 const itemName = fieldAsString(item, meta.nameField);
-                const sub = meta.extra ? fieldAsString(item, meta.extra) : null;
+                const sub = [meta.extra ? fieldAsString(item, meta.extra) : '', fieldAsString(item, 'PAI_Moneda')].filter(Boolean).join(' · ') || null;
                 return (<ListItemButton key={id} onClick={() => meta.next && navigateInto(item)} sx={{ borderBottom: '1px solid', borderColor: 'divider', pr: 12 }}>
                   <FolderIcon sx={{ mr: 2, color: 'primary.main' }}/>
                   <ListItemText primary={itemName} secondary={sub}/>
@@ -289,6 +296,11 @@ export const LocationsPage = () => {
                   onChange={(v) => setTipoArea(v as number | null)}/>
               </Box>
             </>) : meta.extra && meta.extraLabelKey && (<TextField margin="dense" fullWidth label={t(meta.extraLabelKey)} value={extra} onChange={(e) => setExtra(e.target.value)}/>)}
+          {currentLevel === 'PAIS' && (<TextField select margin="dense" fullWidth label={t('locations.field_currency')} value={currency} helperText={t('locations.currency_help')}
+              onChange={(e) => setCurrency(e.target.value)}>
+              <MenuItem value="">{t('locations.no_currency')}</MenuItem>
+              {CURRENCIES.map((c) => <MenuItem key={c} value={c}>{t(CURRENCY_LABEL_KEY[c])}</MenuItem>)}
+            </TextField>)}
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setDialogOpen(false)} disabled={saving}>{t('common.cancel')}</Button>

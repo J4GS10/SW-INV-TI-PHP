@@ -43,7 +43,7 @@ final readonly class PoliticasVpd
         $evidencia = '('.self::existe('INV_MOVIMIENTO', 'm', 'm."MOV_Movimiento" = "INV_EVIDENCIA"."MOV_Movimiento_Ref"')
             .' OR '.self::existe('INV_MANTENIMIENTO', 'mt', 'mt."MAN_Mantenimiento" = "INV_EVIDENCIA"."MAN_Mantenimiento_Ref"').')';
         // Los archivos de licencia no tienen sede (las licencias son globales).
-        $adjunto = '('.self::activoVisible('INV_ADJUNTO').' OR '.self::ordenVisible('INV_ADJUNTO')
+        $adjunto = '('.self::activoVisible('INV_ADJUNTO')
             .' OR '.self::existe('PUR_GOODS_RECEIPT', 'g', 'g."GRC_GOODS_RECEIPT" = "INV_ADJUNTO"."GRC_Goods_Receipt"')
             // Evidencia de un movimiento: visible si el evento del kardex lo es (su política aplica dentro de la subconsulta).
             .' OR '.self::existe('INV_KARDEX', 'k', 'k."KDX_Evento" = "INV_ADJUNTO"."KDX_Evento"')
@@ -79,18 +79,13 @@ final readonly class PoliticasVpd
             $lectura('INV_EVIDENCIA', $evidencia),
             $lectura('INV_INSTALACION', $instalacion),
             $lectura('INV_ADJUNTO', $adjunto),
-            $lectura('INV_ORDEN_COMPRA', $this->sede('"INV_ORDEN_COMPRA"."SED_Sede"')),
             $lectura('PUR_GOODS_RECEIPT', $this->sede('"PUR_GOODS_RECEIPT"."GRC_SED_SITE"')),
             $lectura('TRC_MONTH_END_CLOSE', $this->sede('"TRC_MONTH_END_CLOSE"."MEC_SED_SITE"')),
             $lectura('PUR_GOODS_RECEIPT_LINE', self::existe('PUR_GOODS_RECEIPT', 'g', 'g."GRC_GOODS_RECEIPT" = "PUR_GOODS_RECEIPT_LINE"."GRL_GRC_GOODS_RECEIPT"')),
             $lectura('PUR_GOODS_RECEIPT_EVENT', self::existe('PUR_GOODS_RECEIPT', 'g', 'g."GRC_GOODS_RECEIPT" = "PUR_GOODS_RECEIPT_EVENT"."GRE_GRC_GOODS_RECEIPT"')),
             $lectura('PUR_GOODS_RECEIPT_UNIT', self::existe('INV_ACTIVO', 'a', 'a."ACT_Activo" = "PUR_GOODS_RECEIPT_UNIT"."GRU_ACT_ASSET"')),
-            $lectura('INV_ORDEN_COMPRA_LINEA', self::ordenVisible('INV_ORDEN_COMPRA_LINEA')),
-            $lectura('INV_ORDEN_COMPRA_LINEA_ACTIVO', self::existe('INV_ORDEN_COMPRA_LINEA', 'l', 'l."OCL_Linea" = "INV_ORDEN_COMPRA_LINEA_ACTIVO"."OCL_Linea"')),
             $lectura('INV_CONSUMIBLE', $this->sede('"INV_CONSUMIBLE"."SED_Sede"')),
             $lectura('INV_MOVIMIENTO_CONSUMIBLE', self::existe('INV_CONSUMIBLE', 'c', 'c."CON_Consumible" = "INV_MOVIMIENTO_CONSUMIBLE"."CON_Consumible"')),
-            $lectura('INV_RECEPCION', self::ordenVisible('INV_RECEPCION')),
-            $lectura('INV_RECEPCION_LINEA', self::existe('INV_RECEPCION', 'r', 'r."REC_Recepcion" = "INV_RECEPCION_LINEA"."REC_Recepcion"')),
             $lectura('INV_TOMA_INVENTARIO', $this->sede('"INV_TOMA_INVENTARIO"."SED_Sede"')),
             $lectura('INV_TOMA_LECTURA', self::existe('INV_TOMA_INVENTARIO', 't', 't."TOM_Toma" = "INV_TOMA_LECTURA"."TOM_Toma"')),
             $lectura('INV_FALTANTE', self::activoVisible('INV_FALTANTE')),
@@ -146,10 +141,5 @@ final readonly class PoliticasVpd
     private static function activoVisible(string $tabla): string
     {
         return self::existe('INV_ACTIVO', 'a', "a.\"ACT_Activo\" = \"{$tabla}\".\"ACT_Activo\"");
-    }
-
-    private static function ordenVisible(string $tabla): string
-    {
-        return self::existe('INV_ORDEN_COMPRA', 'o', "o.\"OCO_Orden\" = \"{$tabla}\".\"OCO_Orden\"");
     }
 }

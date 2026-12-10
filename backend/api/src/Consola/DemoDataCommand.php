@@ -257,7 +257,7 @@ final readonly class DemoDataCommand
     {
         $this->api->como('compras1', Roles::COMPRAS);
         $hoy = (new \DateTimeImmutable('now', new \DateTimeZone('America/Guatemala')))->format('Y-m-d');
-        $this->api->post('/goods-receipts', ['supplier_id' => $proveedor, 'document_number' => 'FAC-2026-0457', 'received_date' => $hoy, 'site_id' => $sede,
+        $this->api->post('/goods-receipts', ['supplier_id' => $proveedor, 'document_number' => 'FAC-2026-0457', 'purchase_order' => 'OCGT'.substr($hoy, 2, 2).'0457', 'received_date' => $hoy, 'site_id' => $sede,
             'currency' => 'GTQ', 'notes' => 'Ingreso de muestra: falta que TI confirme lo recibido', 'lines' => [
                 ['item_text' => 'Laptop Lenovo ThinkPad T14 Gen 4', 'quantity' => 2, 'unit_cost' => '12200.00', 'warranty_months' => 36],
                 ['item_text' => 'Tóner HP 58A', 'quantity' => 4, 'unit_cost' => '650.00'],

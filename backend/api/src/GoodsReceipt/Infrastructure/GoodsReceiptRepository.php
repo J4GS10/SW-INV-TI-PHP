@@ -13,12 +13,15 @@ use Doctrine\DBAL\Connection;
 /** SQL of the goods receipt tables. Column keys come back in upper case: the tables are not quoted. */
 final readonly class GoodsReceiptRepository
 {
-    private const string HEADER = 'SELECT g.*, p."PRV_Nombre" AS SUPPLIER_NAME, s."SED_Nombre" AS SITE_NAME, TO_CHAR(g.GRC_RECEIVED_DATE, \'YYYY-MM-DD\') AS RECEIVED_DATE '
-        .'FROM PUR_GOODS_RECEIPT g JOIN "INV_PROVEEDOR" p ON p."PRV_Proveedor" = g.GRC_PRV_SUPPLIER JOIN "INV_SEDE" s ON s."SED_Sede" = g.GRC_SED_SITE ';
+    private const string HEADER = 'SELECT g.*, p."PRV_Nombre" AS SUPPLIER_NAME, s."SED_Nombre" AS SITE_NAME, TO_CHAR(g.GRC_RECEIVED_DATE, \'YYYY-MM-DD\') AS RECEIVED_DATE, '
+        .'o."OIN_Nombre" AS ORIGIN_NAME, o."OIN_Codigo", o."OIN_Exige_Orden", o."OIN_Exige_Factura", o."OIN_Exige_Proveedor", o."OIN_Valor_Contable", '
+        .'o."OIN_Exige_Reemplazo", o."OIN_Exige_Adjunto", o."OIN_Exige_Donante", o."OIN_Origen", o."CAC_Condicion", ra."ACT_Codigo_Interno" AS REPLACED_CODE '
+        .'FROM PUR_GOODS_RECEIPT g LEFT JOIN "INV_PROVEEDOR" p ON p."PRV_Proveedor" = g.GRC_PRV_SUPPLIER JOIN "INV_SEDE" s ON s."SED_Sede" = g.GRC_SED_SITE '
+        .'JOIN "INV_ORIGEN_INGRESO" o ON o."OIN_Origen" = g.GRC_OIN_ORIGIN LEFT JOIN "INV_ACTIVO" ra ON ra."ACT_Activo" = g.GRC_ACT_REPLACED_ASSET ';
 
     /** Columns the receipt list can be sorted by (public key => SQL). */
     private const array SORT = [
-        'code' => 'g.GRC_CODE', 'supplier' => 'p."PRV_Nombre"', 'document' => 'g.GRC_DOCUMENT_NUMBER',
+        'code' => 'g.GRC_CODE', 'supplier' => 'p."PRV_Nombre"', 'document' => 'g.GRC_DOCUMENT_NUMBER', 'purchase_order' => 'g.GRC_PURCHASE_ORDER',
         'date' => 'g.GRC_RECEIVED_DATE', 'site' => 's."SED_Nombre"', 'status' => 'g.GRC_STATUS',
     ];
 
@@ -44,7 +47,7 @@ final readonly class GoodsReceiptRepository
 
     /**
      * A page of the receipts within the user's scope, and how many match in all. `$text` looks in the code, the
-     * supplier's document number and the supplier's name.
+     * supplier's document number, the purchase order code, the donor and the supplier's name.
      *
      * @return array{0: int, 1: list<array<string, mixed>>}
      */
@@ -56,10 +59,11 @@ final readonly class GoodsReceiptRepository
             $params['status'] = $status;
         }
         if (null !== $text && '' !== trim($text)) {
-            $where .= ' AND (UPPER(g.GRC_CODE) LIKE :q ESCAPE \'\\\' OR UPPER(g.GRC_DOCUMENT_NUMBER) LIKE :q ESCAPE \'\\\' OR UPPER(p."PRV_Nombre") LIKE :q ESCAPE \'\\\')';
+            $where .= ' AND (UPPER(g.GRC_CODE) LIKE :q ESCAPE \'\\\' OR UPPER(g.GRC_DOCUMENT_NUMBER) LIKE :q ESCAPE \'\\\' OR UPPER(p."PRV_Nombre") LIKE :q ESCAPE \'\\\''
+                .' OR g.GRC_PURCHASE_ORDER LIKE :q ESCAPE \'\\\' OR UPPER(g.GRC_DONOR) LIKE :q ESCAPE \'\\\')';
             $params['q'] = '%'.mb_strtoupper(addcslashes(trim($text), '%_\\')).'%';
         }
-        $from = 'FROM PUR_GOODS_RECEIPT g JOIN "INV_PROVEEDOR" p ON p."PRV_Proveedor" = g.GRC_PRV_SUPPLIER WHERE '.$where;
+        $from = 'FROM PUR_GOODS_RECEIPT g LEFT JOIN "INV_PROVEEDOR" p ON p."PRV_Proveedor" = g.GRC_PRV_SUPPLIER WHERE '.$where;
         $total = (int) $this->connection->fetchOne('SELECT COUNT(*) '.$from, $params);
         $rows = 0 === $total ? [] : $this->connection->fetchAllAssociative(self::HEADER.'WHERE '.$where
             .OrdenSql::de(self::SORT, $page, 'g.GRC_GOODS_RECEIPT DESC', 'g.GRC_GOODS_RECEIPT'), [...$params, ...OrdenSql::parametros($page)]);
