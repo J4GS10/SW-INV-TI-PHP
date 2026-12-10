@@ -26,7 +26,7 @@ const PANTALLAS: [string, string, string[]][] = [
   ['/auditoria', 'Auditoría', ['SUPER_ADMIN', 'ADMIN_SEGURIDAD', 'AUDITOR']],
   ['/ingresos', 'Ingresos a bodega', [...INVENTARIO, 'COMPRAS']], ['/compras/stock', 'Stock y asignaciones', FINANZAS],
   ['/compras/proveedores', 'Proveedores', COMPRAS_LECTURA], ['/compras/garantias', 'Garantías', LECTOR_ADMIN],
-  ['/software', 'Software', LECTOR_ADMIN],
+  ['/software', 'Software', LECTOR_ADMIN], ['/red', 'Red', INVENTARIO], ['/extensiones', 'Extensiones', [...INVENTARIO, 'COMPRAS']],
   ['/empleados', 'Empleados', LECTOR_ADMIN], ['/departamentos', 'Departamentos', LECTOR_ADMIN],
   ['/usuarios', 'Usuarios y accesos', ['SUPER_ADMIN', 'ADMIN_SEGURIDAD']], ['/config/importar', 'Importar activos', ADMIN_INV],
   ['/config/catalogos', 'Centro de catálogos', ADMIN_INV], ['/config/directorio', 'Directorio y notificaciones', ['SUPER_ADMIN']],

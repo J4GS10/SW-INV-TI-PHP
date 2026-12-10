@@ -71,7 +71,7 @@ const AddressesTab = () => {
             </TableCell>
             <TableCell sx={{ fontFamily: 'monospace' }}>{i.mac ?? '—'}</TableCell>
             <TableCell>{t(`network.kinds.${i.kind}`)}</TableCell>
-            <TableCell><Link component={RouterLink} to={`/activos/${encodeURIComponent(i.asset_code)}`}>{i.asset_code}</Link>{i.asset_type ? ` · ${i.asset_type}` : ''}</TableCell>
+            <TableCell><span><Link component={RouterLink} to={`/activos/${encodeURIComponent(i.asset_code)}`}>{i.asset_code}</Link>{i.asset_type ? ` · ${i.asset_type}` : ''}</span></TableCell>
             <TableCell>{i.hostname ?? '—'}</TableCell>
             <TableCell>{i.site ?? '—'}</TableCell>
           </TableRow>
