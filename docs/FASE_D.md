@@ -51,7 +51,7 @@ Llaves foráneas en producción, leídas el 2026-12-10:
 
 ## Decisiones por tomar
 
-Se responden antes de programar, una por una. Todas llevan recomendación.
+Se responden antes de programar, una por una. Todas llevan recomendación. El prompt para retomar el trabajo está en [siguiente chat](PROMPT_SIGUIENTE_CHAT.md).
 
 1. **¿Se puede deshacer una unión?** Recomiendo que no: vista previa, confirmación explícita y auditoría con el detalle de lo movido. Deshacer obliga a guardar cada fila movida y deja de ser fiable en cuanto alguien edita después.
 2. **Si los dos registros tienen datos distintos (NIT, correo, teléfono, código), ¿cuáles quedan?** Recomiendo los del destino, completar sus vacíos con los del absorbido y permitir elegir campo por campo en la vista previa.
