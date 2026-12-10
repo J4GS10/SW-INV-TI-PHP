@@ -42,7 +42,7 @@ final class RecordMergeTest extends PruebaApi
 
         $body = [...$this->versions($preview), 'take' => ['address']];
         self::assertSame([422, 'CATALOG_MERGE_FIELD_INVALID'], $this->detalle('POST', $route, [...$body, 'take' => ['contact']], $this->purchasing));
-        self::assertSame([412, 'RECORD_CHANGED_BY_ANOTHER_USER'], $this->detalle('POST', $route, [...$body, 'into_version' => $body['into_version'] + 1], $this->purchasing));
+        self::assertSame([412, 'RECORD_CHANGED_BY_ANOTHER_USER'], $this->detalle('POST', $route, [...$body, 'into_version' => $preview['into']['version'] + 1], $this->purchasing));
         $this->ok(200, 'POST', $route, $body, $this->purchasing);
 
         $merged = $this->ok(200, 'GET', "/api/v1/compras/proveedores/{$into}", token: $this->purchasing);
