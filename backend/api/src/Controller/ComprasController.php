@@ -58,6 +58,7 @@ final readonly class ComprasController
 
     #[Route('/proveedores', methods: ['POST'])]
     #[Autenticado(roles: Roles::ESCRITURA_COMPRAS)]
+    #[\App\Http\ChecksDuplicates(\App\Duplicates\DuplicateCheck::SUPPLIER)]
     public function crearProveedor(Request $request): JsonResponse
     {
         $e = Peticion::json($request);

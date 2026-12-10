@@ -51,6 +51,12 @@ final class DatosPrueba
         return bin2hex(random_bytes(4));
     }
 
+    /** Apellido solo de letras y distinto cada vez: el alta de personas pide confirmar los nombres parecidos. */
+    public static function apellido(): string
+    {
+        return 'Z'.strtr(self::sufijo(), '0123456789', 'ghijklmnop');
+    }
+
     public static function crearSede(string $nombre): int
     {
         $c = self::conexion();

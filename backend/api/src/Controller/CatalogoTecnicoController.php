@@ -118,6 +118,7 @@ final readonly class CatalogoTecnicoController
 
     #[Route('/marcas', methods: ['POST'])]
     #[Autenticado(roles: Roles::ADMIN)]
+    #[\App\Http\ChecksDuplicates(\App\Duplicates\DuplicateCheck::BRAND)]
     public function crearMarca(Request $r): JsonResponse
     {
         return new JsonResponse($this->catalogo->crearMarca($this->creacion(T::marca(), $r), ClienteHttp::origen($r)), 201);
@@ -192,6 +193,7 @@ final readonly class CatalogoTecnicoController
 
     #[Route('/modelos', methods: ['POST'])]
     #[Autenticado(roles: Roles::ADMIN)]
+    #[\App\Http\ChecksDuplicates(\App\Duplicates\DuplicateCheck::MODEL)]
     public function crearModelo(Request $r): JsonResponse
     {
         $d = $this->creacion(T::modelo(), $r);

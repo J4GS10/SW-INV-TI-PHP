@@ -160,6 +160,7 @@ final readonly class GoodsReceiptController
 
     #[Route('/catalog/models', methods: ['POST'])]
     #[Autenticado(roles: Roles::OPERATIVO)]
+    #[\App\Http\ChecksDuplicates(\App\Duplicates\DuplicateCheck::RECEIVED_MODEL)]
     public function createModel(Request $request): JsonResponse
     {
         $e = Entrada::de(self::body($request));

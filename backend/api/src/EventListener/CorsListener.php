@@ -19,7 +19,7 @@ use Symfony\Component\HttpKernel\KernelEvents;
 final readonly class CorsListener
 {
     private const string METODOS = 'GET, POST, PATCH, PUT, DELETE, OPTIONS';
-    private const array CABECERAS = ['authorization', 'content-type', 'accept', 'idempotency-key', 'x-request-id'];
+    private const array CABECERAS = ['authorization', 'content-type', 'accept', 'idempotency-key', 'if-match', 'x-client-id', 'x-confirm-similar', 'x-request-id'];
 
     public function __construct(private Ajustes $ajustes)
     {
@@ -48,7 +48,7 @@ final readonly class CorsListener
             'Content-Type' => 'text/plain; charset=utf-8',
             'Vary' => 'Origin',
             'Access-Control-Allow-Methods' => self::METODOS,
-            'Access-Control-Allow-Headers' => 'Accept, Authorization, Content-Type, Idempotency-Key, If-Match, X-Client-Id, X-Request-ID',
+            'Access-Control-Allow-Headers' => 'Accept, Authorization, Content-Type, Idempotency-Key, If-Match, X-Client-Id, X-Confirm-Similar, X-Request-ID',
             'Access-Control-Max-Age' => '600',
         ]);
         if ($permitido) {

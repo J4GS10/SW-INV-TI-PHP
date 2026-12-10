@@ -154,6 +154,7 @@ final readonly class CatalogosController
 
     #[Route('/{clave}', methods: ['POST'])]
     #[Autenticado(roles: Roles::ESCRITURA_COMPRAS)]
+    #[\App\Http\ChecksDuplicates(\App\Duplicates\DuplicateCheck::CATALOG)]
     public function crearItem(string $clave, Request $r): JsonResponse
     {
         $this->exigirAdministrador($clave);

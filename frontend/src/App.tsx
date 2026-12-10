@@ -22,6 +22,7 @@ import { useAuth } from './context/auth-context';
 import { ConfigProvider } from './context/ConfigContext';
 import { useConfig } from './context/config-context';
 import { ConfirmProvider } from './components/ConfirmDialog';
+import { DuplicateDialog } from './components/DuplicateDialog';
 import { FilePreviewProvider } from './components/file-preview/FilePreviewDialog';
 import { OperatorCodeProvider } from './features/operator-code/OperatorCodeProvider';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -265,6 +266,7 @@ const ThemedApp = () => {
           preventDuplicate: el mismo aviso dos veces seguidas no se apila (p. ej. «Usuario creado» al crear dos cuentas). */}
       <SnackbarProvider maxSnack={3} preventDuplicate anchorOrigin={{ vertical: 'top', horizontal: 'center' }}>
         <ConfirmProvider>
+        <DuplicateDialog />
         <FilePreviewProvider>
         <AuthProvider>
           <PreferenciasProvider>

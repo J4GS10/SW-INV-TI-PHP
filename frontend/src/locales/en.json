@@ -582,7 +582,8 @@
             "APPROVAL_APPROVE": "Request approved",
             "APPROVAL_REJECT": "Request rejected",
             "APPROVAL_CANCEL": "Request cancelled",
-            "VIEW_NATIONAL_ID": "Identity document viewed"
+            "VIEW_NATIONAL_ID": "Identity document viewed",
+            "CONFIRM_SIMILAR": "Created despite a similar name"
         },
         "entities": {
             "INV_ACTIVO": "Asset",
@@ -2522,7 +2523,9 @@
         "GOODS_RECEIPT_REPLACED_ASSET_DECOMMISSIONED": "The replaced asset has already been decommissioned.",
         "EMPLOYEE_CODE_ALREADY_EXISTS": "Another person in the same country already has that employee code.",
         "NATIONAL_ID_ALREADY_EXISTS": "A person with that identity document is already registered.",
-        "NATIONAL_ID_INVALID": "Invalid identity document: check the country and the number."
+        "NATIONAL_ID_INVALID": "Invalid identity document: check the country and the number.",
+        "INACTIVE_DUPLICATE": "Not created: it already exists and is deactivated.",
+        "SIMILAR_NAME_EXISTS": "Not created: there is already a record with a similar name."
     },
     "catalog": {
         "states": {
@@ -4863,5 +4866,15 @@
         "usage_help": "Assets with each {{spec}} and the people who hold them today, in the sites you can see.",
         "usage_empty": "No asset has this detail recorded with the catalog yet.",
         "usage_totals": "Total: {{assets}} asset(s)."
+    },
+    "duplicates": {
+        "inactive_title": "It already exists, but is deactivated",
+        "inactive_message": "“{{name}}” is already registered and deactivated. You can reactivate it with its previous data instead of creating it again; then check that the data is up to date.",
+        "reactivate": "Reactivate",
+        "similar_title": "Is it the same one?",
+        "similar_message": "“{{name}}” looks like what is already registered:",
+        "similar_hint": "If it is the same, cancel and use the existing one. If it is a different one, confirm it: this is kept in the audit log.",
+        "inactive": "deactivated",
+        "create_anyway": "It is different, create it"
     }
 }

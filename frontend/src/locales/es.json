@@ -582,7 +582,8 @@
             "APPROVAL_APPROVE": "Solicitud aprobada",
             "APPROVAL_REJECT": "Solicitud rechazada",
             "APPROVAL_CANCEL": "Solicitud anulada",
-            "VIEW_NATIONAL_ID": "Consulta de documento de identidad"
+            "VIEW_NATIONAL_ID": "Consulta de documento de identidad",
+            "CONFIRM_SIMILAR": "Alta confirmada pese a un nombre parecido"
         },
         "entities": {
             "INV_ACTIVO": "Activo",
@@ -2522,7 +2523,9 @@
         "GOODS_RECEIPT_REPLACED_ASSET_DECOMMISSIONED": "El equipo reemplazado ya está dado de baja.",
         "EMPLOYEE_CODE_ALREADY_EXISTS": "Ese código de empleado ya lo tiene otra persona del mismo país.",
         "NATIONAL_ID_ALREADY_EXISTS": "Ya hay una persona registrada con ese documento de identidad.",
-        "NATIONAL_ID_INVALID": "El documento de identidad no es válido: revise el país y el número."
+        "NATIONAL_ID_INVALID": "El documento de identidad no es válido: revise el país y el número.",
+        "INACTIVE_DUPLICATE": "No se creó: ya existe y está desactivado.",
+        "SIMILAR_NAME_EXISTS": "No se creó: ya hay un registro con un nombre parecido."
     },
     "catalog": {
         "states": {
@@ -4863,5 +4866,15 @@
         "usage_help": "Activos con cada {{spec}} y personas que los tienen asignados hoy, en las sedes que usted ve.",
         "usage_empty": "Ningún activo tiene todavía este dato registrado con el catálogo.",
         "usage_totals": "Total: {{assets}} activo(s)."
+    },
+    "duplicates": {
+        "inactive_title": "Ya existe, pero está desactivado",
+        "inactive_message": "«{{name}}» ya está registrado y desactivado. Puede reactivarlo con sus datos anteriores en vez de crearlo otra vez; después revise que estén al día.",
+        "reactivate": "Reactivar",
+        "similar_title": "¿Es el mismo?",
+        "similar_message": "«{{name}}» se parece a lo que ya está registrado:",
+        "similar_hint": "Si es el mismo, cancele y use el que ya existe. Si es otro, confírmelo: queda registrado en la auditoría.",
+        "inactive": "desactivado",
+        "create_anyway": "Es otro, crearlo"
     }
 }

@@ -5,7 +5,7 @@ import { issueText, providerSchema } from '../../validation/schemas';
 import { Box, DialogTitle, DialogContent, DialogActions, Button, TextField, CircularProgress, Stack } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useSnackbar } from 'notistack';
-import { getApiErrorDetail } from '../../api/errors';
+import { getApiErrorDetail, getApiErrorMessage } from '../../api/errors';
 import { procurementService } from './procurementService';
 import { Proveedor, ProveedorCreate } from '../../types/procurement';
 import { DraftNotice, SectionCard } from '../../components/ui';
@@ -89,7 +89,7 @@ export const ProviderDialog = ({ open, onClose, toEdit }: Props) => {
             const code = getApiErrorDetail(err);
             enqueueSnackbar(code === 'SUPPLIER_ALREADY_EXISTS'
                 ? t('procurement.err_provider_exists')
-                : t('common.error_generic'), { variant: 'error' });
+                : getApiErrorMessage(err, t('common.error_generic')), { variant: 'error' });
         }
         finally {
             setLoading(false);

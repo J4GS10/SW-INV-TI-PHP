@@ -582,7 +582,8 @@
             "APPROVAL_APPROVE": "Richiesta approvata",
             "APPROVAL_REJECT": "Richiesta respinta",
             "APPROVAL_CANCEL": "Richiesta annullata",
-            "VIEW_NATIONAL_ID": "Consultazione del documento d’identità"
+            "VIEW_NATIONAL_ID": "Consultazione del documento d’identità",
+            "CONFIRM_SIMILAR": "Creazione confermata nonostante un nome simile"
         },
         "entities": {
             "INV_ACTIVO": "Asset",
@@ -2522,7 +2523,9 @@
         "GOODS_RECEIPT_REPLACED_ASSET_DECOMMISSIONED": "Il bene sostituito è già stato dismesso.",
         "EMPLOYEE_CODE_ALREADY_EXISTS": "Un’altra persona dello stesso paese ha già quel codice dipendente.",
         "NATIONAL_ID_ALREADY_EXISTS": "Esiste già una persona con quel documento d’identità.",
-        "NATIONAL_ID_INVALID": "Documento d’identità non valido: verifichi il paese e il numero."
+        "NATIONAL_ID_INVALID": "Documento d’identità non valido: verifichi il paese e il numero.",
+        "INACTIVE_DUPLICATE": "Non creato: esiste già ed è disattivato.",
+        "SIMILAR_NAME_EXISTS": "Non creato: esiste già un record con un nome simile."
     },
     "catalog": {
         "states": {
@@ -4863,5 +4866,15 @@
         "usage_help": "Beni con ogni {{spec}} e persone che li hanno assegnati oggi, nelle sedi che vede.",
         "usage_empty": "Nessun bene ha ancora questo dato registrato con il catalogo.",
         "usage_totals": "Totale: {{assets}} bene/i."
+    },
+    "duplicates": {
+        "inactive_title": "Esiste già, ma è disattivato",
+        "inactive_message": "«{{name}}» è già registrato e disattivato. Può riattivarlo con i dati precedenti invece di crearlo di nuovo; poi verifichi che siano aggiornati.",
+        "reactivate": "Riattiva",
+        "similar_title": "È lo stesso?",
+        "similar_message": "«{{name}}» somiglia a quanto già registrato:",
+        "similar_hint": "Se è lo stesso, annulli e usi quello esistente. Se è un altro, lo confermi: resta nel registro di controllo.",
+        "inactive": "disattivato",
+        "create_anyway": "È un altro, crealo"
     }
 }

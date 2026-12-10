@@ -4,6 +4,7 @@ import { isSessionRestriction } from '../types/auth';
 
 import { apiCache, GET_TTL_MS } from './cache';
 import { CLIENT_ID } from './liveUpdates';
+import { resolveDuplicate } from './duplicates';
 import { refreshAccessToken } from './refresh';
 import { moveRowVersionToHeader } from './rowVersion';
 import { sessionEvents } from './sessionEvents';
@@ -137,6 +138,12 @@ client.interceptors.response.use(
     if (error.response?.status === 403 && isSessionRestriction(detail)) {
       sessionEvents.emitRestriction(detail);
       return Promise.reject(error);
+    }
+
+    // Alta que repite un registro desactivado o se parece a otro: lo decide la persona (api/duplicates.ts).
+    if (original && error.response?.status === 409) {
+      const resolved = await resolveDuplicate(client, original, error);
+      if (resolved) return resolved;
     }
 
     if (!original || error.response?.status !== 401) {

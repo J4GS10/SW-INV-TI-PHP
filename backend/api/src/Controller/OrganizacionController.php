@@ -98,6 +98,7 @@ final readonly class OrganizacionController
 
     #[Route('/departamentos', methods: ['POST'])]
     #[Autenticado(roles: Roles::ADMIN)]
+    #[\App\Http\ChecksDuplicates(\App\Duplicates\DuplicateCheck::DEPARTMENT)]
     public function crearDepartamento(Request $r): JsonResponse
     {
         $d = $this->creacion(E::departamento(), $r, ['DEP_Nombre', 'DEP_Codigo_Costos', 'DEP_Descripcion']);
@@ -151,6 +152,7 @@ final readonly class OrganizacionController
 
     #[Route('/cargos', methods: ['POST'])]
     #[Autenticado(roles: Roles::ADMIN)]
+    #[\App\Http\ChecksDuplicates(\App\Duplicates\DuplicateCheck::POSITION)]
     public function crearCargo(Request $r): JsonResponse
     {
         $d = $this->creacion(E::cargo(), $r);
@@ -215,6 +217,7 @@ final readonly class OrganizacionController
      */
     #[Route('/personas', methods: ['POST'])]
     #[Autenticado(roles: [...Roles::ADMIN, ...Roles::IAM])]
+    #[\App\Http\ChecksDuplicates(\App\Duplicates\DuplicateCheck::PERSON)]
     public function crearPersona(Request $r): JsonResponse
     {
         $d = $this->creacion(E::persona(), $r, array_values(array_diff(array_keys(E::persona()->campos), ['PER_Estado'])));

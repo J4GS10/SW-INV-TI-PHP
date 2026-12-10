@@ -10,7 +10,7 @@ parameters:
         - '../src/Correo/ErrorEnvioCorreo.php'
         - '../src/Http/ErrorApi.php'
         - '../src/Validacion/'
-        - '../src/Http/Limite.php'
+        - '../src/Http/{Limite,ChecksDuplicates}.php'
         - '../src/Http/{Descarga,Peticion}.php'
         - '../src/Seguridad/Autenticado.php'
         - '../src/Seguridad/Fernet.php'

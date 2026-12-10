@@ -32,7 +32,7 @@ final class OrganizacionTest extends WebTestCase
         $car = (int) D::conexion()->fetchOne('SELECT MIN("CAR_Cargo") FROM "INV_CARGO"');
         $correo = 'Ana.'.D::sufijo().'@Pruebas.Local';
 
-        [$e, $p] = $this->pedir('POST', '/api/v1/org/personas', $admin, ['PER_Primer_Nombre' => 'Ana', 'PER_Primer_Apellido' => 'López',
+        [$e, $p] = $this->pedir('POST', '/api/v1/org/personas', $admin, ['PER_Primer_Nombre' => 'Ana', 'PER_Primer_Apellido' => D::apellido(),
             'PER_Email_Corporativo' => $correo, 'DEP_Departamento' => $dep, 'CAR_Cargo' => $car]);
         self::assertSame(201, $e);
         self::assertSame([mb_strtolower($correo), $a, true], [$p['PER_Email_Corporativo'], $p['SED_Sede'], $p['PER_Estado']], 'Sede implícita: la única del alcance.');
@@ -65,7 +65,7 @@ final class OrganizacionTest extends WebTestCase
         $admin = $this->token(D::crearUsuario(['rol' => 'ADMIN_TI', 'sedes' => [$a]]));
         $dep = (int) D::conexion()->fetchOne('SELECT MIN("DEP_Departamento") FROM "INV_DEPARTAMENTO"');
         $car = (int) D::conexion()->fetchOne('SELECT MIN("CAR_Cargo") FROM "INV_CARGO"');
-        $persona = static fn (array $extra): array => ['PER_Primer_Nombre' => 'Tere', 'PER_Primer_Apellido' => 'Fono',
+        $persona = static fn (array $extra): array => ['PER_Primer_Nombre' => 'Tere', 'PER_Primer_Apellido' => D::apellido(),
             'PER_Email_Corporativo' => 'tere.'.D::sufijo().'@pruebas.local', 'DEP_Departamento' => $dep, 'CAR_Cargo' => $car, ...$extra];
 
         // Válido: se guarda atómico (país y solo dígitos) y la base calcula el E.164.
@@ -204,7 +204,7 @@ final class OrganizacionTest extends WebTestCase
         $admin = $this->token(D::crearUsuario(['rol' => 'ADMIN_TI', 'sedes' => [$sede]]));
         $dep = (int) D::conexion()->fetchOne('SELECT MIN("DEP_Departamento") FROM "INV_DEPARTAMENTO"');
         $car = (int) D::conexion()->fetchOne('SELECT MIN("CAR_Cargo") FROM "INV_CARGO"');
-        $persona = static fn (array $mas): array => ['PER_Primer_Nombre' => 'Única', 'PER_Primer_Apellido' => 'Persona', 'SED_Sede' => $sede,
+        $persona = static fn (array $mas): array => ['PER_Primer_Nombre' => 'Única', 'PER_Primer_Apellido' => D::apellido(), 'SED_Sede' => $sede,
             'PER_Email_Corporativo' => 'unica.'.D::sufijo().'@pruebas.local', 'DEP_Departamento' => $dep, 'CAR_Cargo' => $car, ...$mas];
         $codigo = 'E-'.D::sufijo();
         $numero = str_pad((string) random_int(0, 99_999_999), 8, '0', \STR_PAD_LEFT);
@@ -244,7 +244,7 @@ final class OrganizacionTest extends WebTestCase
         $sede = D::crearSede('S '.D::sufijo());
         $dep = (int) D::conexion()->fetchOne('SELECT MIN("DEP_Departamento") FROM "INV_DEPARTAMENTO"');
         $car = (int) D::conexion()->fetchOne('SELECT MIN("CAR_Cargo") FROM "INV_CARGO"');
-        $persona = static fn (): array => ['PER_Primer_Nombre' => 'Nueva', 'PER_Primer_Apellido' => 'Empleada', 'SED_Sede' => $sede,
+        $persona = static fn (): array => ['PER_Primer_Nombre' => 'Nueva', 'PER_Primer_Apellido' => D::apellido(), 'SED_Sede' => $sede,
             'PER_Email_Corporativo' => 'nueva.'.D::sufijo().'@pruebas.local', 'DEP_Departamento' => $dep, 'CAR_Cargo' => $car];
 
         foreach (['SUPER_ADMIN', 'ADMIN_SEGURIDAD'] as $rol) {
