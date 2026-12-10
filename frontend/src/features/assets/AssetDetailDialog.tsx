@@ -11,6 +11,7 @@ import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import ExtensionIcon from '@mui/icons-material/Extension';
 import AssignmentIndIcon from '@mui/icons-material/AssignmentInd';
 import UndoIcon from '@mui/icons-material/Undo';
+import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import BuildIcon from '@mui/icons-material/Build';
 import EditIcon from '@mui/icons-material/Edit';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
@@ -35,6 +36,7 @@ import { normalizeLanguage } from '../../types/language';
 import { formatDate } from '../../utils/dates';
 import { typeLabel } from '../../utils/catalogLabels';
 import { BajaDialog } from './BajaDialog';
+import { HostnameSwapDialog } from './HostnameSwapDialog';
 import { ComponentesSection } from './ComponentesSection';
 import { DevolucionDialog } from '../operations/DevolucionDialog';
 import { AssignmentDialog } from '../operations/AssignmentDialog';
@@ -87,7 +89,7 @@ export const AssetDetailDialog = ({ open, asset, marcas: marcasProp = SIN_DATOS,
     const [kardex, setKardex] = useState<KardexEvento[]>([]);
     // Baja solicitada y pendiente de aprobación: el equipo queda congelado.
     const [bajaPendiente, setBajaPendiente] = useState(false);
-    const [dialogo, setDialogo] = useState<'asignar' | 'devolver' | 'baja' | 'instalar' | 'retirar' | null>(null);
+    const [dialogo, setDialogo] = useState<'asignar' | 'devolver' | 'baja' | 'instalar' | 'retirar' | 'hostname' | null>(null);
     // Equipo compartido: área donde está instalado y su responsable.
     const [instalacion, setInstalacion] = useState<EstadoInstalacion | null>(null);
     const [tab, setTab] = useState(0);
@@ -282,6 +284,9 @@ export const AssetDetailDialog = ({ open, asset, marcas: marcasProp = SIN_DATOS,
           {canOperateWithCode && !porCompletar && !deBaja && estadoSlug !== 'en reparacion' && (<Button size="small" startIcon={<BuildIcon />} onClick={() => { if (onRepair) { onRepair(); return; } onClose(); navigate(`/mantenimiento?nuevo=${asset.ACT_Activo}`); }}>
               {t('assets.actions.maintenance')}
             </Button>)}
+          {canOperate && !porCompletar && !deBaja && (reglas.red || !!asset.ACT_Hostname) && (<Button size="small" startIcon={<SwapHorizIcon />} onClick={() => setDialogo('hostname')}>
+              {t('assets.actions.swap_hostname')}
+            </Button>)}
           {canSeeInventory && <Button size="small" startIcon={<PictureAsPdfIcon />} onClick={() => inventarioService.hojaDeVida(asset.ACT_Activo, normalizeLanguage(i18n.language)).catch((err) => enqueueSnackbar(getApiErrorMessage(err, t('common.error_generic')), { variant: 'error' }))}>
             {t('assets.actions.history_pdf')}
           </Button>}
@@ -308,6 +313,7 @@ export const AssetDetailDialog = ({ open, asset, marcas: marcasProp = SIN_DATOS,
       <AssignmentDialog open={dialogo === 'asignar'} activoInicial={asset} onClose={(refresh) => cerrarDialogo(!!refresh)}/>
       <DevolucionDialog open={dialogo === 'devolver'} activo={asset} custodio={custodia?.persona} onClose={cerrarDialogo}/>
       <BajaDialog open={dialogo === 'baja'} activo={asset} lostOnly={!!custodia} onClose={cerrarDialogo}/>
+      {dialogo === 'hostname' && <HostnameSwapDialog asset={asset} onClose={(updated) => cerrarDialogo(!!updated)}/>}
       <InstalacionAreaDialog modo={dialogo === 'instalar' || dialogo === 'retirar' ? dialogo : null} activo={asset} onClose={cerrarDialogo}/>
     </>);
     if (asPage) {

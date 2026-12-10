@@ -18,6 +18,7 @@ use App\Inventario\Activos;
 use App\Inventario\Consumibles;
 use App\Inventario\EdicionLote;
 use App\Inventario\Esquemas;
+use App\Inventario\HostnameSwap;
 use App\Inventario\Reclasificacion;
 use App\Inventario\Solicitudes;
 use App\Organizacion\Infrastructure\Sugerencias;
@@ -37,6 +38,7 @@ final readonly class CoreController
         private Activos $activos,
         private \App\Inventario\ComponentesDeActivo $componentes,
         private \App\Inventario\EspecificacionesDeActivo $especificaciones,
+        private HostnameSwap $hostnames,
         private EdicionLote $lote,
         private Solicitudes $solicitudes,
         private Reclasificacion $reclasificacion,
@@ -188,6 +190,21 @@ final readonly class CoreController
         $cambios = OcultarCostosListener::descartarCostos($cambios, $this->actual->usuario()->rol, 'ACT_Costo', 'ACT_Moneda');
 
         return new JsonResponse($this->activos->actualizar($id, $cambios, $this->usuario()));
+    }
+
+    /** Two assets in service exchange their hostnames, in one step. */
+    #[Route('/activos/{activo}/hostname/swap', methods: ['PATCH'])]
+    #[Versioned('INV_ACTIVO', 'ACT_Activo', parameter: 'activo', uuid: true)]
+    #[Autenticado(roles: Roles::OPERATIVO)]
+    public function swapHostname(Request $request): JsonResponse
+    {
+        $asset = Peticion::uuidDeRuta($request, 'activo');
+        $input = Peticion::json($request);
+        [, $other] = $input->campo(new Campo('other_asset_id', Campo::UUID, requerido: true), true);
+        [, $version] = $input->campo(Campo::entero('other_row_version', minimo: 1), false);
+        $input->validar();
+
+        return new JsonResponse($this->hostnames->swap($asset, Ident::aHex((string) $other), null === $version ? null : (int) $version, $this->usuario(), ClienteHttp::ip($request)));
     }
 
     #[Route('/activos', methods: ['GET'])]

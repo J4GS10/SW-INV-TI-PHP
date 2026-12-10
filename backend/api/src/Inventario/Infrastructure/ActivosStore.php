@@ -300,6 +300,13 @@ final readonly class ActivosStore
         $this->conexion->executeStatement('UPDATE "INV_ACTIVO" SET '.implode(', ', $sets).' WHERE "ACT_Activo" = :id', $p);
     }
 
+    /** Writes both hostnames in one statement: the unique index is checked when it ends, not halfway. */
+    public function swapHostnames(string $first, string $second, ?string $firstName, ?string $secondName): void
+    {
+        $this->conexion->executeStatement('UPDATE "INV_ACTIVO" SET "ACT_Hostname" = CASE "ACT_Activo" WHEN :a THEN :na ELSE :nb END WHERE "ACT_Activo" IN (:a2, :b)',
+            ['a' => $first, 'na' => $firstName, 'nb' => $secondName, 'a2' => $first, 'b' => $second]);
+    }
+
     // ---- Custody ----
 
     /** @return array<string, mixed>|false the open movement of an asset: MOV_Movimiento, PER_Persona, ARE_Area, TMO_Tipo_Movimiento */

@@ -14,12 +14,13 @@ import { useSuggestion } from '../../hooks/useSuggestion';
 import { suggestionService } from '../../api/suggestionService';
 import { areaReason, personContextLine, shortList } from '../../utils/suggestionReasons';
 import { useSnackbar } from 'notistack';
-import { getApiErrorMessage } from '../../api/errors';
+import { getApiErrorCode, getApiErrorMessage } from '../../api/errors';
 // --- SERVICIOS ---
 // Mantenemos la estructura de producción: movementService es la autoridad
 import { movementService } from './movementService';
 import { normalizeLanguage } from '../../types/language';
 import { assetService } from '../assets/assetService';
+import { HostnameTakenHint } from '../assets/HostnameTakenHint';
 // Agregamos userService si fuera estrictamente necesario para tipos, 
 // pero usaremos el endpoint de movementService que ya funcionaba en prod.
 // --- TIPOS ---
@@ -126,6 +127,8 @@ export const AssignmentDialog = ({ open, onClose, activoInicial }: Props) => {
     });
     // Persona o área que falta: se crea encima y vuelve elegida, con el resto del formulario intacto.
     const [personText, setPersonText] = useState('');
+    // Nombre que el servidor rechazó por estar en otro equipo: se ofrece intercambiarlo.
+    const [hostnameOcupado, setHostnameOcupado] = useState('');
     const [areaText, setAreaText] = useState('');
     const personCreate = useInlinePersonCreate((nueva) => {
         setPersonas((all) => (all.some((p) => p.PER_Persona === nueva.PER_Persona) ? all : [...all, nueva]));
@@ -302,6 +305,7 @@ export const AssignmentDialog = ({ open, onClose, activoInicial }: Props) => {
         }
         catch (error: unknown) {
             enqueueSnackbar(getApiErrorMessage(error, t('common.error_create')), { variant: 'error' });
+            if (getApiErrorCode(error) === 'HOSTNAME_ALREADY_EXISTS') setHostnameOcupado(data.hostname);
         }
         finally {
             setSubmitting(false);
@@ -384,6 +388,11 @@ export const AssignmentDialog = ({ open, onClose, activoInicial }: Props) => {
 
               {/* HOSTNAME del equipo (al asignar a un nuevo usuario) */}
               <Controller name="hostname" control={control} render={({ field }) => (<TextField {...field} fullWidth label={t('operations.dialog.hostname')} placeholder={t('operations.dialog.hostname_placeholder')} helperText={t('operations.dialog.hostname_help')} inputProps={{ maxLength: 100 }}/>)}/>
+              {selectedAsset && hostnameOcupado !== '' && hostnameOcupado === currentHostname && (<HostnameTakenHint asset={selectedAsset} hostname={hostnameOcupado} onSwapped={(activo) => {
+                    setHostnameOcupado('');
+                    setValue('activo', activo);
+                    setValue('hostname', activo.ACT_Hostname ?? '');
+                }}/>)}
               {hostnameHint && (<Box sx={{ mt: -2.5 }}>
                   <SuggestionHint hint={hostnameHint}/>
                 </Box>)}

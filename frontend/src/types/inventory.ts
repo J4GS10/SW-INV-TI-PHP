@@ -72,6 +72,7 @@ export interface Activo {
   /** Equipo compartido instalado en un área y su responsable (no es custodia). */
   ACT_Instalado?: boolean;
   ACT_Responsable?: string | null;
+  row_version?: number;
 
   especificaciones?: Especificacion[];
 }

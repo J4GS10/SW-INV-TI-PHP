@@ -97,7 +97,10 @@
         "view_discharge": "Vedi foglio di scarico",
         "no_documents": "Questo evento non ha documenti.",
         "interfaz_red": "Interfaccia di rete",
-        "extension": "Interno telefonico"
+        "extension": "Interno telefonico",
+        "hostname": "Hostname",
+        "serie": "Numero di serie",
+        "swapped_with": "Scambiato con"
     },
     "phone": {
         "country": "Paese",
@@ -587,7 +590,8 @@
             "APPROVAL_REJECT": "Richiesta respinta",
             "APPROVAL_CANCEL": "Richiesta annullata",
             "VIEW_NATIONAL_ID": "Consultazione del documento d’identità",
-            "CONFIRM_SIMILAR": "Creazione confermata nonostante un nome simile"
+            "CONFIRM_SIMILAR": "Creazione confermata nonostante un nome simile",
+            "HOSTNAME_SWAP": "Scambio di hostname"
         },
         "entities": {
             "INV_ACTIVO": "Asset",
@@ -886,7 +890,8 @@
             "transfer": "Trasferisci",
             "maintenance": "Apri ticket",
             "history_pdf": "Storico (PDF)",
-            "decommission": "Dismetti"
+            "decommission": "Dismetti",
+            "swap_hostname": "Scambia hostname"
         },
         "created": {
             "title": "{{code}} registrato",
@@ -2543,7 +2548,10 @@
         "EXTENSION_NEEDS_AREA_OR_POSITION": "Indichi l’area o la postazione dell’interno.",
         "EXTENSION_AREA_OF_ANOTHER_SITE": "L’area è di un’altra sede.",
         "EXTENSION_DEVICE_OF_ANOTHER_SITE": "L’apparecchio è in un’altra sede.",
-        "EXTENSION_NUMBER_INVALID": "L’interno ha da 2 a 10 cifre."
+        "EXTENSION_NUMBER_INVALID": "L’interno ha da 2 a 10 cifre.",
+        "HOSTNAME_SWAP_SAME_ASSET": "Scelga un altro dispositivo: non può essere scambiato con sé stesso.",
+        "HOSTNAME_SWAP_WITHOUT_NAMES": "Nessuno dei due dispositivi ha un hostname.",
+        "HOSTNAME_SWAP_DECOMMISSIONED": "Uno dei dispositivi è dismesso: lo scambio è possibile solo tra dispositivi in servizio."
     },
     "catalog": {
         "states": {
@@ -4979,5 +4987,13 @@
             "DEACTIVATED": "Disattivato",
             "REACTIVATED": "Riattivato"
         }
+    },
+    "hostname_swap": {
+        "title": "Scambia hostname",
+        "help": "I due dispositivi cambiano nome insieme e la modifica resta nella loro cronologia. Se solo uno ha un nome, passa all’altro.",
+        "other": "L’altro dispositivo",
+        "confirm": "Scambia",
+        "done": "Hostname scambiati.",
+        "offer": "Scambia con {{code}}"
     }
 }

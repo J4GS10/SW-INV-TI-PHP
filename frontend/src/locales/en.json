@@ -97,7 +97,10 @@
         "view_discharge": "View discharge sheet",
         "no_documents": "This event has no documents.",
         "interfaz_red": "Network interface",
-        "extension": "Phone extension"
+        "extension": "Phone extension",
+        "hostname": "Hostname",
+        "serie": "Serial number",
+        "swapped_with": "Swapped with"
     },
     "phone": {
         "country": "Country",
@@ -587,7 +590,8 @@
             "APPROVAL_REJECT": "Request rejected",
             "APPROVAL_CANCEL": "Request cancelled",
             "VIEW_NATIONAL_ID": "Identity document viewed",
-            "CONFIRM_SIMILAR": "Created despite a similar name"
+            "CONFIRM_SIMILAR": "Created despite a similar name",
+            "HOSTNAME_SWAP": "Hostname swap"
         },
         "entities": {
             "INV_ACTIVO": "Asset",
@@ -886,7 +890,8 @@
             "transfer": "Transfer",
             "maintenance": "Open ticket",
             "history_pdf": "History (PDF)",
-            "decommission": "Decommission"
+            "decommission": "Decommission",
+            "swap_hostname": "Swap hostname"
         },
         "created": {
             "title": "{{code}} registered",
@@ -2543,7 +2548,10 @@
         "EXTENSION_NEEDS_AREA_OR_POSITION": "Enter the area or position of the extension.",
         "EXTENSION_AREA_OF_ANOTHER_SITE": "The area belongs to another site.",
         "EXTENSION_DEVICE_OF_ANOTHER_SITE": "The phone is at another site.",
-        "EXTENSION_NUMBER_INVALID": "An extension has 2 to 10 digits."
+        "EXTENSION_NUMBER_INVALID": "An extension has 2 to 10 digits.",
+        "HOSTNAME_SWAP_SAME_ASSET": "Choose another device: it cannot be swapped with itself.",
+        "HOSTNAME_SWAP_WITHOUT_NAMES": "Neither device has a hostname.",
+        "HOSTNAME_SWAP_DECOMMISSIONED": "One of the devices is decommissioned: only devices in service can swap."
     },
     "catalog": {
         "states": {
@@ -4979,5 +4987,13 @@
             "DEACTIVATED": "Deactivated",
             "REACTIVATED": "Reactivated"
         }
+    },
+    "hostname_swap": {
+        "title": "Swap hostnames",
+        "help": "Both devices change names at once and the change stays in their history. If only one has a name, it moves to the other.",
+        "other": "The other device",
+        "confirm": "Swap",
+        "done": "Hostnames swapped.",
+        "offer": "Swap with {{code}}"
     }
 }

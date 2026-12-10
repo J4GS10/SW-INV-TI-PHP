@@ -15,7 +15,9 @@ use App\Dominio\Ident;
 use App\Dominio\Listado;
 use App\Dominio\Reloj;
 use App\Dominio\ErrorDominio;
+use App\Dominio\IdentificadoresActivo;
 use App\Repositorio\GobiernoRepositorio;
+use App\Seguridad\Alcance;
 
 /**
  * Custodia de un activo (INV_MOVIMIENTO): asignación y préstamo, devolución y transferencia. Cada operación
@@ -38,6 +40,7 @@ final readonly class Movimientos
         private Notificador $notificador,
         private Operador $operador,
         private Instalaciones $instalaciones,
+        private Alcance $alcance,
     ) {
     }
 
@@ -191,9 +194,9 @@ final readonly class Movimientos
             if ($asignado !== (int) $activo['EOP_Estado_Operativo']) {
                 $this->activos->actualizar($d['ACT_Activo'], ['EOP_Estado_Operativo' => $asignado]);
             }
-            // Cambio opcional de hostname al entregar el equipo.
-            if (\array_key_exists('ACT_Hostname', $d) && null !== $d['ACT_Hostname'] && (($d['ACT_Hostname'] ?: null) !== ($activo['ACT_Hostname'] ?: null))) {
-                $this->activos->actualizar($d['ACT_Activo'], ['ACT_Hostname' => $d['ACT_Hostname'] ?: null]);
+            // Cambio opcional de hostname al entregar el equipo; sin cambiarlo, uno antiguo fuera de formato no impide la entrega.
+            if (null !== ($d['ACT_Hostname'] ?? null) && trim($d['ACT_Hostname']) !== (string) $activo['ACT_Hostname']) {
+                $this->cambiarHostname($activo, trim($d['ACT_Hostname']), $usuario);
             }
             $this->gobierno->registrarAuditoria('ASSIGN', 'INV_MOVIMIENTO', ['activo' => Ident::aTexto($d['ACT_Activo']), 'persona' => Ident::aTexto($d['PER_Persona']),
                 'area' => (int) $d['ARE_Area'], 'sede' => $sede, 'tipo' => $tipo], $usuario, $ip, sedeId: $sede);
@@ -202,6 +205,23 @@ final readonly class Movimientos
 
             return $resultado;
         }, ErrorDominio::conflicto('ASSET_ALREADY_HAS_OPEN_MOVEMENT'));
+    }
+
+    /**
+     * Mismo formato, misma unicidad y mismo rastro en el kardex que al editar el activo.
+     *
+     * @param array<string, mixed> $activo
+     */
+    private function cambiarHostname(array $activo, string $nuevo, string $usuario): void
+    {
+        $hostname = '' === $nuevo ? null : IdentificadoresActivo::hostname($nuevo);
+        $id = (string) $activo['ACT_Activo'];
+        if (null !== $hostname && $this->alcance->elevado(fn (): bool => $this->activos->hostnameEnUso($hostname, $id))) {
+            throw ErrorDominio::conflicto('HOSTNAME_ALREADY_EXISTS');
+        }
+        $this->activos->actualizar($id, ['ACT_Hostname' => $hostname]);
+        $this->kardex->registrar('CAMBIO_DATOS', activo: $activo, usuario: $usuario, motivo: 'Cambio de datos del equipo',
+            detalle: ['hostname' => ['antes' => $activo['ACT_Hostname'], 'despues' => $hostname]]);
     }
 
     /**

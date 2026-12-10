@@ -1,6 +1,7 @@
 import { hoyLocal } from '../../utils/dates';
 import client from '../../api/axios';
 import { apiCache } from '../../api/cache';
+import { withRowVersion } from '../../api/rowVersion';
 import { Activo, ActivoCreate, Marca, Modelo, ModeloFlat, TipoActivo, EstadoOperativo } from '../../types/inventory';
 import type { Movimiento } from '../../types/traceability';
 
@@ -123,6 +124,13 @@ export const assetService = {
   },
   updateActivo: async (id: string, data: ActivoUpdate): Promise<Activo> => {
     const r = await client.patch<Activo>(`/core/activos/${id}`, data);
+    return r.data;
+  },
+
+  /** Both assets exchange their hostnames in one step; refused if either changed since it was loaded. */
+  swapHostname: async (asset: Activo, other: Activo): Promise<{ asset: Activo; other: Activo }> => {
+    const r = await client.patch<{ asset: Activo; other: Activo }>(`/core/activos/${asset.ACT_Activo}/hostname/swap`,
+      withRowVersion({ other_asset_id: other.ACT_Activo, other_row_version: other.row_version }, asset));
     return r.data;
   },
 

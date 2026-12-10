@@ -9,6 +9,7 @@ import QrCode2Icon from '@mui/icons-material/QrCode2';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import { AssignmentDialog } from '../operations/AssignmentDialog';
 import { ComponentesSection } from './ComponentesSection';
+import { HostnameTakenHint } from './HostnameTakenHint';
 import { NetworkSection } from '../network/NetworkSection';
 import { normalizeLanguage } from '../../types/language';
 import { catalogSlug } from '../../utils/catalogLabels';
@@ -77,6 +78,10 @@ export const AssetDialog = ({ open, assetToEdit, onClose }: Props) => {
     // Tras crear: el diálogo propone el siguiente paso (asignar, etiqueta, otro igual).
     const [creado, setCreado] = useState<Activo | null>(null);
     const [asignando, setAsignando] = useState(false);
+    // Tras intercambiar el hostname desde aquí, la versión del equipo es otra: lo demás escrito se guarda sobre ella.
+    const [intercambiado, setIntercambiado] = useState<Activo | null>(null);
+    const vigente = intercambiado && intercambiado.ACT_Activo === assetToEdit?.ACT_Activo
+        && (intercambiado.row_version ?? 0) > (assetToEdit.row_version ?? 0) ? intercambiado : assetToEdit;
     const { control, handleSubmit, reset, watch, setValue, setError, clearErrors, formState: { errors, isDirty, dirtyFields } } = useForm<FormValues>({ mode: 'onChange',
         resolver: zodResolver(assetSchema) as unknown as Resolver<FormValues>,
         defaultValues: emptyForm,
@@ -271,7 +276,7 @@ export const AssetDialog = ({ open, assetToEdit, onClose }: Props) => {
             if (data.ACT_Codigo_Interno)
                 payload.ACT_Codigo_Interno = data.ACT_Codigo_Interno;
             if (isEdit && assetToEdit) {
-                await assetService.updateActivo(assetToEdit.ACT_Activo, withRowVersion(payload as ActivoUpdate, assetToEdit));
+                await assetService.updateActivo(assetToEdit.ACT_Activo, withRowVersion(payload as ActivoUpdate, vigente));
                 draft.clear();
                 enqueueSnackbar(t('common.success_update'), { variant: 'success' });
             }
@@ -383,6 +388,11 @@ export const AssetDialog = ({ open, assetToEdit, onClose }: Props) => {
             {(!tipoActual || reglasDe(tipoActual).red || !!watch('ACT_Hostname')) && <Controller name="ACT_Hostname" control={control} render={({ field }) => <TextField {...field} fullWidth label={t('assets.dialog.hostname')} onBlur={() => { field.onBlur(); void avisarDuplicado('ACT_Hostname', field.value); }} error={!!errors.ACT_Hostname} helperText={issueText(t, errors.ACT_Hostname?.message)}/>}/>}
           </Box>
           <Box sx={{ mt: 2 }}>
+            {vigente && errors.ACT_Hostname?.type === 'server' && (<HostnameTakenHint asset={vigente} hostname={watch('ACT_Hostname')} onSwapped={(activo) => {
+                    setIntercambiado(activo);
+                    setValue('ACT_Hostname', activo.ACT_Hostname ?? '');
+                    clearErrors('ACT_Hostname');
+                }}/>)}
             <Controller name="SED_Sede" control={control} rules={{ required: !isEdit }} render={({ field }) => (<SedeField value={field.value} onChange={field.onChange} sedes={sedes} loading={loadingSedes} required={!isEdit} error={!!errors.SED_Sede} helperText={sedeHint ? undefined : t('scope.asset_sede_help')}/>)}/>
             <SuggestionHint hint={sedeHint}/>
           </Box>

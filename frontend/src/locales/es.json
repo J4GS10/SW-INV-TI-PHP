@@ -97,7 +97,10 @@
         "view_discharge": "Ver hoja de descargo",
         "no_documents": "Este evento no tiene documentos.",
         "interfaz_red": "Interfaz de red",
-        "extension": "Extensión telefónica"
+        "extension": "Extensión telefónica",
+        "hostname": "Hostname",
+        "serie": "Número de serie",
+        "swapped_with": "Intercambiado con"
     },
     "phone": {
         "country": "País",
@@ -587,7 +590,8 @@
             "APPROVAL_REJECT": "Solicitud rechazada",
             "APPROVAL_CANCEL": "Solicitud anulada",
             "VIEW_NATIONAL_ID": "Consulta de documento de identidad",
-            "CONFIRM_SIMILAR": "Alta confirmada pese a un nombre parecido"
+            "CONFIRM_SIMILAR": "Alta confirmada pese a un nombre parecido",
+            "HOSTNAME_SWAP": "Intercambio de hostname"
         },
         "entities": {
             "INV_ACTIVO": "Activo",
@@ -886,7 +890,8 @@
             "transfer": "Transferir",
             "maintenance": "Abrir ticket",
             "history_pdf": "Hoja de vida (PDF)",
-            "decommission": "Dar de baja"
+            "decommission": "Dar de baja",
+            "swap_hostname": "Intercambiar hostname"
         },
         "created": {
             "title": "{{code}} registrado",
@@ -2543,7 +2548,10 @@
         "EXTENSION_NEEDS_AREA_OR_POSITION": "Indique el área o el puesto de la extensión.",
         "EXTENSION_AREA_OF_ANOTHER_SITE": "El área es de otra sede.",
         "EXTENSION_DEVICE_OF_ANOTHER_SITE": "El aparato está en otra sede.",
-        "EXTENSION_NUMBER_INVALID": "La extensión lleva de 2 a 10 dígitos."
+        "EXTENSION_NUMBER_INVALID": "La extensión lleva de 2 a 10 dígitos.",
+        "HOSTNAME_SWAP_SAME_ASSET": "Elija otro equipo: no se puede intercambiar consigo mismo.",
+        "HOSTNAME_SWAP_WITHOUT_NAMES": "Ninguno de los dos equipos tiene hostname.",
+        "HOSTNAME_SWAP_DECOMMISSIONED": "Uno de los equipos está dado de baja: solo se intercambia entre equipos en servicio."
     },
     "catalog": {
         "states": {
@@ -4979,5 +4987,13 @@
             "DEACTIVATED": "Se desactivó",
             "REACTIVATED": "Se reactivó"
         }
+    },
+    "hostname_swap": {
+        "title": "Intercambiar hostname",
+        "help": "Los dos equipos cambian de nombre a la vez y el cambio queda en su historial. Si solo uno tiene nombre, pasa al otro.",
+        "other": "El otro equipo",
+        "confirm": "Intercambiar",
+        "done": "Hostname intercambiado.",
+        "offer": "Intercambiar con {{code}}"
     }
 }
