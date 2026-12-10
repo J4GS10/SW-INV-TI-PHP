@@ -51,8 +51,8 @@ final class RecordMergeTest extends PruebaApi
         self::assertSame(1, D::contar('SELECT COUNT(*) FROM PUR_GOODS_RECEIPT WHERE GRC_PRV_SUPPLIER = :p', ['p' => $into]));
         self::assertSame([404, 'SUPPLIER_NOT_FOUND'], $this->detalle('GET', "/api/v1/compras/proveedores/{$from}", token: $this->purchasing));
         self::assertSame([404, 'SUPPLIER_NOT_FOUND'], $this->detalle('POST', $route, $body, $this->purchasing));
-        self::assertSame(1, D::contar('SELECT COUNT(*) FROM "INV_AUDITORIA_SISTEMA" WHERE "AUD_Accion" = \'CATALOG_MERGE\' AND "AUD_Entidad" = \'INV_PROVEEDOR\' '
-            .'AND JSON_VALUE("AUD_Snapshot", \'$.origen\') = :o', ['o' => (string) $from]));
+        self::assertSame(1, D::contar('SELECT COUNT(*) FROM "INV_AUDITORIA_SISTEMA" WHERE "AUD_Accion" = \'CATALOG_MERGE\' AND "AUD_Entidad_Afectada" = \'INV_PROVEEDOR\' '
+            .'AND JSON_VALUE("AUD_Snapshot_JSON", \'$.origen\') = :o', ['o' => (string) $from]));
     }
 
     public function testADocumentRegisteredWithBothSuppliersStopsTheMergeAndIsNamed(): void
@@ -122,7 +122,7 @@ final class RecordMergeTest extends PruebaApi
         // A dash instead of a space is the same name for the unique index.
         $kept = $this->model(str_replace(' ', '-', $name), $into);
         $route = "/api/v1/catalogos/marcas/{$from}/fusionar/{$into}";
-        $serial = 'SN-'.D::sufijo();
+        $serial = strtoupper('SN-'.D::sufijo());
         [$one, $two] = [$this->asset($twin, ['ACT_Serie_Fabricante' => $serial]), $this->asset($kept, ['ACT_Serie_Fabricante' => $serial])];
 
         $preview = $this->ok(200, 'GET', $route, token: $this->admin);

@@ -48,5 +48,6 @@ docker run --rm --network "$RED" -v "$RAIZ:/repo" -w /repo/api -e APP_ENV=test i
 if [ "$imagen" != inventario-php-dev ]; then
   docker build -q "${ca[@]}" -f "$RAIZ/docker/Dockerfile" --target prod -t "$imagen" "$RAIZ" >/dev/null
 fi
+# Sin el tope de memoria de una petición: la suite completa corre en un solo proceso.
 docker run --rm --network "$RED" -v "$RAIZ:/repo" -w /repo/api -e APP_ENV=test --user root --entrypoint php "$imagen" \
-  vendor/bin/phpunit "${args[@]}"
+  -d memory_limit=-1 vendor/bin/phpunit "${args[@]}"
