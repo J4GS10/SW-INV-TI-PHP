@@ -1,6 +1,6 @@
 # Estado del trabajo
 
-Corte del 2026-12-10. Lo que sigue abierto a largo plazo está en [pendientes](PENDIENTES.md); aquí va lo de la última tanda de trabajo y cómo retomarla.
+Corte del 2026-12-10. Lo que sigue abierto a largo plazo está en [pendientes](PENDIENTES.md); aquí va lo de la última tanda de trabajo y cómo retomarla. Lo siguiente es la [fase D](FASE_D.md).
 
 ## Dónde está el sistema
 
