@@ -35,6 +35,7 @@ final class RowVersions implements ResetInterface
     public const array TABLES = [
         'CAT_COMPONENT' => null, 'INV_CONDICION_ACTIVO' => null, 'INV_ORIGEN_INGRESO' => null,
         'FIN_ASSET_CATEGORY' => null,
+        'NET_INTERFACE' => null, 'NET_RANGE' => null, 'TEL_EXTENSION' => null,
         'INV_ACCION_MANTENIMIENTO' => null, 'INV_ACTIVO' => null, 'INV_AREA' => null, 'INV_CARGO' => null,
         'INV_CATEGORIA_CONSUMIBLE' => null,
         'INV_CONSUMIBLE' => ['CON_Nombre', 'CON_Descripcion', 'CON_Categoria', 'CON_Unidad', 'CCO_Categoria', 'UME_Unidad',

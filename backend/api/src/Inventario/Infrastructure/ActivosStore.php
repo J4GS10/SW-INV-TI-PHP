@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Inventario\Infrastructure;
 
 use App\Dominio\Reloj;
+use App\Network\Domain\MacAddress;
 use App\Seguridad\Alcance;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
@@ -96,7 +97,9 @@ final readonly class ActivosStore
             // The wildcards the user types are literal (explicit ESCAPE: Oracle has no default one).
             $p['q'] = '%'.addcslashes(mb_strtolower($f['q']), '\\%_').'%';
             $sql .= " AND (LOWER(a.\"ACT_Codigo_Interno\") LIKE :q ESCAPE '\\' OR LOWER(a.\"ACT_Hostname\") LIKE :q ESCAPE '\\' "
-                ."OR LOWER(a.\"ACT_Serie_Fabricante\") LIKE :q ESCAPE '\\')";
+                ."OR LOWER(a.\"ACT_Serie_Fabricante\") LIKE :q ESCAPE '\\' OR EXISTS (SELECT 1 FROM NET_INTERFACE n WHERE n.NIC_ACT_ASSET = a.\"ACT_Activo\" AND (n.NIC_IP LIKE :q ESCAPE '\\' OR n.NIC_MAC LIKE :mac)))";
+            $p['mac'] = MacAddress::fragment($f['q']) ?? '?';
+            $p['mac'] = "%{$p['mac']}%";
         }
         foreach (['modelo_id' => 'MOD_Modelo', 'tipo_activo_id' => 'TAC_Tipo_Activo', 'estado_operativo_id' => 'EOP_Estado_Operativo',
             'sede_id' => 'SED_Sede'] as $filtro => $columna) {

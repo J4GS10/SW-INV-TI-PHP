@@ -12,6 +12,7 @@ use App\Dominio\Ident;
 use App\Dominio\Reloj;
 use App\Dominio\Roles;
 use App\Dominio\ErrorDominio;
+use App\Network\Domain\MacAddress;
 use App\Seguridad\Alcance;
 use Doctrine\DBAL\Connection;
 
@@ -78,7 +79,8 @@ final readonly class Productividad
         $cond = [];
         foreach ($tokens as $i => $t) {
             $p["t{$i}"] = '%'.mb_strtolower($t).'%';
-            $cond[] = "(LOWER(a.\"ACT_Codigo_Interno\") LIKE :t{$i} OR LOWER(a.\"ACT_Serie_Fabricante\") LIKE :t{$i} OR LOWER(a.\"ACT_Hostname\") LIKE :t{$i} "
+            $p["m{$i}"] = '%'.(MacAddress::fragment($t) ?? '?').'%';
+            $cond[] = "(LOWER(a.\"ACT_Codigo_Interno\") LIKE :t{$i} OR EXISTS (SELECT 1 FROM NET_INTERFACE n WHERE n.NIC_ACT_ASSET = a.\"ACT_Activo\" AND (n.NIC_IP LIKE :t{$i} OR n.NIC_MAC LIKE :m{$i})) OR LOWER(a.\"ACT_Serie_Fabricante\") LIKE :t{$i} OR LOWER(a.\"ACT_Hostname\") LIKE :t{$i} "
                 ."OR LOWER(m.\"MOD_Nombre\") LIKE :t{$i} OR LOWER(ma.\"MAR_Nombre\") LIKE :t{$i} OR LOWER(t.\"TAC_Nombre\") LIKE :t{$i})";
         }
         $p['exacto'] = mb_strtolower(trim($q));

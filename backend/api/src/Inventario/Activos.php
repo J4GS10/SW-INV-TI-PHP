@@ -329,8 +329,7 @@ final readonly class Activos
             }
             $recordadas = [];
             foreach ($especificaciones as $e) {
-                $valor = $this->specificationRules->normalizeForAsset((int) $d['TAC_Tipo_Activo'], (int) $e['TES_Tipo_Especificacion'], (string) $e['ESP_Valor'], $id,
-                    null === $d['SED_Sede'] ? null : (int) $d['SED_Sede']);
+                $valor = $this->specificationRules->normalizeForAsset((int) $d['TAC_Tipo_Activo'], (int) $e['TES_Tipo_Especificacion'], (string) $e['ESP_Valor'], $id);
                 $this->datosComunes->agregarEspecificacion($id, $e['TES_Tipo_Especificacion'], $valor);
                 if (\in_array((int) $e['TES_Tipo_Especificacion'], $nuevasDeFabrica, true) &&$this->datos->agregarValorDeFabrica((int) $d['MOD_Modelo'], (int) $e['TES_Tipo_Especificacion'], $valor)) {
                     $recordadas[(int) $e['TES_Tipo_Especificacion']] = $valor;

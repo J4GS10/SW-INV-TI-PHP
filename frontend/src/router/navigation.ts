@@ -28,12 +28,14 @@ import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import AccountBalanceIcon from '@mui/icons-material/AccountBalance';
 import PlaylistAddCheckIcon from '@mui/icons-material/PlaylistAddCheck';
 import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive';
+import LanIcon from '@mui/icons-material/Lan';
+import PhoneIcon from '@mui/icons-material/Phone';
 import type { SvgIconComponent } from '@mui/icons-material';
 import { UserRole } from '../types/auth';
 import {
   ADMIN_READER_ROLES, AUDIT_READER_ROLES, IAM_ROLES, INVENTORY_ADMIN_ROLES, INVENTORY_ROLES, PURCHASE_READ_ROLES,
   SCANNER_ROLES, SOFTWARE_PAGE_ROLES, STOCK_ROLES, FINANCE_EXPORT_ROLES, WARRANTY_ROLES, DIRECTORY_ROLES, GOODS_RECEIPT_ROLES, ACCOUNTING_ROLES,
-  OPERATOR_ROLES, PURCHASE_WRITE_ROLES,
+  OPERATOR_ROLES, PURCHASE_WRITE_ROLES, APP_ROLES,
 } from '../utils/roles';
 
 export interface NavItem {
@@ -57,11 +59,13 @@ export const NAVIGATION_ITEMS: NavItem[] = [
   { title: 'menu.onboarding', path: '/operaciones/alta-empleado', icon: PersonAddIcon, allowedRoles: INVENTORY_ADMIN_ROLES, group: 'DAILY' },
   { title: 'menu.maintenance', path: '/mantenimiento', icon: BuildIcon, allowedRoles: INVENTORY_ROLES, group: 'DAILY' },
   { title: 'menu.consumables', path: '/consumibles', icon: Inventory2Icon, allowedRoles: STOCK_ROLES, group: 'DAILY' },
+  { title: 'menu.extensions', path: '/extensiones', icon: PhoneIcon, allowedRoles: APP_ROLES, group: 'DAILY' },
 
   // ---------- Control ----------
   { title: 'menu.dashboard', path: '/panel', icon: DashboardIcon, allowedRoles: STOCK_ROLES, group: 'CONTROL' },
   { title: 'menu.traceability', path: '/trazabilidad', icon: TimelineIcon, allowedRoles: INVENTORY_ROLES, group: 'CONTROL' },
   { title: 'menu.inventory_count', path: '/inventario/tomas', icon: FactCheckIcon, allowedRoles: INVENTORY_ROLES, group: 'CONTROL' },
+  { title: 'menu.network', path: '/red', icon: LanIcon, allowedRoles: INVENTORY_ROLES, group: 'CONTROL' },
   { title: 'menu.approvals', path: '/aprobaciones', icon: ApprovalIcon, allowedRoles: ADMIN_READER_ROLES, group: 'CONTROL' },
   { title: 'menu.month_end', path: '/contabilidad/cierre', icon: CalendarMonthIcon, allowedRoles: FINANCE_EXPORT_ROLES, group: 'CONTROL' },
   { title: 'menu.fixed_assets', path: '/contabilidad/activos-fijos', icon: AccountBalanceIcon, allowedRoles: ACCOUNTING_ROLES, group: 'CONTROL' },

@@ -21,6 +21,7 @@ import OpacityIcon from '@mui/icons-material/Opacity';
 import PlaceIcon from '@mui/icons-material/Place';
 import { ConsumiblesEquipo } from './ConsumiblesEquipo';
 import { AssetSpecsSection } from './AssetSpecsSection';
+import { NetworkSection } from '../network/NetworkSection';
 import { AssetSoftwareTab } from './AssetSoftwareTab';
 import { normalizeName, statusChipColor } from './assetDetailHelpers';
 import { InstalacionAreaDialog } from '../operations/InstalacionAreaDialog';
@@ -82,7 +83,7 @@ export const AssetDetailDialog = ({ open, asset, marcas: marcasProp = SIN_DATOS,
     const navigate = useNavigate();
     // Contabilidad ve el activo y su valor, sin custodios ni historial; Consulta,
     // el inventario sin costos ni software. Lo que el rol no ve no se pide.
-    const { canOperate, canOperateWithCode, canAdminInventory, canSeeCosts, canSeeInventory, canSeePeople, canReadControl, canSeeAssetValue } = usePermissions();
+    const { canOperate, canOperateWithCode, canAdminInventory, canSeeCosts, canSeeInventory, canSeePeople, canReadControl, canSeeAssetValue, isScanner } = usePermissions();
     const [kardex, setKardex] = useState<KardexEvento[]>([]);
     // Baja solicitada y pendiente de aprobación: el equipo queda congelado.
     const [bajaPendiente, setBajaPendiente] = useState(false);
@@ -226,6 +227,7 @@ export const AssetDetailDialog = ({ open, asset, marcas: marcasProp = SIN_DATOS,
             </SectionCard>
 
             <AssetSpecsSection key={asset.ACT_Activo} assetId={asset.ACT_Activo}/>
+            {canSeeInventory && !isScanner && <NetworkSection key={`red-${asset.ACT_Activo}`} assetId={asset.ACT_Activo} expected={reglas.red} canEdit={canOperate && !deBaja}/>}
           </Stack>)}
 
         {tab === 1 && <AssetSoftwareTab key={asset.ACT_Activo} assetId={asset.ACT_Activo} installs={instalaciones} loading={loading} onChanged={() => { loadAll(); onChanged?.(); }}/>}

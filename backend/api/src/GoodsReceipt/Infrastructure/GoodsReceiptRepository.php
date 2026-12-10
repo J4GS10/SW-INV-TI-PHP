@@ -174,7 +174,7 @@ final readonly class GoodsReceiptRepository
     {
         [$where, $params] = $this->scope->lectura('INV_ACTIVO', 'a');
 
-        return $this->connection->fetchAllAssociative('SELECT a."ACT_Activo", a."ACT_Codigo_Interno", a."TAC_Tipo_Activo", a."MOD_Modelo", mo."MOD_Nombre", ma."MAR_Nombre", t."TAC_Nombre", '
+        return $this->connection->fetchAllAssociative('SELECT a."ACT_Activo", a."ACT_Codigo_Interno", a."TAC_Tipo_Activo", a."MOD_Modelo", mo."MOD_Nombre", ma."MAR_Nombre", t."TAC_Nombre", t."TAC_Clase", '
             .'l.GRL_ITEM_TEXT, g.GRC_CODE, g.GRC_GOODS_RECEIPT, g.GRC_DOCUMENT_NUMBER, s."SED_Nombre" FROM "INV_ACTIVO" a JOIN PUR_GOODS_RECEIPT_UNIT u ON u.GRU_ACT_ASSET = a."ACT_Activo" '
             .'JOIN PUR_GOODS_RECEIPT_LINE l ON l.GRL_GOODS_RECEIPT_LINE = u.GRU_GRL_LINE JOIN PUR_GOODS_RECEIPT g ON g.GRC_GOODS_RECEIPT = l.GRL_GRC_GOODS_RECEIPT '
             .'LEFT JOIN "INV_MODELO" mo ON mo."MOD_Modelo" = a."MOD_Modelo" LEFT JOIN "INV_MARCA" ma ON ma."MAR_Marca" = mo."MAR_Marca" '

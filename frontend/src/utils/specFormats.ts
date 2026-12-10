@@ -1,19 +1,21 @@
 /**
- * Data types of a specification and the live check of the formatted ones (IP, MAC, IMEI). The server
- * (SpecificationValue) is the authority and stores the single spelling; this only warns while typing.
+ * Data types of a specification and the live check of the formatted ones (IMEI, phone) and of the IP and MAC
+ * of a network interface. The server is the authority and stores the single spelling; this only warns while typing.
  */
-export type SpecDataType = 'TEXT' | 'NUMBER' | 'LIST' | 'BOOLEAN' | 'CATALOG' | 'IP' | 'MAC' | 'IMEI' | 'PHONE';
+export type SpecDataType = 'TEXT' | 'NUMBER' | 'LIST' | 'BOOLEAN' | 'CATALOG' | 'IMEI' | 'PHONE';
+/** Also the addresses of a network interface (features/network), which are not specifications. */
+export type FormattedType = SpecDataType | 'IP' | 'MAC';
 
 /** What IT can choose when creating or editing a specification (a list is a text with allowed values). */
-export const CONFIGURABLE_DATA_TYPES = ['TEXT', 'NUMBER', 'BOOLEAN', 'CATALOG', 'IP', 'MAC', 'IMEI', 'PHONE'] as const;
+export const CONFIGURABLE_DATA_TYPES = ['TEXT', 'NUMBER', 'BOOLEAN', 'CATALOG', 'IMEI', 'PHONE'] as const;
 export type ConfigurableDataType = (typeof CONFIGURABLE_DATA_TYPES)[number];
 
 /** They identify one unit: never a factory value of a model, never repeated between assets in service. */
-export const PER_UNIT_DATA_TYPES: readonly string[] = ['IP', 'MAC', 'IMEI', 'PHONE'];
+export const PER_UNIT_DATA_TYPES: readonly string[] = ['IMEI', 'PHONE'];
 export const isPerUnit = (dataType: string | null | undefined): boolean => PER_UNIT_DATA_TYPES.includes(dataType ?? '');
 
 /** An example of the expected format, shown as placeholder. */
-export const FORMAT_EXAMPLES: Partial<Record<SpecDataType, string>> = {
+export const FORMAT_EXAMPLES: Partial<Record<FormattedType, string>> = {
   IP: '192.168.1.20',
   MAC: 'AA:BB:CC:DD:EE:FF',
   IMEI: '490154203237518',

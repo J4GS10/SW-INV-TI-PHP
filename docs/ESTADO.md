@@ -4,6 +4,7 @@ Corte del 2026-12-10. Lo que sigue abierto a largo plazo está en [pendientes](P
 
 ## Dónde está el sistema
 
+- **Red y extensiones telefónicas (2026-12-10):** las tarjetas de red de cada equipo tienen su propia tabla (`NET_INTERFACE`, `App\Network`): varias por equipo, MAC única en toda la empresa e IP única por sede, entre equipos en servicio y garantizado por Oracle (`Version20261217000000`). La IP se registra si es reserva por MAC o estática; con DHCP dinámica, no. Los rangos de cada sede (`NET_RANGE`) solo avisan si una IP queda fuera. Al cambiar de sede la IP se libera y queda como anterior; la baja libera también la MAC. IP y MAC dejaron de ser características del tipo de activo; el IMEI 2 es nuevo y ninguno de los dos se repite. Las extensiones (`TEL_EXTENSION`, `App\Telephony`) son del área o del puesto, pasan al aparato nuevo, no se repiten en la sede, se desactivan en vez de borrarse y guardan su historial; Compras consulta el directorio sin ver el aparato. Pantallas: *Red*, *Extensiones*, la sección *Red* de la ficha y la MAC en *Por completar*.
 - **Alta de algo que ya existe (2026-12-10, desplegado):** proveedores, marcas, modelos, departamentos, cargos, personas y catálogos se comparan al crearlos (`#[ChecksDuplicates]`, `App\Duplicates`). Si está desactivado, la pantalla ofrece reactivarlo; si se parece a otro, pide confirmar que es distinto y lo deja en la auditoría (`CONFIRM_SIMILAR`). Un solo diálogo para todos los formularios (`DuplicateDialog`). La importación y el directorio no preguntan.
 - **Una persona, un registro (2026-12-10, desplegado):** código de empleado único por país y documento de identidad (DPI/DNI) único (`Version20261216000000`). El documento se guarda cifrado con una huella HMAC; todos ven solo unas cifras y ADMIN_TI puede ver el completo (`GET /org/personas/{id}/documento`), con registro `VIEW_NATIONAL_ID` en la auditoría. El borrador del formulario no lo guarda en el navegador.
 - **Sin duplicados desde Oracle (2026-12-10, desplegado):** los nombres de catálogo se comparan sin acentos, espacios ni signos (`ClaveFlexible`, la misma expresión en la aplicación y en los índices), un registro eliminado libera su nombre, el NIT no se repite entre proveedores y la serie es única por marca (`Version20261215000000`). En consumibles, software y unidades de medida los signos sí cuentan.
@@ -52,7 +53,7 @@ Corte del 2026-12-10. Lo que sigue abierto a largo plazo está en [pendientes](P
   - Tarjeta gráfica: memoria de video y chipset.
   - Procesador: modelo, núcleos y frecuencia.
   - Fuente: potencia.
-  - Red: velocidad y MAC.
+  - Red: velocidad. La MAC va en la sección «Red» de la ficha.
 - **Autorrelleno:**
   - El alta de un activo arranca con fecha de hoy.
   - Costo, moneda y garantía salen de la última unidad del mismo modelo; el costo solo para quien ve costos.

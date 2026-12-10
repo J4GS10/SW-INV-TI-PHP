@@ -26,7 +26,7 @@ vi.mock('./goodsReceiptService', () => ({
 
 const service = vi.mocked(goodsReceiptService);
 const unit = (id: string): PendingUnit => ({
-  asset_id: id, code: id.toUpperCase(), item_text: 'Laptop', receipt_id: 1, receipt_code: 'ING-1', document_number: 'F1', site: 'Norte', type: 'Laptop', product: 'HP 450',
+  asset_id: id, code: id.toUpperCase(), item_text: 'Laptop', receipt_id: 1, receipt_code: 'ING-1', document_number: 'F1', site: 'Norte', type: 'Laptop', product: 'HP 450', network: id === 'n',
   specifications: [
     { type_id: 1, name: 'RAM', unit: 'GB', data_type: 'NUMBER', required: true, min: 1, max: 64, options: [], value: null },
     { type_id: 2, name: 'MAC', unit: null, data_type: 'TEXT', required: false, min: null, max: null, options: [], value: null },
@@ -96,4 +96,17 @@ test('a serial already in use is shown on that unit', async () => {
   type(serials()[0], 'SN1');
   fireEvent.keyDown(serials()[0], { key: 'Enter' });
   expect(await screen.findByText('goods_receipt.errors.serial_taken')).toBeInTheDocument();
+});
+
+test('the MAC of the label is captured with the unit, and a wrong one stops the save', async () => {
+  await show([unit('n'), unit('b')]);
+  type(screen.getByLabelText(/RAM \(GB\)/), '16');
+  type(serials()[0], 'SN1');
+  const ethernet = screen.getByLabelText('network.mac_of.ETHERNET');
+  type(ethernet, 'AA:BB');
+  expect(screen.getAllByRole('button', { name: 'common.save' })[0]).toBeDisabled();
+  type(ethernet, 'aabb.ccdd.ee0f');
+  fireEvent.click(screen.getAllByRole('button', { name: 'common.save' })[0]);
+  await waitFor(() => expect(service.completeUnit).toHaveBeenCalledOnce());
+  expect(service.completeUnit.mock.calls[0][1].network_cards).toEqual([{ kind: 'ETHERNET', mac: 'aabb.ccdd.ee0f' }]);
 });

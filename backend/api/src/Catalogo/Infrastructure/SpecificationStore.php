@@ -37,22 +37,17 @@ final readonly class SpecificationStore
         return $options;
     }
 
-    /** Whether another asset still in service (not decommissioned) has that value, optionally only in one site. */
-    public function valueInUse(int $specification, string $value, ?string $exceptAsset, ?int $site): bool
+    /**
+     * Whether another asset still in service (not decommissioned) has that value in any specification of the same
+     * data type, or the same asset has it in another one (an IMEI 2 equal to its IMEI 1).
+     */
+    public function valueInUse(int $specification, string $dataType, string $value, ?string $asset): bool
     {
-        $sql = 'SELECT 1 FROM "INV_ESPECIFICACION" e JOIN "INV_ACTIVO" a ON a."ACT_Activo" = e."ACT_Activo"
-            WHERE e."TES_Tipo_Especificacion" = :t AND UPPER(e."ESP_Valor") = UPPER(:v) AND a."ACT_Baja_Fecha" IS NULL';
-        $params = ['t' => $specification, 'v' => $value];
-        if (null !== $exceptAsset) {
-            $sql .= ' AND a."ACT_Activo" <> :a';
-            $params['a'] = \App\Dominio\Ident::aHex($exceptAsset);
-        }
-        if (null !== $site) {
-            $sql .= ' AND a."SED_Sede" = :s';
-            $params['s'] = $site;
-        }
-
-        return false !== $this->connection->fetchOne($sql.' FETCH FIRST 1 ROWS ONLY', $params);
+        return false !== $this->connection->fetchOne('SELECT 1 FROM "INV_ESPECIFICACION" e JOIN "INV_ACTIVO" a ON a."ACT_Activo" = e."ACT_Activo"
+            JOIN "INV_TIPO_ESPECIFICACION" t ON t."TES_Tipo_Especificacion" = e."TES_Tipo_Especificacion"
+            WHERE t."TES_Data_Type" = :d AND UPPER(e."ESP_Valor") = UPPER(:v) AND a."ACT_Baja_Fecha" IS NULL
+              AND NOT (a."ACT_Activo" = NVL(:a, \'-\') AND e."TES_Tipo_Especificacion" = :t) FETCH FIRST 1 ROWS ONLY',
+            ['d' => $dataType, 'v' => $value, 'a' => null === $asset ? null : \App\Dominio\Ident::aHex($asset), 't' => $specification]);
     }
 
     /** @return list<string> every value some asset type allows for that specification, without repeating */

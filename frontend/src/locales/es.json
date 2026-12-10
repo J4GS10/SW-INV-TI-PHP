@@ -95,7 +95,9 @@
         "nothing_else": "Solo este evento: no implicó otros cambios.",
         "view_handover": "Ver acta de entrega",
         "view_discharge": "Ver hoja de descargo",
-        "no_documents": "Este evento no tiene documentos."
+        "no_documents": "Este evento no tiene documentos.",
+        "interfaz_red": "Interfaz de red",
+        "extension": "Extensión telefónica"
     },
     "phone": {
         "country": "País",
@@ -298,7 +300,9 @@
         "month_end": "Cierre mensual",
         "fixed_assets": "Activos fijos",
         "accounting_categories": "Categorías contables",
-        "alert_thresholds": "Avisos y umbrales"
+        "alert_thresholds": "Avisos y umbrales",
+        "network": "Red",
+        "extensions": "Extensiones"
     },
     "goods_receipt": {
         "common_data": "Datos comunes",
@@ -310,7 +314,7 @@
         "optional_data_other": "Datos opcionales ({{count}})",
         "missing": "Para guardar, complete: {{fields}}.",
         "unit_details": "Datos propios de esta unidad",
-        "unit_details_help": "Lo que cambie aquí solo afecta a esta unidad, por ejemplo su dirección MAC o una memoria distinta.",
+        "unit_details_help": "Lo que cambie aquí solo afecta a esta unidad, por ejemplo una memoria distinta.",
         "save_ready_one": "Guardar {{count}} lista",
         "save_ready_other": "Guardar {{count}} listas",
         "add_line": "Agregar línea",
@@ -2500,8 +2504,6 @@
         "COMPONENT_MERGE_OTHER_TYPE": "Solo se fusionan registros de la misma característica.",
         "SPECIFICATION_NOT_A_CATALOG": "Esa característica no se elige del catálogo técnico.",
         "INVALID_LEVEL": "Agrupación no válida.",
-        "SPECIFICATION_VALUE_INVALID_IP": "No es una dirección IP válida (192.168.1.20).",
-        "SPECIFICATION_VALUE_INVALID_MAC": "No es una dirección MAC válida (AA:BB:CC:DD:EE:FF).",
         "SPECIFICATION_VALUE_INVALID_IMEI": "El IMEI no es válido: tiene 15 dígitos y el último es de control.",
         "IP_ADDRESS_ALREADY_EXISTS": "Otro equipo en servicio de esta sede ya tiene esa dirección IP.",
         "MAC_ADDRESS_ALREADY_EXISTS": "Otro equipo en servicio ya tiene esa dirección MAC.",
@@ -2525,7 +2527,23 @@
         "NATIONAL_ID_ALREADY_EXISTS": "Ya hay una persona registrada con ese documento de identidad.",
         "NATIONAL_ID_INVALID": "El documento de identidad no es válido: revise el país y el número.",
         "INACTIVE_DUPLICATE": "No se creó: ya existe y está desactivado.",
-        "SIMILAR_NAME_EXISTS": "No se creó: ya hay un registro con un nombre parecido."
+        "SIMILAR_NAME_EXISTS": "No se creó: ya hay un registro con un nombre parecido.",
+        "INVALID_MAC_ADDRESS": "No es una dirección MAC válida (AA:BB:CC:DD:EE:FF).",
+        "INVALID_IP_ADDRESS": "No es una dirección IP válida (192.168.1.20).",
+        "INVALID_NETWORK_RANGE": "No es un rango válido. Escríbalo como 192.168.1.0/24.",
+        "NETWORK_INTERFACE_INVALID": "Los datos de la interfaz de red no son válidos.",
+        "NETWORK_IP_REQUIRED": "Escriba la dirección IP, o elija DHCP dinámica.",
+        "NETWORK_MAC_REQUIRED": "Escriba la dirección MAC.",
+        "NETWORK_INTERFACE_NOT_FOUND": "La interfaz de red ya no existe.",
+        "NETWORK_RANGE_ALREADY_EXISTS": "La sede ya tiene ese rango.",
+        "NETWORK_RANGE_NOT_FOUND": "El rango ya no existe.",
+        "EXTENSION_ALREADY_EXISTS": "Esa extensión ya está en uso en la sede.",
+        "EXTENSION_NOT_FOUND": "La extensión no existe.",
+        "EXTENSION_INACTIVE": "La extensión está desactivada. Reactívela para editarla.",
+        "EXTENSION_NEEDS_AREA_OR_POSITION": "Indique el área o el puesto de la extensión.",
+        "EXTENSION_AREA_OF_ANOTHER_SITE": "El área es de otra sede.",
+        "EXTENSION_DEVICE_OF_ANOTHER_SITE": "El aparato está en otra sede.",
+        "EXTENSION_NUMBER_INVALID": "La extensión lleva de 2 a 10 dígitos."
     },
     "catalog": {
         "states": {
@@ -2766,8 +2784,6 @@
                 "NUMBER": "Un número, con su unidad (16 GB).",
                 "BOOLEAN": "Sí o no (¿tiene lector de huella?).",
                 "CATALOG": "Se elige de un catálogo con fabricante, familia y modelo (sensor, batería, lente…), sin duplicados.",
-                "IP": "Una dirección IP (192.168.1.20). No se repite entre equipos en servicio de la misma sede.",
-                "MAC": "Una dirección MAC; se guarda como AA:BB:CC:DD:EE:FF. No se repite entre equipos en servicio.",
                 "IMEI": "El IMEI de 15 dígitos, con su dígito de control. No se repite entre equipos en servicio.",
                 "PHONE": "Un número de teléfono; se guarda con su país (+50255551234). No se repite entre equipos en servicio."
             },
@@ -3683,8 +3699,6 @@
             "BOOLEAN": "Sí o no",
             "CATALOG": "Catálogo técnico",
             "LIST": "Lista cerrada",
-            "IP": "Dirección IP",
-            "MAC": "Dirección MAC",
             "IMEI": "IMEI",
             "PHONE": "Teléfono"
         },
@@ -4876,5 +4890,94 @@
         "similar_hint": "Si es el mismo, cancele y use el que ya existe. Si es otro, confírmelo: queda registrado en la auditoría.",
         "inactive": "desactivado",
         "create_anyway": "Es otro, crearlo"
+    },
+    "network": {
+        "page_help": "Qué equipo usa cada dirección y qué rangos tiene cada sede.",
+        "tab_addresses": "Direcciones",
+        "tab_ranges": "Rangos",
+        "search": "Buscar por IP, MAC, código o nombre de red",
+        "empty": "No hay interfaces de red registradas",
+        "empty_help": "Se registran en la ficha de cada equipo, en «Red».",
+        "asset": "Equipo",
+        "hostname": "Nombre de red",
+        "section_title": "Red",
+        "section_help": "Sus tarjetas de red, con la MAC y la dirección IP.",
+        "empty_asset": "Sin interfaces de red registradas.",
+        "add": "Agregar interfaz",
+        "new_title": "Agregar interfaz de red",
+        "edit_title": "Editar interfaz de red",
+        "kind": "Tipo",
+        "kinds": {
+            "ETHERNET": "Ethernet",
+            "WIFI": "Wi-Fi",
+            "ADAPTER": "Adaptador o base",
+            "OTHER": "Otra"
+        },
+        "adapter_help": "Adaptador USB o base de conexión que se usa con este equipo.",
+        "mac": "Dirección MAC",
+        "mac_help": "Con dos puntos, guiones o sin separadores. No se repite en toda la empresa.",
+        "mac_of": {
+            "ETHERNET": "MAC Ethernet",
+            "WIFI": "MAC Wi-Fi"
+        },
+        "ip": "Dirección IP",
+        "ip_mode": "Cómo obtiene la IP",
+        "ip_modes": {
+            "RESERVED": "Reserva por MAC",
+            "STATIC": "Estática",
+            "DHCP": "DHCP dinámica"
+        },
+        "ip_modes_help": {
+            "RESERVED": "El servidor DHCP le da siempre la misma dirección.",
+            "STATIC": "La dirección está escrita en el propio equipo.",
+            "DHCP": "Cambia sola, por eso no se registra."
+        },
+        "notes": "Notas",
+        "saved": "Interfaz guardada",
+        "saved_out_of_range": "Interfaz guardada. {{ip}} está fuera de los rangos de la sede.",
+        "out_of_range": "Fuera de rango",
+        "previous_ip": "Antes: {{ip}}",
+        "previous_ip_help": "En su sede anterior tenía {{ip}}. Se liberó al cambiar de sede.",
+        "remove_confirm": "¿Eliminar la interfaz {{name}}? Queda en el historial del equipo.",
+        "range_new": "Agregar rango",
+        "range_edit": "Editar rango",
+        "range_name": "Nombre",
+        "range_name_help": "Por ejemplo: Oficinas, Impresoras o Invitados.",
+        "cidr": "Rango",
+        "cidr_help": "Red y prefijo, por ejemplo 192.168.1.0/24.",
+        "vlan": "VLAN",
+        "vlan_help": "Opcional, de 1 a 4094.",
+        "range_saved": "Rango guardado",
+        "range_remove_confirm": "¿Eliminar el rango {{name}} ({{cidr}})? Las direcciones registradas no cambian.",
+        "ranges_empty": "No hay rangos definidos",
+        "ranges_empty_help": "Con los rangos de la sede, el sistema avisa cuando una IP queda fuera."
+    },
+    "extensions": {
+        "page_help": "Directorio telefónico interno. La extensión es del área o del puesto, no del aparato.",
+        "search": "Buscar por número, puesto, área o sede",
+        "empty": "No hay extensiones",
+        "number": "Extensión",
+        "number_help": "De 2 a 10 dígitos. No se repite en la misma sede.",
+        "area": "Área",
+        "position": "Puesto",
+        "position_help": "Por ejemplo: Recepción o Jefatura de bodega. Indique el área, el puesto o ambos.",
+        "phone": "Aparato",
+        "phone_help": "Opcional. El teléfono del inventario que la contesta hoy, de la misma sede.",
+        "new_title": "Agregar extensión",
+        "edit_title": "Editar extensión",
+        "form_help": "Si el teléfono se reemplaza, la extensión se queda: solo cambie el aparato.",
+        "saved": "Extensión {{number}} guardada",
+        "history": "Historial",
+        "history_title": "Historial de la extensión {{number}}",
+        "deactivate_confirm": "¿Desactivar la extensión {{number}}? El número queda libre y el historial se conserva.",
+        "of_asset": "Extensión {{number}} · {{owner}}",
+        "events": {
+            "CREATED": "Se creó",
+            "CHANGED": "Se modificó",
+            "DEVICE_LINKED": "Pasó a un aparato",
+            "DEVICE_RELEASED": "Quedó sin aparato",
+            "DEACTIVATED": "Se desactivó",
+            "REACTIVATED": "Se reactivó"
+        }
     }
 }

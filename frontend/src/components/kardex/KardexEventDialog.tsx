@@ -104,6 +104,12 @@ export const KardexEventDialog = ({ evento, onClose }: Props) => {
               {('antes' in d || 'despues' in d) && (
                 <Dato etiqueta={t('kardex_detail.change')} valor={`${texto(d.antes) ?? '—'} → ${texto(d.despues) ?? '—'}`} />
               )}
+              {(['interfaz_red', 'extension'] as const).map((campo) => {
+                const cambio = d[campo] as { antes?: unknown; despues?: unknown } | null | undefined;
+                return cambio && typeof cambio === 'object' ? (
+                  <Dato key={campo} etiqueta={t(`kardex_detail.${campo}`)} valor={`${texto(cambio.antes) ?? '—'} → ${texto(cambio.despues) ?? '—'}`} />
+                ) : null;
+              })}
               {e.KDX_Cantidad != null && <Dato etiqueta={t('kardex_detail.quantity')} valor={e.KDX_Cantidad} />}
               {e.KDX_Costo != null && <Dato etiqueta={t('kardex_detail.cost')} valor={formatMoney(e.KDX_Costo, e.KDX_Moneda ?? undefined, i18n.language)} />}
             </Seccion>

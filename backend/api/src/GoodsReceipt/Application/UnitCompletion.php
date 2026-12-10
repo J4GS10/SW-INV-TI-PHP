@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\GoodsReceipt\Application;
 
+use App\Catalogo\ClasesActivo;
 use App\Db\Transaccion;
 use App\Dominio\ErrorDominio;
 use App\Dominio\Ident;
@@ -15,6 +16,8 @@ use App\GoodsReceipt\Infrastructure\GoodsReceiptRepository;
 use App\GoodsReceipt\Infrastructure\ReceivedInventoryStore;
 use App\Inventario\Activos;
 use App\Inventario\Infrastructure\Kardex;
+use App\Network\Application\NetworkInterfaces;
+use App\Network\Domain\InterfaceData;
 use App\Repositorio\GobiernoRepositorio;
 use App\Seguridad\Alcance;
 
@@ -38,6 +41,7 @@ final readonly class UnitCompletion
         private Activos $assets,
         private \App\Inventario\EspecificacionesDeActivo $specifications,
         private \App\Catalogo\SpecificationRules $specificationRules,
+        private NetworkInterfaces $network,
     ) {
     }
 
@@ -69,6 +73,9 @@ final readonly class UnitCompletion
             $missing = $this->applySpecifications($asset, $row, $input['specifications'] ?? [], $user, $ip);
             $pending = [] !== $missing ? 1 : 0;
             $this->inventory->completeAsset($asset, $serial, $hostname, 1 === $pending);
+            foreach (self::networkCards($input['network_cards'] ?? []) as $card) {
+                $this->network->add($asset, $card, $user, $ip);
+            }
             $fresh = $this->assets->filaO404($asset);
             $this->kardex->registrar('CAMBIO_DATOS', activo: $fresh, usuario: $user, motivo: 'Datos completados tras el ingreso',
                 detalle: ['serie' => ['antes' => null, 'despues' => $serial], 'hostname' => ['antes' => $row['ACT_Hostname'], 'despues' => $hostname ?? $row['ACT_Hostname']]]);
@@ -115,7 +122,7 @@ final readonly class UnitCompletion
         return array_map(fn (array $u): array => [
             'asset_id' => Ident::aTexto((string) $u['ACT_Activo']), 'code' => $u['ACT_Codigo_Interno'], 'item_text' => $u['GRL_ITEM_TEXT'], 'receipt_id' => (int) $u['GRC_GOODS_RECEIPT'],
             'receipt_code' => $u['GRC_CODE'], 'document_number' => $u['GRC_DOCUMENT_NUMBER'], 'site' => $u['SED_Nombre'], 'type' => $u['TAC_Nombre'],
-            'product' => trim($u['MAR_Nombre'].' '.$u['MOD_Nombre']),
+            'product' => trim($u['MAR_Nombre'].' '.$u['MOD_Nombre']), 'network' => ClasesActivo::reglas($u['TAC_Clase'])['red'],
             'specifications' => array_map(fn (array $s): array => [
                 'type_id' => (int) $s['TES_Tipo_Especificacion'], 'name' => $s['TES_Nombre'], 'unit' => $s['TES_Unidad_Medida'], 'data_type' => $s['TES_Data_Type'],
                 'min' => null === $s['TES_Min_Value'] ? null : (float) $s['TES_Min_Value'], 'max' => null === $s['TES_Max_Value'] ? null : (float) $s['TES_Max_Value'],
@@ -162,8 +169,7 @@ final readonly class UnitCompletion
             $value = $values[$type] ?? null;
             if (null !== $value && '' !== trim($value)) {
                 try {
-                    $normal = $this->specificationRules->normalizeForAsset((int) $asset['TAC_Tipo_Activo'], $type, $value, $id,
-                        null === $asset['SED_Sede'] ? null : (int) $asset['SED_Sede']);
+                    $normal = $this->specificationRules->normalizeForAsset((int) $asset['TAC_Tipo_Activo'], $type, $value, $id);
                 } catch (ErrorDominio $e) {
                     throw MotivoError::Conflicto === $e->motivo ? $e : ErrorDominio::invalido("{$e->detalle}:{$spec['TES_Nombre']}");
                 }
@@ -176,6 +182,28 @@ final readonly class UnitCompletion
         }
 
         return $missing;
+    }
+
+    /**
+     * The network cards read from the label of the box. Their address comes later, once the device is connected.
+     *
+     * @return list<InterfaceData>
+     */
+    private static function networkCards(mixed $given): array
+    {
+        $cards = [];
+        foreach (\is_array($given) ? \array_slice($given, 0, 10) : [] as $card) {
+            $kind = \is_array($card) ? ($card['kind'] ?? null) : null;
+            $mac = \is_array($card) ? ($card['mac'] ?? null) : null;
+            if (!\is_string($kind) || !\is_string($mac) || mb_strlen($mac) > 40) {
+                throw ReceiptInput::invalid('network_cards', $card);
+            }
+            if ('' !== trim($mac)) {
+                $cards[] = InterfaceData::of($kind, $mac, InterfaceData::DHCP, null);
+            }
+        }
+
+        return $cards;
     }
 
     private function saveSpecification(string $asset, int $type, mixed $current, string $value, string $user, ?string $ip): void

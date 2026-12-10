@@ -159,6 +159,8 @@ export interface PendingUnit {
   site: string;
   type: string | null;
   product: string;
+  /** Its class has a network identity: the MAC on the label can be captured now. */
+  network: boolean;
   specifications: UnitSpecification[];
 }
 
@@ -208,7 +210,8 @@ export const goodsReceiptService = {
   hostnameExists: async (value: string, except?: string) => (await client.get<{ exists: boolean }>(`${BASE}/checks/hostname`, { params: { value, except } })).data.exists,
   suggestion: async (text: string) => (await client.get<ClassificationSuggestion | null>(`${BASE}/classification-suggestion`, { params: { text } })).data,
   pendingUnits: async () => (await client.get<PendingUnit[]>(`${BASE}/pending-units`)).data,
-  completeUnit: async (assetId: string, data: { serial: string; hostname?: string; specifications: { type_id: number; value: string }[] }) =>
+  completeUnit: async (assetId: string, data: { serial: string; hostname?: string; specifications: { type_id: number; value: string }[];
+    network_cards?: { kind: 'ETHERNET' | 'WIFI'; mac: string }[] }) =>
     (await client.patch<{ pending: boolean; missing_specifications: string[]; receipt_status: string; code: string }>(`${BASE}/units/${assetId}`, data)).data,
   completeKeys: async (lineId: number, keys: string[]) => (await client.post<GoodsReceipt>(`${BASE}/lines/${lineId}/license-keys`, { keys })).data,
   createModel: async (assetTypeId: number, brand: string, model: string) =>

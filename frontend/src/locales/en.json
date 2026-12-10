@@ -95,7 +95,9 @@
         "nothing_else": "Only this event: it involved no other changes.",
         "view_handover": "View handover record",
         "view_discharge": "View discharge sheet",
-        "no_documents": "This event has no documents."
+        "no_documents": "This event has no documents.",
+        "interfaz_red": "Network interface",
+        "extension": "Phone extension"
     },
     "phone": {
         "country": "Country",
@@ -298,7 +300,9 @@
         "month_end": "Month-end close",
         "fixed_assets": "Fixed assets",
         "accounting_categories": "Accounting categories",
-        "alert_thresholds": "Alerts and thresholds"
+        "alert_thresholds": "Alerts and thresholds",
+        "network": "Network",
+        "extensions": "Extensions"
     },
     "goods_receipt": {
         "common_data": "Shared data",
@@ -310,7 +314,7 @@
         "optional_data_other": "Optional data ({{count}})",
         "missing": "To save, complete: {{fields}}.",
         "unit_details": "Data for this unit only",
-        "unit_details_help": "Changes here only affect this unit, such as its MAC address or different memory.",
+        "unit_details_help": "What you change here only affects this unit, for example a different memory.",
         "save_ready_one": "Save {{count}} ready",
         "save_ready_other": "Save {{count}} ready",
         "add_line": "Add line",
@@ -2500,8 +2504,6 @@
         "COMPONENT_MERGE_OTHER_TYPE": "Only entries of the same specification can be merged.",
         "SPECIFICATION_NOT_A_CATALOG": "That specification is not picked from the technical catalog.",
         "INVALID_LEVEL": "Invalid grouping.",
-        "SPECIFICATION_VALUE_INVALID_IP": "Not a valid IP address (192.168.1.20).",
-        "SPECIFICATION_VALUE_INVALID_MAC": "Not a valid MAC address (AA:BB:CC:DD:EE:FF).",
         "SPECIFICATION_VALUE_INVALID_IMEI": "Invalid IMEI: it has 15 digits and the last one is a check digit.",
         "IP_ADDRESS_ALREADY_EXISTS": "Another device in service at this site already has that IP address.",
         "MAC_ADDRESS_ALREADY_EXISTS": "Another device in service already has that MAC address.",
@@ -2525,7 +2527,23 @@
         "NATIONAL_ID_ALREADY_EXISTS": "A person with that identity document is already registered.",
         "NATIONAL_ID_INVALID": "Invalid identity document: check the country and the number.",
         "INACTIVE_DUPLICATE": "Not created: it already exists and is deactivated.",
-        "SIMILAR_NAME_EXISTS": "Not created: there is already a record with a similar name."
+        "SIMILAR_NAME_EXISTS": "Not created: there is already a record with a similar name.",
+        "INVALID_MAC_ADDRESS": "Not a valid MAC address (AA:BB:CC:DD:EE:FF).",
+        "INVALID_IP_ADDRESS": "Not a valid IP address (192.168.1.20).",
+        "INVALID_NETWORK_RANGE": "Not a valid range. Write it as 192.168.1.0/24.",
+        "NETWORK_INTERFACE_INVALID": "The network interface data is not valid.",
+        "NETWORK_IP_REQUIRED": "Enter the IP address, or choose dynamic DHCP.",
+        "NETWORK_MAC_REQUIRED": "Enter the MAC address.",
+        "NETWORK_INTERFACE_NOT_FOUND": "The network interface no longer exists.",
+        "NETWORK_RANGE_ALREADY_EXISTS": "The site already has that range.",
+        "NETWORK_RANGE_NOT_FOUND": "The range no longer exists.",
+        "EXTENSION_ALREADY_EXISTS": "That extension is already in use at the site.",
+        "EXTENSION_NOT_FOUND": "The extension does not exist.",
+        "EXTENSION_INACTIVE": "The extension is deactivated. Reactivate it to edit it.",
+        "EXTENSION_NEEDS_AREA_OR_POSITION": "Enter the area or position of the extension.",
+        "EXTENSION_AREA_OF_ANOTHER_SITE": "The area belongs to another site.",
+        "EXTENSION_DEVICE_OF_ANOTHER_SITE": "The phone is at another site.",
+        "EXTENSION_NUMBER_INVALID": "An extension has 2 to 10 digits."
     },
     "catalog": {
         "states": {
@@ -2766,8 +2784,6 @@
                 "NUMBER": "A number, with its unit (16 GB).",
                 "BOOLEAN": "Yes or no (fingerprint reader?).",
                 "CATALOG": "Picked from a catalog with manufacturer, family and model (sensor, battery, lens…), without duplicates.",
-                "IP": "An IP address (192.168.1.20). Not repeated between devices in service at the same site.",
-                "MAC": "A MAC address, stored as AA:BB:CC:DD:EE:FF. Not repeated between devices in service.",
                 "IMEI": "The 15-digit IMEI with its check digit. Not repeated between devices in service.",
                 "PHONE": "A phone number, stored with its country (+50255551234). Not repeated between devices in service."
             },
@@ -3683,8 +3699,6 @@
             "BOOLEAN": "Yes or no",
             "CATALOG": "Technical catalog",
             "LIST": "Closed list",
-            "IP": "IP address",
-            "MAC": "MAC address",
             "IMEI": "IMEI",
             "PHONE": "Phone"
         },
@@ -4876,5 +4890,94 @@
         "similar_hint": "If it is the same, cancel and use the existing one. If it is a different one, confirm it: this is kept in the audit log.",
         "inactive": "deactivated",
         "create_anyway": "It is different, create it"
+    },
+    "network": {
+        "page_help": "Which device uses each address and which ranges each site has.",
+        "tab_addresses": "Addresses",
+        "tab_ranges": "Ranges",
+        "search": "Search by IP, MAC, code or hostname",
+        "empty": "No network interfaces registered",
+        "empty_help": "They are registered in each device’s record, under “Network”.",
+        "asset": "Device",
+        "hostname": "Hostname",
+        "section_title": "Network",
+        "section_help": "Its network cards, with their MAC and IP address.",
+        "empty_asset": "No network interfaces registered.",
+        "add": "Add interface",
+        "new_title": "Add network interface",
+        "edit_title": "Edit network interface",
+        "kind": "Type",
+        "kinds": {
+            "ETHERNET": "Ethernet",
+            "WIFI": "Wi-Fi",
+            "ADAPTER": "Adapter or dock",
+            "OTHER": "Other"
+        },
+        "adapter_help": "USB adapter or docking station used with this device.",
+        "mac": "MAC address",
+        "mac_help": "With colons, hyphens or no separators. Never repeated in the company.",
+        "mac_of": {
+            "ETHERNET": "Ethernet MAC",
+            "WIFI": "Wi-Fi MAC"
+        },
+        "ip": "IP address",
+        "ip_mode": "How it gets its IP",
+        "ip_modes": {
+            "RESERVED": "Reserved by MAC",
+            "STATIC": "Static",
+            "DHCP": "Dynamic DHCP"
+        },
+        "ip_modes_help": {
+            "RESERVED": "The DHCP server always gives it the same address.",
+            "STATIC": "The address is typed in the device itself.",
+            "DHCP": "It changes on its own, so it is not registered."
+        },
+        "notes": "Notes",
+        "saved": "Interface saved",
+        "saved_out_of_range": "Interface saved. {{ip}} is outside the ranges of the site.",
+        "out_of_range": "Out of range",
+        "previous_ip": "Before: {{ip}}",
+        "previous_ip_help": "At its previous site it had {{ip}}. It was released when the device changed site.",
+        "remove_confirm": "Delete interface {{name}}? It stays in the device’s history.",
+        "range_new": "Add range",
+        "range_edit": "Edit range",
+        "range_name": "Name",
+        "range_name_help": "For example: Offices, Printers or Guests.",
+        "cidr": "Range",
+        "cidr_help": "Network and prefix, for example 192.168.1.0/24.",
+        "vlan": "VLAN",
+        "vlan_help": "Optional, from 1 to 4094.",
+        "range_saved": "Range saved",
+        "range_remove_confirm": "Delete range {{name}} ({{cidr}})? Registered addresses do not change.",
+        "ranges_empty": "No ranges defined",
+        "ranges_empty_help": "With the ranges of the site, the system warns when an IP falls outside them."
+    },
+    "extensions": {
+        "page_help": "Internal phone directory. The extension belongs to the area or position, not to the phone.",
+        "search": "Search by number, position, area or site",
+        "empty": "No extensions",
+        "number": "Extension",
+        "number_help": "2 to 10 digits. Not repeated within a site.",
+        "area": "Area",
+        "position": "Position",
+        "position_help": "For example: Reception or Warehouse lead. Enter the area, the position or both.",
+        "phone": "Phone",
+        "phone_help": "Optional. The phone in the inventory that answers it today, at the same site.",
+        "new_title": "Add extension",
+        "edit_title": "Edit extension",
+        "form_help": "If the phone is replaced, the extension stays: just change the phone.",
+        "saved": "Extension {{number}} saved",
+        "history": "History",
+        "history_title": "History of extension {{number}}",
+        "deactivate_confirm": "Deactivate extension {{number}}? The number becomes free and the history is kept.",
+        "of_asset": "Extension {{number}} · {{owner}}",
+        "events": {
+            "CREATED": "Created",
+            "CHANGED": "Changed",
+            "DEVICE_LINKED": "Moved to a phone",
+            "DEVICE_RELEASED": "Left without a phone",
+            "DEACTIVATED": "Deactivated",
+            "REACTIVATED": "Reactivated"
+        }
     }
 }

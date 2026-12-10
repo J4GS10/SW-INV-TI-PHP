@@ -79,34 +79,28 @@ final readonly class SpecificationRules
     }
 
     /**
-     * The value of one asset: besides its format, an IP, MAC or IMEI may not be repeated by another asset still in
-     * service (the MAC, the IMEI and the phone line in the whole company; the IP within the site, whose network is its own).
+     * The value of one asset: besides its format, an IMEI or a phone line may not be repeated by another asset still in
+     * service, in the whole company. A phone has two IMEI: neither may be the first or the second one of another.
      *
      * @param string|null $asset the asset being written, which may keep its own value; null when it is being created
      *
-     * @throws ErrorDominio 422 with the reason; 409 MAC_ADDRESS_ALREADY_EXISTS, IP_ADDRESS_ALREADY_EXISTS or IMEI_ALREADY_EXISTS
+     * @throws ErrorDominio 422 with the reason; 409 IMEI_ALREADY_EXISTS or PHONE_LINE_ALREADY_EXISTS
      */
-    public function normalizeForAsset(int $assetType, int $specification, string $value, ?string $asset, ?int $site): string
+    public function normalizeForAsset(int $assetType, int $specification, string $value, ?string $asset): string
     {
         $normal = $this->normalize($assetType, $specification, $value);
         $dataType = $this->store->specificationType($specification)['dataType'] ?? 'TEXT';
         if (\in_array($dataType, SpecificationValue::PER_UNIT, true)) {
-            $siteOnly = 'IP' === $dataType ? $site : null;
-            // Elevated: a repeated MAC in a site this user does not see is still a repeated MAC.
-            if ($this->scope->elevado(fn (): bool => $this->store->valueInUse($specification, $normal, $asset, $siteOnly))) {
-                throw ErrorDominio::conflicto(match ($dataType) {
-                    'IP' => 'IP_ADDRESS_ALREADY_EXISTS',
-                    'MAC' => 'MAC_ADDRESS_ALREADY_EXISTS',
-                    'PHONE' => 'PHONE_LINE_ALREADY_EXISTS',
-                    default => 'IMEI_ALREADY_EXISTS',
-                });
+            // Elevated: a repeated IMEI in a site this user does not see is still a repeated IMEI.
+            if ($this->scope->elevado(fn (): bool => $this->store->valueInUse($specification, $dataType, $normal, $asset))) {
+                throw ErrorDominio::conflicto('PHONE' === $dataType ? 'PHONE_LINE_ALREADY_EXISTS' : 'IMEI_ALREADY_EXISTS');
             }
         }
 
         return $normal;
     }
 
-    /** Whether the specification identifies one unit (IP, MAC, IMEI): it is never a factory value of a model. */
+    /** Whether the specification identifies one unit (IMEI, phone line): it is never a factory value of a model. */
     public function isPerUnit(int $specification): bool
     {
         return \in_array($this->store->specificationType($specification)['dataType'] ?? 'TEXT', SpecificationValue::PER_UNIT, true);

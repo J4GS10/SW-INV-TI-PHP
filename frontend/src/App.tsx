@@ -36,7 +36,7 @@ import { RoleNotificationsBell } from './components/NotificationsBell';
 import { useWorkspace } from './context/workspace-context';
 import {
     ADMIN_READER_ROLES, AUDIT_READER_ROLES, IAM_ROLES, INVENTORY_ADMIN_ROLES, INVENTORY_ROLES, PURCHASE_READ_ROLES,
-    SCANNER_ROLES, SOFTWARE_PAGE_ROLES, STOCK_ROLES, FINANCE_EXPORT_ROLES, WARRANTY_ROLES, DIRECTORY_ROLES, GOODS_RECEIPT_ROLES, OPERATOR_ROLES, PURCHASE_WRITE_ROLES,
+    SCANNER_ROLES, SOFTWARE_PAGE_ROLES, STOCK_ROLES, FINANCE_EXPORT_ROLES, WARRANTY_ROLES, DIRECTORY_ROLES, GOODS_RECEIPT_ROLES, OPERATOR_ROLES, PURCHASE_WRITE_ROLES, APP_ROLES,
 } from './utils/roles';
 // Páginas: cada una en su fragmento. Con la sesión abierta se descargan todas en segundo plano,
 // así abrir cualquier pantalla no espera la red.
@@ -85,6 +85,8 @@ const OnboardingPage = page(() => import('./features/onboarding/OnboardingPage')
 const CatalogCenterPage = page(() => import('./features/catalogs/center/CatalogCenterPage').then((m) => ({ default: m.CatalogCenterPage })));
 const PersonFilePage = page(() => import('./features/persons/PersonFilePage').then((m) => ({ default: m.PersonFilePage })));
 const ImportAssetsPage = page(() => import('./features/import/ImportAssetsPage').then((m) => ({ default: m.ImportAssetsPage })));
+const NetworkPage = page(() => import('./features/network/NetworkPage').then((m) => ({ default: m.NetworkPage })));
+const ExtensionsPage = page(() => import('./features/extensions/ExtensionsPage').then((m) => ({ default: m.ExtensionsPage })));
 const PageFallback = () => (<Box role="status" aria-live="polite" sx={{
         display: 'flex',
         alignItems: 'center',
@@ -305,6 +307,11 @@ const ThemedApp = () => {
                     <Route path="/mantenimiento" element={<MaintenancePage />}/>
                     <Route path="/trazabilidad" element={<TrazabilidadPage />}/>
                     <Route path="/inventario/tomas" element={<TomasPage />}/>
+                    <Route path="/red" element={<NetworkPage />}/>
+                  </Route>
+
+                  <Route element={<ProtectedRoute allowedRoles={APP_ROLES}/>}>
+                    <Route path="/extensiones" element={<ExtensionsPage />}/>
                   </Route>
 
                   <Route element={<ProtectedRoute allowedRoles={ADMIN_READER_ROLES}/>}>

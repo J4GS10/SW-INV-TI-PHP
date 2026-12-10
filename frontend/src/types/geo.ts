@@ -97,6 +97,8 @@ export interface Area {
   ARE_Tipo_Acceso: string; // Ej: "General", "Restringido"
   ARE_Descripcion?: string | null;
   NIV_Nivel: number; // FK
+  /** Only in the list of every area (/geo/areas/all). */
+  SED_Sede?: number;
 }
 
 export interface AreaCreate {

@@ -144,7 +144,11 @@ final class GoodsReceiptFlowTest extends PruebaApi
         $units = $this->ok(200, 'GET', '/api/v1/goods-receipts/pending-units', token: $this->technician);
         $serial = 'SN-'.D::sufijo();
 
-        $first = $this->ok(200, 'PATCH', "/api/v1/goods-receipts/units/{$units[0]['asset_id']}", ['serial' => $serial, 'hostname' => 'PC-'.D::sufijo()], $this->technician);
+        $first = $this->ok(200, 'PATCH', "/api/v1/goods-receipts/units/{$units[0]['asset_id']}", ['serial' => $serial, 'hostname' => 'PC-'.D::sufijo(),
+            'network_cards' => [['kind' => 'ETHERNET', 'mac' => $mac = '02'.bin2hex(random_bytes(5))], ['kind' => 'WIFI', 'mac' => ' ']]], $this->technician);
+        // The MAC read from the label is now one of its network interfaces.
+        $cards = $this->ok(200, 'GET', "/api/v1/network/assets/{$units[0]['asset_id']}/interfaces", token: $this->technician);
+        self::assertSame([['ETHERNET', strtoupper($mac)]], array_map(static fn (array $c): array => [$c['kind'], str_replace(':', '', $c['mac'])], $cards));
         self::assertFalse($first['pending']);
         self::assertSame('CONFIRMED', $first['receipt_status']);
         self::assertSame([409, 'SERIAL_NUMBER_ALREADY_EXISTS'], $this->detalle('PATCH', "/api/v1/goods-receipts/units/{$units[1]['asset_id']}", ['serial' => strtolower($serial)], $this->technician));

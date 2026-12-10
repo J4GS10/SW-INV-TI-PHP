@@ -27,7 +27,7 @@ describe('formatted specifications', () => {
   });
 
   it('knows which data types belong to one unit', () => {
-    expect(['IP', 'MAC', 'IMEI', 'PHONE'].every(isPerUnit)).toBe(true);
+    expect(['IMEI', 'PHONE'].every(isPerUnit)).toBe(true);
     expect(isPerUnit('NUMBER')).toBe(false);
     expect(isPerUnit(undefined)).toBe(false);
   });

@@ -12,17 +12,12 @@ use App\GoodsReceipt\Domain\SpecificationValue;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-/** One spelling for each value that identifies a device: IP, MAC, IMEI, hostname and serial number. */
+/** One spelling for each value that identifies a device: IMEI, phone line, hostname and serial number. */
 final class FormattedValuesTest extends TestCase
 {
     /** @return iterable<string, array{string, string, string}> data type, typed, stored */
     public static function accepted(): iterable
     {
-        yield 'IPv4 with leading zeros' => ['IP', ' 192.168.001.010 ', '192.168.1.10'];
-        yield 'IPv6 in its short form' => ['IP', '2001:0DB8:0000:0000:0000:0000:0000:0001', '2001:db8::1'];
-        yield 'MAC with hyphens' => ['MAC', 'aa-bb-cc-dd-ee-0f', 'AA:BB:CC:DD:EE:0F'];
-        yield 'MAC in Cisco notation' => ['MAC', 'aabb.ccdd.ee0f', 'AA:BB:CC:DD:EE:0F'];
-        yield 'MAC without separators' => ['MAC', 'AABBCCDDEE0F', 'AA:BB:CC:DD:EE:0F'];
         yield 'IMEI with spaces' => ['IMEI', '49 015420 323751 8', '490154203237518'];
         yield 'yes in English' => ['BOOLEAN', 'yes', 'Sí'];
         yield 'local phone line' => ['PHONE', '5555-1234', '+50255551234'];
@@ -39,11 +34,6 @@ final class FormattedValuesTest extends TestCase
     /** @return iterable<string, array{string, string, string}> data type, typed, error */
     public static function refused(): iterable
     {
-        yield 'octet over 255' => ['IP', '192.168.1.256', 'SPECIFICATION_VALUE_INVALID_IP'];
-        yield 'host name as IP' => ['IP', 'impresora-1', 'SPECIFICATION_VALUE_INVALID_IP'];
-        yield 'short MAC' => ['MAC', 'AA:BB:CC:DD:EE', 'SPECIFICATION_VALUE_INVALID_MAC'];
-        yield 'empty MAC' => ['MAC', '00:00:00:00:00:00', 'SPECIFICATION_VALUE_INVALID_MAC'];
-        yield 'broadcast MAC' => ['MAC', 'ff-ff-ff-ff-ff-ff', 'SPECIFICATION_VALUE_INVALID_MAC'];
         yield 'IMEI with a wrong check digit' => ['IMEI', '490154203237519', 'SPECIFICATION_VALUE_INVALID_IMEI'];
         yield 'IMEI too short' => ['IMEI', '49015420323751', 'SPECIFICATION_VALUE_INVALID_IMEI'];
         yield 'power with its unit' => ['NUMBER', '1500 VA', 'SPECIFICATION_VALUE_NOT_A_NUMBER'];
@@ -68,11 +58,11 @@ final class FormattedValuesTest extends TestCase
     public function testEveryStandardDefinitionIsConsistent(): void
     {
         foreach (StandardSpecifications::DEFINITIONS as $name => [$type, , $min, $max, $list]) {
-            self::assertContains($type, ['TEXT', 'NUMBER', 'LIST', 'BOOLEAN', 'CATALOG', 'IP', 'MAC', 'IMEI', 'PHONE'], $name);
+            self::assertContains($type, ['TEXT', 'NUMBER', 'LIST', 'BOOLEAN', 'CATALOG', 'IMEI', 'PHONE'], $name);
             self::assertSame('LIST' === $type, null !== $list, "{$name}: only a list has values");
             self::assertSame('NUMBER' === $type, null !== $min && null !== $max, "{$name}: only a number has a range");
         }
-        self::assertSame(['IP', 'MAC', 'IMEI', 'PHONE'], SpecificationValue::PER_UNIT);
+        self::assertSame(['IMEI', 'PHONE'], SpecificationValue::PER_UNIT);
     }
 
     public function testAHostnameIsUpperCaseAndAValidNetworkName(): void

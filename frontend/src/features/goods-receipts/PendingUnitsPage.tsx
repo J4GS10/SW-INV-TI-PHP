@@ -15,7 +15,7 @@ import { groupPendingUnits, missingFields, purchasingTextDiffers, specProblem, t
 import { useFilePreview } from '../../components/file-preview/file-preview-context';
 import { ComponentField } from '../component-catalog/ComponentField';
 import { useCatalogSpecTypes } from '../component-catalog/useComponents';
-import { FORMAT_EXAMPLES } from '../../utils/specFormats';
+import { FORMAT_EXAMPLES, formatProblem } from '../../utils/specFormats';
 
 interface UnitDraft {
   serial: string;
@@ -25,7 +25,12 @@ interface UnitDraft {
   own: number[];
   serialTaken: boolean;
   hostTaken: boolean;
+  /** MAC addresses of the label, by kind of card; the IP comes later, in the asset. */
+  macs: Partial<Record<CardKind, string>>;
 }
+
+type CardKind = 'ETHERNET' | 'WIFI';
+const CARD_KINDS: CardKind[] = ['ETHERNET', 'WIFI'];
 
 const FIELD_GRID = { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 240px), 1fr))', gap: 1.5, alignItems: 'start' };
 
@@ -55,7 +60,7 @@ export const PendingUnitsPage = () => {
   const show = useCallback((data: PendingUnit[]) => {
     setUnits(data);
     setDrafts((prev) => Object.fromEntries(data.map((u) => [u.asset_id, prev[u.asset_id] ?? {
-      serial: '', hostname: '', serialTaken: false, hostTaken: false, own: [],
+      serial: '', hostname: '', serialTaken: false, hostTaken: false, own: [], macs: {},
       specs: Object.fromEntries(u.specifications.map((s) => [s.type_id, s.value ?? ''])),
     }])));
   }, []);
@@ -108,15 +113,18 @@ export const PendingUnitsPage = () => {
   };
   const ready = (unit: PendingUnit, draft?: UnitDraft) => !!draft && !draft.serialTaken && !draft.hostTaken
     && missingFields(unit, draft.serial, draft.specs, '').length === 0
-    && unit.specifications.every((s) => !specProblem(s, draft.specs[s.type_id] ?? ''));
+    && unit.specifications.every((s) => !specProblem(s, draft.specs[s.type_id] ?? ''))
+    && CARD_KINDS.every((k) => !formatProblem('MAC', draft.macs[k] ?? ''));
 
   const persist = async (unit: PendingUnit): Promise<boolean> => {
     const draft = drafts[unit.asset_id];
     if (savingUnits.current.has(unit.asset_id)) return false;
     savingUnits.current.add(unit.asset_id);
+    const cards = CARD_KINDS.flatMap((kind) => (draft.macs[kind]?.trim() ? [{ kind, mac: draft.macs[kind].trim() }] : []));
     try {
       const result = await goodsReceiptService.completeUnit(unit.asset_id, { serial: draft.serial.trim(), hostname: draft.hostname.trim() || undefined,
-        specifications: Object.entries(draft.specs).filter(([, v]) => v.trim()).map(([type, value]) => ({ type_id: Number(type), value })) });
+        specifications: Object.entries(draft.specs).filter(([, v]) => v.trim()).map(([type, value]) => ({ type_id: Number(type), value })),
+        ...(cards.length > 0 ? { network_cards: cards } : {}) });
       enqueueSnackbar(t('goods_receipt.unit_saved', { code: result.code }), { variant: 'success' });
       setDone((all) => [...all, { id: unit.asset_id, code: result.code }]);
       setSelected((all) => new Set(all).add(unit.asset_id));
@@ -225,6 +233,12 @@ export const PendingUnitsPage = () => {
                           error={d.serialTaken} helperText={d.serialTaken ? t('goods_receipt.errors.serial_taken') : t('goods_receipt.serial_help')} inputProps={{ maxLength: 100 }}/>
                         <TextField size="small" label={t('goods_receipt.hostname')} value={d.hostname} onChange={(e) => patch(unit.asset_id, { hostname: e.target.value, hostTaken: false })}
                           onBlur={() => { void checkHost(unit.asset_id); }} error={d.hostTaken} helperText={d.hostTaken ? t('goods_receipt.errors.hostname_taken') : undefined} inputProps={{ maxLength: 100 }}/>
+                        {unit.network && CARD_KINDS.map((kind) => {
+                          const problem = formatProblem('MAC', d.macs[kind] ?? '');
+                          return (<TextField key={kind} size="small" sx={{ gridColumn: several ? { md: kind === 'ETHERNET' ? 2 : 3 } : undefined, gridRow: { md: 2 } }} label={t(`network.mac_of.${kind}`)} value={d.macs[kind] ?? ''}
+                              placeholder={FORMAT_EXAMPLES.MAC} onChange={(e) => patch(unit.asset_id, { macs: { ...d.macs, [kind]: e.target.value } })}
+                              error={!!problem} helperText={problem ? t(`goods_receipt.errors.${problem}`) : undefined} inputProps={{ maxLength: 40 }}/>);
+                        })}
                         <Button variant={several ? 'outlined' : 'contained'} sx={{ justifySelf: 'start' }} disabled={saving || !ready(unit, d)} onClick={() => { void save(unit); }}>{t('common.save')}</Button>
                       </Box>
                       <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>

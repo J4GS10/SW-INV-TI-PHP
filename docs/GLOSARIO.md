@@ -10,6 +10,9 @@ Un solo nombre para cada cosa, en español, inglés e italiano. Se aplica a text
 | Catálogo técnico | Technical catalog | Catalogo tecnico | Lista única de procesadores, sistemas operativos, tarjetas gráficas y demás características que se eligen en vez de escribirse (fabricante, familia, generación y modelo) | «Catálogo de componentes» (componente es otra cosa) |
 | Lista cerrada | Closed list | Elenco chiuso | Característica que solo admite los valores de su lista (Tipo de RAM: DDR4, DDR5…) | «Desplegable» |
 | Dirección IP, Dirección MAC, IMEI | IP address, MAC address, IMEI | Indirizzo IP, Indirizzo MAC, IMEI | Datos que identifican una unidad: con formato fijo y sin repetirse entre equipos en servicio | |
+| Interfaz de red | Network interface | Interfaccia di rete | Una tarjeta de red de un equipo (Ethernet, Wi-Fi o adaptador), con su MAC y la forma en que obtiene la IP | «Dirección MAC» como característica |
+| Rango | Range | Intervallo | Direcciones que usa una sede, como 192.168.1.0/24. Una IP fuera de él se avisa, no se rechaza | «Subred», «Segmento» |
+| Extensión | Extension | Interno | Número telefónico interno de un área o un puesto, no del aparato | «Línea», «Anexo» |
 | Consumible | Consumable | Consumabile | Se controla por cantidad, no por unidad | |
 | Custodio | Custodian | Custode | Persona que responde por un activo | «Lo tiene», «Custodio actual» |
 | Sin custodio | No custodian | Nessun custode | El activo no está a cargo de nadie | «En almacén» |

@@ -37,9 +37,9 @@ final class StandardSpecifications
         'Tecnología de impresión' => ['LIST', null, null, null, self::PRINT_TECHNOLOGIES],
         'Impresión a color' => ['BOOLEAN', null, null, null, null],
         'Contador de páginas' => ['NUMBER', 'páginas', 0, 999999999, null],
-        'Dirección IP' => ['IP', null, null, null, null],
-        'Dirección MAC' => ['MAC', null, null, null, null],
         'Número de IMEI' => ['IMEI', null, null, null, null],
+        // Phones with two lines have two.
+        'Número de IMEI 2' => ['IMEI', null, null, null, null],
         'Número de línea' => ['PHONE', null, null, null, null],
         'Puertos' => ['NUMBER', 'puertos', 1, 1024, null],
         'Potencia' => ['NUMBER', 'VA', 1, 1000000, null],

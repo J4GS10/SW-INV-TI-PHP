@@ -10,7 +10,7 @@ use App\Catalogo\Infrastructure\SpecificationStore;
 /**
  * Especificaciones por tipo de activo: un tipo sin ninguna configurada recibe
  * la plantilla de su nombre o, si no hay, la de su clase (p. ej. impresora →
- * tecnología, color, IP). Nunca pisa lo que el usuario armó. El tipo de dato,
+ * tecnología, color, páginas). Nunca pisa lo que el usuario armó. El tipo de dato,
  * la unidad, el rango y la lista cerrada salen de StandardSpecifications.
  */
 final readonly class PlantillaEspecificaciones
@@ -18,9 +18,9 @@ final readonly class PlantillaEspecificaciones
     /** (especificación, obligatoria) por nombre de tipo. */
     private const array POR_TIPO = [
         'laptop' => [['Procesador', true], ['RAM', true], ['Tipo de RAM', false], ['Almacenamiento', true], ['Tipo de disco', false],
-            ['Tarjeta Gráfica', false], ['Sistema Operativo', false], ['Dirección MAC', false]],
+            ['Tarjeta Gráfica', false], ['Sistema Operativo', false]],
         'desktop' => [['Procesador', true], ['RAM', true], ['Tipo de RAM', false], ['Almacenamiento', true], ['Tipo de disco', false],
-            ['Tarjeta Gráfica', false], ['Sistema Operativo', false], ['Dirección MAC', false]],
+            ['Tarjeta Gráfica', false], ['Sistema Operativo', false]],
         'monitor' => [['Tamaño Pantalla', false]],
         'ups' => [['Potencia', false]],
     ];
@@ -36,19 +36,19 @@ final readonly class PlantillaEspecificaciones
         ['palabras' => ['gráfica', 'grafica', 'gpu', 'video'], 'specs' => [['Tarjeta Gráfica', true], ['Memoria de video', false]]],
         ['palabras' => ['procesador', 'cpu'], 'specs' => [['Procesador', true], ['Núcleos', false], ['Frecuencia', false]]],
         ['palabras' => ['fuente', 'cargador', 'adaptador de corriente'], 'specs' => [['Potencia de salida', true]]],
-        ['palabras' => ['tarjeta de red', 'wifi', 'wi-fi', 'ethernet'], 'specs' => [['Velocidad de red', false], ['Dirección MAC', false]]],
+        ['palabras' => ['tarjeta de red', 'wifi', 'wi-fi', 'ethernet'], 'specs' => [['Velocidad de red', false]]],
     ];
 
     /** (especificación, obligatoria) por clase. */
     private const array POR_CLASE = [
         'COMPUTO' => [['Procesador', true], ['RAM', true], ['Tipo de RAM', false], ['Almacenamiento', true], ['Tipo de disco', false],
-            ['Tarjeta Gráfica', false], ['Sistema Operativo', false], ['Dirección MAC', false]],
-        'MOVIL' => [['Número de IMEI', true], ['Número de línea', false], ['Sistema Operativo', false], ['Almacenamiento', false]],
-        'IMPRESION' => [['Tecnología de impresión', true], ['Impresión a color', true], ['Dirección IP', false],
-            ['Dirección MAC', false], ['Contador de páginas', false]],
-        'RED' => [['Dirección IP', false], ['Dirección MAC', false], ['Puertos', false], ['Firmware', false]],
+            ['Tarjeta Gráfica', false], ['Sistema Operativo', false]],
+        'MOVIL' => [['Número de IMEI', true], ['Número de IMEI 2', false], ['Número de línea', false], ['Sistema Operativo', false], ['Almacenamiento', false]],
+        'IMPRESION' => [['Tecnología de impresión', true], ['Impresión a color', true],
+            ['Contador de páginas', false]],
+        'RED' => [['Puertos', false], ['Firmware', false]],
         'ENERGIA' => [['Potencia', true]],
-        'AUDIOVISUAL' => [['Tamaño Pantalla', false], ['Dirección IP', false]],
+        'AUDIOVISUAL' => [['Tamaño Pantalla', false]],
     ];
 
     public function __construct(private SpecificationStore $store)

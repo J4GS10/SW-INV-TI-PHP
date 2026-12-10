@@ -9,6 +9,7 @@ import QrCode2Icon from '@mui/icons-material/QrCode2';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import { AssignmentDialog } from '../operations/AssignmentDialog';
 import { ComponentesSection } from './ComponentesSection';
+import { NetworkSection } from '../network/NetworkSection';
 import { normalizeLanguage } from '../../types/language';
 import { catalogSlug } from '../../utils/catalogLabels';
 import { createFilterOptions } from '@mui/material/Autocomplete';
@@ -297,6 +298,7 @@ export const AssetDialog = ({ open, assetToEdit, onClose }: Props) => {
         // Un equipo con componentes internos (laptop, servidor…): se registran aquí mismo; lo obligatorio que quede, se avisa como pendiente.
         const tipoCreado = tipos.find((x) => x.TAC_Tipo_Activo === creado.TAC_Tipo_Activo);
         const conComponentes = reglasDe(tipoCreado).componentes;
+        const conRed = reglasDe(tipoCreado).red;
         return (<Dialog open={open} onClose={() => { setCreado(null); onClose(true); }} maxWidth={conComponentes ? 'md' : 'sm'} fullWidth>
           <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <CheckCircleIcon color="success"/> {t('assets.created.title', { code: creado.ACT_Codigo_Interno })}
@@ -306,6 +308,7 @@ export const AssetDialog = ({ open, assetToEdit, onClose }: Props) => {
             {conComponentes && (<SectionCard title={t('assets.created.components_title')} subtitle={t('assets.created.components_help')}>
                 <ComponentesSection activoId={creado.ACT_Activo} tipoEquipo={creado.TAC_Tipo_Activo} tipos={tipos} equipo={creado} canCreate canOperate/>
               </SectionCard>)}
+            {conRed && <Box sx={{ my: 2 }}><NetworkSection assetId={creado.ACT_Activo} expected canEdit/></Box>}
             <Typography variant="subtitle2" gutterBottom>{t('operations.done.next')}</Typography>
             <Stack spacing={1}>
               <Button variant="contained" startIcon={<AssignmentIndIcon />} onClick={() => setAsignando(true)}>{t('assets.created.assign')}</Button>

@@ -10,7 +10,7 @@ use App\Tests\Soporte\Inventario as I;
 use App\Tests\Soporte\PruebaApi;
 
 /**
- * Data that identifies a device keeps a single spelling and is not repeated: MAC and IMEI in the whole company,
+ * Data that identifies a device keeps a single spelling and is not repeated: both IMEI in the whole company,
  * IP within a site, hostname as a network name, and suppliers by name and tax id.
  */
 final class FormattedDataTest extends PruebaApi
@@ -32,40 +32,40 @@ final class FormattedDataTest extends PruebaApi
         $this->admin = $this->tokenDe(D::crearUsuario(['rol' => 'ADMIN_TI', 'sedes' => [$this->site, $this->otherSite]]));
     }
 
-    public function testAMacIsStoredInOneSpellingAndNotRepeatedBetweenDevicesInService(): void
+    public function testNeitherImeiOfAPhoneIsRepeatedInAnotherOneNorInItself(): void
     {
-        $mac = $this->specification('MAC');
-        $hex = strtoupper(bin2hex(random_bytes(6)));
-        $first = $this->asset($this->site);
-        $saved = $this->ok(201, 'POST', "/api/v1/core/activos/{$first}/especificaciones",
-            ['TES_Tipo_Especificacion' => $mac, 'ESP_Valor' => strtolower(implode('-', str_split($hex, 2)))], $this->admin);
-        self::assertSame(implode(':', str_split($hex, 2)), $saved['ESP_Valor']);
-
-        // Another spelling of the same MAC, even in another site, is the same card.
-        $second = $this->asset($this->otherSite);
-        self::assertSame([409, 'MAC_ADDRESS_ALREADY_EXISTS'], $this->detalle('POST', "/api/v1/core/activos/{$second}/especificaciones",
-            ['TES_Tipo_Especificacion' => $mac, 'ESP_Valor' => $hex], $this->admin));
-        self::assertSame([422, 'SPECIFICATION_VALUE_INVALID_MAC'], $this->detalle('POST', "/api/v1/core/activos/{$second}/especificaciones",
-            ['TES_Tipo_Especificacion' => $mac, 'ESP_Valor' => 'AA:BB:CC'], $this->admin));
-        // The asset that owns it may save it again.
-        $this->ok(204, 'PATCH', "/api/v1/core/especificaciones/{$saved['ESP_Especificacion']}", ['ESP_Valor' => $hex], $this->admin);
-    }
-
-    public function testAnIpIsUniqueWithinASiteButMayRepeatInAnotherSiteNetwork(): void
-    {
-        $ip = $this->specification('IP');
-        $address = '10.'.random_int(0, 255).'.'.random_int(0, 255).'.'.random_int(1, 254);
-        $this->ok(201, 'POST', "/api/v1/core/activos/{$this->asset($this->site)}/especificaciones", ['TES_Tipo_Especificacion' => $ip, 'ESP_Valor' => $address], $this->admin);
-        self::assertSame([409, 'IP_ADDRESS_ALREADY_EXISTS'], $this->detalle('POST', "/api/v1/core/activos/{$this->asset($this->site)}/especificaciones",
-            ['TES_Tipo_Especificacion' => $ip, 'ESP_Valor' => $address], $this->admin));
-        $this->ok(201, 'POST', "/api/v1/core/activos/{$this->asset($this->otherSite)}/especificaciones", ['TES_Tipo_Especificacion' => $ip, 'ESP_Valor' => $address], $this->admin);
+        [$first, $second] = [$this->specification('IMEI'), $this->specification('IMEI')];
+        [$a, $b] = [self::imei(), self::imei()];
+        $phone = $this->asset($this->site);
+        $this->ok(201, 'POST', "/api/v1/core/activos/{$phone}/especificaciones", ['TES_Tipo_Especificacion' => $first, 'ESP_Valor' => $a], $this->admin);
+        self::assertSame([409, 'IMEI_ALREADY_EXISTS'], $this->detalle('POST', "/api/v1/core/activos/{$phone}/especificaciones",
+            ['TES_Tipo_Especificacion' => $second, 'ESP_Valor' => $a], $this->admin));
+        $saved = $this->ok(201, 'POST', "/api/v1/core/activos/{$phone}/especificaciones", ['TES_Tipo_Especificacion' => $second, 'ESP_Valor' => $b], $this->admin);
+        // The IMEI 2 of one phone cannot be the IMEI 1 of another, even in another site.
+        self::assertSame([409, 'IMEI_ALREADY_EXISTS'], $this->detalle('POST', "/api/v1/core/activos/{$this->asset($this->otherSite)}/especificaciones",
+            ['TES_Tipo_Especificacion' => $first, 'ESP_Valor' => $b], $this->admin));
+        // The phone that owns it may save it again.
+        $this->ok(204, 'PATCH', "/api/v1/core/especificaciones/{$saved['ESP_Especificacion']}", ['ESP_Valor' => $b], $this->admin);
     }
 
     public function testAPerUnitValueIsNeverAFactoryValueOfTheModel(): void
     {
-        $mac = $this->specification('MAC');
+        $imei = $this->specification('IMEI');
         self::assertSame([422, 'SPECIFICATION_VALUE_PER_UNIT'], $this->detalle('PUT', "/api/v1/goods-receipts/catalog/models/{$this->model}/spec-defaults",
-            ['values' => [(string) $mac => 'AA:BB:CC:DD:EE:01']], $this->admin));
+            ['values' => [(string) $imei => self::imei()]], $this->admin));
+    }
+
+    /** A random IMEI with its Luhn check digit. */
+    private static function imei(): string
+    {
+        $base = '35'.str_pad((string) random_int(0, 999999999999), 12, '0', \STR_PAD_LEFT);
+        $sum = 0;
+        foreach (str_split(strrev($base)) as $i => $digit) {
+            $n = (int) $digit * (0 === $i % 2 ? 2 : 1);
+            $sum += $n > 9 ? $n - 9 : $n;
+        }
+
+        return $base.((10 - $sum % 10) % 10);
     }
 
     public function testTheHostnameAndTheSerialKeepOneSpelling(): void

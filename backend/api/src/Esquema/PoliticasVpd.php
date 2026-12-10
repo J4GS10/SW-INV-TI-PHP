@@ -96,6 +96,12 @@ final readonly class PoliticasVpd
             // restringe (toda acción debe quedar registrada); nunca se modifican.
             new PoliticaVpd('INV_KARDEX', PoliticaVpd::LECTURA, ['SELECT'], $kardex),
             new PoliticaVpd('INV_AUDITORIA_SISTEMA', PoliticaVpd::LECTURA, ['SELECT'], $auditoria),
+            // Red y telefonía llevan su propia sede: TRG_ACT_NETWORK las escribe mientras INV_ACTIVO cambia y su
+            // política no puede consultarlo (ORA-04091).
+            $lectura('NET_INTERFACE', $this->sede('"NET_INTERFACE"."NIC_SED_SITE"')),
+            $lectura('NET_RANGE', $this->sede('"NET_RANGE"."RNG_SED_SITE"')),
+            $lectura('TEL_EXTENSION', $this->sede('"TEL_EXTENSION"."EXT_SED_SITE"')),
+            $lectura('TEL_EXTENSION_EVENT', $this->sede('"TEL_EXTENSION_EVENT"."TXE_SED_SITE"')),
             // Avisos y umbrales (mejora 11). Los evalúa el sistema (sin contexto); cada usuario lee
             // los avisos de sus sedes y los globales, y solo sus propias entregas y preferencias.
             $lectura('CNS_CARTRIDGE', self::existe('INV_ACTIVO', 'a', 'a."ACT_Activo" = "CNS_CARTRIDGE"."CRT_ACT_ASSET"')),
