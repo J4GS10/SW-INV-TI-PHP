@@ -5,21 +5,35 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
+# Un push nuevo a la misma rama reemplaza a la ejecución anterior.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   backend:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
-      - name: Análisis estático y pruebas contra Oracle 21c XE
+      - uses: actions/checkout@v7
+      - name: Imagen de desarrollo
+        run: docker build -f docker/Dockerfile --target dev -t inventario-php-dev .
+      # APP_ENV=test: los scripts de Composer arrancan la aplicación, que sin claves no inicia;
+      # las de prueba están en api/.env.test. La carpeta var se crea aquí para que sea del
+      # usuario del flujo y no de root (los contenedores escriben dentro).
+      - name: Dependencias y análisis estático
         run: |
-          docker build -f docker/Dockerfile --target dev -t inventario-php-dev .
-          docker run --rm -v "$PWD:/repo" -w /repo/api inventario-php-dev sh -c \
-            'composer install --no-interaction --no-progress -q && php vendor/bin/phpstan analyse --no-progress'
-          bash herramientas/pruebas.sh
+          mkdir -p api/var
+          docker run --rm -v "$PWD:/repo" -w /repo/api -e APP_ENV=test inventario-php-dev sh -c \
+            'composer install --no-interaction --no-progress && php vendor/bin/phpstan analyse --no-progress'
+      - name: Pruebas contra Oracle 21c XE
+        run: bash herramientas/pruebas.sh
       - name: Imagen de producción
         run: docker build -f docker/Dockerfile --target prod -t inventario-php .
 
@@ -30,8 +44,8 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm

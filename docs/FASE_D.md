@@ -88,4 +88,4 @@ Validación del 2026-12-10 sobre lo desplegado:
 
 Datos en producción: 30 activos, 3 proveedores, 8 marcas, 12 modelos, 16 personas y 107 componentes.
 
-Pendiente de fases anteriores: ver con datos reales en el navegador el aviso de duplicados, el campo de DPI/DNI y las pantallas de red y extensiones (estas se revisaron con datos simulados). Lo que falta antes del uso real está en [pendientes](PENDIENTES.md).
+Pendiente de fases anteriores: ver con datos reales en el navegador el aviso de duplicados, el campo de DPI/DNI y las pantallas de red y extensiones (estas se revisaron con datos simulados).

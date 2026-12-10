@@ -22,7 +22,7 @@ use Symfony\Component\Console\Output\OutputInterface;
  * The password comes from TEST_ACCOUNTS_PASSWORD (never an argument: it would stay in the
  * shell history). Run as the schema owner, like the migrator:
  *   docker compose … run --rm -e TEST_ACCOUNTS_PASSWORD migrador php bin/console app:test-accounts
- * Before real use these accounts are deactivated (docs/PENDIENTES.md).
+ * Before real use these accounts are deactivated.
  */
 #[AsCommand('app:test-accounts', 'Crea o restablece las cuentas de prueba por rol (clave en TEST_ACCOUNTS_PASSWORD).')]
 final readonly class TestAccountsCommand

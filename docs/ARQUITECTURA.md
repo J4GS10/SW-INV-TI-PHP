@@ -242,7 +242,7 @@ Se configura en *Configuración* desde la aplicación, o con `SMTP_*` en `deploy
 | Adjuntos | `mc mirror --watch`, sin propagar borrados | Segundos | Todo |
 | Réplica externa | `rclone copy` cada minuto, sin propagar borrados | — | 30 días |
 
-Se guardan en `BACKUP_DIR`. **Hoy la réplica va a otro disco del mismo equipo:** si el equipo se pierde, se pierden los dos. Eso está en [pendientes](PENDIENTES.md).
+Se guardan en `BACKUP_DIR`. **Hoy la réplica va a otro disco del mismo equipo:** si el equipo se pierde, se pierden los dos.
 
 **Restaurar Oracle (destructivo).** Desde `backend/deploy`, definiendo antes `D='docker compose -p inventario --env-file .env --env-file .env.php'`:
 

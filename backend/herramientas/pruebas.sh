@@ -16,6 +16,8 @@ RAIZ="$(cd "$AQUI/.." && (pwd -W 2>/dev/null || pwd))"
 RED="${RED_PRUEBAS:-inv_php_pruebas}"
 # Al terminar (bien o mal) no queda nada encendido: base y dobles de prueba se borran.
 trap 'docker rm -f inv_php_oracle_test mailpit minio-pruebas redis-pruebas samba-ad-pruebas >/dev/null 2>&1 || true' EXIT
+# Antes que los contenedores: en Linux la crearían como root y este script no podría escribir la CA de Samba.
+mkdir -p "$AQUI/../api/var"
 
 args=("$@")
 imagen=inventario-php-dev
