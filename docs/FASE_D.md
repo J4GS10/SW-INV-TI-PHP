@@ -49,23 +49,27 @@ Llaves foráneas en producción, leídas el 2026-12-10:
 - **Meses cerrados:** la foto contable no cambia al unir.
 - **Dos uniones cruzadas a la vez:** bloquear siempre en el mismo orden, como `ComponentCatalog::merge`.
 
-## Decisiones por tomar
+## Decisiones del 2026-12-10
 
-Se responden antes de programar, una por una. Todas llevan recomendación. El prompt para retomar el trabajo está en [siguiente chat](PROMPT_SIGUIENTE_CHAT.md).
+Las siete preguntas abiertas de esta fase, respondidas por el usuario:
 
-1. **¿Se puede deshacer una unión?** Recomiendo que no: vista previa, confirmación explícita y auditoría con el detalle de lo movido. Deshacer obliga a guardar cada fila movida y deja de ser fiable en cuanto alguien edita después.
-2. **Si los dos registros tienen datos distintos (NIT, correo, teléfono, código), ¿cuáles quedan?** Recomiendo los del destino, completar sus vacíos con los del absorbido y permitir elegir campo por campo en la vista previa.
-3. **Dos personas con cuenta de usuario cada una.** Recomiendo no unirlas hasta desactivar una de las cuentas: las cuentas las administra otro rol, y así nadie gana accesos al unir.
-4. **Personas de países distintos o con DPI/DNI distinto.** Recomiendo impedirlo: son dos personas, o un dato mal escrito que se corrige primero.
-5. **¿Qué ve cada responsable en la pantalla de calidad?** Recomiendo: Compras, proveedores parecidos o sin NIT; ADMIN_TI, el resto (marcas, modelos, componentes y personas parecidos, equipos sin serie o características, IP fuera de rango, extensiones sin aparato).
-6. **Pares parecidos que son distintos de verdad.** Recomiendo un botón «Son distintos» que no los vuelva a mostrar y guarde quién y cuándo.
-7. **Intercambio de hostname: ¿quién y cuándo?** Recomiendo TI y técnicos, entre dos equipos en servicio de sus sedes, en una sola operación y con registro en los dos equipos.
+1. **Una unión no se deshace.** Vista previa, confirmación explícita y auditoría con el detalle de lo movido.
+2. **Datos distintos:** quedan los del destino, sus vacíos se completan con los del absorbido y, donde los dos tienen un valor distinto, la vista previa permite elegir campo por campo.
+3. **Dos personas con cuenta:** la unión desactiva la cuenta del duplicado y cierra sus sesiones, con la misma regla que la salida de una persona (`SalidaDePersona::puedeDesactivarEnSalida`): nunca la propia, ni la del último SUPER_ADMIN, ni una de seguridad o auditoría. Si solo una está activa, se conserva esa. Oracle admite una cuenta por persona (`INV_USUARIO.PER_Persona` es único).
+4. **Personas en dos países:** quien deja de ser empleado en Guatemala y sigue trabajando desde Ecuador es la misma persona, con una sola ficha.
+   - La ficha tiene historial laboral (país, código de empleado, inicio y fin) y un documento de identidad por país. La acción «Cambio de país» cierra una relación y abre la otra.
+   - Solo se impide unir a dos personas con documentos distintos del mismo país.
+   - Sus equipos se resuelven uno por uno: el país de origen sigue como dueño, o se trasladan a la sede del otro país.
+   - El traslado da un reporte con el costo de compra, los custodios que tuvo el equipo, la depreciación y el valor neto. Con él, las sedes acuerdan el precio: valor neto, costo inicial u otro monto.
+5. **Calidad de datos:** Compras ve los proveedores; ADMIN_TI, el resto; los técnicos, en sus sedes, los equipos sin serie o características, las IP fuera de rango y las extensiones sin aparato.
+6. **Pares que son distintos:** un botón «Son distintos» los aparta para todos y guarda quién y cuándo. Una lista de descartados permite volver a mostrarlos, y reaparecen si cambia uno de los nombres.
+7. **Intercambio de hostname:** ADMIN_TI y técnicos, entre dos equipos en servicio de sus sedes, sin aprobación. El sistema solo administra el nombre y guarda su historial; no tiene relación con Active Directory.
 
 ## Orden propuesto
 
-1. Hostname: rastro en la entrega e intercambio. Es lo más pequeño y corrige una falla real.
+1. Hostname: rastro en la entrega e intercambio. **En código el 2026-12-10**, sin desplegar.
 2. Modelos y proveedores: migración, unir y vista previa; vista previa del catálogo técnico y de los choques de marcas.
-3. Personas.
+3. Personas: historial laboral, documento por país, unir, cambio de país y traslado de equipos con su reporte.
 4. Pantalla de calidad de datos y apartado del resumen semanal.
 5. Suite completa una vez, documentación, commit y despliegue.
 
