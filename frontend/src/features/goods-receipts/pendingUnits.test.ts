@@ -7,7 +7,7 @@ const spec = (over: Partial<UnitSpecification> = {}): UnitSpecification => ({
 } as UnitSpecification);
 const unit = (over: Partial<PendingUnit> = {}): PendingUnit => ({
   asset_id: 'a', code: 'NB1', item_text: 'Laptop', receipt_id: 1, receipt_code: 'ING-1', document_number: 'F1', site: 'S', type: 'Laptop',
-  product: 'HP 450', specifications: [spec()], ...over,
+  product: 'HP 450', network: true, specifications: [spec()], ...over,
 });
 
 test('same product and receipt go together', () => {

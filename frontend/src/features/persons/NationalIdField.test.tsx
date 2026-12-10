@@ -21,7 +21,7 @@ test('a new document proposes the country of the site and points out a wrong num
   fireEvent.change(screen.getByLabelText('persons.national_id.PE'), { target: { value: '123' } });
   expect(screen.getByText('persons.national_id.invalid_PE')).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('persons.national_id.PE'), { target: { value: '12345678' } });
-  expect(changes.at(-1)).toEqual({ country: 'PE', number: '12345678' });
+  expect(changes[changes.length - 1]).toEqual({ country: 'PE', number: '12345678' });
   expect(screen.queryByText('persons.national_id.invalid_PE')).toBeNull();
 });
 
@@ -33,7 +33,7 @@ test('the saved document stays masked until it is asked for, and can be removed 
   fireEvent.click(screen.getByText('persons.national_id.show'));
   await waitFor(() => expect(screen.getByTestId('national-id-saved')).toHaveTextContent('1234567890101'));
   fireEvent.click(screen.getByText('persons.national_id.remove'));
-  expect(changes.at(-1)).toBeNull();
+  expect(changes[changes.length - 1]).toBeNull();
   fireEvent.click(screen.getByText('common.undo'));
-  expect(changes.at(-1)).toBeUndefined();
+  expect(changes[changes.length - 1]).toBeUndefined();
 });
