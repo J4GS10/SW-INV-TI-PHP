@@ -99,7 +99,7 @@ final class TrazabilidadTest extends PruebaApi
         self::assertNotNull($historial[1]['MOV_Fecha_Devolucion']);
         $kardex = array_column(D::conexion()->fetchAllAssociative('SELECT "KDX_Tipo" FROM "INV_KARDEX" WHERE "ACT_Activo" = :a ORDER BY "KDX_Secuencia"',
             ['a' => str_replace('-', '', $a)]), 'KDX_Tipo');
-        self::assertSame(['ALTA', 'ASIGNACION', 'TRANSFERENCIA', 'DEVOLUCION'], $kardex);
+        self::assertSame(['ALTA', 'ASIGNACION', 'CAMBIO_DATOS', 'TRANSFERENCIA', 'DEVOLUCION'], $kardex);
         self::assertSame(['asignacion', 'transferencia', 'devolucion'], array_slice(array_column(D::conexion()->fetchAllAssociative(
             "SELECT \"EOB_Plantilla\" FROM \"SYS_EMAIL_OUTBOX\" WHERE \"EOB_Creado_En\" > SYSTIMESTAMP - INTERVAL '2' MINUTE ORDER BY \"EOB_Creado_En\""), 'EOB_Plantilla'), -3));
         self::assertTrue(I::cadenaKardexIntegra());
