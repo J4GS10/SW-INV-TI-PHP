@@ -9,7 +9,7 @@ Corte del 2026-12-10. Las fases A (orígenes del ingreso y orden de compra), B (
 | Vista previa | Antes de unir se muestra un resumen de los registros afectados y cómo quedan. Sin confirmarlo no se une nada |
 | Quién une | Compras: proveedores. ADMIN_TI: marcas, modelos, catálogo técnico y personas |
 | Calidad de datos | Una pantalla para el responsable de cada catálogo y un apartado en el resumen semanal |
-| Hostname | Se reutiliza y es único entre equipos en servicio. Se ofrece intercambiarlo entre dos equipos, y cada cambio queda en el historial del equipo |
+| Hostname | Único en Oracle (`UIX_ACTIVO_HOSTNAME_VIGENTE`). Todo cambio queda en el kardex, también al entregar el equipo, y se puede intercambiar entre dos equipos | Nada |
 | Personas | Únicas por correo corporativo, código de empleado (por país) y DPI/DNI. El documento completo solo lo ve ADMIN_TI y cada consulta queda en la auditoría |
 | Órdenes de compra | No se gestionan en el sistema; solo se guarda su código en el ingreso |
 | Doble clic | Resuelto antes de esta fase (clave de idempotencia en el cliente y el servidor). No hay nada que hacer |
@@ -20,10 +20,10 @@ Reglas que ya existen y se mantienen: unir mueve registros de todas las sedes, a
 
 | Pieza | Hoy | Falta |
 |---|---|---|
-| Marcas y catálogos genéricos | Unir con vista previa (`CatalogoGenerico::previaFusion` y `fusionar`, `MergeDialog.tsx`) | Que la vista previa muestre también los modelos gemelos que se unirán y las series que chocarían: hoy un choque termina en `CATALOG_MERGE_CONFLICT` sin decir cuál |
-| Catálogo técnico | Unir (`ComponentCatalog::merge`), avisando solo cuántos activos lo usan | Vista previa con activos y modelos, igual a la de marcas |
-| Modelos | Solo se unen al unir su marca | Unir dos modelos de la misma marca |
-| Proveedores | Nada | Unir, para Compras |
+| Marcas y catálogos genéricos | Unir con vista previa (`CatalogoGenerico::previaFusion` y `fusionar`). Muestra los modelos gemelos que se unirán y las series o modelos que lo impiden | Nada |
+| Catálogo técnico | Unir con vista previa de activos y modelos (`ComponentCatalog::mergePreview` y `merge`) | Nada |
+| Modelos | Unir dos de la misma marca y del mismo tipo de activo (`RecordMerge`, `cat/modelos/{id}/merge/{into}`) | Nada |
+| Proveedores | Unir, para Compras (`RecordMerge`, `compras/proveedores/{id}/merge/{into}`) | Nada |
 | Personas | Nada | Unir, para ADMIN_TI. Es lo más delicado |
 | Calidad de datos | Tarjeta en el panel (`DataQualityCard.tsx`, `GET /productividad/calidad-datos`), con marcas parecidas calculadas aparte en `Productividad::marcasSimilares` | Pantalla por responsable, con proveedores, modelos, componentes y personas parecidos, y un solo criterio: `NameSimilarity`, el mismo del alta |
 | Resumen semanal | `WeeklyDigest` solo cuenta avisos abiertos | El apartado de calidad de datos, solo para quien puede corregirlos |
@@ -38,7 +38,7 @@ Llaves foráneas en producción, leídas el 2026-12-10:
 - **Persona:** `INV_MOVIMIENTO`, `INV_MOVIMIENTO_CONSUMIBLE`, `INV_INSTALACION`, `INV_USUARIO` (todas por `PER_Persona`), `INV_MANTENIMIENTO.PER_Persona_Solicita`, `INV_ACTIVO.ACT_Responsable` e `INV_PERSONA.PER_Jefe`.
 - **Kardex:** guarda la persona de origen y de destino sin llave foránea. No se modifica nunca; la ficha del destino debe mostrar también el historial del registro absorbido.
 
-`INV_PROVEEDOR`, `INV_MODELO` e `INV_PERSONA` no tienen columna que apunte al registro que las absorbió: hace falta una migración.
+`INV_PROVEEDOR` e `INV_MODELO` guardan qué registro las absorbió y cuándo (`Version20261218000000`). A `INV_PERSONA` le falta esa columna.
 
 ### Cuidados
 
@@ -67,8 +67,8 @@ Las siete preguntas abiertas de esta fase, respondidas por el usuario:
 
 ## Orden propuesto
 
-1. Hostname: rastro en la entrega e intercambio. **En código el 2026-12-10**, sin desplegar.
-2. Modelos y proveedores: migración, unir y vista previa; vista previa del catálogo técnico y de los choques de marcas.
+1. Hostname: rastro en la entrega e intercambio. **Hecho el 2026-12-10.**
+2. Modelos y proveedores: migración, unir y vista previa; vista previa del catálogo técnico y de los choques de marcas. **Hecho el 2026-12-10.** Un solo diálogo para todas las uniones (`components/MergeDialog.tsx`).
 3. Personas: historial laboral, documento por país, unir, cambio de país y traslado de equipos con su reporte.
 4. Pantalla de calidad de datos y apartado del resumen semanal.
 5. Suite completa una vez, documentación, commit y despliegue.

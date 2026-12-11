@@ -29,6 +29,9 @@ Cambios de cada versión publicada con `herramientas/publicar_version.sh` ([PUBL
 - **Avisos en vivo:** llegan siempre mientras la sesión esté abierta, aunque la pestaña esté oculta o la persona no haga nada: el permiso de escucha se renueva solo. Si el hub cae, la API deja de intentarlo por 30 segundos en lugar de demorar cada escritura.
 - **Pantallas:** las listas ya no muestran resultados viejos si se escribe o se cambia de filtro rápido. Se pide confirmación al anular una solicitud, al borrar una especificación y al quitar la foto de perfil. Los botones de guardar se bloquean mientras guardan. Los catálogos que no cargan se avisan en lugar de mostrar listas vacías.
 - **Modalidad de trabajo:** cada persona indica si trabaja en la oficina, en casa o en ambas (*Presencial*, *Teletrabajo*, *Híbrida*), sin cambiar de sede. Se ve en la lista de empleados (con filtro), en el detalle, en la ficha y en el CSV. Quienes ya existían quedan como presenciales.
+- **Unir duplicados:** Compras une proveedores y ADMIN_TI une modelos de la misma marca. Antes de confirmar se ve qué se mueve, qué datos difieren (se elige cuál queda) y qué lo impide. Marcas y catálogo técnico tienen la misma vista previa. No se puede deshacer.
+- **Hostname:** se intercambia entre dos equipos en servicio, y todo cambio queda en el historial del equipo, también al entregarlo.
+- **Base de datos (uniones):** columnas `PRV_Merged_Into`, `PRV_Merged_At`, `MOD_Merged_Into` y `MOD_Merged_At`.
 - **Base de datos:** dos índices nuevos (toma abierta única por sede y área; lecturas por toma y activo) y la columna `PER_Modalidad` en `INV_PERSONA`, con valor por defecto *PRESENCIAL*. Las migraciones se pueden repetir. Volver a 1.0.0 no exige restaurar: la versión anterior no usa la columna nueva, y su valor por defecto cubre las altas.
 
 ## 1.0.0
