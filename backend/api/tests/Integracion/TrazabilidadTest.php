@@ -74,7 +74,7 @@ final class TrazabilidadTest extends PruebaApi
     public function testCicloDeCustodiaConMaquinaDeEstados(): void
     {
         $a = $this->activo();
-        $host = 'PC-'.D::sufijo();
+        $host = strtoupper('PC-'.D::sufijo());
         $m = $this->asignar($a, extra: ['ACT_Hostname' => $host]);
         self::assertSame(['Ana', 'Asignación', $this->area], [$m['persona']['PER_Primer_Nombre'], $m['tipo_movimiento']['TMO_Nombre'], $m['ARE_Area']]);
         self::assertSame(['Asignado', $host], [$this->estado($a), $this->ok(200, 'GET', "/api/v1/core/activos/{$a}")['ACT_Hostname']]);
