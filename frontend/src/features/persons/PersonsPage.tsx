@@ -79,7 +79,10 @@ export const PersonsPage = () => {
             if (isLatest()) setLoading(false);
         }
     }, [latestLoad, enqueueSnackbar, t]);
-    useLiveRefresh(load);
+    // Solo lo que cambia personas: su ficha (org/personas), el correo de quien tiene cuenta (org/usuarios) y la salida o la sede
+    // que fija una entrega (trazabilidad). Recargar con cualquier cambio del sistema agotaba el límite de la lista (20 por
+    // minuto) en horas de trabajo, y la pantalla quedaba vacía.
+    useLiveRefresh(load, { resources: ['org/personas', 'org/usuarios', 'trazabilidad'] });
     useEffect(() => {
         load();
     }, [load]);

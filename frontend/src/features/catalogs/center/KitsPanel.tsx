@@ -52,8 +52,10 @@ export const KitsPanel = () => {
       const isLatest = latestCargar();
     setLoading(true);
     try {
-      setKits(await catalogoConfigService.kits());
+      const data = await catalogoConfigService.kits();
+      // Una respuesta que llega tarde (recarga en vivo, filtro cambiado) no pisa la más reciente.
       if (!isLatest()) return;
+      setKits(data);
     } catch (err) {
       enqueueSnackbar(getApiErrorMessage(err, t('common.error_loading')), { variant: 'error' });
     } finally {

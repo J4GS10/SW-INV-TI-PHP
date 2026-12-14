@@ -3,6 +3,7 @@ import {
   Box,
   Button,
   CircularProgress,
+  LinearProgress,
   Paper,
   Skeleton,
   Stack,
@@ -120,6 +121,10 @@ export const DataTableShell = <T,>({
   const theme = useTheme();
   const serverPaged = total !== undefined && !!onPageChange;
   const isEmpty = !loading && !error && rows.length === 0;
+  // Only the first load shows placeholders. A reload (a live update, a filter, the next page) keeps the rows on screen:
+  // replacing them would close the menu or dialog the person has open on a row and make the list jump.
+  const firstLoad = loading && rows.length === 0;
+  const refreshing = loading && rows.length > 0;
   const [clientSort, setClientSort] = useState<SortState | null>(null);
   const activeSort = onSortChange ? sort ?? null : clientSort;
   // Lists loaded in full are paged here, so a long list never pushes the rest of the page down.
@@ -193,7 +198,11 @@ export const DataTableShell = <T,>({
         </Box>
       )}
 
-      <TableContainer sx={{ border: 0, borderRadius: 0 }}>
+      <TableContainer sx={{ border: 0, borderRadius: 0, position: 'relative' }} aria-busy={loading || undefined}>
+        {refreshing && (
+          <LinearProgress aria-label={t('common.loading')}
+            sx={{ position: 'absolute', top: 0, left: 0, right: 0, height: 2, zIndex: 3 }}/>
+        )}
         <Table
           size="small"
           stickyHeader={stickyHeader}
@@ -253,7 +262,7 @@ export const DataTableShell = <T,>({
           </TableHead>
 
           <TableBody>
-            {loading ? (
+            {firstLoad ? (
               Array.from({ length: SKELETON_ROWS }).map((_, i) => (
                 <TableRow key={i}>
                   {columns.map((col) => (

@@ -39,8 +39,10 @@ export const ProvidersPage = () => {
         const isLatest = latestLoad();
         setLoading(true);
         try {
-            setItems(await procurementService.listProveedores());
+            const data = await procurementService.listProveedores();
+            // Una respuesta que llega tarde (recarga en vivo, filtro cambiado) no pisa la más reciente.
             if (!isLatest()) return;
+            setItems(data);
         }
         catch {
             enqueueSnackbar(t('common.error_loading'), { variant: 'error' });

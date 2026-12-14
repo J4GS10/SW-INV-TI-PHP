@@ -129,17 +129,23 @@ export const TrazabilidadPage = () => {
       const isLatest = latestCargar();
     setLoading(true);
     try {
+      // Cada respuesta se guarda solo si sigue siendo la última pedida: con otra fecha, sede o vista de por medio,
+      // una respuesta tardía mostraría datos de otros filtros.
       if (vista === 'custodia') {
-        setCustodia(await inventarioService.custodia({ fecha, sede_id: sede || undefined }));
-        if (!isLatest()) return;
+        const data = await inventarioService.custodia({ fecha, sede_id: sede || undefined });
+        if (isLatest()) setCustodia(data);
       } else if (vista === 'resumen') {
-        setResumen(await inventarioService.entradasSalidas({ desde, hasta, sede_id: sede || undefined }));
+        const data = await inventarioService.entradasSalidas({ desde, hasta, sede_id: sede || undefined });
+        if (isLatest()) setResumen(data);
       } else if (vista === 'motivos') {
-        setMotivos(await inventarioService.resumenMotivos({ desde, hasta, sede_id: sede || undefined }));
+        const data = await inventarioService.resumenMotivos({ desde, hasta, sede_id: sede || undefined });
+        if (isLatest()) setMotivos(data);
       } else {
         const data = await inventarioService.kardex(filtros, rowsPerPage, page * rowsPerPage);
-        setEventos(data.items);
-        setTotal(data.total);
+        if (isLatest()) {
+          setEventos(data.items);
+          setTotal(data.total);
+        }
       }
     } catch (err) {
       enqueueSnackbar(getApiErrorMessage(err, t('common.error_loading')), { variant: 'error' });

@@ -98,7 +98,9 @@ export const UsersPage = () => {
   }, [latestLoad, enqueueSnackbar, t]);
 
   useEffect(() => { void load(); }, [load]);
-  useLiveRefresh(load);
+  // Cuentas y sus personas (org) y lo que cada quien cambia de su propia cuenta (me/…, p. ej. su segundo factor).
+  // La lista admite 30 lecturas por minuto: recargar con cualquier cambio del sistema la agotaba.
+  useLiveRefresh(load, { resources: ['org', 'me/'] });
 
   const now = new Date();
 

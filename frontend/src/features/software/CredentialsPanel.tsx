@@ -58,8 +58,10 @@ export const CredentialsPanel = ({ licencia, onChanged }: Props) => {
       const isLatest = latestCargar();
     setLoading(true);
     try {
-      setFilas(await softwareService.getCredenciales(licencia.LIC_Licencia));
+      const data = await softwareService.getCredenciales(licencia.LIC_Licencia);
+      // Una respuesta que llega tarde (recarga en vivo, filtro cambiado) no pisa la más reciente.
       if (!isLatest()) return;
+      setFilas(data);
     } catch (err) {
       enqueueSnackbar(getApiErrorMessage(err, t('software.keys_load_error')), { variant: 'error' });
     } finally {

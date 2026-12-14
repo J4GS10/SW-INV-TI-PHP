@@ -15,6 +15,36 @@ final readonly class ConsultasDocumentos
     }
 
     /**
+     * Building, floor and name of each area, keyed by area id (the ones the user may see).
+     *
+     * @param list<int> $areas
+     *
+     * @return array<int, array{EDI_Nombre: string, NIV_Numero_Piso: string, ARE_Nombre: string}>
+     */
+    public function partesDeAreas(array $areas): array
+    {
+        if ([] === $areas) {
+            return [];
+        }
+        $nombres = [];
+        $parametros = [];
+        foreach (array_values(array_unique($areas)) as $i => $area) {
+            $nombres[] = ":a{$i}";
+            $parametros["a{$i}"] = $area;
+        }
+        $filas = $this->conexion->fetchAllAssociative('SELECT a."ARE_Area", e."EDI_Nombre", n."NIV_Numero_Piso", a."ARE_Nombre" FROM "INV_AREA" a '
+            .'JOIN "INV_NIVEL" n ON n."NIV_Nivel" = a."NIV_Nivel" JOIN "INV_EDIFICIO" e ON e."EDI_Edificio" = n."EDI_Edificio" '
+            .'WHERE a."ARE_Area" IN ('.implode(', ', $nombres).')', $parametros);
+        $partes = [];
+        foreach ($filas as $f) {
+            $partes[(int) $f['ARE_Area']] = ['EDI_Nombre' => (string) $f['EDI_Nombre'], 'NIV_Numero_Piso' => (string) $f['NIV_Numero_Piso'],
+                'ARE_Nombre' => (string) $f['ARE_Nombre']];
+        }
+
+        return $partes;
+    }
+
+    /**
      * Assets to label, chosen by id or by internal code, that the user may see; ordered by internal code.
      *
      * @param list<string> $activos

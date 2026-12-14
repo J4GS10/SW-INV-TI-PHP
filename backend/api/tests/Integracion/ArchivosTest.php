@@ -195,6 +195,18 @@ final class ArchivosTest extends PruebaApi
         self::assertSame(['Result', 'Code', 'Area'], $resultados[0]);
         self::assertContains(['MISSING', $a['ACT_Codigo_Interno'], ''], $resultados);
         self::assertContains('NOT REGISTERED', array_column($resultados, 0));
+
+        // Un equipo entregado en un área sale con la ruta que ve la persona, en su idioma, no con el número interno.
+        $ubicado = $this->activo();
+        $this->asignar($ubicado['ACT_Activo']);
+        $partes = D::conexion()->fetchAssociative('SELECT e."EDI_Nombre" E, n."NIV_Numero_Piso" N, a."ARE_Nombre" A FROM "INV_AREA" a '
+            .'JOIN "INV_NIVEL" n ON n."NIV_Nivel" = a."NIV_Nivel" JOIN "INV_EDIFICIO" e ON e."EDI_Edificio" = n."EDI_Edificio" WHERE a."ARE_Area" = :a', ['a' => $this->area]);
+        self::assertIsArray($partes);
+        $otra = $this->ok(201, 'POST', '/api/v1/inventario/tomas', ['SED_Sede' => $this->sede, 'ARE_Area' => $this->area]);
+        foreach (['es' => 'Piso', 'it' => 'Piano'] as $idioma => $piso) {
+            $filas = self::csv($this->archivo('GET', "/api/v1/inventario/tomas/{$otra['TOM_Toma']}/reporte.csv?lang={$idioma}"));
+            self::assertContains([$idioma === 'es' ? 'FALTANTE' : 'MANCANTE', $ubicado['ACT_Codigo_Interno'], "{$partes['E']} › {$piso} {$partes['N']} › {$partes['A']}"], $filas);
+        }
         self::assertSame(404, $this->archivo('GET', '/api/v1/inventario/tomas/999999999/reporte.csv')->getStatusCode());
     }
 

@@ -29,7 +29,9 @@ export const DepartmentsPage = () => {
         }
     }, [enqueueSnackbar, t]);
     useEffect(() => { load(); }, [load]);
-    useLiveRefresh(load);
+    // Personas y equipos asignados por departamento: cambian con la organización, las entregas y devoluciones
+    // (trazabilidad) y las bajas aprobadas. El resumen admite 10 lecturas por minuto: con cualquier cambio se agotaba.
+    useLiveRefresh(load, { resources: ['org', 'trazabilidad', 'aprobaciones'] });
     return (<Box>
       <PageHeader
         title={t('departments.title')}

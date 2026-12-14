@@ -104,8 +104,10 @@ export const CatalogItemsPanel = ({ def }: Props) => {
       const isLatest = latestCargar();
     setLoading(true);
     try {
-      setItems(await catalogoService.listar(clave, true));
+      const data = await catalogoService.listar(clave, true);
+      // Una respuesta que llega tarde (recarga en vivo, filtro cambiado) no pisa la más reciente.
       if (!isLatest()) return;
+      setItems(data);
     } catch (err) {
       enqueueSnackbar(getApiErrorMessage(err, t('common.error_loading')), { variant: 'error' });
     } finally {

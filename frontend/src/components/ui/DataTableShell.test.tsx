@@ -45,3 +45,15 @@ test('a loading failure offers a retry instead of an empty list', () => {
   fireEvent.click(screen.getByRole('button', { name: 'common.retry' }));
   expect(onRetry).toHaveBeenCalledOnce();
 });
+
+test('a reload keeps the rows on screen, so a menu open on a row stays open', () => {
+  const { rerender } = render(table({ loading: true, rows: [] }));
+  expect(screen.queryAllByRole('cell').every((c) => c.textContent === '')).toBe(true);
+  rerender(table());
+  expect(cells()).toEqual(['B', 'A']);
+  rerender(table({ loading: true }));
+  expect(cells()).toEqual(['B', 'A']);
+  expect(screen.getByRole('progressbar')).toBeInTheDocument();
+  rerender(table());
+  expect(screen.queryByRole('progressbar')).toBeNull();
+});

@@ -34,7 +34,8 @@ export const DepartmentDetailDialog = ({ open, departamentoId, onClose }: Props)
         }
     }, [departamentoId, open]);
     useEffect(() => { load(); }, [load]);
-    useLiveRefresh(load);
+    // Lo mismo que la lista de departamentos (el detalle también admite 10 lecturas por minuto).
+    useLiveRefresh(load, { resources: ['org', 'trazabilidad', 'aprobaciones'] });
     return (<Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
       <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between' }}>
         <Box>

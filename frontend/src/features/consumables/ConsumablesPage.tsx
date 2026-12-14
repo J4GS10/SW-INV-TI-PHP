@@ -50,8 +50,10 @@ export const ConsumablesPage = () => {
         const isLatest = latestLoad();
         setLoading(true);
         try {
-            setItems(await consumableService.list(soloBajo));
+            const data = await consumableService.list(soloBajo);
+            // Una respuesta que llega tarde (recarga en vivo, filtro cambiado) no pisa la más reciente.
             if (!isLatest()) return;
+            setItems(data);
         }
         catch {
             enqueueSnackbar(t('common.error_loading'), { variant: 'error' });

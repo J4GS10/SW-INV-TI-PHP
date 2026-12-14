@@ -45,6 +45,8 @@ final readonly class ReportesCsv
         'it' => ['Esito', 'Codice', 'Area', 'MANCANTE', 'ALTRA POSIZIONE', 'ALTRA SEDE', 'DISMESSO', 'NON REGISTRATO'],
     ];
     private const array GRUPOS_TOMA = ['faltantes', 'otra_ubicacion', 'otra_sede', 'de_baja', 'no_registrados'];
+    /** «Piso» en la ruta del área (Edificio › Piso 2 › Área), como la muestran las pantallas. */
+    private const array PISO = ['es' => 'Piso', 'en' => 'Floor', 'it' => 'Piano'];
 
     public function __construct(
         private ConsultasDocumentos $consultas,
@@ -108,9 +110,25 @@ final readonly class ReportesCsv
         $resumen = $this->tomas->detalle($id)['resumen'];
         $etiquetas = $idioma->de(self::TOMA);
         $csv = ArchivoCsv::minimo(\array_slice($etiquetas, 0, 3));
+        // El área se escribe con su ruta legible: el número interno no le dice nada a quien abre el reporte.
+        $areas = [];
+        foreach (self::GRUPOS_TOMA as $grupo) {
+            foreach ($resumen[$grupo] ?? [] as $item) {
+                if (null !== ($item['area'] ?? null)) {
+                    $areas[] = (int) $item['area'];
+                }
+            }
+        }
+        $partes = $this->consultas->partesDeAreas($areas);
+        $piso = $idioma->de(self::PISO);
+        $ruta = static fn (?int $area): string => match (true) {
+            null === $area => '',
+            !isset($partes[$area]) => "#{$area}",
+            default => implode(' › ', [$partes[$area]['EDI_Nombre'], "{$piso} {$partes[$area]['NIV_Numero_Piso']}", $partes[$area]['ARE_Nombre']]),
+        };
         foreach (self::GRUPOS_TOMA as $i => $grupo) {
             foreach ($resumen[$grupo] ?? [] as $item) {
-                $csv->fila([$etiquetas[3 + $i], $item['codigo'], $item['area'] ?? '']);
+                $csv->fila([$etiquetas[3 + $i], $item['codigo'], $ruta(null === ($item['area'] ?? null) ? null : (int) $item['area'])]);
             }
         }
 
