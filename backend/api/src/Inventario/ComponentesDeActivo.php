@@ -25,6 +25,7 @@ final readonly class ComponentesDeActivo
         private ReglasClase $reglas,
         private GobiernoRepositorio $gobierno,
         private Transaccion $transaccion,
+        private \App\Ubicacion\Bodegas $bodegas,
     ) {
     }
 
@@ -146,10 +147,15 @@ final readonly class ComponentesDeActivo
         if (null !== $estado) {
             $cambios['EOP_Estado_Operativo'] = $estado;
         }
+        // Un componente retirado que queda en bodega va a la bodega de su sede, no al área del equipo de donde salió.
+        $sede = null === $comp['SED_Sede'] ? null : (int) $comp['SED_Sede'];
+        if (EstadosActivo::BODEGA === $estadoDestino && null !== $sede) {
+            $cambios['ARE_Area_Ubicacion'] = $this->bodegas->deSede($sede, $usuario);
+        }
         $this->activos->escribirCambios((string) $comp['ACT_Activo'], $cambios);
         $this->kardex->registrar('COMPONENTE_RETIRADO', activo: $comp, usuario: $usuario, motivo: $motivo,
             origen: ['activo' => (string) $equipo['ACT_Activo'], 'sede' => null === $equipo['SED_Sede'] ? null : (int) $equipo['SED_Sede']],
-            destino: ['sede' => null === $comp['SED_Sede'] ? null : (int) $comp['SED_Sede']],
+            destino: ['sede' => $sede, 'area' => $cambios['ARE_Area_Ubicacion'] ?? null],
             detalle: ['equipo' => $equipo['ACT_Codigo_Interno'], 'estado_destino' => $estadoDestino]);
     }
 }

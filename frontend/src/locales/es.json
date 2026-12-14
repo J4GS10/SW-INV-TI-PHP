@@ -818,7 +818,10 @@
             "code_no_prefix": "Este tipo no tiene prefijo: escriba el código",
             "edit_title": "Editar activo",
             "state_locked_help": "Este estado lo fija una operación (asignar, devolver, mantenimiento o baja) desde la ficha del activo.",
-            "no_invoice_hint": "Use esta opción solo para equipos sin factura, como una donación. Lo comprado entra con un ingreso a bodega."
+            "no_invoice_hint": "Use esta opción solo para equipos sin factura, como una donación. Lo comprado entra con un ingreso a bodega.",
+            "warehouse": "Bodega donde entra",
+            "warehouse_help": "La sede tiene varias bodegas: elija en cuál queda.",
+            "warehouse_default": "La bodega de la sede"
         },
         "table": {
             "custodian": "Custodio",
@@ -2578,7 +2581,12 @@
         "PERSON_EMAIL_BELONGS_TO_ACCOUNT": "El correo de una persona con cuenta solo lo cambia quien administra las cuentas.",
         "PERSON_EMAIL_FROM_DIRECTORY": "Ese correo viene de Active Directory: cámbielo allá.",
         "TRANSFER_PRICE_REQUIRED": "Indique el precio acordado de cada equipo que se traslada.",
-        "TRANSFER_PRICE_AMOUNT_REQUIRED": "Escriba el monto acordado y su moneda: este equipo no tiene un costo registrado, o sus partes están en monedas distintas."
+        "TRANSFER_PRICE_AMOUNT_REQUIRED": "Escriba el monto acordado y su moneda: este equipo no tiene un costo registrado, o sus partes están en monedas distintas.",
+        "AREA_IS_NOT_A_WAREHOUSE": "El área elegida no es una bodega. Un equipo en bodega solo puede estar en un área de tipo «Bodega».",
+        "WAREHOUSE_OF_ANOTHER_SITE": "Esa bodega es de otra sede. Elija una bodega de la sede del equipo.",
+        "AREA_INSTALLATION_NEEDS_RESPONSIBLE": "Indique la persona responsable del equipo en esa área.",
+        "ASSET_LOCATION_FOLLOWS_INSTALLATION": "El equipo está instalado en un área: para moverlo, reubíquelo desde su ficha.",
+        "WAREHOUSE_AREA_TYPE_MISSING": "Falta el tipo de área «Bodega» en el catálogo. Avise al administrador del sistema."
     },
     "catalog": {
         "states": {
@@ -3174,8 +3182,8 @@
         "current_custodian": "Custodio: {{name}}",
         "detail": "Detalle (opcional)",
         "detail_required": "Describa el motivo.",
-        "storage_area": "Bodega o área donde queda",
-        "storage_area_help": "Así sabremos dónde está físicamente.",
+        "storage_area": "Bodega donde queda",
+        "storage_area_help": "Sin elegir, vuelve a la bodega de su sede. Así sabremos dónde está físicamente.",
         "condition": "¿En qué estado llega?",
         "condition_ok": "En buen estado",
         "condition_damaged": "Con daño o falla",
@@ -4138,8 +4146,8 @@
         "title_other": "Editar {{count}} activos",
         "help": "Marque solo lo que desea cambiar; lo demás queda igual. Si un activo no admite el cambio, no se aplica a ninguno.",
         "location": "Ubicación",
-        "area": "Área",
-        "location_help": "Solo equipos sin custodia: la ubicación de los asignados la da su custodia.",
+        "area": "Bodega",
+        "location_help": "Solo equipos en bodega, a otra bodega de su sede. Lo asignado o instalado en un área se mueve con su operación.",
         "cost": "Costo",
         "warranty": "Fin de garantía",
         "purchase": "Proveedor y factura",
@@ -4410,12 +4418,14 @@
         "remove_help": "El equipo vuelve a bodega. Si llegó con daño, abra luego un ticket de mantenimiento.",
         "area": "Área donde queda",
         "responsible": "Responsable",
-        "responsible_help": "Opcional. No cuenta como equipo en su custodia.",
+        "responsible_help": "Persona a quien preguntar por el equipo (inventario, faltantes, daños). No cuenta como equipo en su custodia.",
         "installed": "{{code}} quedó instalado en {{area}}.",
         "moved": "{{code}} se reubicó en {{area}}.",
         "removed": "{{code}} se retiró del área y quedó en bodega.",
         "installed_in": "Instalado en",
-        "not_installed": "No está instalado en un área"
+        "not_installed": "No está instalado en un área",
+        "storage": "Bodega donde queda",
+        "storage_help": "Si no elige otra, vuelve a la bodega de su sede."
     },
     "movement_reason": {
         "reason": "Motivo",

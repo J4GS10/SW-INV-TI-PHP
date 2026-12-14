@@ -52,7 +52,8 @@ export const BatchEditDialog = ({ open, activos, onClose }: Props) => {
     setMarcados(new Set());
     setArea(null); setCosto(''); setMoneda(DEFAULT_CURRENCY); setGarantia(''); setProveedor(''); setFactura('');
     setTes(''); setValor('');
-    movementService.getAreas().then((a) => setAreas(a as AreaRuta[])).catch(() => setAreas([]));
+    // Solo bodegas: en lote se cambia de bodega lo que está en bodega; lo asignado o instalado se mueve con su operación.
+    movementService.getAreas().then((a) => setAreas((a as Array<AreaRuta & { tipo_area?: string | null }>).filter((x) => x.tipo_area === 'BODEGA'))).catch(() => setAreas([]));
     procurementService.listProveedores(true).then(setProveedores).catch(() => setProveedores([]));
     assetService.getTiposEspecificacion().then(setTiposEsp).catch(() => setTiposEsp([]));
   }, [open]);

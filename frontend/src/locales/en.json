@@ -818,7 +818,10 @@
             "code_no_prefix": "This type has no prefix: enter the code",
             "edit_title": "Edit asset",
             "state_locked_help": "This status is set by an operation (assign, return, maintenance or decommission) from the asset record.",
-            "no_invoice_hint": "Use this only for equipment without an invoice, such as a donation. Purchases come in through a goods receipt."
+            "no_invoice_hint": "Use this only for equipment without an invoice, such as a donation. Purchases come in through a goods receipt.",
+            "warehouse": "Storeroom it goes into",
+            "warehouse_help": "The site has several storerooms: choose where it stays.",
+            "warehouse_default": "The site’s storeroom"
         },
         "table": {
             "custodian": "Custodian",
@@ -2578,7 +2581,12 @@
         "PERSON_EMAIL_BELONGS_TO_ACCOUNT": "Only whoever manages accounts can change the e-mail of a person with an account.",
         "PERSON_EMAIL_FROM_DIRECTORY": "That e-mail comes from Active Directory: change it there.",
         "TRANSFER_PRICE_REQUIRED": "Enter the agreed price of each asset being transferred.",
-        "TRANSFER_PRICE_AMOUNT_REQUIRED": "Enter the agreed amount and its currency: this asset has no recorded cost, or its parts are in different currencies."
+        "TRANSFER_PRICE_AMOUNT_REQUIRED": "Enter the agreed amount and its currency: this asset has no recorded cost, or its parts are in different currencies.",
+        "AREA_IS_NOT_A_WAREHOUSE": "The chosen area is not a storeroom. A device in storage can only be in an area of type “Storeroom”.",
+        "WAREHOUSE_OF_ANOTHER_SITE": "That storeroom belongs to another site. Choose a storeroom of the device’s site.",
+        "AREA_INSTALLATION_NEEDS_RESPONSIBLE": "Enter the person in charge of the device in that area.",
+        "ASSET_LOCATION_FOLLOWS_INSTALLATION": "The device is installed in an area: to move it, relocate it from its record.",
+        "WAREHOUSE_AREA_TYPE_MISSING": "The “Storeroom” area type is missing from the catalogue. Tell the system administrator."
     },
     "catalog": {
         "states": {
@@ -3174,8 +3182,8 @@
         "current_custodian": "Custodian: {{name}}",
         "detail": "Details (optional)",
         "detail_required": "Please describe the reason.",
-        "storage_area": "Storage or area where it stays",
-        "storage_area_help": "This tells us where it physically is.",
+        "storage_area": "Storeroom where it stays",
+        "storage_area_help": "Unless you choose one, it goes back to the storeroom of its site. This tells us where it physically is.",
         "condition": "What condition is it in?",
         "condition_ok": "In good condition",
         "condition_damaged": "Damaged or faulty",
@@ -4138,8 +4146,8 @@
         "title_other": "Edit {{count}} assets",
         "help": "Tick only what you want to change; everything else stays the same. If one asset does not accept the change, it is applied to none.",
         "location": "Location",
-        "area": "Area",
-        "location_help": "Only equipment without custody: the location of assigned equipment follows its custody.",
+        "area": "Storeroom",
+        "location_help": "Only equipment in storage, to another storeroom of its site. Assigned or installed equipment moves with its own operation.",
         "cost": "Cost",
         "warranty": "Warranty end",
         "purchase": "Supplier and invoice",
@@ -4410,12 +4418,14 @@
         "remove_help": "The device goes back to storage. If it is damaged, open a maintenance ticket afterwards.",
         "area": "Area where it stays",
         "responsible": "Person in charge",
-        "responsible_help": "Optional. It does not count as a device in their custody.",
+        "responsible_help": "Who to ask about the device (stocktaking, missing items, damage). It does not count as a device in their custody.",
         "installed": "{{code}} was installed in {{area}}.",
         "moved": "{{code}} was relocated to {{area}}.",
         "removed": "{{code}} was removed from the area and is in storage.",
         "installed_in": "Installed in",
-        "not_installed": "Not installed in an area"
+        "not_installed": "Not installed in an area",
+        "storage": "Storeroom where it stays",
+        "storage_help": "Unless you choose another, it goes back to the storeroom of its site."
     },
     "movement_reason": {
         "reason": "Reason",

@@ -462,6 +462,25 @@ stateDiagram-v2
     Baja --> EnBodega: reversión
 ```
 
+### Dónde está cada equipo: bodega, persona o área
+
+Todo equipo que no está de baja tiene un área (`ARE_Area_Ubicacion`), y siempre hay a quién preguntar por él:
+
+| Situación | Dónde está | Quién responde |
+|---|---|---|
+| En bodega | Una bodega de su sede: área cuyo tipo es `BODEGA` | TI de la sede |
+| Asignado a una persona | El área donde trabaja la persona | Esa persona, con acta firmada |
+| Instalado para uso general (sala, recepción, impresora de piso) | El área donde está instalado | La persona responsable, **obligatoria** al instalar (`AREA_INSTALLATION_NEEDS_RESPONSIBLE`); no cuenta como custodia |
+
+`App\Ubicacion\Bodegas` aplica la regla:
+
+- El alta, el ingreso por Compras y la importación ponen el equipo en la bodega de su sede. Si la sede no tiene una, la crea («Bodega de TI» en «Edificio principal», piso 1) y lo deja en la auditoría. Se puede elegir otra bodega de la misma sede. Un área que no es bodega se rechaza con `AREA_IS_NOT_A_WAREHOUSE` y la de otra sede con `WAREHOUSE_OF_ANOTHER_SITE`.
+- La devolución, la salida de una persona, el retiro de un área, el fin de una reparación y el retiro de un componente devuelven el equipo a una bodega. Sin elegir, a la de su sede.
+- La edición en lote solo cambia de bodega lo que está en bodega. Lo asignado o instalado se mueve con su propia operación (`ASSET_LOCATION_FOLLOWS_CUSTODY`, `ASSET_LOCATION_FOLLOWS_INSTALLATION`).
+- Solo la baja deja el equipo sin área, porque sale del inventario.
+
+Así toda toma física de un área, incluida la bodega, espera a todos sus equipos. `Version20261221000000` ubicó en la bodega de su sede a los equipos que habían quedado sin área, con una línea `CAMBIO_DATOS` en el kardex por cada uno.
+
 Aparte del estado, un activo puede estar **por completar** (`ACT_Pending_Completion`): entró por un ingreso y le falta la serie. Mientras tanto no se asigna ni se espera en una toma.
 
 ### Kardex con sello encadenado

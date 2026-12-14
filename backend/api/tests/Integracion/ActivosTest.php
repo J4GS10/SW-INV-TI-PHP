@@ -324,11 +324,17 @@ final class ActivosTest extends PruebaApi
         self::assertSame('1500.50', $this->ok(200, 'GET', "/api/v1/core/activos/{$a['ACT_Activo']}")['ACT_Costo'], 'El técnico no puede borrar ni cambiar el costo.');
 
         $b = $this->alta();
+        $bodegaDeSede = (int) $this->ok(200, 'GET', "/api/v1/core/activos/{$b['ACT_Activo']}")['ARE_Area_Ubicacion'];
+        // En lote, lo que está en bodega solo cambia a otra bodega de su sede; un área común se rechaza.
         $area = I::area($this->sede);
+        self::assertSame([400, "BATCH_ITEM_FAILED:{$a['ACT_Codigo_Interno']}:AREA_IS_NOT_A_WAREHOUSE"], $this->detalle('PATCH', '/api/v1/core/activos/lote',
+            ['activos' => [$a['ACT_Activo']], 'cambios' => ['ARE_Area_Ubicacion' => $area]]));
+        D::conexion()->executeStatement("UPDATE \"INV_AREA\" SET \"TAR_Tipo_Area\" = (SELECT \"TAR_Tipo_Area\" FROM \"INV_TIPO_AREA\" WHERE \"TAR_Codigo\" = 'BODEGA') "
+            .'WHERE "ARE_Area" = :a', ['a' => $area]);
         $lote = $this->ok(200, 'PATCH', '/api/v1/core/activos/lote', ['activos' => [$a['ACT_Activo'], $b['ACT_Activo']],
             'cambios' => ['ARE_Area_Ubicacion' => $area, 'ACT_Factura' => 'F-77']]);
         self::assertSame(2, $lote['total']);
-        self::assertEqualsCanonicalizing(['ACT_Factura' => null, 'ARE_Area_Ubicacion' => null], $lote['anteriores'][0]['cambios']);
+        self::assertEqualsCanonicalizing(['ACT_Factura' => null, 'ARE_Area_Ubicacion' => $bodegaDeSede], $lote['anteriores'][0]['cambios']);
         $this->ok(200, 'POST', '/api/v1/core/activos/lote/restaurar', ['items' => array_map(static fn (array $x): array => ['ACT_Activo' => $x['ACT_Activo'],
             'cambios' => $x['cambios']], $lote['anteriores'])]);
         self::assertNull($this->ok(200, 'GET', "/api/v1/core/activos/{$b['ACT_Activo']}")['ACT_Factura']);

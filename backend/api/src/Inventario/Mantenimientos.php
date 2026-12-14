@@ -42,6 +42,7 @@ final readonly class Mantenimientos
         private Notificador $notificador,
         private Operador $operador,
         private \App\Db\LogicalDelete $borrado,
+        private \App\Ubicacion\Bodegas $bodegas,
     ) {
     }
 
@@ -317,7 +318,16 @@ final readonly class Mantenimientos
                 $this->datos->cambiarEstadoDeActivo($activoId, (int) $nuevo);
             }
             $sede = null === $activo || null === $activo['SED_Sede'] ? null : (int) $activo['SED_Sede'];
-            $this->kardex->registrar('MANTENIMIENTO_SALIDA', activo: $activo, activoId: $activoId, usuario: $usuario, origen: ['sede' => $sede], destino: ['sede' => $sede],
+            // Reparado y sin custodio ni área de uso general: vuelve a la bodega de su sede (si no estaba ya en una).
+            $area = null === $activo || null === $activo['ARE_Area_Ubicacion'] ? null : (int) $activo['ARE_Area_Ubicacion'];
+            if ('En Bodega' === $final && null !== $sede && (int) $activo['EOP_Estado_Operativo'] !== $this->estados->idDe(EstadosActivo::BAJA)) {
+                $bodega = $this->bodegas->alVolver($sede, $area, $usuario);
+                if ($bodega !== $area) {
+                    $this->datos->ubicarActivo($activoId, $bodega);
+                    $area = $bodega;
+                }
+            }
+            $this->kardex->registrar('MANTENIMIENTO_SALIDA', activo: $activo, activoId: $activoId, usuario: $usuario, origen: ['sede' => $sede], destino: ['sede' => $sede, 'area' => $area],
                 costo: $costo, moneda: $moneda, documento: ['TICKET', $m['MAN_Mantenimiento']], detalle: ['estado_final' => $final]);
             $this->gobierno->registrarAuditoria('CLOSE', 'INV_MANTENIMIENTO', ['ticket_id' => $m['MAN_Mantenimiento'], 'costo_total' => $costo, 'moneda' => $moneda],
                 $usuario, $ip, sedeId: $sede);

@@ -818,7 +818,10 @@
             "code_no_prefix": "Questo tipo non ha prefisso: inserisca il codice",
             "edit_title": "Modifica bene",
             "state_locked_help": "Questo stato viene impostato da un'operazione (assegnazione, restituzione, manutenzione o dismissione) dalla scheda dell'asset.",
-            "no_invoice_hint": "Usi questa opzione solo per apparecchiature senza fattura, come una donazione. Gli acquisti entrano con un'entrata merci."
+            "no_invoice_hint": "Usi questa opzione solo per apparecchiature senza fattura, come una donazione. Gli acquisti entrano con un'entrata merci.",
+            "warehouse": "Magazzino in cui entra",
+            "warehouse_help": "La sede ha più magazzini: scelga dove resta.",
+            "warehouse_default": "Il magazzino della sede"
         },
         "table": {
             "custodian": "Custode",
@@ -2578,7 +2581,12 @@
         "PERSON_EMAIL_BELONGS_TO_ACCOUNT": "Solo chi gestisce gli account può cambiare l'e-mail di una persona con account.",
         "PERSON_EMAIL_FROM_DIRECTORY": "Questa e-mail proviene da Active Directory: cambiarla lì.",
         "TRANSFER_PRICE_REQUIRED": "Indicare il prezzo concordato di ogni dispositivo trasferito.",
-        "TRANSFER_PRICE_AMOUNT_REQUIRED": "Scrivere l'importo concordato e la valuta: questo dispositivo non ha un costo registrato, o le sue parti sono in valute diverse."
+        "TRANSFER_PRICE_AMOUNT_REQUIRED": "Scrivere l'importo concordato e la valuta: questo dispositivo non ha un costo registrato, o le sue parti sono in valute diverse.",
+        "AREA_IS_NOT_A_WAREHOUSE": "L’area scelta non è un magazzino. Un apparecchio in magazzino può stare solo in un’area di tipo «Magazzino».",
+        "WAREHOUSE_OF_ANOTHER_SITE": "Quel magazzino è di un’altra sede. Scelga un magazzino della sede dell’apparecchio.",
+        "AREA_INSTALLATION_NEEDS_RESPONSIBLE": "Indichi la persona responsabile dell’apparecchio in quell’area.",
+        "ASSET_LOCATION_FOLLOWS_INSTALLATION": "L’apparecchio è installato in un’area: per spostarlo, lo ricollochi dalla sua scheda.",
+        "WAREHOUSE_AREA_TYPE_MISSING": "Nel catalogo manca il tipo di area «Magazzino». Avvisi l’amministratore del sistema."
     },
     "catalog": {
         "states": {
@@ -3174,8 +3182,8 @@
         "current_custodian": "Custode: {{name}}",
         "detail": "Dettagli (facoltativo)",
         "detail_required": "Descriva il motivo.",
-        "storage_area": "Magazzino o area in cui rimane",
-        "storage_area_help": "Così sapremo dove si trova fisicamente.",
+        "storage_area": "Magazzino in cui rimane",
+        "storage_area_help": "Se non ne sceglie uno, torna al magazzino della sua sede. Così sapremo dove si trova fisicamente.",
         "condition": "In che stato arriva?",
         "condition_ok": "In buono stato",
         "condition_damaged": "Danneggiato o guasto",
@@ -4138,8 +4146,8 @@
         "title_other": "Modifica {{count}} beni",
         "help": "Selezioni solo ciò che desidera cambiare; il resto rimane uguale. Se un bene non accetta la modifica, non viene applicata a nessuno.",
         "location": "Ubicazione",
-        "area": "Area",
-        "location_help": "Solo apparecchi senza custodia: l'ubicazione di quelli assegnati segue la custodia.",
+        "area": "Magazzino",
+        "location_help": "Solo apparecchi in magazzino, verso un altro magazzino della loro sede. Quelli assegnati o installati si spostano con la loro operazione.",
         "cost": "Costo",
         "warranty": "Fine garanzia",
         "purchase": "Fornitore e fattura",
@@ -4410,12 +4418,14 @@
         "remove_help": "L'apparecchio torna in magazzino. Se è danneggiato, apra poi un ticket di manutenzione.",
         "area": "Area in cui resta",
         "responsible": "Responsabile",
-        "responsible_help": "Facoltativo. Non conta come apparecchio in sua custodia.",
+        "responsible_help": "Persona a cui chiedere dell’apparecchio (inventario, mancanti, danni). Non conta come apparecchio in sua custodia.",
         "installed": "{{code}} è stato installato in {{area}}.",
         "moved": "{{code}} è stato spostato in {{area}}.",
         "removed": "{{code}} è stato ritirato dall'area ed è in magazzino.",
         "installed_in": "Installato in",
-        "not_installed": "Non è installato in un'area"
+        "not_installed": "Non è installato in un'area",
+        "storage": "Magazzino in cui rimane",
+        "storage_help": "Se non ne sceglie un altro, torna al magazzino della sua sede."
     },
     "movement_reason": {
         "reason": "Motivo",

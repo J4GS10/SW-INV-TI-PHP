@@ -8,6 +8,7 @@ import AssignmentIndIcon from '@mui/icons-material/AssignmentInd';
 import QrCode2Icon from '@mui/icons-material/QrCode2';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import { AssignmentDialog } from '../operations/AssignmentDialog';
+import { movementService } from '../operations/movementService';
 import { ComponentesSection } from './ComponentesSection';
 import { HostnameTakenHint } from './HostnameTakenHint';
 import { NetworkSection } from '../network/NetworkSection';
@@ -103,6 +104,18 @@ export const AssetDialog = ({ open, assetToEdit, onClose }: Props) => {
     const modeloSeleccionado = watch('MOD_Modelo');
     const codigo = watch('ACT_Codigo_Interno');
     const sedeSeleccionada = watch('SED_Sede');
+    // Un equipo nuevo entra a la bodega de su sede; si la sede tiene varias, se puede elegir en cuál.
+    const [bodegas, setBodegas] = useState<Array<{ ARE_Area: number; ruta: string; SED_Sede?: number | null; tipo_area?: string | null }>>([]);
+    const [bodega, setBodega] = useState<number | ''>('');
+    useEffect(() => {
+        if (!open || isEdit) return;
+        let vivo = true;
+        movementService.getAreas()
+            .then((a) => { if (vivo) setBodegas((a as typeof bodegas).filter((x) => x.tipo_area === 'BODEGA')); })
+            .catch(() => { if (vivo) setBodegas([]); });
+        return () => { vivo = false; };
+    }, [open, isEdit]);
+    const bodegasSede = bodegas.filter((b) => sedeSeleccionada !== '' && b.SED_Sede === Number(sedeSeleccionada));
     // Sedes del alcance; con una sola se prellena como sugerencia.
     const { sedes, loading: loadingSedes, unica } = useSedes(open);
     const sedeHint = useSuggestion<number | ''>({
@@ -281,7 +294,8 @@ export const AssetDialog = ({ open, assetToEdit, onClose }: Props) => {
                 enqueueSnackbar(t('common.success_update'), { variant: 'success' });
             }
             else {
-                const nuevo = await assetService.createActivo(payload as ActivoCreate);
+                const nuevo = await assetService.createActivo({ ...(payload as ActivoCreate),
+                    ...(bodega !== '' && bodegasSede.some((b) => b.ARE_Area === bodega) ? { ARE_Area_Ubicacion: bodega } : {}) });
                 draft.clear();
                 setCreado(nuevo);
                 enqueueSnackbar(t('assets.messages.success_create'), { variant: 'success' });
@@ -395,6 +409,11 @@ export const AssetDialog = ({ open, assetToEdit, onClose }: Props) => {
                 }}/>)}
             <Controller name="SED_Sede" control={control} rules={{ required: !isEdit }} render={({ field }) => (<SedeField value={field.value} onChange={field.onChange} sedes={sedes} loading={loadingSedes} required={!isEdit} error={!!errors.SED_Sede} helperText={sedeHint ? undefined : t('scope.asset_sede_help')}/>)}/>
             <SuggestionHint hint={sedeHint}/>
+            {!isEdit && bodegasSede.length > 1 && (<TextField select fullWidth label={t('assets.dialog.warehouse')} value={bodega}
+                onChange={(e) => setBodega(e.target.value === '' ? '' : Number(e.target.value))} helperText={t('assets.dialog.warehouse_help')}>
+                <MenuItem value="">{t('assets.dialog.warehouse_default')}</MenuItem>
+                {bodegasSede.map((b) => <MenuItem key={b.ARE_Area} value={b.ARE_Area}>{b.ruta}</MenuItem>)}
+              </TextField>)}
           </Box>
           </SectionCard>
 

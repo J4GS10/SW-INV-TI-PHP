@@ -41,6 +41,7 @@ final readonly class Movimientos
         private Operador $operador,
         private Instalaciones $instalaciones,
         private Alcance $alcance,
+        private \App\Ubicacion\Bodegas $bodegas,
     ) {
     }
 
@@ -268,6 +269,11 @@ final readonly class Movimientos
                     throw ErrorDominio::noEncontrado('AREA_NOT_FOUND');
                 }
                 $this->custodia->sedeDeDestino((int) $destino);
+            }
+            // Ningún equipo queda sin ubicación: lo devuelto vuelve a una bodega de su sede (la elegida o la de la sede).
+            // En reparación sigue donde lo repara el técnico: el área elegida, o la bodega si no se eligió.
+            if (null !== $activo['SED_Sede'] && (!$reparacion || null === $destino)) {
+                $destino = $this->bodegas->paraEquipo((int) $activo['SED_Sede'], null === $destino ? null : (int) $destino, $usuario);
             }
             $motivo = $this->custodia->conMotivo($d, 'DEVOLUCION');
             if (!$this->cerrar((string) $vigente['MOV_Movimiento'])) {

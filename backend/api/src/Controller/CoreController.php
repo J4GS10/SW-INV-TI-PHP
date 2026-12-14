@@ -365,6 +365,8 @@ final readonly class CoreController
             Campo::entero('TAC_Tipo_Activo', $creacion), Campo::entero('EOP_Estado_Operativo', $creacion), Campo::entero('SED_Sede')];
         if ($creacion) {
             $campos[] = new Campo('ACT_Activo_Padre', Campo::UUID);
+            // Otra bodega de la misma sede; sin él, la bodega de la sede.
+            $campos[] = Campo::entero('ARE_Area_Ubicacion');
         }
         $d = [];
         foreach ($campos as $c) {

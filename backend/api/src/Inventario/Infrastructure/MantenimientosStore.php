@@ -157,6 +157,11 @@ final readonly class MantenimientosStore
         $this->conexion->executeStatement('UPDATE "INV_ACTIVO" SET "EOP_Estado_Operativo" = :e WHERE "ACT_Activo" = :a', ['e' => $estado, 'a' => $activo]);
     }
 
+    public function ubicarActivo(mixed $activo, int $area): void
+    {
+        $this->conexion->executeStatement('UPDATE "INV_ACTIVO" SET "ARE_Area_Ubicacion" = :ar WHERE "ACT_Activo" = :a', ['ar' => $area, 'a' => $activo]);
+    }
+
     /** @return array<string, mixed>|false PER_Primer_Nombre, PER_Primer_Apellido, PER_Email_Corporativo and PER_Estado */
     public function persona(mixed $persona): array|false
     {

@@ -32,6 +32,7 @@ final readonly class InventoryEntry
         private EstadosActivo $states,
         private \App\Inventario\Licencias $licenses,
         private \App\Inventario\Solicitudes $requests,
+        private \App\Ubicacion\Bodegas $warehouses,
     ) {
     }
 
@@ -112,6 +113,8 @@ final readonly class InventoryEntry
         }
         $storage = $this->states->idDe(EstadosActivo::BODEGA) ?? throw ErrorDominio::interno('OPERATIONAL_STATE_NOT_FOUND');
         $site = (int) $receipt['GRC_SED_SITE'];
+        // What is received goes into the IT storeroom of the receiving site.
+        $area = $this->warehouses->deSede($site, $user);
         $defaults = array_filter($this->receipts->specificationsFor((int) $line['GRL_TAC_ASSET_TYPE'], (int) $line['GRL_MOD_MODEL'], null), static fn (array $s): bool => null !== $s['DEFAULT_VALUE']);
         for ($i = 0; $i < $received; ++$i) {
             $id = Ident::nuevo();
@@ -119,12 +122,12 @@ final readonly class InventoryEntry
             $months = null === $line['GRL_WARRANTY_MONTHS'] ? null : (int) $line['GRL_WARRANTY_MONTHS'];
             $this->inventory->insertPendingAsset(['id' => $id, 'code' => $code, 'bought' => $receipt['RECEIVED_DATE'], 'cost' => $line['GRL_UNIT_COST'], 'currency' => $receipt['GRC_CURRENCY'],
                 'invoice' => null === $receipt['GRC_DOCUMENT_NUMBER'] ? null : mb_substr((string) $receipt['GRC_DOCUMENT_NUMBER'], 0, 60), 'supplier' => $receipt['GRC_PRV_SUPPLIER'], 'model' => $line['GRL_MOD_MODEL'],
-                'type' => $line['GRL_TAC_ASSET_TYPE'], 'state' => $storage, 'site' => $site, 'condition' => $receipt['CONDITION']], $months);
+                'type' => $line['GRL_TAC_ASSET_TYPE'], 'state' => $storage, 'site' => $site, 'area' => $area, 'condition' => $receipt['CONDITION']], $months);
             $this->receipts->linkUnit((int) $line['GRL_GOODS_RECEIPT_LINE'], $id);
             foreach ($defaults as $default) {
                 $this->assetData->agregarEspecificacion($id, $default['TES_Tipo_Especificacion'], $default['DEFAULT_VALUE']);
             }
-            $this->kardex->registrar('RECEPCION', activo: ['ACT_Activo' => $id, 'ACT_Codigo_Interno' => $code, 'ACT_Serie_Fabricante' => null, 'SED_Sede' => $site], destino: ['sede' => $site],
+            $this->kardex->registrar('RECEPCION', activo: ['ACT_Activo' => $id, 'ACT_Codigo_Interno' => $code, 'ACT_Serie_Fabricante' => null, 'SED_Sede' => $site], destino: ['sede' => $site, 'area' => $area],
                 costo: (string) $line['GRL_UNIT_COST'], moneda: (string) $receipt['GRC_CURRENCY'], documento: $document, usuario: $user, motivo: $origin, detalle: $detail);
             $this->audit->registrarAuditoria('CREATE', 'INV_ACTIVO', ['codigo' => $code, 'origen' => $origin, 'sede' => $site], $user, $ip, sedeId: $site);
         }

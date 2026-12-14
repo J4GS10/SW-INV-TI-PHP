@@ -198,13 +198,17 @@ Lo que resta, en orden:
 1. ~~**Suite de navegador, tanda 2**~~ **Hecho el 2026-12-14 en Linux** (ver «Tanda 2» abajo).
 2. ~~**Pruebas de límites**~~ **Hecho el 2026-12-14:** `AISLADO=SI QA_LIMITES=produccion bash herramientas/qa/e2e.sh --project=api pruebas/api/limites.spec.ts` (6 min). La prueba esperaba el diseño anterior al 2026-12-09 (5 intentos por IP); ahora comprueba el vigente: 5 por cuenta e IP sin bloquear a otra cuenta de la misma IP, 30 por IP al rociar contraseñas y 100 por usuario en la API, también en ráfagas concurrentes. 4 en verde, con los límites exactos (5/40, 30/60 y 100/160 atendidas).
 3. ~~**Cobertura de rutas**~~ **Hecho el 2026-12-14** (ver «Cobertura como usuario común» abajo). Quedan 129 rutas sin una respuesta correcta en la suite de navegador; ninguna de la prioridad (reportes, contabilidad, exportes, documentos). `GET /export/auditoria.csv`, que ninguna pantalla usaba, se retiró el 2026-12-14 (queda `/gov/auditoria.csv`).
-4. **Suite de integración completa**, una vez (`bash herramientas/pruebas.sh`).
-5. **Desplegar** en producción lo de este corte (pedir permiso): trae las migraciones `Version20261219000000` (personas: historial laboral y documento por país), `Version20261219100000` (`FIN_ASSET_TRANSFER`, precio acordado) y `Version20261220000000` (`ROW_VERSION` en tipos de movimiento). Se hace en el equipo de producción con Wi-Fi y sin cable (`bash herramientas/desplegar.sh`).
+4. **Suite de integración completa**, una vez (`bash herramientas/pruebas.sh`). Mejoras del 2026-12-14 hechas antes de correrla, a pedido del usuario:
+   - Recarga en vivo filtrada: cada pantalla declara qué cambios le importan (`hooks/liveResources.ts`), y las consultas por POST marcadas `#[SoloLectura]` ya no se anuncian.
+   - Ninguna respuesta vieja reemplaza a la más reciente (`useLatestRequest`). Una prueba lo exige en toda pantalla con recarga en vivo.
+   - Búsqueda de personas en el servidor (`GET /org/personas/buscar`) al unir personas, entregar equipos o puestos, dar salida a consumibles y elegir el responsable de un área.
+   - Montos de los PDF con el formato del idioma (`FormatoLocal::montoLegible`).
+   - **Bodega por sede**: ningún equipo queda sin área y el de uso general exige responsable (ver [arquitectura](ARQUITECTURA.md#dónde-está-cada-equipo-bodega-persona-o-área)). Migración `Version20261221000000`; prueba `BodegasTest`. Las áreas no tienen jefe registrado, así que el responsable se elige a mano.
+5. **Desplegar** en producción lo de este corte (pedir permiso): trae las migraciones `Version20261219000000` (personas: historial laboral y documento por país), `Version20261219100000` (`FIN_ASSET_TRANSFER`, precio acordado) y `Version20261220000000` (`ROW_VERSION` en tipos de movimiento) y `Version20261221000000` (equipos sin área a la bodega de su sede). Se hace en el equipo de producción con Wi-Fi y sin cable (`bash herramientas/desplegar.sh`).
 6. **Fase D, bloque 4:** pantalla de calidad de datos por responsable (Compras: proveedores; ADMIN_TI: el resto; técnicos: series, características, IP fuera de rango y extensiones sin aparato en sus sedes), botón «Son distintos» con lista de descartados, y apartado en el resumen semanal (`WeeklyDigest`). Criterio único: `NameSimilarity`.
 7. **GitHub Actions:** confirmar que el flujo del backend pasa con `APP_ENV=test` en `composer install`.
 8. Revisiones menores encontradas en las pruebas:
    - Ubicaciones repetidas ya existentes en producción: la regla nueva (mismo nombre bajo el mismo padre) solo impide las nuevas; revisar si hay y unirlas.
-   - «Unir con otra persona» ofrece solo las personas de la página cargada; conviene buscarlas en el servidor.
    - Consumibles: la unidad sale en singular con cantidades («6 unidad»).
    - `sembrar.php` crea personas de prueba con el usuario como apellido (con «_»), que la interfaz rechaza al editar.
    - Captura `img-errores/lista-metodos.png`: verificar en pantalla que «Métodos de activación» ya muestra sus etiquetas traducidas.

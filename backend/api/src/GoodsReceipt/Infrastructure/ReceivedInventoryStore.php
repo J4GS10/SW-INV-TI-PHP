@@ -175,14 +175,14 @@ final readonly class ReceivedInventoryStore
     /**
      * Creates an asset in storage that still waits for its serial number; the warranty ends `$warrantyMonths` after the purchase.
      *
-     * @param array{id: string, code: string, bought: mixed, cost: mixed, currency: mixed, invoice: ?string, supplier: mixed, model: mixed, type: mixed, state: int, site: int, condition: ?int} $asset
+     * @param array{id: string, code: string, bought: mixed, cost: mixed, currency: mixed, invoice: ?string, supplier: mixed, model: mixed, type: mixed, state: int, site: int, area: int, condition: ?int} $asset
      */
     public function insertPendingAsset(array $asset, ?int $warrantyMonths): void
     {
         $this->connection->executeStatement('INSERT INTO "INV_ACTIVO" ("ACT_Activo", "ACT_Codigo_Interno", "ACT_Fecha_Compra", "ACT_Fin_Garantia", "ACT_Costo", "ACT_Moneda", "ACT_Factura", '
-            .'"PRV_Proveedor", "MOD_Modelo", "TAC_Tipo_Activo", "EOP_Estado_Operativo", "SED_Sede", "ACT_Instalado", "ACT_Pending_Completion", "CAC_Condicion") VALUES '
+            .'"PRV_Proveedor", "MOD_Modelo", "TAC_Tipo_Activo", "EOP_Estado_Operativo", "SED_Sede", "ARE_Area_Ubicacion", "ACT_Instalado", "ACT_Pending_Completion", "CAC_Condicion") VALUES '
             ."(:id, :code, TO_DATE(:bought, 'YYYY-MM-DD'), CASE WHEN :months IS NULL THEN NULL ELSE ADD_MONTHS(TO_DATE(:bought2, 'YYYY-MM-DD'), :months2) END, :cost, :currency, :invoice, "
-            .':supplier, :model, :type, :state, :site, 0, 1, :condition)', [...$asset, 'bought2' => $asset['bought'], 'months' => $warrantyMonths, 'months2' => $warrantyMonths]);
+            .':supplier, :model, :type, :state, :site, :area, 0, 1, :condition)', [...$asset, 'bought2' => $asset['bought'], 'months' => $warrantyMonths, 'months2' => $warrantyMonths]);
     }
 
     public function specificationId(string $asset, int $type): int

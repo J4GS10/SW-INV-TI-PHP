@@ -29,6 +29,8 @@ final readonly class EdicionLote
         private GobiernoRepositorio $gobierno,
         private Transaccion $transaccion,
         private \App\Catalogo\SpecificationRules $specificationRules,
+        private EstadosActivo $estados,
+        private \App\Ubicacion\Bodegas $bodegas,
     ) {
     }
 
@@ -145,6 +147,15 @@ final readonly class EdicionLote
             // Asignado: su ubicación la da la custodia (se cambia transfiriéndolo).
             if (null !== $this->activos->movimientoVigente((string) $activo['ACT_Activo'])) {
                 throw ErrorDominio::invalido('ASSET_LOCATION_FOLLOWS_CUSTODY');
+            }
+            $estado = $this->estados->canonicoDeId((int) $activo['EOP_Estado_Operativo']);
+            // De uso general: su área se cambia reinstalándolo, con su responsable.
+            if (EstadosActivo::INSTALADO === $estado) {
+                throw ErrorDominio::invalido('ASSET_LOCATION_FOLLOWS_INSTALLATION');
+            }
+            // En bodega: solo pasa a otra bodega de su sede.
+            if (EstadosActivo::BODEGA === $estado && null !== $sede) {
+                $this->bodegas->paraEquipo((int) $sede, $area);
             }
         }
         if (null !== ($campos['ACT_Fin_Garantia'] ?? null) && null !== $activo['ACT_Fecha_Compra']

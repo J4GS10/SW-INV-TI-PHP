@@ -194,7 +194,11 @@ final class ArchivosTest extends PruebaApi
         self::adjuntoComo($r, 'text/csv', "inventory_count_{$toma['TOM_Toma']}\\.csv");
         $resultados = self::csv($r);
         self::assertSame(['Result', 'Code', 'Area'], $resultados[0]);
-        self::assertContains(['MISSING', $a['ACT_Codigo_Interno'], ''], $resultados);
+        // Recién dado de alta, el equipo está en la bodega de su sede, y la toma lo espera ahí.
+        // (si la sede ya tiene edificio, la bodega se crea en el primero).
+        $faltante = array_values(array_filter($resultados, static fn (array $f): bool => $f[1] === $a['ACT_Codigo_Interno']));
+        self::assertSame('MISSING', $faltante[0][0] ?? null);
+        self::assertStringEndsWith(' › Bodega de TI', $faltante[0][2]);
         self::assertContains('NOT REGISTERED', array_column($resultados, 0));
 
         // Un equipo entregado en un área sale con la ruta que ve la persona, en su idioma, no con el número interno.

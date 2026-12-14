@@ -98,7 +98,7 @@ test('técnico: asigna un equipo, abre un ticket, anota lo que hizo, lo cierra y
   await expect(dev.getByText(a.ACT_Codigo_Interno)).toBeVisible();
   const motivo = dev.getByRole('combobox', { name: /^Motivo/ });
   if (!(await motivo.inputValue())) await primeraOpcion(p, motivo);
-  const donde = dev.getByRole('combobox', { name: /^Bodega o área donde queda/ });
+  const donde = dev.getByRole('combobox', { name: /^Bodega donde queda/ });
   if (!(await donde.inputValue())) await primeraOpcion(p, donde);
   await dev.getByLabel('En buen estado').check();
   await dev.getByRole('button', { name: 'Devolver 1 equipo' }).click();

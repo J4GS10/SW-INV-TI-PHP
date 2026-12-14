@@ -16,6 +16,7 @@ use App\Dominio\ErrorDominio;
 use App\Dominio\IdentificadoresActivo;
 use App\Repositorio\GobiernoRepositorio;
 use App\Seguridad\Alcance;
+use App\Ubicacion\Bodegas;
 
 /**
  * Activos (INV_ACTIVO): alta con código correlativo, edición con reglas de
@@ -38,6 +39,7 @@ final readonly class Activos
         private GobiernoRepositorio $gobierno,
         private Transaccion $transaccion,
         private \App\Catalogo\SpecificationRules $specificationRules,
+        private Bodegas $bodegas,
     ) {
     }
 
@@ -294,6 +296,10 @@ final readonly class Activos
                 }
                 $d['SED_Sede'] = null === $padre['SED_Sede'] ? $d['SED_Sede'] : (int) $padre['SED_Sede'];
                 $d['ARE_Area_Ubicacion'] = null === $padre['ARE_Area_Ubicacion'] ? null : (int) $padre['ARE_Area_Ubicacion'];
+            } else {
+                // Un equipo nuevo entra a la bodega de su sede (u otra bodega de la misma sede, si se eligió): siempre tiene dónde está.
+                $sede = $d['SED_Sede'] ?? throw ErrorDominio::invalido('SEDE_REQUIRED');
+                $d['ARE_Area_Ubicacion'] = $this->bodegas->paraEquipo((int) $sede, isset($d['ARE_Area_Ubicacion']) ? (int) $d['ARE_Area_Ubicacion'] : null, $usuario);
             }
             if (null === $d['ACT_Codigo_Interno']) {
                 $prefijo = $tipo['TAC_Prefijo'];
@@ -339,7 +345,7 @@ final readonly class Activos
                 $this->gobierno->registrarAuditoria('UPDATE', 'CAT_MODEL_SPECIFICATION', ['modelo' => (int) $d['MOD_Modelo'], 'valores' => $recordadas, 'origen' => 'Alta de activo'], $usuario);
             }
             $activo = $this->datos->porId($id) ?: throw new \LogicException('El activo recién escrito no se encuentra.');
-            $this->kardex->registrar('ALTA', activo: $activo, usuario: $usuario, destino: ['sede' => $d['SED_Sede']],
+            $this->kardex->registrar('ALTA', activo: $activo, usuario: $usuario, destino: ['sede' => $d['SED_Sede'], 'area' => $d['ARE_Area_Ubicacion']],
                 costo: $d['ACT_Costo'], moneda: $d['ACT_Moneda'], motivo: 'Alta manual en el inventario');
             if (null !== $d['ACT_Activo_Padre']) {
                 $this->kardex->registrar('COMPONENTE_INSTALADO', activo: $activo, usuario: $usuario,
@@ -384,7 +390,7 @@ final readonly class Activos
             'MOD_Modelo', 'TAC_Tipo_Activo', 'EOP_Estado_Operativo', 'ACT_Activo_Padre', 'SED_Sede'] as $c) {
             $columnas[$c] = $d[$c];
         }
-        // El área solo llega heredada del equipo donde se instala el componente.
+        // La bodega donde entra, o el área del equipo donde se instala el componente.
         if (null !== ($d['ARE_Area_Ubicacion'] ?? null)) {
             $columnas['ARE_Area_Ubicacion'] = $d['ARE_Area_Ubicacion'];
         }

@@ -39,6 +39,7 @@ final readonly class SalidaDePersona
         private Transaccion $transaccion,
         private Notificador $notificador,
         private Operador $operador,
+        private \App\Ubicacion\Bodegas $bodegas,
     ) {
     }
 
@@ -91,11 +92,13 @@ final readonly class SalidaDePersona
             foreach ($vigentes as $m) {
                 $act = $this->activos->porId((string) $m['ACT_Activo']) ?: null;
                 $sede = null === $act || null === $act['SED_Sede'] ? null : (int) $act['SED_Sede'];
+                // Lo que tenía la persona vuelve a la bodega de su sede: ningún equipo queda sin ubicación.
+                $bodegaDeSede = null === $sede ? null : $this->bodegas->deSede($sede, $usuario);
                 $this->kardex->registrar('DEVOLUCION', activo: $act, activoId: (string) $m['ACT_Activo'], usuario: $usuario,
-                    origen: ['persona' => $personaId, 'area' => (int) $m['ARE_Area'], 'sede' => $sede], destino: ['sede' => $sede],
+                    origen: ['persona' => $personaId, 'area' => (int) $m['ARE_Area'], 'sede' => $sede], destino: ['sede' => $sede, 'area' => $bodegaDeSede],
                     documento: ['OFFBOARDING', Ident::aTexto($personaId)], motivo: 'Salida de la persona (offboarding)',
                     detalle: ['en_reparacion' => \in_array((string) $m['ACT_Activo'], $reparacion, true)]);
-                $this->activos->actualizar((string) $m['ACT_Activo'], ['ARE_Area_Ubicacion' => null]);
+                $this->activos->actualizar((string) $m['ACT_Activo'], ['ARE_Area_Ubicacion' => $bodegaDeSede]);
             }
             $liberadas = $this->instalaciones->liberarPorDestino($activos, $personaId, 'Salida de la persona (offboarding)');
             foreach ($liberadas as $l) {

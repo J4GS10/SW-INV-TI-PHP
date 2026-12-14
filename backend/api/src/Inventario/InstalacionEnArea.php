@@ -13,7 +13,7 @@ use App\Inventario\Infrastructure\MovimientosStore;
 use App\Organizacion\Infrastructure\CuentasStore;
 use App\Repositorio\GobiernoRepositorio;
 
-/** Equipos compartidos: se instalan en un área (con un responsable opcional) en vez de asignarse a una persona, y se retiran de ella. */
+/** Equipos compartidos: se instalan en un área, con una persona responsable, en vez de asignarse a una persona; al retirarlos vuelven a una bodega. */
 final readonly class InstalacionEnArea
 {
     public function __construct(
@@ -25,6 +25,7 @@ final readonly class InstalacionEnArea
         private ReglasClase $reglas,
         private GobiernoRepositorio $gobierno,
         private Transaccion $transaccion,
+        private \App\Ubicacion\Bodegas $bodegas,
     ) {
     }
 
@@ -40,7 +41,7 @@ final readonly class InstalacionEnArea
     }
 
     /**
-     * Instala o reubica un equipo compartido en un área (responsable opcional).
+     * Instala o reubica un equipo compartido en un área, con su responsable (obligatorio).
      *
      * @param array<string, mixed> $d
      *
@@ -65,15 +66,13 @@ final readonly class InstalacionEnArea
             if (false === $nombreArea) {
                 throw ErrorDominio::noEncontrado('AREA_NOT_FOUND');
             }
-            $responsableId = $d['PER_Responsable'] ?? null;
+            // Un equipo de uso general siempre tiene a quién preguntarle por él (inventario, faltantes, daños).
+            $responsableId = $d['PER_Responsable'] ?? throw ErrorDominio::invalido('AREA_INSTALLATION_NEEDS_RESPONSIBLE');
             if (EstadosActivo::INSTALADO === $estado && (int) $activo['ARE_Area_Ubicacion'] === $area && ($activo['ACT_Responsable'] ?? null) === $responsableId) {
                 throw ErrorDominio::conflicto('ASSET_ALREADY_INSTALLED_THERE');
             }
-            $responsable = null;
-            if (null !== $responsableId) {
-                $responsable = $this->cuentas->personaCompleta($responsableId) ?: throw ErrorDominio::noEncontrado('PERSON_NOT_FOUND');
-                ReglasCustodia::exigirPersonaActiva($responsable);
-            }
+            $responsable = $this->cuentas->personaCompleta($responsableId) ?: throw ErrorDominio::noEncontrado('PERSON_NOT_FOUND');
+            ReglasCustodia::exigirPersonaActiva($responsable);
             $motivo = $this->custodia->conMotivo($d, 'INSTALACION');
             $sede = $this->custodia->sedeDeDestino($area);
             $this->custodia->ubicarEnSede($activo, null, $sede, $usuario, $ip);
@@ -84,7 +83,7 @@ final readonly class InstalacionEnArea
                 'ACT_Instalado' => 1, 'ACT_Responsable' => $responsableId]);
             // Los componentes instalados en el equipo lo siguen.
             $this->datos->ubicarComponentesDe($d['ACT_Activo'], $area, $sede);
-            $nombreResp = null === $responsable ? null : ReglasCustodia::nombre($responsable);
+            $nombreResp = ReglasCustodia::nombre($responsable);
             $this->kardex->registrar('INSTALACION_AREA', activo: $activo, usuario: $usuario,
                 origen: $reubicacion ? $origen : ['area' => $origen['area'], 'sede' => $origen['sede']],
                 destino: ['area' => $area, 'sede' => $sede, 'persona' => $responsableId], motivo: $motivo['MOV_Motivo'],
@@ -119,6 +118,10 @@ final readonly class InstalacionEnArea
                 }
                 $sede = $this->custodia->sedeDeDestino((int) $destino);
                 $this->custodia->ubicarEnSede($activo, null, $sede, $usuario, $ip);
+            }
+            // Vuelve a una bodega: la elegida (de la sede a la que va) o la de su sede.
+            if (null !== $sede) {
+                $destino = $this->bodegas->paraEquipo($sede, null === $destino ? null : (int) $destino, $usuario);
             }
             $motivo = $this->custodia->conMotivo($d, 'RETIRO');
             $origen = ['area' => null === $activo['ARE_Area_Ubicacion'] ? null : (int) $activo['ARE_Area_Ubicacion'],

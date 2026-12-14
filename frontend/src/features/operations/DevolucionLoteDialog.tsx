@@ -47,11 +47,12 @@ export const DevolucionLoteDialog = ({ open, activos, onClose }: Props) => {
     if (!open) return;
     setResultado(null); setMotivo(null); setDetalle(''); setArea(null); setCondicion('BUENO'); setDecision(null);
     movementService.getAreas().then((a) => {
-      setAreas(a);
       // Si hay una sola bodega para los equipos elegidos, se propone (se puede cambiar).
       const sedes = new Set(sedesElegidas ? sedesElegidas.split(',').map(Number) : []);
+      // Solo bodegas: lo devuelto vuelve a una. Con equipos de varias sedes no se elige: cada uno va a la de su sede.
       const bodegas = (a as (Area & { tipo_area?: string; SED_Sede?: number | null })[])
-        .filter((x) => x.tipo_area === 'BODEGA' && (sedes.size === 0 || (x.SED_Sede != null && sedes.has(x.SED_Sede))));
+        .filter((x) => x.tipo_area === 'BODEGA' && sedes.size <= 1 && (sedes.size === 0 || (x.SED_Sede != null && sedes.has(x.SED_Sede))));
+      setAreas(bodegas);
       if (bodegas.length === 1) setArea(bodegas[0]);
     }).catch(() => setAreas([]));
   }, [open, sedesElegidas]);

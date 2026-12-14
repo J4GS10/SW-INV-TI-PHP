@@ -66,9 +66,8 @@ export const DevolucionDialog = ({ open, activo, custodio, onClose }: Props) => 
     }).catch(() => setAreas([]));
   }, [open, activo?.SED_Sede]);
 
-  // Las bodegas primero: es donde queda normalmente un equipo devuelto.
-  const areasSede = areas.filter((a) => !activo?.SED_Sede || a.SED_Sede === activo.SED_Sede)
-    .sort((a, b) => Number(b.tipo_area === 'BODEGA') - Number(a.tipo_area === 'BODEGA'));
+  // Lo devuelto vuelve a una bodega de su sede: sin elegir, a la de la sede.
+  const areasSede = areas.filter((a) => a.tipo_area === 'BODEGA' && (!activo?.SED_Sede || a.SED_Sede === activo.SED_Sede));
   const faltaDetalle = pideDetalle(motivo) && !detalle.trim();
 
   const devolver = async () => {
