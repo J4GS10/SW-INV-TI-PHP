@@ -12,6 +12,7 @@ import { consumableService } from './consumableService';
 import { Consumible, MovimientoConsumible } from '../../types/consumables';
 import { Dialog } from '../../components/ui/Dialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { useLatestRequest } from '../../hooks/useLatestRequest';
 import { LIVE } from '../../hooks/liveResources';
 import i18n from '../../i18n';
 import { formatDateTimeValue } from '../../utils/dates';
@@ -44,20 +45,28 @@ export const ConsumableHistoryDialog = ({ open, consumible, onClose }: Props) =>
     const { enqueueSnackbar } = useSnackbar();
     const [items, setItems] = useState<MovimientoConsumible[]>([]);
     const [loading, setLoading] = useState(false);
+    const latest = useLatestRequest();
     const load = useCallback(async () => {
+        const isLatest = latest();
         if (!open || !consumible)
             return;
         setLoading(true);
         try {
-            setItems(await consumableService.movimientos(consumible.CON_Consumible));
+            const data = await consumableService.movimientos(consumible.CON_Consumible);
+            // Una respuesta que llega tarde (recarga en vivo, filtro cambiado) no pisa la más reciente.
+            if (!isLatest())
+                return;
+            setItems(data);
         }
         catch {
-            enqueueSnackbar(t('common.error_loading'), { variant: 'error' });
+            if (isLatest())
+                enqueueSnackbar(t('common.error_loading'), { variant: 'error' });
         }
         finally {
-            setLoading(false);
+            if (isLatest())
+                setLoading(false);
         }
-    }, [consumible, enqueueSnackbar, open, t]);
+    }, [consumible, enqueueSnackbar, latest, open, t]);
     useEffect(() => { load(); }, [load]);
     useLiveRefresh(load, { resources: [...LIVE.consumibles] });
     const entriesTotal = items

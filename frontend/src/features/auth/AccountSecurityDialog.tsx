@@ -26,6 +26,7 @@ import { scopeService } from '../../api/scopeService';
 import type { SesionActiva } from '../../types/users';
 import { Dialog } from '../../components/ui/Dialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { useLatestRequest } from '../../hooks/useLatestRequest';
 import { formatDate } from '../../utils/dates';
 
 /** Sessions shown before "show all": the dialog stays short even with many devices. */
@@ -78,23 +79,30 @@ export const AccountSecurityDialog = ({ open, onClose, onChangePassword }: Props
   const [closingId, setClosingId] = useState<string | null>(null);
   const [showAllSessions, setShowAllSessions] = useState(false);
 
+  const latestSessions = useLatestRequest();
   const loadSessions = useCallback(async () => {
+    const isLatest = latestSessions();
     try {
-      setSessions(await scopeService.mySessions());
+      const sessions = await scopeService.mySessions();
+      // Una respuesta que llega tarde (recarga en vivo, filtro cambiado) no pisa la más reciente.
+      if (isLatest()) setSessions(sessions);
     } catch {
-      setSessions([]);
+      if (isLatest()) setSessions([]);
     }
-  }, []);
+  }, [latestSessions]);
   useLiveRefresh(loadSessions, { resources: ['me/sessions', 'org/usuarios'] });
 
   const [devices, setDevices] = useState<TrustedDevice[]>([]);
+  const latestDevices = useLatestRequest();
   const loadDevices = useCallback(async () => {
+    const isLatest = latestDevices();
     try {
-      setDevices(await authService.trustedDevices());
+      const devices = await authService.trustedDevices();
+      if (isLatest()) setDevices(devices);
     } catch {
-      setDevices([]);
+      if (isLatest()) setDevices([]);
     }
-  }, []);
+  }, [latestDevices]);
   useLiveRefresh(loadDevices, { resources: ['me/trusted-devices', 'org/usuarios'] });
 
   const closeSession = async (session: SesionActiva) => {

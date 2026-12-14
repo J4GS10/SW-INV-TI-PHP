@@ -10,6 +10,7 @@ import { getApiErrorMessage } from '../../api/errors';
 import { SectionCard } from '../../components/ui';
 import { Dialog } from '../../components/ui/Dialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { useLatestRequest } from '../../hooks/useLatestRequest';
 import { configService, type HighAvailabilityService, type HighAvailabilityState } from './configService';
 
 /** El agente escribe su estado cada 5 s (no es un cambio de datos, no llega por Mercure): se consulta. */
@@ -39,14 +40,20 @@ export const HighAvailabilityCard = () => {
     const [confirming, setConfirming] = useState(false);
     const [saving, setSaving] = useState(false);
 
+    const latest = useLatestRequest();
     const load = useCallback(async () => {
+        const isLatest = latest();
         try {
-            setState(await configService.getHighAvailability());
+            const state = await configService.getHighAvailability();
+            // Una respuesta que llega tarde (recarga en vivo, filtro cambiado) no pisa la más reciente.
+            if (isLatest())
+                setState(state);
         }
         catch {
-            enqueueSnackbar(t('common.error_loading'), { variant: 'error' });
+            if (isLatest())
+                enqueueSnackbar(t('common.error_loading'), { variant: 'error' });
         }
-    }, [enqueueSnackbar, t]);
+    }, [enqueueSnackbar, latest, t]);
 
     useEffect(() => { void load(); }, [load]);
     useLiveRefresh(load, { resources: ['gov/ha'] });

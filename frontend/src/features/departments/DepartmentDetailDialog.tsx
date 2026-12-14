@@ -10,6 +10,7 @@ import { SectionCard } from '../../components/ui';
 import { DepartamentoDetalle, departmentService } from './departmentService';
 import { Dialog } from '../../components/ui/Dialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { useLatestRequest } from '../../hooks/useLatestRequest';
 interface Props {
     open: boolean;
     departamentoId: number | null;
@@ -19,20 +20,28 @@ export const DepartmentDetailDialog = ({ open, departamentoId, onClose }: Props)
     const { t } = useTranslation();
     const [data, setData] = useState<DepartamentoDetalle | null>(null);
     const [loading, setLoading] = useState(false);
+    const latest = useLatestRequest();
     const load = useCallback(async () => {
+        const isLatest = latest();
         if (!open || !departamentoId)
             return;
         setLoading(true);
         try {
-            setData(await departmentService.detail(departamentoId));
+            const detail = await departmentService.detail(departamentoId);
+            // Al cambiar de departamento, la respuesta del anterior no reemplaza a la del nuevo.
+            if (!isLatest())
+                return;
+            setData(detail);
         }
         catch {
-            setData(null);
+            if (isLatest())
+                setData(null);
         }
         finally {
-            setLoading(false);
+            if (isLatest())
+                setLoading(false);
         }
-    }, [departamentoId, open]);
+    }, [departamentoId, latest, open]);
     useEffect(() => { load(); }, [load]);
     // Lo mismo que la lista de departamentos (el detalle también admite 10 lecturas por minuto).
     useLiveRefresh(load, { resources: ['org', 'trazabilidad', 'aprobaciones'] });

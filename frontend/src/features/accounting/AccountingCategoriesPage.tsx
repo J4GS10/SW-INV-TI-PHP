@@ -7,6 +7,7 @@ import { useSnackbar } from 'notistack';
 import { DataTableShell, PageHeader } from '../../components/ui';
 import { useAuth } from '../../context/auth-context';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { useLatestRequest } from '../../hooks/useLatestRequest';
 import { ACCOUNTING_CONFIG_ROLES } from '../../utils/roles';
 import { AccountingCategoryDialog } from './AccountingCategoryDialog';
 import { accountingService } from './accountingService';
@@ -25,15 +26,19 @@ export const AccountingCategoriesPage = () => {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<AccountingCategory | 'new' | null>(null);
 
+  const latest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = latest();
     try {
-      setRows(await accountingService.categories());
+      const rows = await accountingService.categories();
+      // Una respuesta que llega tarde (recarga en vivo, filtro cambiado) no pisa la más reciente.
+      if (isLatest()) setRows(rows);
     } catch {
-      enqueueSnackbar(t('common.error_loading'), { variant: 'error' });
+      if (isLatest()) enqueueSnackbar(t('common.error_loading'), { variant: 'error' });
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
-  }, [enqueueSnackbar, t]);
+  }, [enqueueSnackbar, latest, t]);
   useEffect(() => { void load(); }, [load]);
   useLiveRefresh(load, { resources: ['accounting'], enabled: editing === null });
   // Por país y nombre con las reglas del idioma (la base ordena «Árboles» después de la «Z»); lo desactivado al final.

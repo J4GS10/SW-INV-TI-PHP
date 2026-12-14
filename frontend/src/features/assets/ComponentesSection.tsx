@@ -20,6 +20,7 @@ import AddBoxIcon from '@mui/icons-material/AddBox';
 import { NuevoComponenteForm } from './NuevoComponenteForm';
 import type { ComponentesActivo } from '../../types/kardex';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { useLatestRequest } from '../../hooks/useLatestRequest';
 import { LIVE } from '../../hooks/liveResources';
 
 interface Props {
@@ -82,16 +83,20 @@ export const ComponentesSection = ({ activoId, canOperate, onChanged, tipoEquipo
   const [verTodo, setVerTodo] = useState(false);
   const RECIENTES = 3;
 
+  const latest = useLatestRequest();
   const cargar = useCallback(async () => {
+    const isLatest = latest();
     setCargando(true);
     try {
-      setData(await inventarioService.componentes(activoId));
+      const data = await inventarioService.componentes(activoId);
+      // Al pasar a otro equipo, la respuesta del anterior no reemplaza a la nueva.
+      if (isLatest()) setData(data);
     } catch (err) {
-      enqueueSnackbar(getApiErrorMessage(err, t('common.error_loading')), { variant: 'error' });
+      if (isLatest()) enqueueSnackbar(getApiErrorMessage(err, t('common.error_loading')), { variant: 'error' });
     } finally {
-      setCargando(false);
+      if (isLatest()) setCargando(false);
     }
-  }, [activoId, enqueueSnackbar, t]);
+  }, [activoId, enqueueSnackbar, latest, t]);
 
   useEffect(() => { cargar(); }, [cargar]);
   useLiveRefresh(cargar, { resources: [...LIVE.equipos, ...LIVE.catalogos] });

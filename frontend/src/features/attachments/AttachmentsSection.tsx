@@ -18,6 +18,7 @@ import { usePermissions } from '../../hooks/usePermissions';
 import { formatDate } from '../../utils/dates';
 import { attachmentService, type Adjunto, type AttachmentOwner } from './attachmentService';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { useLatestRequest } from '../../hooks/useLatestRequest';
 // Mismos límites que el servidor: se avisa antes de subir.
 const MAX_MB = 10;
 const ACCEPT = '.pdf,.png,.jpg,.jpeg,.webp,.docx,.xlsx,.csv,.txt';
@@ -75,18 +76,25 @@ export const AttachmentsSection = ({ owner, canUpload, compact = false }: Props)
         subtitle: [etiquetaCategoria(a.ADJ_Categoria), formatBytes(a.ADJ_Tamano_Bytes), formatDate(a.ADJ_Fecha_Subida, i18n.language)].join(' · '),
         load: () => attachmentService.blob(a.ADJ_Adjunto),
     })), i);
+    const latest = useLatestRequest();
     const load = useCallback(async () => {
+        const isLatest = latest();
         setLoading(true);
         try {
-            setItems(await attachmentService.list({ kind, id } as AttachmentOwner));
+            const items = await attachmentService.list({ kind, id } as AttachmentOwner);
+            // Al pasar a otro registro, los adjuntos del anterior no reemplazan a los del nuevo.
+            if (isLatest())
+                setItems(items);
         }
         catch {
-            enqueueSnackbar(t('common.error_loading'), { variant: 'error' });
+            if (isLatest())
+                enqueueSnackbar(t('common.error_loading'), { variant: 'error' });
         }
         finally {
-            setLoading(false);
+            if (isLatest())
+                setLoading(false);
         }
-    }, [kind, id, enqueueSnackbar, t]);
+    }, [kind, id, enqueueSnackbar, latest, t]);
     useEffect(() => { load(); }, [load]);
     useLiveRefresh(load, { resources: ['adjuntos'] });
     const limpiar = () => {

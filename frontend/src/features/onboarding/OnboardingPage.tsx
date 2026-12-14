@@ -8,6 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useSnackbar } from 'notistack';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { useLatestRequest } from '../../hooks/useLatestRequest';
 import { LIVE } from '../../hooks/liveResources';
 import { ContextCaption, PageHeader } from '../../components/ui';
 import { useAuth } from '../../context/auth-context';
@@ -46,12 +47,18 @@ export const OnboardingPage = () => {
   const [crearUsuario, setCrearUsuario] = useState(false);
 
   const { enqueueSnackbar } = useSnackbar();
-  const cargarPersonas = useCallback(() => movementService.getPersonasLookup()
-    .then((p) => setPersonas(p.filter((x) => x.PER_Estado !== false)))
-    .catch(() => {
-      setPersonas([]);
-      enqueueSnackbar(t('common.error_loading'), { variant: 'warning' });
-    }), [enqueueSnackbar, t]);
+  const latestPersonas = useLatestRequest();
+  const cargarPersonas = useCallback(() => {
+    const isLatest = latestPersonas();
+    // Una respuesta que llega tarde (recarga en vivo, filtro cambiado) no pisa la más reciente.
+    return movementService.getPersonasLookup()
+      .then((p) => { if (isLatest()) setPersonas(p.filter((x) => x.PER_Estado !== false)); })
+      .catch(() => {
+        if (!isLatest()) return;
+        setPersonas([]);
+        enqueueSnackbar(t('common.error_loading'), { variant: 'warning' });
+      });
+  }, [enqueueSnackbar, latestPersonas, t]);
   useLiveRefresh(cargarPersonas, { resources: [...LIVE.personas, ...LIVE.equipos] });
   useEffect(() => { void Promise.resolve().then(cargarPersonas); }, [cargarPersonas]);
 

@@ -24,6 +24,7 @@ import { RuleEditDialog } from './RuleEditDialog';
 import { NOTIFICATION_EVENTS } from './types';
 import type { NotificationRule, NotificationRuleInput } from './types';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { useLatestRequest } from '../../hooks/useLatestRequest';
 import { LIVE } from '../../hooks/liveResources';
 
 type ToggleField = 'activa' | 'notificar_afectado' | 'notificar_jefe' | 'copiar_admins';
@@ -55,18 +56,24 @@ export const NotificationRulesSection = () => {
   const [savingEvent, setSavingEvent] = useState<string | null>(null);
   const [editing, setEditing] = useState<NotificationRule | null>(null);
 
+  const latest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = latest();
     setLoading(true);
     try {
-      setRules(sortRules(await directoryService.listRules()));
+      const rules = await directoryService.listRules();
+      // Una respuesta que llega tarde (recarga en vivo, filtro cambiado) no pisa la más reciente.
+      if (!isLatest()) return;
+      setRules(sortRules(rules));
       setForbidden(false);
     } catch (err) {
+      if (!isLatest()) return;
       if (isForbidden(err)) setForbidden(true);
       else enqueueSnackbar(t('common.error_loading'), { variant: 'error' });
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
-  }, [enqueueSnackbar, t]);
+  }, [enqueueSnackbar, latest, t]);
   useLiveRefresh(load, { resources: [...LIVE.directorio] });
 
   useEffect(() => {

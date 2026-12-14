@@ -17,6 +17,7 @@ import { isForbidden } from './directoryUtils';
 import type { DirectoryStatus, SyncResult } from './types';
 import { Dialog } from '../../components/ui/Dialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { useLatestRequest } from '../../hooks/useLatestRequest';
 import { LIVE } from '../../hooks/liveResources';
 
 
@@ -224,17 +225,22 @@ export const AdStatusSection = ({ canTestConnection, refreshKey = 0 }: Props) =>
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [forceOpen, setForceOpen] = useState(false);
 
+  const latest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = latest();
     setLoading(true);
     try {
-      setStatus(await directoryService.getStatus());
+      const status = await directoryService.getStatus();
+      // Una respuesta que llega tarde (recarga en vivo, filtro cambiado) no pisa la más reciente.
+      if (!isLatest()) return;
+      setStatus(status);
       setLoadError(null);
     } catch (err) {
-      setLoadError(isForbidden(err) ? 'forbidden' : 'generic');
+      if (isLatest()) setLoadError(isForbidden(err) ? 'forbidden' : 'generic');
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
-  }, []);
+  }, [latest]);
   useLiveRefresh(load, { resources: [...LIVE.directorio] });
 
   useEffect(() => {

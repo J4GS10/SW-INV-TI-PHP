@@ -11,6 +11,7 @@ import { TipoLicencia } from '../../types/software';
 import { softwareService } from './softwareService';
 import { Dialog } from '../../components/ui/Dialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { useLatestRequest } from '../../hooks/useLatestRequest';
 import { LIVE } from '../../hooks/liveResources';
 import { withRowVersion } from '../../api/rowVersion';
 
@@ -26,12 +27,18 @@ export const LicenseTypesDialog = ({ open, onClose }: Props) => {
   const [description, setDescription] = useState('');
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const latest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = latest();
     setLoading(true);
-    try { setTypes(await softwareService.getTiposLicencia()); }
-    catch (error) { enqueueSnackbar(getApiErrorMessage(error, t('common.error_loading')), { variant: 'error' }); }
-    finally { setLoading(false); }
-  }, [enqueueSnackbar, t]);
+    try {
+      const types = await softwareService.getTiposLicencia();
+      // Una respuesta que llega tarde (recarga en vivo, filtro cambiado) no pisa la más reciente.
+      if (isLatest()) setTypes(types);
+    }
+    catch (error) { if (isLatest()) enqueueSnackbar(getApiErrorMessage(error, t('common.error_loading')), { variant: 'error' }); }
+    finally { if (isLatest()) setLoading(false); }
+  }, [enqueueSnackbar, latest, t]);
   useLiveRefresh(load, { resources: [...LIVE.software] });
   useEffect(() => { if (open) void load(); }, [load, open]);
   const startCreate = () => { setSelected(null); setName(''); setDescription(''); };

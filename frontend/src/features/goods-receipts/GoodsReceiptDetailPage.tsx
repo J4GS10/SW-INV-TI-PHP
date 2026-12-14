@@ -13,6 +13,7 @@ import { goodsReceiptService, statusColor } from './goodsReceiptService';
 import type { ClassifiedLine, GoodsReceipt, GoodsReceiptLine, LineType } from './goodsReceiptService';
 import { Dialog } from '../../components/ui/Dialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { useLatestRequest } from '../../hooks/useLatestRequest';
 import { LIVE } from '../../hooks/liveResources';
 import { useCatalogLabel } from '../../hooks/useCatalogo';
 import { catalogCodeLabel } from '../../utils/catalogLabels';
@@ -89,8 +90,12 @@ export const GoodsReceiptDetailPage = () => {
   /** Hay cambios del técnico sin guardar: la recarga en vivo no los pisa. */
   const [editing, setEditing] = useState(false);
 
+  const latest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = latest();
     const data = await goodsReceiptService.get(receiptId);
+    // Una respuesta que llega tarde (recarga en vivo, filtro cambiado) no pisa la más reciente.
+    if (!isLatest()) return data;
     setReceipt(data);
     setEditing(false);
     const initial: Record<number, Draft> = {};
@@ -100,7 +105,7 @@ export const GoodsReceiptDetailPage = () => {
     }
     setDrafts(initial);
     return data;
-  }, [receiptId]);
+  }, [latest, receiptId]);
   useLiveRefresh(load, { resources: [...LIVE.compras, ...LIVE.equipos, ...LIVE.consumibles, ...LIVE.software], enabled: !editing });
 
   const canConfirm = !!receipt && receipt.status === 'REGISTERED' && canOperate && !receipt.mine;

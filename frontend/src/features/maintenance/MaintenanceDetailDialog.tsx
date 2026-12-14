@@ -20,6 +20,7 @@ import { Mantenimiento, DetalleMantenimiento, DetalleCreate } from '../../types/
 import { maintenanceService } from './maintenanceService';
 import { Dialog } from '../../components/ui/Dialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { useLatestRequest } from '../../hooks/useLatestRequest';
 import { LIVE } from '../../hooks/liveResources';
 import { withRowVersion } from '../../api/rowVersion';
 import { usePermissions } from '../../hooks/usePermissions';
@@ -51,21 +52,28 @@ export const MaintenanceDetailDialog = ({ open, ticket, onClose, onChanged }: Pr
     const [costoTotal, setCostoTotal] = useState('');
     const [moneda, setMoneda] = useState<string>(DEFAULT_CURRENCY);
     const isClosed = !!ticket?.MAN_Fecha_Cierre;
+    const latest = useLatestRequest();
     const load = useCallback(async () => {
+        const isLatest = latest();
         if (!ticket)
             return;
         setLoading(true);
         try {
             const list = await maintenanceService.listDetalles(ticket.MAN_Mantenimiento);
+            // Al abrir otro ticket, la respuesta del anterior no reemplaza a la nueva.
+            if (!isLatest())
+                return;
             setDetalles(list);
         }
         catch {
-            enqueueSnackbar(t('common.error_loading'), { variant: 'error' });
+            if (isLatest())
+                enqueueSnackbar(t('common.error_loading'), { variant: 'error' });
         }
         finally {
-            setLoading(false);
+            if (isLatest())
+                setLoading(false);
         }
-    }, [enqueueSnackbar, t, ticket]);
+    }, [enqueueSnackbar, latest, t, ticket]);
     useLiveRefresh(load, { resources: [...LIVE.equipos, ...LIVE.catalogos] });
     useEffect(() => {
         if (open && ticket) {

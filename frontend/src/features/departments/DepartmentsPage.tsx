@@ -10,24 +10,33 @@ import { useSnackbar } from 'notistack';
 import { DepartamentoResumen, departmentService } from './departmentService';
 import { DepartmentDetailDialog } from './DepartmentDetailDialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { useLatestRequest } from '../../hooks/useLatestRequest';
 export const DepartmentsPage = () => {
     const { t } = useTranslation();
     const { enqueueSnackbar } = useSnackbar();
     const [data, setData] = useState<DepartamentoResumen[]>([]);
     const [loading, setLoading] = useState(true);
     const [detailId, setDetailId] = useState<number | null>(null);
+    const latest = useLatestRequest();
     const load = useCallback(async () => {
+        const isLatest = latest();
         setLoading(true);
         try {
-            setData(await departmentService.list());
+            const data = await departmentService.list();
+            // Una respuesta que llega tarde (recarga en vivo, filtro cambiado) no pisa la más reciente.
+            if (!isLatest())
+                return;
+            setData(data);
         }
         catch {
-            enqueueSnackbar(t('common.error_loading'), { variant: 'error' });
+            if (isLatest())
+                enqueueSnackbar(t('common.error_loading'), { variant: 'error' });
         }
         finally {
-            setLoading(false);
+            if (isLatest())
+                setLoading(false);
         }
-    }, [enqueueSnackbar, t]);
+    }, [enqueueSnackbar, latest, t]);
     useEffect(() => { load(); }, [load]);
     // Personas y equipos asignados por departamento: cambian con la organización, las entregas y devoluciones
     // (trazabilidad) y las bajas aprobadas. El resumen admite 10 lecturas por minuto: con cualquier cambio se agotaba.

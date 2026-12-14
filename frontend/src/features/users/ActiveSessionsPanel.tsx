@@ -15,6 +15,7 @@ import { formatDateTime, formatRelativeDate, parseApiDate } from '../../utils/da
 import { deviceLabel, isMobile } from '../auth/security/sessionDevice';
 import { userService } from './userService';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { useLatestRequest } from '../../hooks/useLatestRequest';
 
 /** Sesiones activas de todas las cuentas, en una tabla paginada; cierre individual según la jerarquía de roles. */
 export const ActiveSessionsPanel = ({ refreshKey }: { refreshKey?: number }) => {
@@ -28,16 +29,21 @@ export const ActiveSessionsPanel = ({ refreshKey }: { refreshKey?: number }) => 
   const [search, setSearch] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
 
+  const latest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = latest();
     try {
-      setSessions(await userService.getActiveSessions());
+      const sessions = await userService.getActiveSessions();
+      // Una respuesta que llega tarde (recarga en vivo, filtro cambiado) no pisa la más reciente.
+      if (!isLatest()) return;
+      setSessions(sessions);
       setError(false);
     } catch {
-      setError(true);
+      if (isLatest()) setError(true);
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
-  }, []);
+  }, [latest]);
   useLiveRefresh(load, { resources: ['org/usuarios', 'me/sessions'] });
 
   useEffect(() => { void load(); }, [load, refreshKey]);

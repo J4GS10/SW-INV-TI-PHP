@@ -14,6 +14,7 @@ import type { PersonaResumen } from '../../types/users';
 import { SectionCard } from '../../components/ui';
 import { Dialog } from '../../components/ui/Dialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { useLatestRequest } from '../../hooks/useLatestRequest';
 import { LIVE } from '../../hooks/liveResources';
 import { formatDate, formatDateTimeValue } from '../../utils/dates';
 interface Props {
@@ -28,20 +29,27 @@ export const PersonDetailDialog = ({ open, persona, onClose, onOffboard, onHando
     const { t, i18n } = useTranslation();
     const [activos, setActivos] = useState<ActivoVigente[]>([]);
     const [loading, setLoading] = useState(true);
+    const latest = useLatestRequest();
     const load = useCallback(async () => {
+        const isLatest = latest();
         if (!persona || !open)
             return;
         setLoading(true);
         try {
-            setActivos(await personService.asignacionesVigentes(persona.PER_Persona));
+            const activos = await personService.asignacionesVigentes(persona.PER_Persona);
+            // Al pasar a otra persona, los equipos de la anterior no reemplazan a los de la nueva.
+            if (isLatest())
+                setActivos(activos);
         }
         catch {
-            setActivos([]);
+            if (isLatest())
+                setActivos([]);
         }
         finally {
-            setLoading(false);
+            if (isLatest())
+                setLoading(false);
         }
-    }, [open, persona]);
+    }, [latest, open, persona]);
     useEffect(() => { load(); }, [load]);
     useLiveRefresh(load, { resources: [...LIVE.personas, ...LIVE.equipos, ...LIVE.software] });
     // Jefe directo (PER_Jefe) resuelto por id; `undefined` = cargando, `null` = sin jefe / no encontrado.

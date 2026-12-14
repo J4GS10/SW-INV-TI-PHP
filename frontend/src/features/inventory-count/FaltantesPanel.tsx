@@ -10,6 +10,7 @@ import { usePermissions } from '../../hooks/usePermissions';
 import { formatDateTimeValue } from '../../utils/dates';
 import { Dialog } from '../../components/ui/Dialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { useLatestRequest } from '../../hooks/useLatestRequest';
 import { LIVE } from '../../hooks/liveResources';
 
 type AreaRuta = { ARE_Area: number; ruta: string };
@@ -39,16 +40,20 @@ export const FaltantesPanel = ({ areas }: { areas: AreaRuta[] }) => {
   const [documento, setDocumento] = useState('');
   const [enviando, setEnviando] = useState(false);
 
+  const latest = useLatestRequest();
   const cargar = useCallback(async () => {
+    const isLatest = latest();
     setLoading(true);
     try {
-      setFilas(await inventarioService.faltantes({ abiertos: abiertos || undefined }));
+      const filas = await inventarioService.faltantes({ abiertos: abiertos || undefined });
+      // Una respuesta que llega tarde (recarga en vivo, filtro cambiado) no pisa la más reciente.
+      if (isLatest()) setFilas(filas);
     } catch (err) {
-      enqueueSnackbar(getApiErrorMessage(err, t('common.error_loading')), { variant: 'error' });
+      if (isLatest()) enqueueSnackbar(getApiErrorMessage(err, t('common.error_loading')), { variant: 'error' });
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
-  }, [abiertos, enqueueSnackbar, t]);
+  }, [abiertos, enqueueSnackbar, latest, t]);
 
   useEffect(() => { cargar(); }, [cargar]);
   useLiveRefresh(cargar, { resources: [...LIVE.equipos] });

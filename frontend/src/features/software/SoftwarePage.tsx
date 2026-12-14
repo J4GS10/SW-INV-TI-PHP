@@ -32,6 +32,7 @@ import { CollapsibleToolbar } from '../../components/CollapsibleToolbar';
 import { useConfirm } from '../../components/confirm-context';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { useLatestRequest } from '../../hooks/useLatestRequest';
 import { LIVE } from '../../hooks/liveResources';
 import i18n from '../../i18n';
 import { formatDate as formatDateValue } from '../../utils/dates';
@@ -71,20 +72,27 @@ const Row = ({ row, onAddLicense, onEdit, onDelete, onEditLicense, onDeleteLicen
     const { t, i18n } = useTranslation();
     const { canAdminInventory } = usePermissions();
     // Cargar licencias solo al expandir
+    const latestLicencias = useLatestRequest();
     const loadLicencias = useCallback(async () => {
+        const isLatest = latestLicencias();
         if (!open)
             return;
         setLoading(true);
         try {
-            setLicencias(await softwareService.getLicenciasBySoftware(row.SOF_Software));
+            const data = await softwareService.getLicenciasBySoftware(row.SOF_Software);
+            // Una respuesta que llega tarde (recarga en vivo, filtro cambiado) no pisa la más reciente.
+            if (!isLatest())
+                return;
+            setLicencias(data);
         }
         catch (error) {
             console.error(error);
         }
         finally {
-            setLoading(false);
+            if (isLatest())
+                setLoading(false);
         }
-    }, [open, row.SOF_Software]);
+    }, [latestLicencias, open, row.SOF_Software]);
     useLiveRefresh(loadLicencias, { resources: [...LIVE.software, ...LIVE.equipos] });
     useEffect(() => {
         void Promise.resolve().then(loadLicencias);
@@ -272,16 +280,20 @@ export const SoftwarePage = () => {
     const [licenseTypesOpen, setLicenseTypesOpen] = useState(false);
     const [loading, setLoading] = useState(true);
     const [licRefreshKey, setLicRefreshKey] = useState(0);
+    const latestData = useLatestRequest();
     const loadData = useCallback(() => {
+        const isLatest = latestData();
         setLoading(true);
+        // Una respuesta que llega tarde (recarga en vivo, filtro cambiado) no pisa la más reciente.
         softwareService.getSoftware()
-            .then(setSoftwareList)
+            .then((data) => { if (isLatest()) setSoftwareList(data); })
             .catch((error) => {
             console.error(error);
-            enqueueSnackbar(t('common.error_loading'), { variant: 'error' });
+            if (isLatest())
+                enqueueSnackbar(t('common.error_loading'), { variant: 'error' });
         })
-            .finally(() => setLoading(false));
-    }, [enqueueSnackbar, t]);
+            .finally(() => { if (isLatest()) setLoading(false); });
+    }, [enqueueSnackbar, latestData, t]);
     useLiveRefresh(loadData, { resources: [...LIVE.software, ...LIVE.equipos] });
     useEffect(() => { void Promise.resolve().then(loadData); }, [loadData]);
     const handleEdit = (soft: Software) => {

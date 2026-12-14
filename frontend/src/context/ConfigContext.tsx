@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import client from '../api/axios';
 import { useLiveRefresh } from '../hooks/useLiveRefresh';
+import { useLatestRequest } from '../hooks/useLatestRequest';
 import { ConfigContext, DEFAULT_CONFIG, systemTitle } from './config-context';
 import type { SystemConfig } from './config-context';
 
@@ -35,9 +36,13 @@ export const ConfigProvider = ({ children }: Props) => {
   // Con caché se pinta de inmediato (sin spinner ni parpadeo de colores).
   const [isLoaded, setIsLoaded] = useState(cached !== null);
 
+  const latest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = latest();
     try {
       const { data } = await client.get<SystemConfig>('/gov/config');
+      // Dos cambios seguidos de colores o logo: la respuesta del primero no deshace el segundo.
+      if (!isLatest()) return;
       const next = { ...DEFAULT_CONFIG, ...data };
       setConfig(next);
       writeCache(next);
@@ -46,7 +51,7 @@ export const ConfigProvider = ({ children }: Props) => {
     } finally {
       setIsLoaded(true);
     }
-  }, []);
+  }, [latest]);
 
   const apply = useCallback((next: Partial<SystemConfig>) => {
     setConfig((current) => {

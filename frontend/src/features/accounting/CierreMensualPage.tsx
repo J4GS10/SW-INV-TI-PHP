@@ -15,6 +15,7 @@ import { ReopenMonthDialog } from './ReopenMonthDialog';
 import { useConfirm } from '../../components/confirm-context';
 import { normalizeLanguage } from '../../types/language';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { useLatestRequest } from '../../hooks/useLatestRequest';
 import { LIVE } from '../../hooks/liveResources';
 import { monthName } from '../../utils/dates';
 
@@ -54,16 +55,21 @@ export const CierreMensualPage = () => {
   const [reabriendo, setReabriendo] = useState(false);
   const [guardando, setGuardando] = useState(false);
 
+  const latest = useLatestRequest();
   const cargar = useCallback(async () => {
+    const isLatest = latest();
     setCargando(true);
     try {
-      setDatos(await inventarioService.cierreMensual(anio, mes, sede === '' ? undefined : sede));
+      const datos = await inventarioService.cierreMensual(anio, mes, sede === '' ? undefined : sede);
+      // Al cambiar de mes o de sede, la respuesta del anterior no reemplaza a la del nuevo.
+      if (!isLatest()) return;
+      setDatos(datos);
     } catch (err) {
-      enqueueSnackbar(getApiErrorMessage(err, t('common.error_loading')), { variant: 'error' });
+      if (isLatest()) enqueueSnackbar(getApiErrorMessage(err, t('common.error_loading')), { variant: 'error' });
     } finally {
-      setCargando(false);
+      if (isLatest()) setCargando(false);
     }
-  }, [anio, mes, sede, enqueueSnackbar, t]);
+  }, [anio, mes, sede, enqueueSnackbar, latest, t]);
 
   useEffect(() => { cargar(); }, [cargar]);
   useLiveRefresh(cargar, { resources: [...LIVE.contabilidad] });

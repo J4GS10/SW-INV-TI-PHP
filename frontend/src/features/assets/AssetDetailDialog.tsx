@@ -57,6 +57,7 @@ import type { Movimiento } from '../../types/traceability';
 import { formatMoney } from '../../utils/currency';
 import { Dialog } from '../../components/ui/Dialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { useLatestRequest } from '../../hooks/useLatestRequest';
 import { LIVE } from '../../hooks/liveResources';
 const SIN_DATOS: never[] = [];
 interface Props {
@@ -122,7 +123,9 @@ export const AssetDetailDialog = ({ open, asset, marcas: marcasProp = SIN_DATOS,
             client.get<EstadoInstalacion>(`/trazabilidad/instalacion/${asset.ACT_Activo}`).then((r) => setInstalacion(r.data)).catch(() => setInstalacion(null));
         }
     }, [open, asset?.ACT_Activo, asset?.ACT_Instalado]);
+    const latest = useLatestRequest();
     const loadAll = useCallback(async () => {
+        const isLatest = latest();
         if (!asset)
             return;
         const primera = cargoEquipo.current !== asset.ACT_Activo;
@@ -138,6 +141,9 @@ export const AssetDetailDialog = ({ open, asset, marcas: marcasProp = SIN_DATOS,
                     ? aprobacionService.listar({ activo_id: asset.ACT_Activo, estado: 'PENDIENTE' }).catch(() => [])
                     : Promise.resolve([]),
             ]);
+            // Al pasar a otro equipo, el historial del anterior no reemplaza al del nuevo.
+            if (!isLatest())
+                return;
             setBajaPendiente(pend.some((a) => a.APR_Tipo === 'BAJA'));
             setInstalaciones(ins);
             setHistorial(hist);
@@ -145,12 +151,14 @@ export const AssetDetailDialog = ({ open, asset, marcas: marcasProp = SIN_DATOS,
             cargoEquipo.current = asset.ACT_Activo;
         }
         catch {
-            enqueueSnackbar(t('common.error_loading'), { variant: 'error' });
+            if (isLatest())
+                enqueueSnackbar(t('common.error_loading'), { variant: 'error' });
         }
         finally {
-            setLoading(false);
+            if (isLatest())
+                setLoading(false);
         }
-    }, [asset, enqueueSnackbar, t, canSeePeople, canSeeInventory, canReadControl]);
+    }, [asset, enqueueSnackbar, latest, t, canSeePeople, canSeeInventory, canReadControl]);
     useLiveRefresh(loadAll, { resources: [...LIVE.equipos, ...LIVE.personas, ...LIVE.software, ...LIVE.consumibles] });
     // Con cada aviso en vivo la página entrega el mismo equipo como objeto nuevo: se recargan los datos,
     // pero la pestaña vuelve al inicio solo al abrir la ficha o al cambiar de equipo.

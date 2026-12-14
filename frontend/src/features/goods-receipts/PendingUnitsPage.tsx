@@ -8,6 +8,7 @@ import { EmptyState, PageHeader, SectionCard } from '../../components/ui';
 import { getApiErrorCode, getApiErrorMessage } from '../../api/errors';
 import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { useLatestRequest } from '../../hooks/useLatestRequest';
 import { LIVE } from '../../hooks/liveResources';
 import { assetService } from '../assets/assetService';
 import { goodsReceiptService } from './goodsReceiptService';
@@ -66,14 +67,21 @@ export const PendingUnitsPage = () => {
     }])));
   }, []);
 
-  useEffect(() => {
-    goodsReceiptService.pendingUnits().then(show)
-      .catch((error: unknown) => enqueueSnackbar(getApiErrorMessage(error, t('common.error_loading')), { variant: 'error' }))
-      .finally(() => setLoading(false));
-  }, [show, enqueueSnackbar, t]);
+  const latest = useLatestRequest();
+  const cargar = useCallback(() => {
+    const isLatest = latest();
+    // Una respuesta que llega tarde (recarga en vivo, filtro cambiado) no pisa la más reciente.
+    return goodsReceiptService.pendingUnits()
+      .then((data) => { if (isLatest()) show(data); })
+      .catch((error: unknown) => {
+        if (isLatest()) enqueueSnackbar(getApiErrorMessage(error, t('common.error_loading')), { variant: 'error' });
+      })
+      .finally(() => { if (isLatest()) setLoading(false); });
+  }, [show, enqueueSnackbar, latest, t]);
+  useEffect(() => { void cargar(); }, [cargar]);
   // En vivo: lo que otro técnico completó sale de la lista y lo recién confirmado entra; lo escrito aquí
   // se conserva (show mantiene el borrador de cada unidad que sigue pendiente).
-  useLiveRefresh(() => goodsReceiptService.pendingUnits().then(show), { resources: [...LIVE.equipos] });
+  useLiveRefresh(cargar, { resources: [...LIVE.equipos] });
 
   const dirty = Object.values(drafts).some((d) => d.serial.trim() || d.hostname.trim());
   useUnsavedChanges(dirty, t('common.unsaved_leave'));

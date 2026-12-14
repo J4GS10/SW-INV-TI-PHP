@@ -4,6 +4,7 @@ import { useSnackbar } from 'notistack';
 import { getApiErrorMessage } from '../../../api/errors';
 import { useAuth } from '../../../context/auth-context';
 import { useLiveRefresh } from '../../../hooks/useLiveRefresh';
+import { useLatestRequest } from '../../../hooks/useLatestRequest';
 import { directoryService } from '../directoryService';
 import { isForbidden, isValidEmail } from '../directoryUtils';
 import type { IntegrationOut } from '../types';
@@ -46,17 +47,22 @@ export const useIntegrationForm = (onSaved?: () => void) => {
     setShowAltUser(!!c.cuenta_usuario);
   }, []);
 
+  const latest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = latest();
     setLoading(true);
     try {
-      applyConfig(await directoryService.getIntegration());
+      const config = await directoryService.getIntegration();
+      // Una respuesta que llega tarde (recarga en vivo, filtro cambiado) no pisa la más reciente.
+      if (!isLatest()) return;
+      applyConfig(config);
       setLoadError(null);
     } catch (err) {
-      setLoadError(isForbidden(err) ? 'forbidden' : 'generic');
+      if (isLatest()) setLoadError(isForbidden(err) ? 'forbidden' : 'generic');
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
-  }, [applyConfig]);
+  }, [applyConfig, latest]);
 
   useEffect(() => {
     load();

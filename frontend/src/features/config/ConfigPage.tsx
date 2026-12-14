@@ -23,6 +23,7 @@ import { MfaRequirementCard } from './MfaRequirementCard';
 import { HighAvailabilityCard } from './HighAvailabilityCard';
 import { directLogoUrl, isUploadedLogo, LOGO_BASE_HEIGHT, LOGO_MAX_BYTES, LOGO_SIZE_MAX, LOGO_SIZE_MIN, LOGO_TYPES, logoScale, logoSourceOf, type LogoSource } from './logoSource';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { useLatestRequest } from '../../hooks/useLatestRequest';
 // Presets de fondo (oscuros, nunca negro puro) para guiar al usuario.
 const HEX_RE = /^#([0-9a-fA-F]{3}){1,2}$/;
 // Campo de color: input nativo + hex editable + swatch grande.
@@ -219,21 +220,28 @@ export const ConfigPage = () => {
         setValue('SYS_Color_Primario', p.primary, opts);
         setValue('SYS_Color_Secundario', p.secondary, opts);
     }, [setValue]);
+    const latestConfig = useLatestRequest();
     const loadConfig = useCallback(async () => {
+        const isLatest = latestConfig();
         try {
             const data = await configService.getConfig();
+            // Una respuesta que llega tarde (recarga en vivo, filtro cambiado) no pisa la más reciente.
+            if (!isLatest())
+                return;
             reset({ ...data, SYS_Color_Fondo: data.SYS_Color_Fondo || '#0f172a', SYS_Logo_Tamano: logoScale(data.SYS_Logo_Tamano) * 100 });
             setLogoSource(logoSourceOf(data.SYS_Logo_URL));
             setUploadedLogo(isUploadedLogo(data.SYS_Logo_URL) ? data.SYS_Logo_URL ?? '' : '');
         }
         catch (error) {
             console.error('Error loading config:', error);
-            enqueueSnackbar(t('common.error_loading'), { variant: 'error' });
+            if (isLatest())
+                enqueueSnackbar(t('common.error_loading'), { variant: 'error' });
         }
         finally {
-            setLoading(false);
+            if (isLatest())
+                setLoading(false);
         }
-    }, [enqueueSnackbar, reset, t]);
+    }, [enqueueSnackbar, latestConfig, reset, t]);
     useEffect(() => { loadConfig(); }, [loadConfig]);
     // Otra persona cambió la configuración: se recarga, salvo si aquí hay cambios sin guardar.
     useLiveRefresh(loadConfig, { resources: ['gov/config'], enabled: !isDirty });

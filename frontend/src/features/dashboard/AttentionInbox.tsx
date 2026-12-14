@@ -17,6 +17,7 @@ import { approvalSummaryLabel } from '../../utils/catalogLabels';
 import { useAuth } from '../../context/auth-context';
 import { DESTINO, pendientesDeRol, porAtender } from './atencion';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { useLatestRequest } from '../../hooks/useLatestRequest';
 import { LIVE } from '../../hooks/liveResources';
 
 type Fila = Record<string, unknown>;
@@ -41,13 +42,17 @@ export const AttentionInbox = ({ onLoaded }: { onLoaded?: (items: ItemAtencion[]
     if (todos) onLoaded?.(todos);
   }, [todos, onLoaded]);
 
+  const latest = useLatestRequest();
   const cargar = useCallback(async () => {
+    const isLatest = latest();
     try {
-      setItems(await inventarioService.atencion());
+      const items = await inventarioService.atencion();
+      // Una respuesta que llega tarde (recarga en vivo, filtro cambiado) no pisa la más reciente.
+      if (isLatest()) setItems(items);
     } catch {
-      setItems([]);
+      if (isLatest()) setItems([]);
     }
-  }, []);
+  }, [latest]);
   useLiveRefresh(cargar, { resources: [...LIVE.equipos, ...LIVE.consumibles, ...LIVE.software, ...LIVE.compras, ...LIVE.personas] });
 
   useEffect(() => {

@@ -17,6 +17,7 @@ import { formatDateTimeValue } from '../../utils/dates';
 import { normalizeLanguage } from '../../types/language';
 import { Dialog } from '../../components/ui/Dialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { useLatestRequest } from '../../hooks/useLatestRequest';
 import { LIVE } from '../../hooks/liveResources';
 
 const COLOR: Record<ResultadoLectura, 'success' | 'warning' | 'error' | 'info' | 'default'> = {
@@ -55,14 +56,18 @@ export const TomaDialog = ({ tomaId, areas, onClose }: Props) => {
   const [changed, setChanged] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
+  const latest = useLatestRequest();
   const cargar = useCallback(async () => {
+    const isLatest = latest();
     if (tomaId == null) return;
     try {
-      setToma(await inventarioService.toma(tomaId));
+      const toma = await inventarioService.toma(tomaId);
+      // Mientras se leen códigos llegan varias recargas: la más vieja no deshace el avance de la más reciente.
+      if (isLatest()) setToma(toma);
     } catch (err) {
-      enqueueSnackbar(getApiErrorMessage(err, t('common.error_loading')), { variant: 'error' });
+      if (isLatest()) enqueueSnackbar(getApiErrorMessage(err, t('common.error_loading')), { variant: 'error' });
     }
-  }, [enqueueSnackbar, t, tomaId]);
+  }, [enqueueSnackbar, latest, t, tomaId]);
   useLiveRefresh(cargar, { resources: [...LIVE.equipos, ...LIVE.ubicaciones] });
 
   useEffect(() => {

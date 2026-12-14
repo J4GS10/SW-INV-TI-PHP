@@ -15,6 +15,7 @@ import { PageHeader, DataTableShell, StatusChip } from '../../components/ui';
 import type { StatusVariant } from '../../components/ui';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { useLatestRequest } from '../../hooks/useLatestRequest';
 import { LIVE } from '../../hooks/liveResources';
 const estadoChip = (estado: string, t: TFunction) => {
     const map: Record<string, { variant: StatusVariant; label: string }> = {
@@ -34,18 +35,26 @@ export const WarrantiesPage = () => {
     const [loading, setLoading] = useState(true);
     const [dias, setDias] = useState(90);
     const [soloAlertas, setSoloAlertas] = useState(false);
+    const latest = useLatestRequest();
     const load = useCallback(async () => {
+        const isLatest = latest();
         setLoading(true);
         try {
-            setItems(await procurementService.garantias(dias, soloAlertas));
+            const data = await procurementService.garantias(dias, soloAlertas);
+            // Una respuesta que llega tarde (recarga en vivo, filtro cambiado) no pisa la más reciente.
+            if (!isLatest())
+                return;
+            setItems(data);
         }
         catch {
-            enqueueSnackbar(t('common.error_loading'), { variant: 'error' });
+            if (isLatest())
+                enqueueSnackbar(t('common.error_loading'), { variant: 'error' });
         }
         finally {
-            setLoading(false);
+            if (isLatest())
+                setLoading(false);
         }
-    }, [dias, enqueueSnackbar, soloAlertas, t]);
+    }, [dias, enqueueSnackbar, latest, soloAlertas, t]);
     useEffect(() => { load(); }, [load]);
     useLiveRefresh(load, { resources: [...LIVE.compras, ...LIVE.equipos] });
     const [notifying, setNotifying] = useState(false);

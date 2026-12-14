@@ -30,6 +30,7 @@ import { personService } from './personService';
 import type { PersonaResumen } from '../../types/users';
 import { Dialog } from '../../components/ui/Dialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { useLatestRequest } from '../../hooks/useLatestRequest';
 import { LIVE } from '../../hooks/liveResources';
 import { useSedes } from '../../hooks/useSedes';
 import { useFilePreview } from '../../components/file-preview/file-preview-context';
@@ -74,13 +75,17 @@ export const PersonFilePage = () => {
   const [disponibles, setDisponibles] = useState<LicenciaDisponible[]>([]);
   const [elegidas, setElegidas] = useState<number[]>([]);
 
+  const latest = useLatestRequest();
   const cargar = useCallback(async () => {
+    const isLatest = latest();
     if (!personaId) return;
     try {
       const [f, p] = await Promise.all([
         client.get<Ficha>(`/productividad/personas/${personaId}/ficha`).then((r) => r.data),
         personService.get(personaId),
       ]);
+      // Al pasar a la ficha de otra persona, la respuesta de la anterior no reemplaza a la nueva.
+      if (!isLatest()) return;
       // Un duplicado ya unido: sus datos y su historial están en la ficha de la persona que quedó.
       if (p.PER_Merged_Into) {
         navigate(`/empleados/${p.PER_Merged_Into}`, { replace: true });
@@ -91,10 +96,11 @@ export const PersonFilePage = () => {
       agregarReciente({ tipo: 'persona', id: personaId, titulo: f.persona.nombre, subtitulo: f.persona.PER_Email_Corporativo,
         ruta: `/empleados/${personaId}` });
     } catch (err) {
+      if (!isLatest()) return;
       enqueueSnackbar(getApiErrorMessage(err, t('common.error_loading')), { variant: 'error' });
       navigate('/empleados', { replace: true });
     }
-  }, [personaId, agregarReciente, enqueueSnackbar, t, navigate]);
+  }, [personaId, agregarReciente, enqueueSnackbar, latest, t, navigate]);
   useLiveRefresh(cargar, { resources: [...LIVE.personas, ...LIVE.equipos, ...LIVE.software] });
 
   useEffect(() => { void Promise.resolve().then(cargar); }, [cargar]);

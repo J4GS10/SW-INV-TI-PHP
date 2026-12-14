@@ -14,6 +14,7 @@ import { locationService } from './locationService';
 import { useConfirm } from '../../components/confirm-context';
 import { Dialog } from '../../components/ui/Dialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { useLatestRequest } from '../../hooks/useLatestRequest';
 import { LIVE } from '../../hooks/liveResources';
 import { withRowVersion } from '../../api/rowVersion';
 import { CURRENCIES, CURRENCY_LABEL_KEY } from '../../utils/currency';
@@ -116,22 +117,29 @@ export const LocationsPage = () => {
     const [currency, setCurrency] = useState('');
     const meta = LEVEL_META[currentLevel];
     const api = apiByLevel[currentLevel];
+    const latestItems = useLatestRequest();
     const loadItems = useCallback(async () => {
+        const isLatest = latestItems();
         setLoading(true);
         try {
             const parentId = breadcrumbs.length > 0 ? breadcrumbs[breadcrumbs.length - 1].id : 0;
             const data = currentLevel === 'PAIS'
                 ? await api.list()
                 : await api.list(parentId);
+            // Al bajar o subir de nivel, la respuesta del nivel anterior no reemplaza a la del nuevo.
+            if (!isLatest())
+                return;
             setItems(data);
         }
         catch {
-            enqueueSnackbar(t('common.error_loading'), { variant: 'error' });
+            if (isLatest())
+                enqueueSnackbar(t('common.error_loading'), { variant: 'error' });
         }
         finally {
-            setLoading(false);
+            if (isLatest())
+                setLoading(false);
         }
-    }, [api, breadcrumbs, currentLevel, enqueueSnackbar, t]);
+    }, [api, breadcrumbs, currentLevel, enqueueSnackbar, latestItems, t]);
     useEffect(() => { loadItems(); }, [loadItems]);
     useLiveRefresh(loadItems, { resources: [...LIVE.ubicaciones] });
     const navigateInto = (item: LocationItem) => {

@@ -9,6 +9,7 @@ import type { HistorialLicencia, Licencia } from '../../types/software';
 import { formatDate } from '../../utils/dates';
 import { Dialog } from '../../components/ui/Dialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { useLatestRequest } from '../../hooks/useLatestRequest';
 import { LIVE } from '../../hooks/liveResources';
 
 interface Props {
@@ -24,17 +25,21 @@ export const LicenseHistoryDialog = ({ licencia, titulo, onClose }: Props) => {
   const [filas, setFilas] = useState<HistorialLicencia[]>([]);
   const [cargando, setCargando] = useState(false);
 
+  const latest = useLatestRequest();
   const cargar = useCallback(async () => {
+    const isLatest = latest();
     if (!licencia) return;
     setCargando(true);
     try {
-      setFilas(await softwareService.historialLicencia(licencia.LIC_Licencia));
+      const filas = await softwareService.historialLicencia(licencia.LIC_Licencia);
+      // Al abrir otra licencia, la respuesta de la anterior no reemplaza a la nueva.
+      if (isLatest()) setFilas(filas);
     } catch (err) {
-      enqueueSnackbar(getApiErrorMessage(err, t('common.error_loading')), { variant: 'error' });
+      if (isLatest()) enqueueSnackbar(getApiErrorMessage(err, t('common.error_loading')), { variant: 'error' });
     } finally {
-      setCargando(false);
+      if (isLatest()) setCargando(false);
     }
-  }, [licencia, enqueueSnackbar, t]);
+  }, [licencia, enqueueSnackbar, latest, t]);
 
   useEffect(() => { cargar(); }, [cargar]);
   useLiveRefresh(cargar, { resources: [...LIVE.software] });

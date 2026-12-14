@@ -10,6 +10,7 @@ import { PersonaResumen } from '../../types/users';
 import { SectionCard } from '../../components/ui';
 import { Dialog } from '../../components/ui/Dialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { useLatestRequest } from '../../hooks/useLatestRequest';
 import { LIVE } from '../../hooks/liveResources';
 interface Props {
     open: boolean;
@@ -25,21 +26,28 @@ export const OffboardingDialog = ({ open, persona, onClose, onCompleted }: Props
     const [submitting, setSubmitting] = useState(false);
     const [desactivarUsuario, setDesactivarUsuario] = useState(true);
     const [confirmed, setConfirmed] = useState(false);
+    const latest = useLatestRequest();
     const loadActivos = useCallback(async () => {
+        const isLatest = latest();
         if (!persona || !open)
             return;
         setConfirmed(false);
         setLoading(true);
         try {
-            setActivos(await personService.asignacionesVigentes(persona.PER_Persona));
+            const activos = await personService.asignacionesVigentes(persona.PER_Persona);
+            // Al cambiar de persona, la respuesta de la anterior no reemplaza a la nueva.
+            if (isLatest())
+                setActivos(activos);
         }
         catch {
-            setActivos([]);
+            if (isLatest())
+                setActivos([]);
         }
         finally {
-            setLoading(false);
+            if (isLatest())
+                setLoading(false);
         }
-    }, [open, persona]);
+    }, [latest, open, persona]);
     useEffect(() => { loadActivos(); }, [loadActivos]);
     useLiveRefresh(loadActivos, { resources: [...LIVE.equipos, ...LIVE.personas] });
     if (!persona)

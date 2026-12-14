@@ -3,22 +3,27 @@ import { useTranslation } from 'react-i18next';
 import { catalogoService, type CatalogoClave, type CatalogoItem, type MovimientoAplica } from '../api/catalogoService';
 import { catalogCodeLabel, catalogItemLabel } from '../utils/catalogLabels';
 import { useLiveRefresh } from './useLiveRefresh';
+import { useLatestRequest } from './useLatestRequest';
 import { LIVE } from './liveResources';
 
 /** Registros activos de un catálogo (con caché) y una función para recargarlos. */
 export function useCatalogo(clave: CatalogoClave) {
   const [items, setItems] = useState<CatalogoItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const latest = useLatestRequest();
   const reload = useCallback(async () => {
+    const isLatest = latest();
     setLoading(true);
     try {
-      setItems(await catalogoService.listar(clave));
+      const items = await catalogoService.listar(clave);
+      // Una respuesta que llega tarde (recarga en vivo, filtro cambiado) no pisa la más reciente.
+      if (isLatest()) setItems(items);
     } catch {
-      setItems([]);
+      if (isLatest()) setItems([]);
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
-  }, [clave]);
+  }, [clave, latest]);
   useEffect(() => { void reload(); }, [reload]);
   useLiveRefresh(reload, { resources: [...LIVE.catalogos] });
   return { items, loading, reload };
