@@ -213,7 +213,7 @@ Lo que resta, en orden:
    - Ubicaciones repetidas ya existentes en producción: la regla nueva (mismo nombre bajo el mismo padre) solo impide las nuevas; revisar si hay y unirlas.
    - ~~Consumibles: la unidad sale en singular con cantidades («6 unidad»).~~ Corregido el 2026-12-14: `quantityWithUnit` pone en plural y traduce las unidades del sistema («6 unidades», «6 boxes»); las que agrega un usuario se muestran tal cual.
    - ~~`sembrar.php` crea personas de prueba con el usuario como apellido (con «_»)~~. Corregido el 2026-12-14: el apellido sale del usuario, solo con letras (`qa_admin_ti_norte` → `AdminTiNorte`).
-   - Captura `img-errores/lista-metodos.png`: verificar en pantalla que «Métodos de activación» ya muestra sus etiquetas traducidas.
+   - ~~Captura `img-errores/lista-metodos.png`~~: seguía sin corregir. Los 14 campos de «Métodos de activación» (`MAC_Pide_*`, `MAC_Etiqueta_*`) no tenían traducción: los interruptores decían todos «Pide detalle escrito» y los campos mostraban la clave interna. Corregido el 2026-12-14, con una prueba que exige las etiquetas en los tres idiomas (`extrasLabels.test.ts`).
    - `TrazabilidadTest` dio 401 intermitentes en el pasado (sospecha: reloj de WSL y el `iat` del JWT). En Linux no se repitió: suite de integración completa del 2026-12-14 (562 pruebas) sin ningún 401.
 9. **Equipo Windows:** al terminar, borrar la instalación aislada (`docker compose -p inventario-aislado down -v`, imágenes `inventario-php:e2e` e `inventario-frontend:e2e`, carpeta `backend/api/var/qa/aislado`).
 

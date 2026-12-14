@@ -3904,7 +3904,21 @@
             "OIN_Exige_Reemplazo": "Richiede bene sostituito",
             "OIN_Exige_Adjunto": "Richiede documento allegato",
             "OIN_Exige_Donante": "Richiede donatore",
-            "CAC_Condicion": "Condizione del bene"
+            "CAC_Condicion": "Condizione del bene",
+            "MAC_Pide_Usuario": "Chiede utente",
+            "MAC_Etiqueta_Usuario": "Etichetta di «Utente» in questo metodo",
+            "MAC_Pide_Secreto": "Chiede password",
+            "MAC_Etiqueta_Secreto": "Etichetta di «Password» in questo metodo",
+            "MAC_Pide_Serial": "Chiede numero di serie",
+            "MAC_Etiqueta_Serial": "Etichetta di «Numero di serie» in questo metodo",
+            "MAC_Pide_Clave": "Chiede product key",
+            "MAC_Etiqueta_Clave": "Etichetta di «Product key» in questo metodo",
+            "MAC_Pide_Servidor": "Chiede server di licenze",
+            "MAC_Etiqueta_Servidor": "Etichetta di «Server di licenze» in questo metodo",
+            "MAC_Pide_Archivo": "Chiede file di licenza",
+            "MAC_Etiqueta_Archivo": "Etichetta di «File di licenza» in questo metodo",
+            "MAC_Pide_Dispositivo": "Chiede dispositivo",
+            "MAC_Etiqueta_Dispositivo": "Etichetta di «Dispositivo» in questo metodo"
         },
         "applies": {
             "ALL": "Tutti i movimenti",

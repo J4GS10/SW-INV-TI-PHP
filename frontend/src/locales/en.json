@@ -3904,7 +3904,21 @@
             "OIN_Exige_Reemplazo": "Requires replaced asset",
             "OIN_Exige_Adjunto": "Requires attached document",
             "OIN_Exige_Donante": "Requires donor",
-            "CAC_Condicion": "Asset condition"
+            "CAC_Condicion": "Asset condition",
+            "MAC_Pide_Usuario": "Asks for user",
+            "MAC_Etiqueta_Usuario": "Label for “User” in this method",
+            "MAC_Pide_Secreto": "Asks for password",
+            "MAC_Etiqueta_Secreto": "Label for “Password” in this method",
+            "MAC_Pide_Serial": "Asks for serial number",
+            "MAC_Etiqueta_Serial": "Label for “Serial number” in this method",
+            "MAC_Pide_Clave": "Asks for product key",
+            "MAC_Etiqueta_Clave": "Label for “Product key” in this method",
+            "MAC_Pide_Servidor": "Asks for license server",
+            "MAC_Etiqueta_Servidor": "Label for “License server” in this method",
+            "MAC_Pide_Archivo": "Asks for license file",
+            "MAC_Etiqueta_Archivo": "Label for “License file” in this method",
+            "MAC_Pide_Dispositivo": "Asks for device",
+            "MAC_Etiqueta_Dispositivo": "Label for “Device” in this method"
         },
         "applies": {
             "ALL": "All movements",
