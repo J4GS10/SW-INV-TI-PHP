@@ -13,7 +13,7 @@ import { readFileSync } from 'node:fs';
 import { createHmac } from 'node:crypto';
 import JSZip from 'jszip';
 import { test, expect, type APIResponse } from '@playwright/test';
-import { consulta, contextoApi, correos, esperarCorreo, sesionApi, SEDES, sufijo, totp, URL_QA, usuario, type Sesion } from '../soporte';
+import { consulta, contextoApi, correos, esperarCorreo, sesionApi, SEDES, sinMesCerrado, sufijo, totp, URL_QA, usuario, type Sesion } from '../soporte';
 import { altaApi, area, hex, persona, tipoMovimiento, tipoYModelo } from '../datos';
 import { pdfATexto } from '../qr';
 
@@ -332,7 +332,7 @@ async function xlsxCon(modificar: (zip: JSZip) => void): Promise<Buffer> {
   return zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE', compressionOptions: { level: 9 } });
 }
 
-test('Excel hostil en la importación: XXE no lee archivos ni sale a la red; bomba zip se rechaza sin tumbar la API', async () => {
+test('Excel hostil en la importación: XXE no lee archivos ni sale a la red; bomba zip se rechaza sin tumbar la API', async () => sinMesCerrado(async () => {
   test.setTimeout(180_000);
   const xxe = await xlsxCon((zip) => {
     zip.file('xl/sharedStrings.xml', '<?xml version="1.0"?><!DOCTYPE x [<!ENTITY f SYSTEM "file:///etc/passwd"><!ENTITY r SYSTEM "http://canario.qa/xxe">]>'
@@ -355,7 +355,7 @@ test('Excel hostil en la importación: XXE no lee archivos ni sale a la red; bom
   expect(r2.status()).toBeGreaterThanOrEqual(400);
   expect(r2.status()).not.toBe(502);
   expect((await (await contextoApi()).get('/health')).status()).toBe(200);
-});
+}));
 
 test('SSRF: el logo de las actas no se descarga de IP internas ni esquemas locales', async () => {
   const urls = ['http://canario.qa/logo.png', 'http://169.254.169.254/latest/meta-data/', 'http://127.0.0.1:8000/metrics', 'http://minio:9000/',

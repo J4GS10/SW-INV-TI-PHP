@@ -5,7 +5,7 @@
  */
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
-import { consulta, sesionApi, SEDES, sufijo, type Sesion } from '../soporte';
+import { consulta, sesionApi, SEDES, sinMesCerrado, sufijo, type Sesion } from '../soporte';
 import JSZip from 'jszip';
 import { altaApi, area, persona, tipoMovimiento, tipoYModelo } from '../datos';
 import { leerQr, pdfAPng, pdfATexto } from '../qr';
@@ -78,7 +78,7 @@ test('hoja de vida PDF del activo y exportes CSV (BOM UTF-8, encabezado, CRLF) y
   }
 });
 
-test('importación desde Excel: plantilla -> vista previa -> confirmación crea el activo con kardex', async () => {
+test('importación desde Excel: plantilla -> vista previa -> confirmación crea el activo con kardex', async () => sinMesCerrado(async () => {
   const plantilla = await jefe.ctx.get('/api/v1/productividad/importar/activos/plantilla');
   expect(plantilla.status()).toBe(200);
   const ExcelJS = (await import('exceljs')).default;
@@ -106,7 +106,7 @@ test('importación desde Excel: plantilla -> vista previa -> confirmación crea 
     + 'FROM "INV_ACTIVO" a WHERE a."ACT_Serie_Fabricante" = :s', { s: serie });
   expect(bd).toHaveLength(1);
   expect(Number(bd[0].K)).toBeGreaterThanOrEqual(1);
-});
+}));
 
 test('adjuntos en MinIO: subida, listado, descarga idéntica; un técnico de otra sede no lo descarga', async () => {
   const activo = await altaApi(jefe, cat.modelo, cat.tipo);

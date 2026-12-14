@@ -125,6 +125,13 @@ export async function conCerrojo<T>(nombre: string, fn: () => Promise<T>, huerfa
   try { return await fn(); } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
+/**
+ * La importación de Excel solo existe mientras ningún mes está cerrado (IMPORT_ONLY_BEFORE_FIRST_CLOSE, en todas las
+ * sedes). La prueba que cierra y reabre un mes y las que importan se turnan con este cerrojo.
+ */
+// Margen de 5 minutos antes de darlo por huérfano: la prueba del Excel hostil (bomba zip) tarda hasta 3.
+export const sinMesCerrado = <T>(fn: () => Promise<T>): Promise<T> => conCerrojo('cierre-mensual', fn, 300_000);
+
 // --- Mailpit ---
 interface MensajeMailpit { ID: string; Subject: string; Created: string; To: { Address: string }[] }
 

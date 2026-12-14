@@ -20,6 +20,8 @@ test('fijar un mínimo y ver el aviso en la campana', async ({ page }) => {
 
   await iniciarSesionUi(page, 'qa_avisos_tecnico');
   await irA(page, '/consumibles');
+  // Como lo haría la persona: lo busca (la lista pagina y la base de pruebas acumula consumibles de otras corridas).
+  await page.getByPlaceholder('Buscar', { exact: true }).fill(nombre);
   await page.getByRole('button', { name: `Mínimos y avisos: ${nombre}` }).click();
   const dialogo = page.getByRole('dialog', { name: new RegExp(`Mínimos y avisos de ${nombre}`) });
   await dialogo.getByLabel('Stock objetivo').fill('20');

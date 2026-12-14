@@ -154,7 +154,7 @@ Desde `backend/` (todo corre en contenedores; nada toca producción salvo lo mar
 | `AISLADO=SI MANTENER=SI bash herramientas/qa/e2e.sh --project=chromium` | Pantallas (`pruebas/ui`). También `firefox`, `webkit`, `movil-android`, `movil-iphone` | variable |
 | `bash herramientas/qa/sql_aislado.sh "SELECT …;"` | SQL en la instalación aislada (`COMO=APP` para pasar por VPD) | — |
 | `node herramientas/qa/e2e/cobertura_rutas.mjs api/var/qa/evidencia/e2e/registros/rutas.json api/var/qa/evidencia/e2e/registros/api_*.log` | Qué rutas de la API ejercitó la suite de navegador | — |
-| `cd ../frontend && bash test-support/run.sh` | tsc, ESLint y Vitest (177) | 2–4 min |
+| `cd ../frontend && bash test-support/run.sh` | tsc, ESLint y Vitest (183) | 2–4 min |
 | `CONFIRMAR=SI bash herramientas/pruebas_produccion.sh`, `CONFIRMAR=SI bash herramientas/qa/e2e.sh` | **Contra producción**: la detienen, respaldan y restauran. Solo en el equipo de producción y con permiso | — |
 
 Evidencia de la suite de navegador: `backend/api/var/qa/evidencia/e2e/` (capturas, `error-context.md`, trazas,
@@ -191,12 +191,13 @@ Validación del 2026-12-14 (todo en la instalación aislada, sin tocar producci�
 | Navegador, tanda 1 (`api`, `recorrido`, `usuario`) | **82 en verde, 0 fallas**, 3 omitidas (límites, ver abajo). 260 de 422 rutas ejercitadas |
 | Navegador, tanda 2 (`chromium`, `firefox`, `webkit`, `movil-android`, `movil-iphone`), en Linux el 2026-12-14 | **133 en verde** tras las correcciones de abajo |
 | Límites de peticiones con los valores de producción (`limites.spec.ts`), en la instalación aislada | **4 en verde** |
+| Cobertura (2026-12-14): reportes, contabilidad y documentos como usuario común (`usuario/reportes.spec.ts`), lote en paralelo con Chromium | **64 en verde** (3 workers); **293 de 422 rutas** ejercitadas (antes 281) |
 
 Lo que resta, en orden:
 
 1. ~~**Suite de navegador, tanda 2**~~ **Hecho el 2026-12-14 en Linux** (ver «Tanda 2» abajo).
 2. ~~**Pruebas de límites**~~ **Hecho el 2026-12-14:** `AISLADO=SI QA_LIMITES=produccion bash herramientas/qa/e2e.sh --project=api pruebas/api/limites.spec.ts` (6 min). La prueba esperaba el diseño anterior al 2026-12-09 (5 intentos por IP); ahora comprueba el vigente: 5 por cuenta e IP sin bloquear a otra cuenta de la misma IP, 30 por IP al rociar contraseñas y 100 por usuario en la API, también en ráfagas concurrentes. 4 en verde, con los límites exactos (5/40, 30/60 y 100/160 atendidas).
-3. **Cobertura de rutas:** 162 rutas sin ejercitar. Prioridad: reportes, contabilidad, exportes y documentos. Agregar pruebas como usuario común.
+3. ~~**Cobertura de rutas**~~ **Hecho el 2026-12-14** (ver «Cobertura como usuario común» abajo). Quedan 129 rutas sin una respuesta correcta en la suite de navegador; ninguna de la prioridad (reportes, contabilidad, exportes, documentos). `GET /export/auditoria.csv` no la usa ninguna pantalla (la auditoría exporta por `/gov/auditoria.csv`): decidir si se retira.
 4. **Suite de integración completa**, una vez (`bash herramientas/pruebas.sh`).
 5. **Desplegar** en producción lo de este corte (pedir permiso): trae las migraciones `Version20261219000000` (personas: historial laboral y documento por país), `Version20261219100000` (`FIN_ASSET_TRANSFER`, precio acordado) y `Version20261220000000` (`ROW_VERSION` en tipos de movimiento). Se hace en el equipo de producción con Wi-Fi y sin cable (`bash herramientas/desplegar.sh`).
 6. **Fase D, bloque 4:** pantalla de calidad de datos por responsable (Compras: proveedores; ADMIN_TI: el resto; técnicos: series, características, IP fuera de rango y extensiones sin aparato en sus sedes), botón «Son distintos» con lista de descartados, y apartado en el resumen semanal (`WeeklyDigest`). Criterio único: `NameSimilarity`.
@@ -216,6 +217,36 @@ Lo que resta, en orden:
 - **`e2e.sh` en Linux:** Docker Engine aplica los permisos de lo montado (Docker Desktop no): Playwright corría como `pwuser` (1001) y no podía leer la siembra (carpeta 0700) ni escribir la evidencia. Ahora, fuera de Git Bash, corre con el uid del equipo y copia las pruebas a `/tmp/e2e`.
 - **Pruebas corregidas:** Compras entra al Centro de catálogos desde la fase A (solo sus orígenes del ingreso; la prueba ahora lo comprueba); avisos esperaba la URL en vez de la marca de leído; navegación tomaba la instantánea y buscaba errores en la pantalla anterior (`networkidle` no espera nada en una SPA: ahora espera las migas de la pantalla); `login.spec` abría dos sesiones TOTP de `qa_superadmin` sin necesidad.
 - Con varios navegadores a la vez, las pruebas que entran como `qa_superadmin` hacen fila por su TOTP (un paso de 30 s por inicio): para repetir solo `login.spec` y `navegacion.spec` en los cinco, usar `--workers=1`.
+
+### Cobertura como usuario común (2026-12-14)
+
+Nueva `pruebas/usuario/reportes.spec.ts`: cada trabajo con clics y con el rol que lo hace, comprobando pantalla, archivo y Oracle.
+Compras crea, corrige y desactiva una categoría contable; el técnico cuenta una toma por área, anota y marca como localizado un
+faltante (no ve «Baja» ni «Descargar reporte»); TI pide la baja del otro faltante (queda pendiente de otro administrador) y descarga
+el reporte CSV de la toma; el técnico saca una sola acta (PDF) de dos entregas; TI cierra el mes anterior (la importación se bloquea),
+baja el Excel y lo reabre con motivo (queda en el historial); solo TI ve completo un DPI (`no-store`, auditado sin el número) y el
+auditor lo encuentra en Auditoría y lo exporta (el CSV tampoco lleva el número). `usuario/personas.spec.ts` revisa además el PDF del
+informe de traslado. Cuenta nueva en la siembra: `qa_reportes_ti` (TOTP propio). El cierre de mes y las dos pruebas de importación se
+turnan con el cerrojo `sinMesCerrado` (`soporte.ts`): un mes cerrado bloquea la importación en todas las sedes.
+
+Defectos reales corregidos, cada uno con su prueba:
+
+- **Reporte CSV de la toma:** la columna «Área» traía el número interno del área. Ahora lleva su ruta legible
+  (Edificio › Piso › Área) en el idioma pedido (`ReportesCsv::toma`, `ArchivosTest::testLicenciasYReporteDeTomaEnCsv`).
+- **Tablas (`DataTableShell`):** cada recarga cambiaba las filas por el esqueleto de carga, así que una actualización en vivo cerraba
+  el menú o el diálogo que la persona tenía abierto sobre una fila. Ahora el esqueleto es solo para la primera carga; al recargar se
+  conservan las filas con una barra fina y `aria-busy` (`DataTableShell.test.tsx`).
+- **Empleados, Departamentos y Usuarios se vaciaban en horas de trabajo:** se recargaban con *cualquier* cambio del sistema y sus
+  listas tienen un límite propio (20, 10 y 30 por minuto): con actividad, 429 y la lista vacía. Ahora solo recargan con lo que las
+  cambia (`org`, `trazabilidad`, `aprobaciones`, `me/`).
+- **Respuestas tardías que pisaban a las nuevas** en Consumibles, Proveedores, Trazabilidad (custodia, resumen, motivos, kardex),
+  kits y elementos de catálogo y credenciales de software: se guardaba la respuesta antes de comprobar que fuera la última pedida;
+  con otro filtro o una recarga de por medio, quedaban datos viejos o de otros filtros (`ConsumablesPage.test.tsx`).
+
+Pruebas corregidas (no eran defectos): el alta no ubica un equipo (se ubica al entregarlo); el reporte de la toma lista solo las
+excepciones; el acta identifica los equipos por host y serie (formato de la empresa); cerrar el mes responde 201; Chromium entrega a
+Playwright el cuerpo de un CSV ya decodificado, sin BOM (se comprueba el archivo descargado); la lista de categorías y la de
+consumibles paginan y la base aislada acumula datos de otras corridas (la prueba busca o desactiva lo suyo).
 
 ### Corregido en este corte (2026-12-11 a 2026-12-14)
 

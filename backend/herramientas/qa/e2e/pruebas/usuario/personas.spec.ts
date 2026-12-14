@@ -6,6 +6,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { SEDES, consulta, ejecutar, iniciarSesionUi, irA, sesionApi, sufijo, usuario, type Sesion } from '../soporte';
 import { altaApi, area, hex, persona, tipoMovimiento, tipoYModelo, uuid } from '../datos';
+import { pdfATexto } from '../qr';
 
 test.describe.configure({ mode: 'serial' });
 test.setTimeout(240_000);
@@ -166,6 +167,19 @@ test('cambio de país: un equipo se queda y otro pasa con el precio acordado, qu
   await d.getByLabel(new RegExp(pasa.ACT_Codigo_Interno)).first().check();
   await d.getByRole('combobox', { name: /^Área donde quedan/ }).click();
   await pagina.getByRole('option').first().click();
+  // Antes de acordar el precio, las sedes miran el informe de traslado: costo, depreciación, valor neto y custodios.
+  const informe = pagina.waitForResponse((r) => r.url().includes('/api/v1/accounting/transfer-report'));
+  await d.getByRole('button', { name: 'Ver informe' }).click();
+  const pdf = await informe;
+  expect(pdf.status()).toBe(200);
+  expect(pdf.headers()['content-type']).toContain('application/pdf');
+  const texto = await pdfATexto(await pdf.body());
+  expect(texto).toContain(pasa.ACT_Codigo_Interno);
+  expect(texto, 'solo los equipos marcados para pasar').not.toContain(queda.ACT_Codigo_Interno);
+  expect(texto, 'el precio acordado, con su moneda').toMatch(/1200\.00\s+USD/);
+  const visor = pagina.getByRole('dialog', { name: /Informe de traslado/ });
+  await expect(visor).toBeVisible();
+  await visor.getByRole('button', { name: 'Cerrar' }).click();
   // Sin precio acordado no se confirma.
   await expect(confirmar).toBeDisabled();
   await d.getByRole('combobox', { name: new RegExp(`^Precio acordado de ${pasa.ACT_Codigo_Interno}`) }).click();

@@ -89,6 +89,7 @@ $plan = [
     'qa_catalogos_ti' => ['ADMIN_TI', false, ['A'], 'TOTP', false], // centro de catálogos: cuenta propia (el TOTP de una cuenta se usa de a uno)
     'qa_visor_ti' => ['ADMIN_TI', false, ['A'], 'TOTP', false], // visor de archivos: cuenta propia
     'qa_entrega_ti' => ['ADMIN_TI', false, ['A'], 'TOTP', false], // entrega con persona y área creadas en línea: cuenta propia
+    'qa_reportes_ti' => ['ADMIN_TI', false, ['A'], 'TOTP', false], // reportes, cierre del mes y documento de identidad: cuenta propia
     'qa_escaner' => ['ESCANER', false, ['A'], 'TOTP', false], // teléfono de bodega: ve y cambia solo con el código de un técnico
     'qa_tecnico_codigo' => ['TECNICO', false, ['A'], 'TOTP', false], // técnico que autoriza en el escáner con su código
     'qa_avisos_tecnico' => ['TECNICO', false, ['A'], null, false], // mínimos y avisos (mejora 11): su campana y sus preferencias
