@@ -194,17 +194,21 @@ Validación del 2026-12-14 (todo en la instalación aislada, sin tocar producci�
 | Navegador, tanda 2 (`chromium`, `firefox`, `webkit`, `movil-android`, `movil-iphone`), en Linux el 2026-12-14 | **133 en verde** tras las correcciones de abajo |
 | Límites de peticiones con los valores de producción (`limites.spec.ts`), en la instalación aislada | **4 en verde** |
 | Cobertura (2026-12-14): reportes, contabilidad y documentos como usuario común (`usuario/reportes.spec.ts`), lote en paralelo con Chromium | **64 en verde** (3 workers); **293 de 422 rutas** ejercitadas (antes 281) |
+| Integración completa (`pruebas.sh`), 2026-12-14, con bodega por sede | **562 pruebas**: 2 fallas, ambas de pruebas que esperaban la regla vieja; corregidas y en verde (`ActivosTest`, `ArchivosTest`, `BodegasTest`: 23) |
+| Navegador con base limpia (2026-12-14, tras todas las mejoras) | Tanda 1: **85 en verde**, 2 fallas corregidas y repetidas en verde (13). Tanda 2: **133 en verde**, 0 fallas. **297 de 422 rutas** ejercitadas |
 
 Lo que resta, en orden:
 
 1. ~~**Suite de navegador, tanda 2**~~ **Hecho el 2026-12-14 en Linux** (ver «Tanda 2» abajo).
 2. ~~**Pruebas de límites**~~ **Hecho el 2026-12-14:** `AISLADO=SI QA_LIMITES=produccion bash herramientas/qa/e2e.sh --project=api pruebas/api/limites.spec.ts` (6 min). La prueba esperaba el diseño anterior al 2026-12-09 (5 intentos por IP); ahora comprueba el vigente: 5 por cuenta e IP sin bloquear a otra cuenta de la misma IP, 30 por IP al rociar contraseñas y 100 por usuario en la API, también en ráfagas concurrentes. 4 en verde, con los límites exactos (5/40, 30/60 y 100/160 atendidas).
 3. ~~**Cobertura de rutas**~~ **Hecho el 2026-12-14** (ver «Cobertura como usuario común» abajo). Quedan 129 rutas sin una respuesta correcta en la suite de navegador; ninguna de la prioridad (reportes, contabilidad, exportes, documentos). `GET /export/auditoria.csv`, que ninguna pantalla usaba, se retiró el 2026-12-14 (queda `/gov/auditoria.csv`).
-4. **Suite de integración completa**, una vez (`bash herramientas/pruebas.sh`). Mejoras del 2026-12-14 hechas antes de correrla, a pedido del usuario:
+4. ~~**Suite de integración completa**~~ **Hecho el 2026-12-14** (ver la tabla). Mejoras del 2026-12-14 hechas antes de correrla, a pedido del usuario:
    - Recarga en vivo filtrada: cada pantalla declara qué cambios le importan (`hooks/liveResources.ts`), y las consultas por POST marcadas `#[SoloLectura]` ya no se anuncian.
    - Ninguna respuesta vieja reemplaza a la más reciente (`useLatestRequest`). Una prueba lo exige en toda pantalla con recarga en vivo.
    - Búsqueda de personas en el servidor (`GET /org/personas/buscar`) al unir personas, entregar equipos o puestos, dar salida a consumibles y elegir el responsable de un área.
    - Montos de los PDF con el formato del idioma (`FormatoLocal::montoLegible`).
+   - Una carga que seguía en curso ya no deshace lo que la persona acaba de guardar: al cerrar el mes recién elegida la sede, la pantalla volvía a mostrarlo abierto (defecto real, hallado por `reportes.spec.ts`). Corregido también al reabrir, al cerrar una toma, en componentes y en alta disponibilidad; `liveRefreshGuard.test.ts` lo exige.
+   - Cada corrida aislada empieza con la base vacía (`REUSAR=SI` reutiliza la que quedó).
    - **Bodega por sede**: ningún equipo queda sin área y el de uso general exige responsable (ver [arquitectura](ARQUITECTURA.md#dónde-está-cada-equipo-bodega-persona-o-área)). Migración `Version20261221000000`; prueba `BodegasTest`. Las áreas no tienen jefe registrado, así que el responsable se elige a mano.
 5. **Desplegar** en producción lo de este corte (pedir permiso): trae las migraciones `Version20261219000000` (personas: historial laboral y documento por país), `Version20261219100000` (`FIN_ASSET_TRANSFER`, precio acordado) y `Version20261220000000` (`ROW_VERSION` en tipos de movimiento) y `Version20261221000000` (equipos sin área a la bodega de su sede). Se hace en el equipo de producción con Wi-Fi y sin cable (`bash herramientas/desplegar.sh`).
 6. **Fase D, bloque 4:** pantalla de calidad de datos por responsable (Compras: proveedores; ADMIN_TI: el resto; técnicos: series, características, IP fuera de rango y extensiones sin aparato en sus sedes), botón «Son distintos» con lista de descartados, y apartado en el resumen semanal (`WeeklyDigest`). Criterio único: `NameSimilarity`.
