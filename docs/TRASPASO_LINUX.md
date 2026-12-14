@@ -190,11 +190,12 @@ Validación del 2026-12-14 (todo en la instalación aislada, sin tocar producci�
 | Integración: Ubicación, Red, Trazabilidad, Catálogos | En verde tras los cambios |
 | Navegador, tanda 1 (`api`, `recorrido`, `usuario`) | **82 en verde, 0 fallas**, 3 omitidas (límites, ver abajo). 260 de 422 rutas ejercitadas |
 | Navegador, tanda 2 (`chromium`, `firefox`, `webkit`, `movil-android`, `movil-iphone`), en Linux el 2026-12-14 | **133 en verde** tras las correcciones de abajo |
+| Límites de peticiones con los valores de producción (`limites.spec.ts`), en la instalación aislada | **4 en verde** |
 
 Lo que resta, en orden:
 
 1. ~~**Suite de navegador, tanda 2**~~ **Hecho el 2026-12-14 en Linux** (ver «Tanda 2» abajo).
-2. **Pruebas de límites** (`pruebas/api/limites.spec.ts`): necesitan `QA_LIMITES=produccion`; ver cómo darlas en la instalación aislada.
+2. ~~**Pruebas de límites**~~ **Hecho el 2026-12-14:** `AISLADO=SI QA_LIMITES=produccion bash herramientas/qa/e2e.sh --project=api pruebas/api/limites.spec.ts` (6 min). La prueba esperaba el diseño anterior al 2026-12-09 (5 intentos por IP); ahora comprueba el vigente: 5 por cuenta e IP sin bloquear a otra cuenta de la misma IP, 30 por IP al rociar contraseñas y 100 por usuario en la API, también en ráfagas concurrentes. 4 en verde, con los límites exactos (5/40, 30/60 y 100/160 atendidas).
 3. **Cobertura de rutas:** 162 rutas sin ejercitar. Prioridad: reportes, contabilidad, exportes y documentos. Agregar pruebas como usuario común.
 4. **Suite de integración completa**, una vez (`bash herramientas/pruebas.sh`).
 5. **Desplegar** en producción lo de este corte (pedir permiso): trae las migraciones `Version20261219000000` (personas: historial laboral y documento por país), `Version20261219100000` (`FIN_ASSET_TRANSFER`, precio acordado) y `Version20261220000000` (`ROW_VERSION` en tipos de movimiento). Se hace en el equipo de producción con Wi-Fi y sin cable (`bash herramientas/desplegar.sh`).
