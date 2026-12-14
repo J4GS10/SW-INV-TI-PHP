@@ -1,8 +1,10 @@
 # Estado del trabajo
 
-Corte del 2026-12-10. Aquí va lo de la última tanda de trabajo y cómo retomarla. Lo siguiente es la [fase D](FASE_D.md).
+Corte del 2026-12-14. Aquí va lo de la última tanda de trabajo y cómo retomarla. Lo siguiente es la [fase D](FASE_D.md). Para seguir en otro equipo (Linux), ver el [traspaso](TRASPASO_LINUX.md), que tiene los pendientes en orden y el prompt de arranque.
 
 ## Dónde está el sistema
+
+- **Fase D, bloque 3 y validación por la interfaz (2026-12-11 a 2026-12-14, sin desplegar):** unir personas, cambio de país y traslado de equipos con precio acordado guardado (`FIN_ASSET_TRANSFER`), y el correo de quien tiene cuenta solo desde «Usuarios y accesos». Suite de navegador nueva como usuario común (`pruebas/usuario`, `pruebas/api/crud.spec.ts`) contra una instalación aislada (`AISLADO=SI`, `qa/aislado.sh`): tanda 1 en verde (82 pruebas). Defectos reales que encontró y quedaron corregidos: filas equivocadas de Oracle 21c con `<> :bind` (`_b_tree_bitmap_plans` en la sesión), ubicaciones repetidas bajo el mismo padre, costos de mantenimiento visibles y editables para el técnico y total en cero al cerrar, tipos de movimiento sin `ROW_VERSION` (`Version20261220000000`), tipos de activo sin uso imposibles de quitar, casillas de selección sin acciones para Consulta y el campo de costo del ticket. Detalle y pendientes: [traspaso](TRASPASO_LINUX.md#8-pendientes).
 
 - **Fase D, bloques 1 y 2 (2026-12-10, desplegado):** intercambio de hostname con su rastro en el kardex, y unión de proveedores (Compras) y de modelos (ADMIN_TI) con vista previa: lo que se mueve, los datos distintos, campo por campo, y lo que impide unir. Marcas y catálogo técnico usan el mismo diálogo. El registro absorbido se archiva y apunta al destino (`Version20261218000000`); no se puede deshacer. Suite completa contra Oracle en verde, en cuatro grupos. Faltan personas y la pantalla de calidad de datos ([fase D](FASE_D.md)).
 - **Flujo del backend en GitHub (2026-12-10):** fallaba porque `composer install` arrancaba la aplicación en `dev`, sin `SECRET_KEY`. Ahora instala con `APP_ENV=test`. Se comprobó con una simulación en un Linux limpio; falta verlo en GitHub tras el push.

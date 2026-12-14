@@ -1,0 +1,244 @@
+# Traspaso a un equipo Linux
+
+Corte del 2026-12-14. Esta guía basta para clonar el proyecto en un equipo Linux con más recursos y seguir trabajando
+como en el equipo Windows donde se hizo hasta ahora: qué es el sistema, cómo está armado, qué hace falta instalar
+(incluido graphify), cómo se prueba, qué reglas de trabajo siguen vigentes y qué queda pendiente. Al final está el
+**prompt** para empezar la siguiente sesión de Claude Code.
+
+## 1. Qué es y dónde está
+
+Inventario de equipos de TI para varias sedes y países: ingreso a bodega (Compras registra, TI clasifica), custodia y
+movimientos, mantenimiento, licencias y software, consumibles, red y extensiones, tomas físicas, cierre mensual,
+valor contable y traslados entre países, todo con trazabilidad por kardex encadenado. Interfaz en español, inglés e
+italiano.
+
+| Pieza | Tecnología |
+|---|---|
+| API (`backend/api`) | PHP 8.5, Symfony 8.1, FrankenPHP, Doctrine DBAL con OCI8 (sin ORM) |
+| Base de datos | **Oracle Database 21c XE, y solo Oracle** (VPD, ROW ARCHIVAL, disparadores, Data Pump) |
+| Frontend (`frontend`) | React 19, MUI 7, TypeScript, Vite, notistack, i18next |
+| Servicios | Caddy, Nginx, Redis, MinIO, Mercure, worker de Symfony Scheduler/Messenger |
+| Pruebas | PHPUnit (unitarias e integración contra Oracle real), PHPStan nivel 8, Vitest, ESLint, Playwright |
+| Despliegue | Docker Compose; `backend/herramientas/desplegar.sh` |
+
+- Repositorio: `https://github.com/J4GS10/SW-INV-TI-PHP`, rama `main`. Las versiones anteriores (Python/Oracle y PostgreSQL) son otros repositorios y no se usan.
+- **Producción** corre hoy en el equipo Windows original con Docker Desktop (proyecto compose `inventario`, `https://<IP de Wi-Fi del equipo>`). Es el **único entorno**: no hay QA. El equipo Linux es para **desarrollar y probar**, no para producción, salvo que se decida migrarla (ver la sección 8).
+
+## 2. Lo que hay en el repositorio
+
+```
+README.md                     comandos de despliegue y pruebas
+docs/ARQUITECTURA.md          diseño completo: piezas, seguridad, modelo de datos, flujos, cómo leer el código  ← leer primero
+docs/ESTADO.md                bitácora del trabajo hecho, por fecha
+docs/FASE_D.md                fase en curso (unir duplicados, cambio de país, calidad de datos)
+docs/PRUEBAS_POR_ROL.md       cuentas de prueba y qué debe ver cada rol
+docs/PUESTA_EN_MARCHA.md      instalar en un servidor nuevo
+docs/INSTALACION_CLIENTE.md, PUBLICAR_VERSION.md, VERSIONES.md, MANUAL_OPERACION.md, DNS_ACTIVE_DIRECTORY.md, GLOSARIO.md
+backend/api/src               código de la API (ver «Diseño» abajo)
+backend/api/migrations        migraciones de Doctrine con SQL explícito (una por cambio de esquema)
+backend/api/tests             Unit/ (sin base) e Integracion/ (Oracle real)
+backend/deploy                docker-compose.yml, Caddyfile, .env.example (los .env reales NO se versionan)
+backend/docker                Dockerfile de la API (etapas dev, prod)
+backend/herramientas          desplegar, pruebas, verificar, instalación, respaldos, ventana de producción
+backend/herramientas/qa       suite de navegador (e2e.sh, aislado.sh, e2e/ con Playwright), carga, siembra
+frontend/src                  features/<módulo>, components/, hooks/, locales/{es,en,it}.json
+img-errores/                  capturas de defectos reportados (lista-metodos.png: etiquetas sin traducir en
+                              «Métodos de activación»; parece corregido, ver pendientes)
+```
+
+No se versionan (`.gitignore`): `backend/deploy/.env`, `.env.php` y demás secretos, `backend/api/var/` (evidencias,
+instalación aislada), `vendor/`, `node_modules/`, `dist/` y `graphify-out/` (se regenera).
+
+## 3. Arquitectura e infraestructura
+
+El detalle está en [arquitectura](ARQUITECTURA.md). En resumen:
+
+```
+Navegador ─HTTPS 443─► Caddy ─ /api, /health, /.well-known/mercure ─► API (FrankenPHP + Symfony) ─► Oracle 21c
+                           └─ todo lo demás ─► Nginx (React compilado)        │                 ├► Redis
+                                                                               └► MinIO (adjuntos)
+Worker PHP (scheduler): correos, avisos, purgas, AD, cierre de tomas grandes, resumen semanal
+Migrador (una vez por despliegue, como dueño del esquema) · backup_db (Data Pump cada hora) · backup_minio · backup_replica
+```
+
+- **Redes Docker:** `internal` sin salida a Internet (Oracle, Redis, MinIO, migrador, respaldos); `salida` (Caddy,
+  Nginx); la API y el worker están en las dos. Solo Caddy publica puertos (80 y 443).
+- **Usuarios de Oracle:** `INVENTARIO` (dueño, solo migrador y respaldos), `INVENTARIO_APP` (API y worker: solo DML)
+  e `INVENTARIO_LECTURA` (solo SELECT, vistas `LEC_*` sin secretos).
+- **Seguridad en la base** (`backend/api/src/Esquema`, la instala el migrador de forma idempotente): VPD por sede
+  (`INV_CTX.fijar_usuario`), borrado lógico con `ROW ARCHIVAL`, `ROW_VERSION` con disparadores `TRG_RV_*`
+  (concurrencia optimista, `If-Match`), kardex con sello encadenado e inmutable, disparadores que impiden corregir
+  lo contable (`FIN_ASSET_TRANSFER`).
+- **Sesión Oracle** (`App\Db\SesionOracleMiddleware`): fija NLS y `"_b_tree_bitmap_plans" = FALSE`. Oracle 21c
+  devolvía filas equivocadas en consultas `columna <> :bind` con planes BITMAP AND (rechazaba ediciones como si
+  fueran duplicados); el ajuste lo evita en toda la aplicación.
+- **API:** JWT con 2FA TOTP, roles con `#[Autenticado(roles: …)]`, alcance por sede, `Idempotency-Key`, `If-Match`
+  con `#[Versioned]`, límites por minuto (Redis), avisos en vivo por Mercure, quitar costos de las respuestas a los
+  roles `Roles::SIN_COSTOS` (`OcultarCostosListener`).
+- **Producción hoy:** Windows con Docker Desktop, proyecto `inventario`. Secretos en `backend/deploy/.env` y
+  `.env.php` de ese equipo (claves de Oracle, JWT, Fernet, MinIO, Redis, SMTP/AD apagados). Respaldos Data Pump
+  verificados en `backend/deploy/backup`. Cuenta inicial `sa`; cuentas de prueba por rol `qa_*` (ver
+  [pruebas por rol](PRUEBAS_POR_ROL.md)).
+
+## 4. Diseño del código
+
+- **Capas** (lo vigila `tests/Unit/architecture-baseline.php`, que `verificar.sh` corre):
+  - `Controller/` y `Http/`: entrada HTTP, validación (`Peticion`, `Campo`, `Entrada`), roles y respuesta. Sin SQL.
+  - Servicios de negocio (`Inventario/`, `Catalogo/`, `Organizacion/`, `Accounting/Application`, `Network/`…): reglas y
+    transacciones (`Transaccion::ejecutar`). Sin HTTP ni SQL; lanzan `ErrorDominio` con un código.
+  - `*/Domain`: reglas puras, sin dependencias.
+  - `*/Infrastructure/*Store.php`: el SQL (DBAL), y nada de reglas.
+- **Errores:** un código en inglés (`STATE_ALREADY_EXISTS`) que la interfaz traduce en `frontend/src/locales/{es,en,it}.json` (`errors.*`). Todo código nuevo lleva sus tres textos.
+- **Idiomas:** código, esquema y API en inglés desde 2026-11-02 (lo anterior sigue en español; no se renombra sin motivo); documentos y commits en español; la aplicación en es/en/it.
+- **Esquema:** solo por migración nueva en `backend/api/migrations` (SQL explícito, `isTransactional(): false` para DDL), más las consultas afectadas en el mismo cambio. Una tabla nueva con `ROW_VERSION` va en `App\Db\RowVersions::TABLES` y en la constante `VERSIONADAS` de su migración (lo exige `RowVersionTest`).
+- **Interfaz:** cada rol ve solo lo que trabaja: sin menús, botones apagados ni avisos de permiso para lo que no puede hacer (`usePermissions`). Quien no ve costos tampoco los registra.
+
+## 5. Preparar el equipo Linux
+
+Pensado para Ubuntu 24.04 o Debian 12; cualquier distribución con Docker sirve.
+
+**Hardware:** 16 GB de RAM como mínimo, 32 GB recomendado. La suite de navegador completa con Oracle, la API, el
+worker y Playwright superó la memoria del equipo Windows (32 GB compartidos con Docker Desktop).
+
+```bash
+# 1. Paquetes base
+sudo apt update && sudo apt install -y git curl ca-certificates bash jq unzip python3 python3-venv pipx
+# 2. Docker Engine + Compose (repositorio oficial de Docker)
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker "$USER"     # cerrar sesión y volver a entrar
+docker compose version              # debe ser v2
+# 3. Node 24 (para Claude Code y herramientas locales; las pruebas del frontend corren en contenedor)
+curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash - && sudo apt install -y nodejs
+# 4. Claude Code
+npm install -g @anthropic-ai/claude-code
+# 5. El código
+git clone https://github.com/J4GS10/SW-INV-TI-PHP.git ~/SW-INV-TI-PHP
+cd ~/SW-INV-TI-PHP && git config user.name "J4GS10"
+```
+
+Las imágenes (PHP de desarrollo, Oracle XE, Playwright, node:24-alpine) se descargan la primera vez.
+
+### graphify (grafo de conocimiento del código)
+
+En Windows corría en Docker porque no había Python; en Linux se instala nativo:
+
+```bash
+pipx install "graphifyy[sql]==0.9.108"   # la versión fijada que se usaba; [sql] agrega las migraciones .sql al grafo
+graphify --help                          # comprobar; si ofrece «install», instalar con él la skill de Claude Code
+cd ~/SW-INV-TI-PHP && graphify update .  # genera graphify-out/ (solo análisis del código, sin LLM ni red)
+graphify explain "PersonMerge"           # consultas: explain, path "A" "B", query "..."
+```
+
+Si la skill `/graphify` de Claude Code no queda instalada con el paso anterior, se instala como indique la
+documentación del paquete `graphifyy` (en Windows quedó en `~/.claude/skills/graphify`). Tras cambios grandes:
+`graphify update .`.
+
+### Claude Code
+
+- Plugin **ECC** (`ecc`), que se usó para revisiones (`/ecc:security-review`, `/ecc:e2e-testing`,
+  `/ecc:verification-loop`, agentes de revisión). Su gancho GateGuard pide datos antes de crear archivos o correr
+  comandos: se contestan y se reintenta.
+- Skill **graphify** (arriba).
+- Las reglas de trabajo de la sección 7: el prompt de la sección 9 pide guardarlas en la memoria del proyecto.
+
+## 6. Cómo se trabaja y se prueba
+
+Desde `backend/` (todo corre en contenedores; nada toca producción salvo lo marcado):
+
+| Comando | Qué hace | Tiempo |
+|---|---|---|
+| `bash herramientas/verificar.sh` | Capas, PHPStan 8, unitarias (267) y contenedor de servicios. Sin base ni red | 1–3 min |
+| `bash herramientas/pruebas.sh --filter '(Catalogos\|Ubicacion)Test::'` | Integración contra Oracle real desechable, por grupos | 2–10 min |
+| `bash herramientas/pruebas.sh` | Suite completa de integración (≈ 310 pruebas). Con más RAM puede ir de una vez | 30–60 min |
+| `AISLADO=SI MANTENER=SI bash herramientas/qa/e2e.sh --project=api --project=recorrido --project=usuario --workers=1` | Navegador contra una instalación **aislada** nueva (`inventario-aislado`), sin tocar producción. `MANTENER=SI` la deja en pie para repetir | 12 min |
+| `AISLADO=SI MANTENER=SI bash herramientas/qa/e2e.sh --project=chromium` | Pantallas (`pruebas/ui`). También `firefox`, `webkit`, `movil-android`, `movil-iphone` | variable |
+| `bash herramientas/qa/sql_aislado.sh "SELECT …;"` | SQL en la instalación aislada (`COMO=APP` para pasar por VPD) | — |
+| `node herramientas/qa/e2e/cobertura_rutas.mjs api/var/qa/evidencia/e2e/registros/rutas.json api/var/qa/evidencia/e2e/registros/api_*.log` | Qué rutas de la API ejercitó la suite de navegador | — |
+| `cd ../frontend && bash test-support/run.sh` | tsc, ESLint y Vitest (177) | 2–4 min |
+| `CONFIRMAR=SI bash herramientas/pruebas_produccion.sh`, `CONFIRMAR=SI bash herramientas/qa/e2e.sh` | **Contra producción**: la detienen, respaldan y restauran. Solo en el equipo de producción y con permiso | — |
+
+Evidencia de la suite de navegador: `backend/api/var/qa/evidencia/e2e/` (capturas, `error-context.md`, trazas,
+`registros/`). Para leer una traza: `unzip trace.zip -d /tmp/traza` y ver `*.network` y `resources/`.
+
+La instalación aislada acumula datos entre corridas con `MANTENER=SI` (más de 500 activos en la sede de prueba): las
+pruebas buscan por nombre y esperan el cierre de tomas en segundo plano. Para empezar de cero, correr una vez sin
+`MANTENER=SI`, que la borra al terminar.
+
+## 7. Reglas de trabajo vigentes
+
+Son decisiones del dueño del proyecto; siguen valiendo en Linux.
+
+1. **Solo Oracle 21c** y **solo herramientas gratuitas**. Nada de PostgreSQL ni servicios de pago.
+2. Docs, commits y conversación **en español**; código nuevo, esquema y API en inglés; app en es/en/it.
+3. **Git:** commits como `J4GS10`, **sin líneas de coautor**. El push lo hace el dueño o se pide permiso.
+4. **Pruebas al final:** comprobaciones estáticas por tanda de cambios; la suite masiva una vez, cuando todo esté listo. No repetir suites grandes sin necesidad.
+5. **Producción es el único entorno.** Nada de levantar QA permanentes; lo desechable se borra al terminar. `persistencia.sh` nunca contra producción. Lo que detiene producción (`CONFIRMAR=SI …`) se pregunta antes. Desplegar se pregunta antes.
+6. **Red (equipo de la empresa):** con el cable de red conectado no se despliega, ni se descarga, ni se hace push, ni se toca nada de la LAN; nunca se usa la CA corporativa (Fortinet). Solo Wi-Fi sin cable. En el equipo Linux, si está en la red corporativa, aplica igual.
+7. **Cada rol ve solo lo que trabaja.** Quien no ve costos tampoco los registra.
+8. **DPI/DNI:** completo solo para ADMIN_TI, cada consulta auditada, el número nunca en la auditoría.
+9. Decisiones de la fase D ya tomadas (no volver a preguntarlas): están en [fase D](FASE_D.md), «Decisiones del 2026-12-10».
+10. No restaurar documentos que el dueño borró a propósito: `docs/PENDIENTES.md`, `docs/PLAN_MEJORAS.md`, `docs/PROMPT_SIGUIENTE_CHAT.md` ni el `CLAUDE.md` del repositorio.
+
+## 8. Pendientes
+
+Validación del 2026-12-14 (todo en la instalación aislada, sin tocar producción):
+
+| Comprobación | Resultado |
+|---|---|
+| Unitarias del backend, PHPStan 8, capas, contenedor | 267 en verde, sin errores |
+| Frontend (tsc, ESLint, Vitest) | 177 en verde |
+| Integración: Ubicación, Red, Trazabilidad, Catálogos | En verde tras los cambios |
+| Navegador, tanda 1 (`api`, `recorrido`, `usuario`) | **82 en verde, 0 fallas**, 3 omitidas (límites, ver abajo). 260 de 422 rutas ejercitadas |
+
+Lo que resta, en orden:
+
+1. **Suite de navegador, tanda 2:** `--project=chromium`, luego `firefox`, `webkit`, `movil-android` y `movil-iphone`. Corregir lo que falle (causa y solución, no parche).
+2. **Pruebas de límites** (`pruebas/api/limites.spec.ts`): necesitan `QA_LIMITES=produccion`; ver cómo darlas en la instalación aislada.
+3. **Cobertura de rutas:** 162 rutas sin ejercitar. Prioridad: reportes, contabilidad, exportes y documentos. Agregar pruebas como usuario común.
+4. **Suite de integración completa**, una vez (`bash herramientas/pruebas.sh`).
+5. **Desplegar** en producción lo de este corte (pedir permiso): trae las migraciones `Version20261219000000` (personas: historial laboral y documento por país), `Version20261219100000` (`FIN_ASSET_TRANSFER`, precio acordado) y `Version20261220000000` (`ROW_VERSION` en tipos de movimiento). Se hace en el equipo de producción con Wi-Fi y sin cable (`bash herramientas/desplegar.sh`).
+6. **Fase D, bloque 4:** pantalla de calidad de datos por responsable (Compras: proveedores; ADMIN_TI: el resto; técnicos: series, características, IP fuera de rango y extensiones sin aparato en sus sedes), botón «Son distintos» con lista de descartados, y apartado en el resumen semanal (`WeeklyDigest`). Criterio único: `NameSimilarity`.
+7. **GitHub Actions:** confirmar que el flujo del backend pasa con `APP_ENV=test` en `composer install`.
+8. Revisiones menores encontradas en las pruebas:
+   - Ubicaciones repetidas ya existentes en producción: la regla nueva (mismo nombre bajo el mismo padre) solo impide las nuevas; revisar si hay y unirlas.
+   - «Unir con otra persona» ofrece solo las personas de la página cargada; conviene buscarlas en el servidor.
+   - Consumibles: la unidad sale en singular con cantidades («6 unidad»).
+   - `sembrar.php` crea personas de prueba con el usuario como apellido (con «_»), que la interfaz rechaza al editar.
+   - Captura `img-errores/lista-metodos.png`: verificar en pantalla que «Métodos de activación» ya muestra sus etiquetas traducidas.
+   - `TrazabilidadTest` dio 401 intermitentes en el pasado (sospecha: reloj de WSL y el `iat` del JWT); vigilar en Linux.
+9. **Equipo Windows:** al terminar, borrar la instalación aislada (`docker compose -p inventario-aislado down -v`, imágenes `inventario-php:e2e` e `inventario-frontend:e2e`, carpeta `backend/api/var/qa/aislado`).
+
+### Corregido en este corte (2026-12-11 a 2026-12-14)
+
+- Oracle 21c: filas equivocadas con `<> :bind` (ajuste de sesión global).
+- Ubicaciones: no se repite el nombre bajo el mismo padre (estado, municipio, sede, edificio, nivel, área).
+- Mantenimiento: el técnico ya no ve ni registra costos; al cerrar, el total es la suma de las acciones; editar una acción no borra el costo que anotó TI; tipos de mantenimiento con versión.
+- Tipos de movimiento con `ROW_VERSION` y `If-Match` (antes dos personas podían pisarse).
+- Un tipo de activo sin uso se puede quitar (su plantilla de valores permitidos lo impedía).
+- Consulta ya no ve casillas de selección sin acciones en Activos.
+- Campo de costo de las acciones del ticket que no dejaba escribir.
+- Bloque 3 de la fase D (unir personas, cambio de país, traslado con precio acordado guardado) y el correo de quien tiene cuenta, solo editable desde «Usuarios y accesos».
+
+## 9. Prompt para la siguiente sesión (Claude Code en Linux)
+
+Copiar y pegar en Claude Code, dentro de `~/SW-INV-TI-PHP`:
+
+```text
+Trabajamos en el sistema Inventario TI (repo J4GS10/SW-INV-TI-PHP, rama main), que acabo de clonar en este equipo
+Linux para seguir desarrollándolo. Antes de tocar nada:
+
+1. Lee docs/TRASPASO_LINUX.md completo, luego docs/ARQUITECTURA.md, docs/FASE_D.md y el inicio de docs/ESTADO.md.
+2. Guarda en tu memoria del proyecto las reglas de trabajo de la sección 7 de TRASPASO_LINUX.md (son mías y siguen
+   vigentes: solo Oracle 21c y herramientas gratuitas, español, commits como J4GS10 sin coautores, pruebas masivas
+   solo al final, producción como único entorno, nada de red corporativa por cable, cada rol ve solo lo que trabaja,
+   DPI/DNI protegido, no restaurar documentos borrados) y que las decisiones de la fase D ya están tomadas.
+3. Comprueba el entorno: docker y docker compose, git, graphify (instálalo con pipx si falta, como dice la sección 5)
+   y genera el grafo con `graphify update .`. Dime qué falta instalar en vez de improvisar.
+4. Corre `bash backend/herramientas/verificar.sh` y `bash frontend/test-support/run.sh` y dime el resultado.
+
+Después sigue con los pendientes de la sección 8 en orden, empezando por la suite de navegador, tanda 2
+(`AISLADO=SI MANTENER=SI bash herramientas/qa/e2e.sh --project=chromium`, desde backend/). Para cada falla busca la
+causa y una solución profesional; si es un defecto real del sistema, corrígelo con su prueba; si es la prueba, corrígela.
+Usa los skills de ECC para validar flujos, lógica, CRUD, reportería y seguridad, con énfasis en el uso de un usuario común.
+No despliegues ni hagas push sin preguntarme. Respóndeme en español.
+```

@@ -6,7 +6,7 @@ Sistema de inventario de equipos de TI: ingreso a bodega, custodia, mantenimient
 |---|---|---|
 | [`backend/`](backend) | API, base de datos, despliegue y pruebas | PHP 8.5, Symfony 8.1, Oracle Database 21c |
 | [`frontend/`](frontend) | Aplicación web | React 19, MUI 7, TypeScript |
-| [`docs/`](docs) | [Puesta en marcha](docs/PUESTA_EN_MARCHA.md), [pruebas por rol](docs/PRUEBAS_POR_ROL.md), [arquitectura](docs/ARQUITECTURA.md), [manual de operación](docs/MANUAL_OPERACION.md) y [glosario](docs/GLOSARIO.md) | |
+| [`docs/`](docs) | [Traspaso a un equipo Linux](docs/TRASPASO_LINUX.md) (empezar aquí para seguir desarrollando), [puesta en marcha](docs/PUESTA_EN_MARCHA.md), [pruebas por rol](docs/PRUEBAS_POR_ROL.md), [arquitectura](docs/ARQUITECTURA.md), [manual de operación](docs/MANUAL_OPERACION.md) y [glosario](docs/GLOSARIO.md) | |
 
 Solo hace falta Docker: PHP, Node y Oracle corren en contenedores.
 
