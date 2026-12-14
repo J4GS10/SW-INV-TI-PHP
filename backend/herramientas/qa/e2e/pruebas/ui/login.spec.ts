@@ -10,11 +10,14 @@ import { claveAleatoria, contextoApi, esperarCorreo, irA, recargar, sesionApi, S
 import { persona } from '../datos';
 import { leerQr } from '../qr';
 
-let iam: Sesion; // ADMIN_SEGURIDAD
-let raiz: Sesion; // SUPER_ADMIN (crea administradores)
+let iam: Sesion; // quien administra las cuentas (desbloquear, restablecer)
+let raiz: Sesion; // SUPER_ADMIN (crea administradores y fija la política de MFA)
 
 test.beforeAll(async () => {
-  [iam, raiz] = await Promise.all([sesionApi('qa_superadmin'), sesionApi('qa_superadmin')]);
+  // Una sola sesión para los dos papeles: cada inicio con TOTP gasta un paso de 30 s de la cuenta (el servidor no
+  // acepta repetir un paso) y los navegadores que corren a la vez hacen fila por ella.
+  raiz = await sesionApi('qa_superadmin');
+  iam = raiz;
 });
 
 interface Cuenta { id: string; username: string; password: string; correo: string }

@@ -42,8 +42,11 @@ test('fijar un mínimo y ver el aviso en la campana', async ({ page }) => {
   const bandeja = (await (await tecnico.ctx.get('/api/v1/me/notificaciones')).json()) as { items: { title: string }[] };
   expect(bandeja.items.filter((n) => n.title.includes(nombre))).toHaveLength(1);
 
-  // Abrirlo lo marca como leído y lleva a Consumibles.
+  // Abrirlo lo marca como leído y lleva a Consumibles. La página ya está en /consumibles, así que la URL no
+  // sirve de espera: se espera la respuesta de la marca de leído antes de consultar la bandeja.
+  const leida = page.waitForResponse((r) => r.request().method() === 'POST' && /\/me\/notificaciones\/\d+\/leida$/.test(r.url()));
   await aviso.click();
+  expect((await leida).status()).toBe(200);
   await expect(page).toHaveURL(/\/consumibles/);
   const despues = (await (await tecnico.ctx.get('/api/v1/me/notificaciones')).json()) as { items: { title: string; read: boolean }[] };
   expect(despues.items.find((n) => n.title.includes(nombre))?.read).toBe(true);

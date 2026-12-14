@@ -189,10 +189,11 @@ Validación del 2026-12-14 (todo en la instalación aislada, sin tocar producci�
 | Frontend (tsc, ESLint, Vitest) | 177 en verde |
 | Integración: Ubicación, Red, Trazabilidad, Catálogos | En verde tras los cambios |
 | Navegador, tanda 1 (`api`, `recorrido`, `usuario`) | **82 en verde, 0 fallas**, 3 omitidas (límites, ver abajo). 260 de 422 rutas ejercitadas |
+| Navegador, tanda 2 (`chromium`, `firefox`, `webkit`, `movil-android`, `movil-iphone`), en Linux el 2026-12-14 | **133 en verde** tras las correcciones de abajo |
 
 Lo que resta, en orden:
 
-1. **Suite de navegador, tanda 2:** `--project=chromium`, luego `firefox`, `webkit`, `movil-android` y `movil-iphone`. Corregir lo que falle (causa y solución, no parche).
+1. ~~**Suite de navegador, tanda 2**~~ **Hecho el 2026-12-14 en Linux** (ver «Tanda 2» abajo).
 2. **Pruebas de límites** (`pruebas/api/limites.spec.ts`): necesitan `QA_LIMITES=produccion`; ver cómo darlas en la instalación aislada.
 3. **Cobertura de rutas:** 162 rutas sin ejercitar. Prioridad: reportes, contabilidad, exportes y documentos. Agregar pruebas como usuario común.
 4. **Suite de integración completa**, una vez (`bash herramientas/pruebas.sh`).
@@ -207,6 +208,13 @@ Lo que resta, en orden:
    - Captura `img-errores/lista-metodos.png`: verificar en pantalla que «Métodos de activación» ya muestra sus etiquetas traducidas.
    - `TrazabilidadTest` dio 401 intermitentes en el pasado (sospecha: reloj de WSL y el `iat` del JWT); vigilar en Linux.
 9. **Equipo Windows:** al terminar, borrar la instalación aislada (`docker compose -p inventario-aislado down -v`, imágenes `inventario-php:e2e` e `inventario-frontend:e2e`, carpeta `backend/api/var/qa/aislado`).
+
+### Tanda 2 en Linux (2026-12-14)
+
+- **Defecto real, inicio de sesión:** al cargar la página, la sesión se comprueba preguntando a las otras pestañas (hasta 300 ms). Si la persona entraba antes de que terminara (un gestor de contraseñas que envía solo, un equipo lento), el «sin sesión» tardío borraba el login y volvía a `/login`. Ahora `AuthContext` lleva una generación de la sesión: un inicio o cierre explícito invalida las comprobaciones y renovaciones que empezaron antes (tampoco una renovación lenta reabre una sesión cerrada). Pruebas: `context/AuthContext.test.tsx` (fallan sin el arreglo).
+- **`e2e.sh` en Linux:** Docker Engine aplica los permisos de lo montado (Docker Desktop no): Playwright corría como `pwuser` (1001) y no podía leer la siembra (carpeta 0700) ni escribir la evidencia. Ahora, fuera de Git Bash, corre con el uid del equipo y copia las pruebas a `/tmp/e2e`.
+- **Pruebas corregidas:** Compras entra al Centro de catálogos desde la fase A (solo sus orígenes del ingreso; la prueba ahora lo comprueba); avisos esperaba la URL en vez de la marca de leído; navegación tomaba la instantánea y buscaba errores en la pantalla anterior (`networkidle` no espera nada en una SPA: ahora espera las migas de la pantalla); `login.spec` abría dos sesiones TOTP de `qa_superadmin` sin necesidad.
+- Con varios navegadores a la vez, las pruebas que entran como `qa_superadmin` hacen fila por su TOTP (un paso de 30 s por inicio): para repetir solo `login.spec` y `navegacion.spec` en los cinco, usar `--workers=1`.
 
 ### Corregido en este corte (2026-12-11 a 2026-12-14)
 

@@ -155,13 +155,20 @@ docker run -d --name "$BORDE" --network "${PROYECTO}_salida" --network-alias "$S
   -e DOMAIN="$SITIO" -e TLS_DEFAULT_SNI="$SITIO" -e TLS_EMISOR=internal \
   -v "$(nativa "$TMP/Caddyfile"):/etc/caddy/Caddyfile:ro" caddy:2-alpine >/dev/null
 
+# En Linux, Docker aplica los permisos de lo montado (Docker Desktop en Windows no): la carpeta de la siembra
+# (0700, con las claves qa_*) y la evidencia son del usuario del equipo, así que el navegador corre con su uid y
+# no con pwuser (1001). Las pruebas se copian a /tmp/e2e, escribible por cualquier uid, con enlaces a node_modules y package.json.
+como_equipo=()
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) ;; *) como_equipo=(--user "$(id -u):$(id -g)" -e HOME=/tmp) ;; esac
+
 echo "==> Suite de navegador contra https://$SITIO…"
-docker create --name "$NAVEGADOR" --network "${PROYECTO}_salida" --ipc=host --init --env-file "$(nativa "$TMP/navegador.env")" \
+docker create --name "$NAVEGADOR" "${como_equipo[@]}" --network "${PROYECTO}_salida" --ipc=host --init --env-file "$(nativa "$TMP/navegador.env")" \
   -e QA_URL="https://$SITIO" -e QA_LIMITES="${QA_LIMITES:-funcionales}" -e QA_MAILPIT=http://mailpit:8025 \
   -e QA_ORACLE="oracle:1521/$SERVICIO" -e QA_USUARIOS=/qa/usuarios.json -e QA_EVIDENCIA=/evidencia \
   -v "$E2E:/e2e/pruebas_src:ro" -v "$(nativa "$TMP/qa"):/qa:ro" -v "$EVIDENCIA:/evidencia" \
   -w /e2e inventario-qa-e2e \
-  sh -c 'cp -r /e2e/pruebas_src/pruebas /e2e/pruebas_src/playwright.config.ts /e2e/ && npx playwright test "$@"' -- "$@" >/dev/null
+  sh -c 'mkdir -p /tmp/e2e && cp -r /e2e/pruebas_src/pruebas /e2e/pruebas_src/playwright.config.ts /tmp/e2e/ \
+    && ln -s /e2e/node_modules /e2e/package.json /tmp/e2e/ && cd /tmp/e2e && npx playwright test "$@"' -- "$@" >/dev/null
 rm -f "$TMP/navegador.env"
 docker network connect "${PROYECTO}_internal" "$NAVEGADOR"
 docker network connect "$RED" "$NAVEGADOR"
@@ -176,7 +183,7 @@ docker logs "$API" > "$TMP/qa_api.log" 2>&1 || true
 mkdir -p "$SALIDA_EVIDENCIA/registros" && cp "$TMP/qa_api.log" "$SALIDA_EVIDENCIA/registros/api_$(date +%Y%m%d_%H%M%S).log" \
   && cp "$TMP/qa/rutas.json" "$SALIDA_EVIDENCIA/registros/rutas.json"
 cp "$TMP/qa/rutas.json" "$TMP/qa_rutas.json"
-docker run --rm --entrypoint node -v "$E2E:/e2e/src:ro" -v "$(nativa "$TMP"):/datos:ro" inventario-qa-e2e \
+docker run --rm "${como_equipo[@]}" --entrypoint node -v "$E2E:/e2e/src:ro" -v "$(nativa "$TMP"):/datos:ro" inventario-qa-e2e \
   /e2e/src/cobertura_rutas.mjs /datos/qa_rutas.json /datos/qa_api.log > "$SALIDA_EVIDENCIA/rutas_ejercidas.md" \
   && sed -n 3p "$SALIDA_EVIDENCIA/rutas_ejercidas.md"
 

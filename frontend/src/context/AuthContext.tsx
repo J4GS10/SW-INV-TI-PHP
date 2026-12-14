@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { jwtDecode } from 'jwt-decode';
 
 import { authSync } from '../api/authSync';
@@ -69,12 +69,22 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   const [mfaSkipped, setMfaSkipped] = useState(false);
   const [mfaCanSkip, setMfaCanSkip] = useState(false);
   const [mfaEnrollPending, setMfaEnrollPending] = useState(false);
+  // Generación de la sesión: la avanzan el inicio y el cierre explícitos. Una comprobación o renovación
+  // asíncrona que empezó antes no aplica su resultado: si la persona inició sesión mientras se preguntaba
+  // a las otras pestañas (al cargar, hasta 300 ms; antes con un gestor de contraseñas que envía solo), el
+  // «sin sesión» tardío ya no la saca, y una renovación lenta no reabre una sesión que se cerró.
+  const generation = useRef(0);
+  /** Si el último cambio explícito fue iniciar sesión (true) o cerrarla (false). */
+  const signedIn = useRef(false);
+  /** Último token aplicado: una renovación superada que lo pisó en memoria lo devuelve a su lugar. */
+  const applied = useRef<string | null>(null);
 
   const applyToken = useCallback((accessToken: string | null, explicit?: SessionRestriction | null): boolean => {
     const decoded = decodeAndValidate(accessToken);
 
     if (decoded) {
       if (accessToken) tokenStorage.setAccessToken(accessToken);
+      applied.current = accessToken;
       tokenStorage.startSession();
       setUser(decoded.user);
       setRestriction(explicit !== undefined ? explicit : decoded.restriction);
@@ -87,6 +97,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     }
 
     tokenStorage.clear();
+    applied.current = null;
     setUser(null);
     setRestriction(null);
     setMfaDue(null);
@@ -97,27 +108,42 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     return false;
   }, []);
 
+  /** Aplica el resultado de una operación que empezó en la generación `since`, salvo que otra la haya superado. */
+  const applyIfCurrent = useCallback((since: number, token: string | null): boolean => {
+    if (generation.current === since) return applyToken(token);
+    // Superada: manda el último cambio explícito. El token que la renovación ya guardó en memoria se descarta
+    // tras un cierre y, tras un inicio, se repone el de la sesión nueva.
+    if (token && tokenStorage.getAccessToken() === token) {
+      if (!signedIn.current) tokenStorage.clear();
+      else if (applied.current && applied.current !== token) tokenStorage.setAccessToken(applied.current);
+    }
+    return signedIn.current;
+  }, [applyToken]);
+
   const refreshSession = useCallback(async (): Promise<boolean> => {
+    const since = generation.current;
     let token = tokenStorage.getAccessToken();
 
     if (!token) {
       if (!tokenStorage.hasActiveSession()) {
         // Pestaña nueva: adopta la sesión solo si otra pestaña la tiene activa.
         if (!(await authSync.askPeersForSession())) {
-          return applyToken(null);
+          return applyIfCurrent(since, null);
         }
+        if (generation.current !== since) return applyIfCurrent(since, null);
         tokenStorage.startSession();
       }
       token = await refreshAccessToken();
     }
 
-    return applyToken(token);
-  }, [applyToken]);
+    return applyIfCurrent(since, token);
+  }, [applyIfCurrent]);
 
   const renewSession = useCallback(async (): Promise<boolean> => {
+    const since = generation.current;
     const token = await refreshAccessToken();
-    return applyToken(token);
-  }, [applyToken]);
+    return applyIfCurrent(since, token);
+  }, [applyIfCurrent]);
 
   useEffect(() => {
     let mounted = true;
@@ -130,10 +156,14 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   }, [refreshSession]);
 
   const login = useCallback((accessToken: string, nextRestriction?: SessionRestriction | null) => {
-    applyToken(accessToken, nextRestriction);
+    generation.current += 1;
+    signedIn.current = applyToken(accessToken, nextRestriction);
   }, [applyToken]);
 
   const clearLocalSession = useCallback(() => {
+    generation.current += 1;
+    signedIn.current = false;
+    applied.current = null;
     tokenStorage.clear();
     setUser(null);
     setRestriction(null);

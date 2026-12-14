@@ -29,7 +29,8 @@ const PANTALLAS: [string, string, string[]][] = [
   ['/software', 'Software', LECTOR_ADMIN], ['/red', 'Red', INVENTARIO], ['/extensiones', 'Extensiones', [...INVENTARIO, 'COMPRAS']],
   ['/empleados', 'Empleados', LECTOR_ADMIN], ['/departamentos', 'Departamentos', LECTOR_ADMIN],
   ['/usuarios', 'Usuarios y accesos', ['SUPER_ADMIN', 'ADMIN_SEGURIDAD']], ['/config/importar', 'Importar activos', ADMIN_INV],
-  ['/config/catalogos', 'Centro de catálogos', ADMIN_INV], ['/config/directorio', 'Directorio y notificaciones', ['SUPER_ADMIN']],
+  // Compras administra ahí solo sus orígenes del ingreso (fase A, 2026-12-10); lo comprueba la prueba más abajo.
+  ['/config/catalogos', 'Centro de catálogos', [...ADMIN_INV, 'COMPRAS']], ['/config/directorio', 'Directorio y notificaciones', ['SUPER_ADMIN']],
   ['/config', 'Configuración', ['SUPER_ADMIN']],
 ];
 const USUARIOS: [string, string][] = [
@@ -79,8 +80,17 @@ for (const [nombre, rol] of USUARIOS) {
       }
       await opcion.click();
       await expect(page, `«${titulo}» lleva a ${ruta}`).toHaveURL(new RegExp(`${ruta.replace(/\//g, '\\/')}(\\?|$)`));
-      await page.waitForLoadState('networkidle');
+      // En una SPA, «networkidle» ya se cumplió con la primera carga y no espera nada: sin esto la comprobación y la
+      // instantánea leían la pantalla anterior. Las migas de PageHeader repiten el título del menú cuando la pantalla
+      // nueva ya está pintada (tras cargar su código y sus datos).
+      await expect(page.getByRole('main').getByRole('navigation', { name: 'Ruta de navegación' })
+        .getByText(titulo, { exact: true }), `«${titulo}» se muestra`).toBeVisible();
       await expect(page.getByText(/algo salió mal|something went wrong/i)).toHaveCount(0);
+      if (ruta === '/config/catalogos' && rol === 'COMPRAS') {
+        // Cada rol ve solo lo que trabaja: un único grupo, «Compras», y en él sus orígenes del ingreso.
+        await expect(page.getByRole('tablist', { name: 'Área' }).getByRole('tab')).toHaveText(['Compras']);
+        await expect(page.getByText('Orígenes del ingreso', { exact: true }).first()).toBeVisible();
+      }
       if (info.project.name === 'chromium') {
         writeFileSync(`${dir}/${ruta.replace(/\//g, '_')}.yml`, await page.locator('main').ariaSnapshot());
       }
