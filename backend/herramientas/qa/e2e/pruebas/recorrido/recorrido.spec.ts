@@ -640,13 +640,17 @@ test('7. toma física, hoja de vida, cierre mensual y exportes coinciden con la 
     const tr = await admin.post('/api/v1/inventario/tomas', { data: { SED_Sede: SEDES.A } });
     expect(tr.status(), await tr.text()).toBe(201);
     const toma = await tr.json();
-    const leer = async (codigo: string) => {
-      const x = await admin.post(`/api/v1/inventario/tomas/${toma.TOM_Toma}/lecturas`, { data: { codigo, ARE_Area: r.areaA } });
+    const leer = async (codigo: string, area: number = r.areaA) => {
+      const x = await admin.post(`/api/v1/inventario/tomas/${toma.TOM_Toma}/lecturas`, { data: { codigo, ARE_Area: area } });
       expect(x.status(), await x.text()).toBe(201);
       return (await x.json()).TLE_Resultado;
     };
-    expect(await leer(equipo.ACT_Codigo_Interno)).toBe('ENCONTRADO');
-    expect(await leer(equipo.ACT_Codigo_Interno)).toBe('REPETIDO');
+    // Recién dado de alta, el equipo está en la bodega de su sede, y ahí lo encuentra la toma.
+    const bodega = Number(equipo.ARE_Area_Ubicacion);
+    expect(bodega, 'el alta lo deja en la bodega de su sede').toBeGreaterThan(0);
+    expect(await leer(equipo.ACT_Codigo_Interno, bodega)).toBe('ENCONTRADO');
+    expect(await leer(equipo.ACT_Codigo_Interno, bodega)).toBe('REPETIDO');
+
     expect(await leer(r.laptop!.codigo)).toBe('DE_BAJA');
     expect(await leer(`NOEXISTE-${s}`)).toBe('NO_REGISTRADO');
     const cerrada = await cerrarToma(admin, toma.TOM_Toma);
