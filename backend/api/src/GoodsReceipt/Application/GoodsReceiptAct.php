@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\GoodsReceipt\Application;
 
+use App\Documentos\FormatoLocal;
 use App\Documentos\Idioma;
 use App\Documentos\Pdf;
 use App\GoodsReceipt\Domain\GoodsReceiptStatus;
@@ -38,7 +39,7 @@ final readonly class GoodsReceiptAct
         $rows = '';
         foreach ($this->receipts->lines($id) as $line) {
             $rows .= '<tr><td>'.$e($line['GRL_ITEM_TEXT']).'</td><td class="n">'.(int) $line['GRL_QUANTITY_DECLARED'].'</td><td class="n">'.(int) $line['GRL_QUANTITY_RECEIVED'].'</td><td class="n">'
-                .$e(bcadd(\App\Dominio\Decimal::de($line['GRL_UNIT_COST']), '0', 2)).' '.$e($receipt['GRC_CURRENCY']).'</td></tr>';
+                .$e(FormatoLocal::montoLegible(\App\Dominio\Decimal::de($line['GRL_UNIT_COST']), (string) $receipt['GRC_CURRENCY'], $language)).'</td></tr>';
         }
         $company = $this->lookups->nombreDeEmpresa();
         $reason = null === $receipt['GRC_DIFFERENCE_REASON'] ? '' : '<p><b>'.$e($t['reason']).':</b> '.$e($receipt['GRC_DIFFERENCE_REASON']).'</p>';

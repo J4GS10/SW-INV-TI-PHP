@@ -87,6 +87,28 @@ final readonly class FormatoLocal
         };
     }
 
+    private const array LOCALES = ['es' => 'es_GT', 'en' => 'en_US', 'it' => 'it_IT'];
+
+    /**
+     * Monto para leer en un PDF, con su moneda y el formato del idioma, igual que la pantalla
+     * (utils/currency.ts): es «USD 1,200.00» y «Q 1,200.00», en «GTQ 1,200.00», it «1.200,00 USD».
+     * Las hojas de cálculo siguen usando monto(): sin separador de miles, para que Excel lo lea como número.
+     */
+    public static function montoLegible(?string $valor, ?string $moneda, Idioma $idioma): string
+    {
+        $redondeado = self::monto($valor);
+        // Sin monto no hay nada que mostrar; un texto que no es número se deja como viene; sin moneda, solo el número.
+        if ('' === $redondeado || !is_numeric($redondeado) || null === $moneda || '' === $moneda) {
+            return $redondeado;
+        }
+        $formato = new \NumberFormatter(self::LOCALES[$idioma->value], \NumberFormatter::CURRENCY);
+        $formato->setAttribute(\NumberFormatter::FRACTION_DIGITS, 2);
+        $texto = $formato->formatCurrency((float) $redondeado, $moneda);
+
+        // Un espacio que no se parte: el símbolo nunca queda solo al final de una línea del PDF.
+        return false === $texto ? "{$redondeado} {$moneda}" : str_replace(' ', "\u{00A0}", $texto);
+    }
+
     /**
      * Monto con 2 decimales y punto decimal, sin separador de miles (apto para hojas
      * de cálculo). Redondeo bancario, como `Decimal.quantize` del backend anterior.

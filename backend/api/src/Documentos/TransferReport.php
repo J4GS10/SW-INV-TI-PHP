@@ -59,7 +59,7 @@ final readonly class TransferReport
             $html .= '<div class="asset"><h1>'.$e($t['title']).'</h1><div class="date">'.$e("{$t['as_of']} {$asOf->format('Y-m-d')}").'</div>'
                 .'<h2>'.$e(implode(' · ', array_filter([$root['code'], $root['type'], $root['product']]))).'</h2>'
                 .'<div class="small">'.$e("{$t['serial']}: {$root['serial']}   ·   {$t['site']}: ".($root['site'] ?? '—')."   ·   {$t['acquired']}: {$root['acquired_on']}").'</div>'
-                .$this->values($root, $value['totals'], $t).$this->custodians($asset, $t).$this->previous($asset, $t).'<h3>'.$e($t['price']).'</h3>';
+                .$this->values($root, $value['totals'], $t, $language).$this->custodians($asset, $t).$this->previous($asset, $t, $language).'<h3>'.$e($t['price']).'</h3>';
             foreach ([$t['book'], $t['cost'], $t['other']] as $option) {
                 $html .= '<div class="price">[&nbsp;&nbsp;&nbsp;]&nbsp; '.$e($option).': ____________________</div>';
             }
@@ -74,7 +74,7 @@ final readonly class TransferReport
      * @param list<array<string, mixed>> $totals one per currency
      * @param array<string, string>      $t
      */
-    private function values(array $root, array $totals, array $t): string
+    private function values(array $root, array $totals, array $t, Idioma $language): string
     {
         $e = Pdf::e(...);
         $rows = '';
@@ -84,10 +84,10 @@ final readonly class TransferReport
             $pending = [...$line['components'], ...$pending];
             $name = $e(implode(' · ', array_filter([$line['code'], $line['product'] ?? $line['type']])));
             $rows .= "<tr><td>{$name}</td>".(null === $line['acquisition_cost'] ? '<td colspan="4">'.$e($t['no_cost']).'</td>'
-                : self::amounts([$line['acquisition_cost'], $line['monthly_depreciation'], $line['accumulated_depreciation'], $line['book_value']], (string) $line['currency'], 'td')).'</tr>';
+                : self::amounts([$line['acquisition_cost'], $line['monthly_depreciation'], $line['accumulated_depreciation'], $line['book_value']], (string) $line['currency'], 'td', $language)).'</tr>';
         }
         foreach ($totals as $total) {
-            $rows .= '<tr><th>'.$e($t['total']).'</th>'.self::amounts([$total['acquisition_cost'], null, $total['accumulated_depreciation'], $total['book_value']], (string) $total['currency'], 'th').'</tr>';
+            $rows .= '<tr><th>'.$e($t['total']).'</th>'.self::amounts([$total['acquisition_cost'], null, $total['accumulated_depreciation'], $total['book_value']], (string) $total['currency'], 'th', $language).'</tr>';
         }
 
         return self::table([$t['asset'], $t['cost'], $t['monthly'], $t['accumulated'], $t['book']], $rows);
@@ -107,13 +107,13 @@ final readonly class TransferReport
     }
 
     /** @param array<string, string> $t */
-    private function previous(string $asset, array $t): string
+    private function previous(string $asset, array $t, Idioma $language): string
     {
         $bases = [AssetTransfers::BOOK_VALUE => $t['book'], AssetTransfers::COST => $t['cost'], AssetTransfers::OTHER => $t['other']];
         $rows = '';
         foreach ($this->transfers->history($asset) as $x) {
             $rows .= '<tr>'.implode('', array_map(static fn (string $v): string => '<td>'.Pdf::e($v).'</td>', [(string) $x['agreed_on'], (string) $x['from_site'],
-                (string) $x['to_site'], $bases[$x['basis']]])).self::amounts([$x['price']], (string) $x['currency'], 'td').'</tr>';
+                (string) $x['to_site'], $bases[$x['basis']]])).self::amounts([$x['price']], (string) $x['currency'], 'td', $language).'</tr>';
         }
 
         return '' === $rows ? '' : '<h3>'.Pdf::e($t['previous']).'</h3>'.self::table([$t['date'], $t['gives'], $t['receives'], $t['basis'], $t['price']], $rows);
@@ -126,8 +126,8 @@ final readonly class TransferReport
     }
 
     /** @param list<?string> $amounts */
-    private static function amounts(array $amounts, string $currency, string $tag): string
+    private static function amounts(array $amounts, string $currency, string $tag, Idioma $language): string
     {
-        return implode('', array_map(static fn (?string $a): string => "<{$tag} class=\"n\">".(null === $a ? '' : Pdf::e(FormatoLocal::monto($a).' '.$currency))."</{$tag}>", $amounts));
+        return implode('', array_map(static fn (?string $a): string => "<{$tag} class=\"n\">".(null === $a ? '' : Pdf::e(FormatoLocal::montoLegible($a, $currency, $language)))."</{$tag}>", $amounts));
     }
 }

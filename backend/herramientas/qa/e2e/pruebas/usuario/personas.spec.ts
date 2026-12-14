@@ -176,7 +176,8 @@ test('cambio de país: un equipo se queda y otro pasa con el precio acordado, qu
   const texto = await pdfATexto(await pdf.body());
   expect(texto).toContain(pasa.ACT_Codigo_Interno);
   expect(texto, 'solo los equipos marcados para pasar').not.toContain(queda.ACT_Codigo_Interno);
-  expect(texto, 'el precio acordado, con su moneda').toMatch(/1200\.00\s+USD/);
+  // Como en la pantalla (es-GT): moneda delante y separador de miles.
+  expect(texto, 'el costo, con su moneda y en el formato del idioma').toMatch(/USD\s1,200\.00/);
   const visor = pagina.getByRole('dialog', { name: /Informe de traslado/ });
   await expect(visor).toBeVisible();
   await visor.getByRole('button', { name: 'Cerrar' }).click();

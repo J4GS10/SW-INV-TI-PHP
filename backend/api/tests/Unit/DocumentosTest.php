@@ -145,6 +145,22 @@ final class DocumentosTest extends TestCase
         self::assertSame(['0.12', '0.14', '5.00', ''], [FormatoLocal::monto('.125'), FormatoLocal::monto('0.135'), FormatoLocal::monto('5'), FormatoLocal::monto(null)]);
     }
 
+    /** En un PDF el monto se lee como en la pantalla: separador de miles, símbolo y orden del idioma; nunca «1200.00 USD». */
+    public function testMontoLegibleConElFormatoDelIdioma(): void
+    {
+        $nb = static fn (string $s): string => str_replace(' ', "\u{00A0}", $s);
+        self::assertSame([$nb('USD 1,200.00'), $nb('Q 1,234,567.12'), $nb('GTQ 1,200.00'), $nb('1.200,00 USD'), $nb('1.200,50 CHF')], [
+            FormatoLocal::montoLegible('1200', 'USD', Idioma::Es),
+            FormatoLocal::montoLegible('1234567.125', 'GTQ', Idioma::Es), // redondeo bancario, como monto()
+            FormatoLocal::montoLegible('1200.00', 'GTQ', Idioma::En),
+            FormatoLocal::montoLegible('1200', 'USD', Idioma::It),
+            FormatoLocal::montoLegible('1200.5', 'CHF', Idioma::It),
+        ]);
+        self::assertSame(['', '750.00', 'n/d'], [FormatoLocal::montoLegible(null, 'USD', Idioma::Es), FormatoLocal::montoLegible('750', null, Idioma::Es),
+            FormatoLocal::montoLegible('n/d', 'USD', Idioma::Es)]);
+        self::assertStringNotContainsString(' ', FormatoLocal::montoLegible('1200', 'USD', Idioma::Es), 'El símbolo no se separa del número al partir la línea.');
+    }
+
     public function testRazonSocialSoloAgregaSaSiNoHayFormaSocietaria(): void
     {
         self::assertSame(['Lombardi S.A.', 'Acme Inc.', 'Foo, S.A. de C.V.'], [TextosComunes::razonSocial(' Lombardi '),

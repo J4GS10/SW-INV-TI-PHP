@@ -53,7 +53,7 @@ final readonly class HojaDeVida
         $datos = "{$t[1]}: {$activo['ACT_Codigo_Interno']}   ·   {$t[2]}: {$activo['ACT_Serie_Fabricante']}   ·   "
             ."{$t[3]}: ".($modelo ?? '—').'   ·   '."{$t[5]}: ".$this->formato->fecha($activo['ACT_Fecha_Compra']);
         if ($conCosto) {
-            $datos .= "   ·   {$t[4]}: ".FormatoLocal::monto($activo['ACT_Costo']).' '.($activo['ACT_Moneda'] ?? '');
+            $datos .= "   ·   {$t[4]}: ".FormatoLocal::montoLegible($activo['ACT_Costo'], $activo['ACT_Moneda'] ?? null, $idioma);
         }
         $html = '<h1>'.$e($t[0]).'</h1><div class="datos">'.$e($datos).'</div>';
 
