@@ -94,7 +94,11 @@ export const CierreMensualPage = () => {
     });
     if (!seguro) return;
     try {
-      setDatos(await inventarioService.cerrarMes(anio, mes, sede === '' ? undefined : sede));
+      // Lo que devuelve el cierre manda: una carga que seguía en curso (p. ej. la de la sede recién elegida)
+      // ya no lo reemplaza con el mes todavía abierto.
+      const vigente = latest();
+      const cerrado = await inventarioService.cerrarMes(anio, mes, sede === '' ? undefined : sede);
+      if (vigente()) setDatos(cerrado);
       enqueueSnackbar(t('month_end.closed_ok'), { variant: 'success' });
     } catch (err) {
       enqueueSnackbar(getApiErrorMessage(err, t('common.error_save')), { variant: 'error' });
@@ -103,7 +107,9 @@ export const CierreMensualPage = () => {
   const reabrirMes = async (motivo: string) => {
     setGuardando(true);
     try {
-      setDatos(await inventarioService.reabrirMes(anio, mes, sede === '' ? undefined : sede, motivo));
+      const vigente = latest();
+      const reabierto = await inventarioService.reabrirMes(anio, mes, sede === '' ? undefined : sede, motivo);
+      if (vigente()) setDatos(reabierto);
       setReabriendo(false);
       enqueueSnackbar(t('month_end.reopened_ok'), { variant: 'success' });
     } catch (err) {

@@ -121,7 +121,9 @@ export const ComponentesSection = ({ activoId, canOperate, onChanged, tipoEquipo
     if (!elegido) return;
     setGuardando(true);
     try {
-      setData(await inventarioService.instalarComponente(activoId, elegido.ACT_Activo, motivo));
+      const vigente = latest();
+      const instalado = await inventarioService.instalarComponente(activoId, elegido.ACT_Activo, motivo);
+      if (vigente()) setData(instalado);
       enqueueSnackbar(t('components.installed_ok', { code: elegido.ACT_Codigo_Interno }), { variant: 'success' });
       setAgregando(false);
       setElegido(null);
@@ -137,7 +139,9 @@ export const ComponentesSection = ({ activoId, canOperate, onChanged, tipoEquipo
   const retirar = async (componenteId: string, codigo: string) => {
     setGuardando(true);
     try {
-      setData(await inventarioService.retirarComponente(activoId, componenteId, motivo));
+      const vigente = latest();
+      const retirado = await inventarioService.retirarComponente(activoId, componenteId, motivo);
+      if (vigente()) setData(retirado);
       enqueueSnackbar(t('components.removed_ok', { code: codigo }), { variant: 'success' });
       setRetirando(null);
       setMotivo('');

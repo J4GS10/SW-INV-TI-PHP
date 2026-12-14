@@ -111,7 +111,10 @@ export const TomaDialog = ({ tomaId, areas, onClose }: Props) => {
     setCerrando(true);
     try {
       detener();
-      setToma(await inventarioService.cerrarToma(tomaId, actualizarUbicacion));
+      // Lo que devuelve el cierre manda: una carga que seguía en curso ya no lo reemplaza.
+      const vigente = latest();
+      const cerrada = await inventarioService.cerrarToma(tomaId, actualizarUbicacion);
+      if (vigente()) setToma(cerrada);
       setChanged(true);
       enqueueSnackbar(t('inventory_count.closed_ok'), { variant: 'success' });
     } catch (err) {

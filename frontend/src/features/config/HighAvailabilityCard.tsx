@@ -69,7 +69,10 @@ export const HighAvailabilityCard = () => {
     const apply = async () => {
         setSaving(true);
         try {
-            setState(await configService.setHighAvailability(selected, password));
+            const vigente = latest();
+            const solicitado = await configService.setHighAvailability(selected, password);
+            if (vigente())
+                setState(solicitado);
             setChoice(null);
             closeDialog();
             enqueueSnackbar(t('config.ha.requested'), { variant: 'success' });
