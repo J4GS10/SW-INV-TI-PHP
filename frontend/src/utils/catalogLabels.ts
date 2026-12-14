@@ -15,6 +15,16 @@ export const stateLabel = (t: TFunction, name?: string | null): string =>
 export const movementTypeLabel = (t: TFunction, name?: string | null): string =>
   name ? t(`catalog.movement_types.${catalogSlug(name)}`, { defaultValue: name }) : '—';
 
+/**
+ * Cantidad con su unidad de medida, en plural cuando corresponde: «6 unidades», «1 caja», «6 boxes».
+ * Las unidades del sistema (siembra) se traducen; las que agregue el usuario se muestran tal cual.
+ */
+export const quantityWithUnit = (t: TFunction, count: number | string, unit?: string | null): string => {
+  const n = Number(count);
+  const name = unit ? t(`catalog.units.${catalogSlug(unit)}`, { count: Number.isFinite(n) ? n : 0, defaultValue: unit }) : '';
+  return `${count} ${name}`.trim();
+};
+
 const STATE_VARIANT: Record<string, StatusVariant> = {
   asignado: 'asignado',
   // Equipo compartido en uso en un área: mismo tono que «en uso».

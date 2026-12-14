@@ -1616,7 +1616,7 @@
         "unit_cost": "Costo unitario",
         "unit_cost_help": "Facoltativo. Ricalcola il costo medio ponderato (nella valuta del materiale di consumo).",
         "low_title": "Stock sotto il minimo",
-        "low_message": "«{{name}}» è ora a {{stock}} {{unit}} (minimo {{min}}).",
+        "low_message": "«{{name}}» è ora a {{quantity}} (minimo {{min}}).",
         "low_notify_admin": "Gli amministratori sono stati avvisati per gestire il riassortimento.",
         "avg_cost": "Costo medio",
         "initial_cost": "Costo unitario della giacenza iniziale",
@@ -2624,6 +2624,26 @@
             "preventivo": "Preventiva",
             "correctivo": "Correttiva",
             "predictivo": "Predittiva"
+        },
+        "units": {
+            "unidad_one": "unità",
+            "unidad_other": "unità",
+            "caja_one": "scatola",
+            "caja_other": "scatole",
+            "paquete_one": "confezione",
+            "paquete_other": "confezioni",
+            "rollo_one": "rotolo",
+            "rollo_other": "rotoli",
+            "litro_one": "litro",
+            "litro_other": "litri",
+            "mililitro_one": "millilitro",
+            "mililitro_other": "millilitri",
+            "metro_one": "metro",
+            "metro_other": "metri",
+            "kilogramo_one": "chilogrammo",
+            "kilogramo_other": "chilogrammi",
+            "gramo_one": "grammo",
+            "gramo_other": "grammi"
         }
     },
     "security": {
@@ -4440,13 +4460,12 @@
         "subtitle": "Toner, inchiostro o cartucce compatibili e ogni sostituzione registrata.",
         "compatible": "Compatibili con questo modello",
         "no_compatible": "Nessun materiale è indicato come compatibile con questo modello (Materiali di consumo → modifica → Compatibilità).",
-        "stock_one": "{{count}} {{unit}} in giacenza",
-        "stock_other": "{{count}} {{unit}} in giacenza",
         "history": "Sostituzioni registrate",
         "no_history": "Nessun materiale è ancora stato registrato per questo apparecchio.",
         "date": "Data",
         "item": "Materiale",
-        "by": "Registrato da"
+        "by": "Registrato da",
+        "stock": "{{quantity}} in giacenza"
     },
     "missing": {
         "tab": "Mancanti",

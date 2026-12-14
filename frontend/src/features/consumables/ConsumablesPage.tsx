@@ -30,6 +30,7 @@ import { useConfirm } from '../../components/confirm-context';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
 import { LIVE } from '../../hooks/liveResources';
 import { useLatestRequest } from '../../hooks/useLatestRequest';
+import { quantityWithUnit } from '../../utils/catalogLabels';
 export const ConsumablesPage = () => {
     const { t, i18n } = useTranslation();
     const { canOperate, canAdminInventory, canExportFinance: canExport, canSeeCosts, canSetThresholds } = usePermissions();
@@ -131,7 +132,7 @@ export const ConsumablesPage = () => {
             <TableCell sx={{ color: 'text.primary', fontWeight: 'bold' }}>{c.CON_Nombre}</TableCell>
             <TableCell sx={{ color: 'text.secondary' }}>{c.CON_Categoria ?? '—'}</TableCell>
             <TableCell>
-              <Chip icon={c.bajo_stock ? <WarningAmberIcon /> : undefined} label={`${c.CON_Stock_Actual} ${c.CON_Unidad}`} size="small" color={c.bajo_stock ? 'warning' : 'primary'} variant={c.bajo_stock ? 'filled' : 'outlined'}/>
+              <Chip icon={c.bajo_stock ? <WarningAmberIcon /> : undefined} label={quantityWithUnit(t, c.CON_Stock_Actual, c.CON_Unidad)} size="small" color={c.bajo_stock ? 'warning' : 'primary'} variant={c.bajo_stock ? 'filled' : 'outlined'}/>
             </TableCell>
             <TableCell sx={{ color: 'text.secondary' }}>{c.minimo_efectivo ?? c.CON_Stock_Minimo}</TableCell>
             {canSeeCosts && <TableCell align="right" sx={{ color: 'text.secondary' }}>{c.CON_Costo_Unitario != null ? formatMoney(c.CON_Costo_Unitario, c.CON_Moneda ?? 'GTQ', i18n.language) : '—'}</TableCell>}

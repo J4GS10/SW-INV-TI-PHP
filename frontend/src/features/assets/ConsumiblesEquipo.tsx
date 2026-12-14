@@ -6,6 +6,7 @@ import { EmptyState } from '../../components/ui';
 import { formatDateTimeValue } from '../../utils/dates';
 import { useLiveTick } from '../../hooks/useLiveRefresh';
 import { LIVE } from '../../hooks/liveResources';
+import { quantityWithUnit } from '../../utils/catalogLabels';
 
 interface Consumo {
   historial: { MOC_Movimiento: number; MOC_Fecha: string; consumible: string; unidad: string; MOC_Cantidad: number;
@@ -37,7 +38,7 @@ export const ConsumiblesEquipo = ({ activoId }: { activoId: string }) => {
           : (<Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
               {datos.compatibles.map((c) => (
                 <Chip key={c.CON_Consumible} variant="outlined" color={c.CON_Stock_Actual > 0 ? 'success' : 'warning'}
-                  label={`${c.CON_Nombre} · ${t('asset_supplies.stock', { count: c.CON_Stock_Actual, unit: c.CON_Unidad })}`}/>
+                  label={`${c.CON_Nombre} · ${t('asset_supplies.stock', { quantity: quantityWithUnit(t, c.CON_Stock_Actual, c.CON_Unidad) })}`}/>
               ))}
             </Stack>)}
       </Box>

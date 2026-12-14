@@ -1616,7 +1616,7 @@
         "unit_cost": "Unit cost",
         "unit_cost_help": "Optional. Recalculates the weighted average cost (in the consumable's currency).",
         "low_title": "Stock below the minimum",
-        "low_message": "“{{name}}” is now at {{stock}} {{unit}} (minimum {{min}}).",
+        "low_message": "“{{name}}” is now at {{quantity}} (minimum {{min}}).",
         "low_notify_admin": "The administrators were notified to arrange replenishment.",
         "avg_cost": "Average cost",
         "initial_cost": "Unit cost of the opening balance",
@@ -2624,6 +2624,26 @@
             "preventivo": "Preventive",
             "correctivo": "Corrective",
             "predictivo": "Predictive"
+        },
+        "units": {
+            "unidad_one": "unit",
+            "unidad_other": "units",
+            "caja_one": "box",
+            "caja_other": "boxes",
+            "paquete_one": "pack",
+            "paquete_other": "packs",
+            "rollo_one": "roll",
+            "rollo_other": "rolls",
+            "litro_one": "litre",
+            "litro_other": "litres",
+            "mililitro_one": "millilitre",
+            "mililitro_other": "millilitres",
+            "metro_one": "metre",
+            "metro_other": "metres",
+            "kilogramo_one": "kilogram",
+            "kilogramo_other": "kilograms",
+            "gramo_one": "gram",
+            "gramo_other": "grams"
         }
     },
     "security": {
@@ -4440,13 +4460,12 @@
         "subtitle": "Compatible toner, ink or cartridges and every recorded change.",
         "compatible": "Compatible with this model",
         "no_compatible": "No consumable is marked as compatible with this model (Consumables → edit → Compatibility).",
-        "stock_one": "{{count}} {{unit}} in stock",
-        "stock_other": "{{count}} {{unit}} in stock",
         "history": "Recorded changes",
         "no_history": "No consumable has been recorded for this device yet.",
         "date": "Date",
         "item": "Consumable",
-        "by": "Recorded by"
+        "by": "Recorded by",
+        "stock": "{{quantity}} in stock"
     },
     "missing": {
         "tab": "Missing items",

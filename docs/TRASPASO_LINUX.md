@@ -211,7 +211,7 @@ Lo que resta, en orden:
 7. **GitHub Actions:** confirmar que el flujo del backend pasa con `APP_ENV=test` en `composer install`.
 8. Revisiones menores encontradas en las pruebas:
    - Ubicaciones repetidas ya existentes en producción: la regla nueva (mismo nombre bajo el mismo padre) solo impide las nuevas; revisar si hay y unirlas.
-   - Consumibles: la unidad sale en singular con cantidades («6 unidad»).
+   - ~~Consumibles: la unidad sale en singular con cantidades («6 unidad»).~~ Corregido el 2026-12-14: `quantityWithUnit` pone en plural y traduce las unidades del sistema («6 unidades», «6 boxes»); las que agrega un usuario se muestran tal cual.
    - `sembrar.php` crea personas de prueba con el usuario como apellido (con «_»), que la interfaz rechaza al editar.
    - Captura `img-errores/lista-metodos.png`: verificar en pantalla que «Métodos de activación» ya muestra sus etiquetas traducidas.
    - `TrazabilidadTest` dio 401 intermitentes en el pasado (sospecha: reloj de WSL y el `iat` del JWT); vigilar en Linux.

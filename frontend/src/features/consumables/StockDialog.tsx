@@ -15,6 +15,7 @@ import { usePermissions } from '../../hooks/usePermissions';
 import { assetService } from '../assets/assetService';
 import type { Activo } from '../../types/inventory';
 import { Dialog } from '../../components/ui/Dialog';
+import { quantityWithUnit } from '../../utils/catalogLabels';
 export type StockModo = 'entrada' | 'salida' | 'ajuste';
 interface Props {
     open: boolean;
@@ -157,7 +158,7 @@ export const StockDialog = ({ open, modo, consumible, onClose }: Props) => {
           <DialogTitle>{t('consumables.low_title')}</DialogTitle>
           <DialogContent>
             <Alert severity="warning">
-              {t('consumables.low_message', { name: consumible.CON_Nombre, stock: bajoMinimo.MOC_Stock_Resultante, min: minimo, unit: consumible.CON_Unidad })}
+              {t('consumables.low_message', { name: consumible.CON_Nombre, quantity: quantityWithUnit(t, bajoMinimo.MOC_Stock_Resultante, consumible.CON_Unidad), min: minimo })}
             </Alert>
             {!canAdminInventory && (<Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>{t('consumables.low_notify_admin')}</Typography>)}
           </DialogContent>
@@ -171,7 +172,7 @@ export const StockDialog = ({ open, modo, consumible, onClose }: Props) => {
       <DialogTitle>{title}</DialogTitle>
       <form onSubmit={handleSubmit(onSubmit)} noValidate>
         <DialogContent>
-          <SectionCard title={t('consumables.sections.movement')} subtitle={consumible ? `${consumible.CON_Nombre} — ${t('consumables.current_stock')}: ${consumible.CON_Stock_Actual} ${consumible.CON_Unidad}` : undefined}>
+          <SectionCard title={t('consumables.sections.movement')} subtitle={consumible ? `${consumible.CON_Nombre} — ${t('consumables.current_stock')}: ${quantityWithUnit(t, consumible.CON_Stock_Actual, consumible.CON_Unidad)}` : undefined}>
           {modo === 'ajuste' && (<Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>{t('consumables.adjust_help')}</Typography>)}
           <TextField autoFocus fullWidth margin="dense" type="number"
             label={modo === 'ajuste' ? t('consumables.counted_stock') : t('consumables.quantity')}

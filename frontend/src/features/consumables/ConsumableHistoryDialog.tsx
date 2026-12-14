@@ -16,6 +16,7 @@ import { useLatestRequest } from '../../hooks/useLatestRequest';
 import { LIVE } from '../../hooks/liveResources';
 import i18n from '../../i18n';
 import { formatDateTimeValue } from '../../utils/dates';
+import { quantityWithUnit } from '../../utils/catalogLabels';
 interface Props {
     open: boolean;
     consumible: Consumible | null;
@@ -99,7 +100,7 @@ export const ConsumableHistoryDialog = ({ open, consumible, onClose }: Props) =>
                 {consumible.CON_Nombre}
               </Typography>)}
           </Box>
-          {consumible && (<Chip variant="outlined" label={`${t('consumables.current_stock_short')}: ${consumible.CON_Stock_Actual} ${consumible.CON_Unidad}`}/>)}
+          {consumible && (<Chip variant="outlined" label={`${t('consumables.current_stock_short')}: ${quantityWithUnit(t, consumible.CON_Stock_Actual, consumible.CON_Unidad)}`}/>)}
         </Stack>
       </DialogTitle>
       <DialogContent dividers sx={{ p: { xs: 1.5, sm: 2 } }}>

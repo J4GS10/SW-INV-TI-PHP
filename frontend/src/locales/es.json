@@ -1616,7 +1616,7 @@
         "unit_cost": "Costo unitario",
         "unit_cost_help": "Opcional. Recalcula el costo promedio ponderado (en la moneda del consumible).",
         "low_title": "Stock bajo el mínimo",
-        "low_message": "«{{name}}» quedó en {{stock}} {{unit}} (mínimo {{min}}).",
+        "low_message": "«{{name}}» quedó en {{quantity}} (mínimo {{min}}).",
         "low_notify_admin": "Se notificó a los administradores para que gestionen la reposición.",
         "avg_cost": "Costo promedio",
         "initial_cost": "Costo unitario del saldo inicial",
@@ -2624,6 +2624,26 @@
             "preventivo": "Preventivo",
             "correctivo": "Correctivo",
             "predictivo": "Predictivo"
+        },
+        "units": {
+            "unidad_one": "unidad",
+            "unidad_other": "unidades",
+            "caja_one": "caja",
+            "caja_other": "cajas",
+            "paquete_one": "paquete",
+            "paquete_other": "paquetes",
+            "rollo_one": "rollo",
+            "rollo_other": "rollos",
+            "litro_one": "litro",
+            "litro_other": "litros",
+            "mililitro_one": "mililitro",
+            "mililitro_other": "mililitros",
+            "metro_one": "metro",
+            "metro_other": "metros",
+            "kilogramo_one": "kilogramo",
+            "kilogramo_other": "kilogramos",
+            "gramo_one": "gramo",
+            "gramo_other": "gramos"
         }
     },
     "security": {
@@ -4440,13 +4460,12 @@
         "subtitle": "Tóner, tinta o cartuchos compatibles y cada cambio registrado.",
         "compatible": "Compatibles con este modelo",
         "no_compatible": "Ningún consumible está marcado como compatible con este modelo (Consumibles → editar → Compatibilidad).",
-        "stock_one": "{{count}} {{unit}} en existencia",
-        "stock_other": "{{count}} {{unit}} en existencia",
         "history": "Cambios registrados",
         "no_history": "Aún no se ha registrado ningún consumible en este equipo.",
         "date": "Fecha",
         "item": "Consumible",
-        "by": "Registró"
+        "by": "Registró",
+        "stock": "{{quantity}} en existencia"
     },
     "missing": {
         "tab": "Faltantes",
