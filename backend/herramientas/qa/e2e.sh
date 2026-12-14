@@ -17,7 +17,8 @@
 #   CONFIRMAR=SI bash herramientas/qa/e2e.sh --project=chromium       # argumentos extra para `playwright test`
 #   CONFIRMAR=SI bash herramientas/qa/e2e.sh pruebas/ui/login.spec.ts
 #   AISLADO=SI bash herramientas/qa/e2e.sh                            # sin tocar producción: instalación nueva con
-#                                                                     # el código actual (qa/aislado.sh); MANTENER=SI la deja en pie
+#                                                                     # el código actual (qa/aislado.sh), siempre con la base vacía;
+#                                                                     # MANTENER=SI la deja en pie y REUSAR=SI reutiliza la que quedó
 #   CONFIRMAR=SI QA_LIMITES=produccion bash herramientas/qa/e2e.sh    # con los límites de peticiones reales
 #
 # La imagen de Playwright se construye la primera vez: descarga navegadores y paquetes, así que hágalo

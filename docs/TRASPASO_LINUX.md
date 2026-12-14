@@ -160,9 +160,11 @@ Desde `backend/` (todo corre en contenedores; nada toca producción salvo lo mar
 Evidencia de la suite de navegador: `backend/api/var/qa/evidencia/e2e/` (capturas, `error-context.md`, trazas,
 `registros/`). Para leer una traza: `unzip trace.zip -d /tmp/traza` y ver `*.network` y `resources/`.
 
-La instalación aislada acumula datos entre corridas con `MANTENER=SI` (más de 500 activos en la sede de prueba): las
-pruebas buscan por nombre y esperan el cierre de tomas en segundo plano. Para empezar de cero, correr una vez sin
-`MANTENER=SI`, que la borra al terminar.
+Desde el 2026-12-14, cada corrida aislada empieza con la base vacía: borra la instalación que haya quedado antes de
+levantarla. Antes los datos se acumulaban (más de 500 activos en la sede de prueba) y daban fallas falsas.
+`MANTENER=SI` la deja en pie al terminar, para revisarla. `REUSAR=SI` la reutiliza tal como quedó, para repetir rápido
+una prueba mientras se depura; con ella vuelven los datos acumulados, y por eso las pruebas siguen buscando lo suyo por
+nombre.
 
 ## 7. Reglas de trabajo vigentes
 

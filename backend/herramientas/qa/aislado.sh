@@ -7,8 +7,9 @@
 #   - imágenes propias (inventario-php:e2e e inventario-frontend:e2e): nunca `latest`, que usa producción;
 #   - abrir = base vacía + migrador; cerrar = borrar contenedores y volúmenes.
 #
-# No publica ningún puerto. MANTENER=SI deja la instalación en pie para repetir pruebas; la siguiente corrida
-# sin MANTENER la borra.
+# No publica ningún puerto. Cada corrida empieza con la base vacía: borra la instalación aislada que haya quedado
+# (los datos acumulados de corridas anteriores daban fallas falsas). MANTENER=SI la deja en pie al terminar, para
+# revisarla; REUSAR=SI la reutiliza tal como quedó, para repetir rápido mientras se depura una prueba.
 PROYECTO=inventario-aislado
 AISLADO_DIR="$HERRAMIENTAS/../api/var/qa/aislado"
 mkdir -p "$AISLADO_DIR/deploy" "$AISLADO_DIR/herramientas" "$AISLADO_DIR/respaldos/oracle"
@@ -54,12 +55,17 @@ construir_imagenes() {
 abrir_ventana() {
   echo "==> Instalación aislada con el código actual (producción sigue atendiendo)…"
   construir_imagenes || { echo "!! No se pudieron construir las imágenes." >&2; return 1; }
+  if [ "${REUSAR:-}" = SI ]; then
+    echo "==> Se reutiliza la base aislada que haya quedado (REUSAR=SI): puede traer datos de corridas anteriores."
+  else
+    "${stack[@]}" --profile '*' down -v --remove-orphans >/dev/null 2>&1 || true
+  fi
   fase=abierta
   "${stack[@]}" up -d --no-build --wait --wait-timeout 600 oracle mercure frontend >/dev/null 2>&1 \
     || { "${stack[@]}" logs --tail 20 oracle >&2; echo "!! La base aislada no quedó lista." >&2; return 1; }
   "${stack[@]}" run --rm --no-deps migrador > "$AISLADO_DIR/migrador.log" 2>&1 \
     || { tail -20 "$AISLADO_DIR/migrador.log" >&2; echo "!! El migrador falló." >&2; return 1; }
-  echo "==> Base nueva migrada."
+  echo "==> Base migrada${REUSAR:+ (reutilizada)}."
 }
 
 cerrar_ventana() {
