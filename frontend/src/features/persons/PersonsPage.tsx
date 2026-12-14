@@ -32,6 +32,10 @@ import { useGlobalScope } from '../../hooks/useGlobalScope';
 import { nombrePersona } from '../../utils/personas';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
 import { useLatestRequest } from '../../hooks/useLatestRequest';
+const asOption = (p: PersonaResumen) => ({ id: p.PER_Persona, name: `${nombrePersona(p)} · ${p.PER_Email_Corporativo}` });
+// Unir busca a la persona que queda en el servidor, entre todas las activas: no solo entre las que la lista tiene cargadas.
+const searchMergeTarget = async (q: string, signal: AbortSignal) => (await personService.search(q, { signal })).map(asOption);
+
 export const PersonsPage = () => {
     const { t } = useTranslation();
     const { canAdminInventory, canOperate , canExport } = usePermissions();
@@ -123,7 +127,7 @@ export const PersonsPage = () => {
             .some((v) => !!v && v.toLowerCase().includes(q)));
     }, [personas, search, modalidad]);
     // El correo distingue a dos personas que se llaman igual.
-    const asOption = (p: PersonaResumen) => ({ id: p.PER_Persona, name: `${nombrePersona(p)} · ${p.PER_Email_Corporativo}` });
+
     return (<Box>
       <PageHeader help="persons"
         title={t('persons.title')}
@@ -197,7 +201,7 @@ export const PersonsPage = () => {
         onHandover={canOperate && selected ? () => abrirEntrega({ persona: selected }) : undefined}
         onOffboard={canAdminInventory ? () => { cerrarFicha(); setOffboardOpen(true); } : undefined}/>
       <OffboardingDialog open={offboardOpen} persona={selected} onClose={() => setOffboardOpen(false)} onCompleted={load}/>
-      <MergeDialog from={merging && asOption(merging)} options={merging ? personas.filter((p) => p.PER_Estado).map(asOption) : []} api={personService.merges}
+      <MergeDialog from={merging && asOption(merging)} search={searchMergeTarget} api={personService.merges}
         help={t('merge.help_people')} onClose={(done) => { setMerging(null); if (done) void load(); }}/>
       <PersonDialog open={editOpen} persona={selected} onClose={(refresh) => { setEditOpen(false); setSelected(null); if (refresh)
         load(); }}/>

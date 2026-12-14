@@ -202,6 +202,23 @@ final readonly class OrganizacionController
         return new JsonResponse($this->padron->listar());
     }
 
+    /**
+     * Personas que coinciden con lo escrito (`q`, mínimo 2 letras), hasta 20: las pantallas buscan aquí en lugar de
+     * descargar el padrón entero. `inactivas=1` incluye a las dadas de baja.
+     */
+    #[Route('/personas/buscar', methods: ['GET'], priority: 10)]
+    #[Autenticado(roles: self::PERSONAS)]
+    #[Limite('60/minute')]
+    public function buscarPersonas(Request $r): JsonResponse
+    {
+        $e = Peticion::consulta($r);
+        [, $q] = $e->campo(Campo::texto('q', max: 64), true);
+        [, $inactivas] = $e->campo(Campo::entero('inactivas', minimo: 0, maximo: 1), true);
+        $e->validar();
+
+        return new JsonResponse($this->padron->buscar((string) $q, 1 !== $inactivas));
+    }
+
     /** Personas sin usuario asignado. */
     #[Route('/personas/disponibles', methods: ['GET'], priority: 10)]
     #[Autenticado(roles: self::PERSONAS)]

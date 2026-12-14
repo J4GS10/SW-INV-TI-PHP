@@ -9,7 +9,7 @@ import { consumableService } from './consumableService';
 import { Consumible, MotivoRetiro, MovimientoConsumible, StockMovimientoCreate } from '../../types/consumables';
 import { personService } from '../persons/personService';
 import { PersonaResumen } from '../../types/users';
-import { createSearchFilter } from '../../utils/autocomplete';
+import { useServerSearch } from '../../hooks/useServerSearch';
 import { DEFAULT_CURRENCY } from '../../utils/currency';
 import { usePermissions } from '../../hooks/usePermissions';
 import { assetService } from '../assets/assetService';
@@ -26,13 +26,10 @@ interface StockFormValues {
     MOC_Cantidad: string | number;
     MOC_Motivo: string;
 }
-const personFilter = createSearchFilter<PersonaResumen>((person) => [
-    person.PER_Primer_Nombre,
-    person.PER_Segundo_Nombre ?? '',
-    person.PER_Primer_Apellido,
-    person.PER_Segundo_Apellido ?? '',
-    person.PER_Email_Corporativo,
-].join(' '));
+// La persona se busca en el servidor mientras se escribe, solo entre las activas.
+const searchActivePeople = (q: string, signal: AbortSignal) => personService.search(q, { signal });
+const samePerson = (a: PersonaResumen, b: PersonaResumen) => a.PER_Persona === b.PER_Persona;
+const serverFiltered = (options: PersonaResumen[]) => options;
 const personLabel = (person: PersonaResumen) => [
     person.PER_Primer_Nombre,
     person.PER_Segundo_Nombre,
@@ -50,8 +47,10 @@ export const StockDialog = ({ open, modo, consumible, onClose }: Props) => {
     const { canAdminInventory, canSeeCosts } = usePermissions();
     const { register, handleSubmit, reset, formState: { errors } } = useForm<StockFormValues>({ mode: 'onChange' });
     const [loading, setLoading] = useState(false);
-    const [personas, setPersonas] = useState<PersonaResumen[]>([]);
-    const [persona, setPersona] = useState('');
+    const [elegida, setElegida] = useState<PersonaResumen | null>(null);
+    const persona = elegida?.PER_Persona ?? '';
+    const [personText, setPersonText] = useState('');
+    const personSearch = useServerSearch(personText, searchActivePeople, { selected: elegida, sameAs: samePerson, enabled: open && modo === 'salida' });
     // Salida a una persona o instalada en un equipo (tóner en una impresora).
     const [destino, setDestino] = useState<'persona' | 'equipo'>('persona');
     const [equipos, setEquipos] = useState<Activo[]>([]);
@@ -71,7 +70,8 @@ export const StockDialog = ({ open, modo, consumible, onClose }: Props) => {
         if (!open)
             return;
         reset({ MOC_Cantidad: modo === 'ajuste' ? consumible?.CON_Stock_Actual ?? 0 : 1, MOC_Motivo: '' });
-        setPersona('');
+        setElegida(null);
+        setPersonText('');
         setEquipo(null);
         setDestino('persona');
         setBuscarEquipo('');
@@ -86,9 +86,6 @@ export const StockDialog = ({ open, modo, consumible, onClose }: Props) => {
         setPrecio(consumible?.CON_Costo_Unitario != null ? String(consumible.CON_Costo_Unitario) : '');
         setMoneda(consumible?.CON_Moneda ?? DEFAULT_CURRENCY);
         setBajoMinimo(null);
-        if (modo === 'salida') {
-            personService.list().then((p) => setPersonas(p.filter((x) => x.PER_Estado !== false))).catch(() => setPersonas([]));
-        }
     }, [open, reset, modo, consumible]);
     useEffect(() => {
         if (!open || modo !== 'salida' || destino !== 'equipo')
@@ -204,7 +201,7 @@ export const StockDialog = ({ open, modo, consumible, onClose }: Props) => {
               <MenuItem value="">—</MenuItem>
               {(['AGOTADO', 'DANADO', 'CAMBIO'] as const).map((m) => <MenuItem key={m} value={m}>{t(`alerts.cartridges.reasons.${m}`)}</MenuItem>)}
             </TextField>)}
-          {modo === 'salida' && destino === 'persona' && (<Autocomplete fullWidth options={personas} value={personas.find((person) => person.PER_Persona === persona) ?? null} onChange={(_, person) => setPersona(person?.PER_Persona ?? '')} getOptionLabel={personLabel} filterOptions={personFilter} autoHighlight openOnFocus={false} isOptionEqualToValue={(option, selected) => option.PER_Persona === selected.PER_Persona} noOptionsText={t('common.type_to_search')} renderOption={(props, person) => (<Box component="li" {...props} key={person.PER_Persona}>
+          {modo === 'salida' && destino === 'persona' && (<Autocomplete fullWidth options={personSearch.options} loading={personSearch.loading} loadingText={t('common.loading')} value={elegida} onChange={(_, person) => setElegida(person)} onInputChange={(_, text, reason) => { if (reason === 'input' || reason === 'clear') setPersonText(text); }} getOptionLabel={personLabel} filterOptions={serverFiltered} autoHighlight openOnFocus={false} isOptionEqualToValue={(option, selected) => option.PER_Persona === selected.PER_Persona} noOptionsText={t('common.type_to_search')} renderOption={(props, person) => (<Box component="li" {...props} key={person.PER_Persona}>
                   <Stack spacing={0.25} sx={{ minWidth: 0 }}>
                     <Typography variant="body2" sx={{ fontWeight: 700 }}>
                       {personLabel(person)}

@@ -64,3 +64,21 @@ test('if somebody changed one of the two, it shows them again', async () => {
   await waitFor(() => expect(api.preview).toHaveBeenCalledTimes(2));
   expect(onClose).not.toHaveBeenCalled();
 });
+
+test('with a server search it offers what the server found for the text, never the duplicate itself', async () => {
+  const people = { preview: vi.fn<(from: string, into: string) => Promise<MergePreview>>(), merge: vi.fn() };
+  people.preview.mockResolvedValue({ conteos: {}, total: 0 });
+  const search = vi.fn((q: string) => Promise.resolve(q === 'ana' ? [{ id: 'a-1', name: 'Ana 2' }, { id: 'z-9', name: 'Ana Zelaya' }] : []));
+  render(<MergeDialog from={{ id: 'a-1', name: 'Ana 2' }} search={search} api={people} onClose={onClose}/>);
+
+  const box = screen.getByRole('combobox');
+  fireEvent.change(box, { target: { value: 'a' } });
+  expect(search).not.toHaveBeenCalled();
+  fireEvent.change(box, { target: { value: 'ana' } });
+  expect(await screen.findByRole('option', { name: 'Ana Zelaya' })).toBeTruthy();
+  expect(search).toHaveBeenCalledTimes(1);
+  expect(search.mock.calls[0]?.[0]).toBe('ana');
+  expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Ana Zelaya']);
+  fireEvent.click(screen.getByRole('option', { name: 'Ana Zelaya' }));
+  await waitFor(() => expect(people.preview).toHaveBeenCalledWith('a-1', 'z-9'));
+});

@@ -140,6 +140,48 @@ final readonly class OrganizacionStore
             't."PER_Primer_Apellido", t."PER_Primer_Nombre", t."PER_Persona"');
     }
 
+    /**
+     * People of the scope whose name, e-mail or employee code contain every word of the search, ignoring case
+     * and accents (José = jose). At most `$limite`, by surname: the screens search here instead of loading the
+     * whole register and filtering it in the browser.
+     *
+     * @param list<string> $palabras already without accents and in capitals (self::normalizarBusqueda)
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function buscarPersonas(array $palabras, bool $soloActivas, int $limite): array
+    {
+        [$sedes, $parSedes] = $this->alcance->filtroSede('t."SED_Sede"');
+        [$per, $parPer] = $this->alcance->lectura('INV_PERSONA', 't');
+        $texto = self::SIN_ACENTOS_INICIO.'t."PER_Primer_Nombre" || \' \' || t."PER_Segundo_Nombre" || \' \' || t."PER_Primer_Apellido" || \' \' '
+            .'|| t."PER_Segundo_Apellido" || \' \' || t."PER_Email_Corporativo" || \' \' || t."PER_Employee_Code"'.self::SIN_ACENTOS_FIN;
+        $condiciones = ['t."PER_Merged_Into" IS NULL', $sedes, $per];
+        $parametros = [...$parSedes, ...$parPer];
+        if ($soloActivas) {
+            $condiciones[] = 't."PER_Estado" = 1';
+        }
+        foreach ($palabras as $i => $palabra) {
+            $condiciones[] = "{$texto} LIKE :q{$i} ESCAPE '\\'";
+            $parametros["q{$i}"] = '%'.addcslashes($palabra, '\\%_').'%';
+        }
+
+        return $this->entidades->listar(Entidades::persona(), implode(' AND ', $condiciones), $parametros,
+            't."PER_Primer_Apellido", t."PER_Primer_Nombre", t."PER_Persona"', 0, $limite);
+    }
+
+    /** @return list<string> the words of a search, in capitals and without accents, as buscarPersonas compares them */
+    public static function normalizarBusqueda(string $q): array
+    {
+        $q = strtr(mb_strtoupper(trim($q)), self::ACENTOS);
+
+        return array_values(array_filter(preg_split('/\s+/u', $q) ?: [], static fn (string $p): bool => '' !== $p));
+    }
+
+    private const array ACENTOS = ['Á' => 'A', 'À' => 'A', 'Ä' => 'A', 'Â' => 'A', 'É' => 'E', 'È' => 'E', 'Ë' => 'E', 'Ê' => 'E',
+        'Í' => 'I', 'Ì' => 'I', 'Ï' => 'I', 'Î' => 'I', 'Ó' => 'O', 'Ò' => 'O', 'Ö' => 'O', 'Ô' => 'O', 'Ú' => 'U', 'Ù' => 'U', 'Ü' => 'U', 'Û' => 'U', 'Ñ' => 'N', 'Ç' => 'C'];
+    private const string SIN_ACENTOS_INICIO = 'TRANSLATE(UPPER(';
+    private const string SIN_ACENTOS_FIN = "), 'ÁÀÄÂÉÈËÊÍÌÏÎÓÒÖÔÚÙÜÛÑÇ', 'AAAAEEEEIIIIOOOOUUUUNC')";
+
     /** @return array{country: string, encrypted: string}|null the encrypted identity document of a person */
     public function documento(string $id): ?array
     {

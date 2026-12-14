@@ -45,6 +45,25 @@ final readonly class Personas
         return $this->datos->personasDelAlcance($sinCuenta);
     }
 
+    /** Resultados como máximo por búsqueda: lo que cabe en una lista desplegable sin desplazarse mucho. */
+    public const int MAX_RESULTADOS = 20;
+
+    /**
+     * Búsqueda en el servidor (nombre, correo o código; sin distinguir mayúsculas ni tildes). Con menos de 2 letras
+     * no busca: devolvería a medio padrón.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function buscar(string $q, bool $soloActivas = true, int $limite = self::MAX_RESULTADOS): array
+    {
+        $palabras = OrganizacionStore::normalizarBusqueda($q);
+        if (mb_strlen(implode('', $palabras)) < 2) {
+            return [];
+        }
+
+        return $this->datos->buscarPersonas(\array_slice($palabras, 0, 5), $soloActivas, max(1, min($limite, self::MAX_RESULTADOS)));
+    }
+
     /** @return array<string, mixed> la persona, si el usuario puede verla (también por el historial de un activo) */
     public function visible(string $id): array
     {

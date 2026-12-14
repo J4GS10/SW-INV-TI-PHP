@@ -4,6 +4,7 @@ import {
   List, ListItem, ListItemText, Radio, RadioGroup, Stack, TextField, Typography,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { MIN_SEARCH_LENGTH, useServerSearch } from '../hooks/useServerSearch';
 import { useSnackbar } from 'notistack';
 import { getApiErrorCode, getApiErrorMessage } from '../api/errors';
 import { Dialog } from './ui/Dialog';
@@ -39,6 +40,9 @@ export interface MergePreview {
   account?: { kept: string; deactivated: string | null } | null;
 }
 
+const noSearch = () => Promise.resolve([]);
+const sameOption = (a: MergeOption<MergeId>, b: MergeOption<MergeId>) => a.id === b.id;
+
 /** The version of each record that the preview showed, so nobody confirms over a later change. */
 export interface VersionedMergePreview<I extends MergeId = number> extends MergePreview {
   from: MergeOption<I> & { version: number };
@@ -53,8 +57,13 @@ export interface MergeApi<P extends MergePreview = MergePreview, I extends Merge
 interface Props<P extends MergePreview, I extends MergeId> {
   /** The duplicate that disappears; null keeps the dialog closed. */
   from: MergeOption<I> | null;
-  /** Where it may go. */
-  options: MergeOption<I>[];
+  /** Where it may go, when the list is short (a catalog). */
+  options?: MergeOption<I>[];
+  /**
+   * Where it may go, searched on the server as the person types (long lists such as people). Keep the same
+   * function between renders. Takes the place of `options`.
+   */
+  search?: (q: string, signal: AbortSignal) => Promise<MergeOption<I>[]>;
   /** Keep the same object between renders: the preview is asked again when it changes. */
   api: MergeApi<P, I>;
   help?: string;
@@ -65,7 +74,7 @@ interface Props<P extends MergePreview, I extends MergeId> {
  * Merges a duplicate («Kingstom» into «Kingston»), the same way for every catalog: choose the target, see what
  * moves, what differs and what would stop it, and confirm. It cannot be undone.
  */
-export const MergeDialog = <P extends MergePreview, I extends MergeId = number>({ from, options, api, help, onClose }: Props<P, I>) => {
+export const MergeDialog = <P extends MergePreview, I extends MergeId = number>({ from, options = [], search, api, help, onClose }: Props<P, I>) => {
   const { t } = useTranslation();
   const { enqueueSnackbar } = useSnackbar();
   const [target, setTarget] = useState<MergeOption<I> | null>(null);
@@ -76,8 +85,11 @@ export const MergeDialog = <P extends MergePreview, I extends MergeId = number>(
   const [reload, setReload] = useState(0);
   const fromId = from?.id;
   const targetId = target?.id;
+  const [text, setText] = useState('');
+  const found = useServerSearch(text, search ?? noSearch, { selected: target, sameAs: sameOption, enabled: !!search && !!from });
+  const candidates = (search ? found.options : options).filter((o) => o.id !== fromId);
 
-  useEffect(() => { setTarget(null); }, [fromId]);
+  useEffect(() => { setTarget(null); setText(''); }, [fromId]);
 
   useEffect(() => {
     setPreview(null);
@@ -128,13 +140,19 @@ export const MergeDialog = <P extends MergePreview, I extends MergeId = number>(
           <Typography variant="body2" color="text.secondary">{t('catalog_center.merge_help')}</Typography>
           {help && <Typography variant="body2" color="text.secondary">{help}</Typography>}
           <Autocomplete
-            options={options.filter((o) => o.id !== fromId)}
+            options={candidates}
             value={target}
             onChange={(_e, v) => setTarget(v)}
+            {...(search ? {
+              // The server already filtered by what was typed.
+              filterOptions: (o: MergeOption<I>[]) => o,
+              loading: found.loading,
+              onInputChange: (_e: unknown, v: string, reason: string) => { if (reason === 'input' || reason === 'clear') setText(v); },
+            } : {})}
             getOptionLabel={(o) => o.name}
             getOptionKey={(o) => o.id}
             isOptionEqualToValue={(a, b) => a.id === b.id}
-            noOptionsText={t('catalog_center.merge_no_target')}
+            noOptionsText={search && text.trim().length < MIN_SEARCH_LENGTH ? t('common.type_to_search') : t('catalog_center.merge_no_target')}
             renderInput={(params) => <TextField {...params} label={t('catalog_center.merge_target')} autoFocus/>}
           />
           {loading && <CircularProgress size={20}/>}

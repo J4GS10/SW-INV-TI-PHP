@@ -86,6 +86,11 @@ export const personService = {
     const r = await client.get<PersonaResumen[]>('/org/personas');
     return r.data;
   },
+  /** People whose name, e-mail or code contain every word typed (at least 2 letters), up to 20, searched on the server. */
+  search: async (q: string, { includeInactive = false, signal }: { includeInactive?: boolean; signal?: AbortSignal } = {}): Promise<PersonaResumen[]> => {
+    const r = await client.get<PersonaResumen[]>('/org/personas/buscar', { params: { q, ...(includeInactive ? { inactivas: 1 } : {}) }, signal });
+    return r.data;
+  },
   get: async (id: string): Promise<PersonaResumen> => {
     const r = await client.get<PersonaResumen>(`/org/personas/${id}`);
     return r.data;

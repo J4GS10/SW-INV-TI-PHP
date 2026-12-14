@@ -59,6 +59,33 @@ final class OrganizacionTest extends WebTestCase
         self::assertSame(200, $this->pedir('GET', '/api/v1/org/sedes', $consulta)[0]);
     }
 
+    /** Búsqueda en el servidor: sin tildes ni mayúsculas, todas las palabras, solo el alcance, activas salvo que se pidan. */
+    public function testBuscarPersonasEnElServidor(): void
+    {
+        $a = D::crearSede('A '.D::sufijo());
+        $b = D::crearSede('B '.D::sufijo());
+        $admin = $this->token(D::crearUsuario(['rol' => 'ADMIN_TI', 'sedes' => [$a]]));
+        $apellido = 'Núñez'.D::sufijo();
+        $jose = D::crearPersona($a);
+        $baja = D::crearPersona($a);
+        $ajena = D::crearPersona($b);
+        foreach ([[$jose, 'José', 1], [$baja, 'José', 0], [$ajena, 'José', 1]] as [$id, $nombre, $estado]) {
+            D::conexion()->executeStatement('UPDATE "INV_PERSONA" SET "PER_Primer_Nombre" = :n, "PER_Primer_Apellido" = :a, "PER_Estado" = :e WHERE "PER_Persona" = :p',
+                ['n' => $nombre, 'a' => $apellido, 'e' => $estado, 'p' => $id]);
+        }
+        $ids = fn (string $q): array => array_column($this->pedir('GET', '/api/v1/org/personas/buscar?'.$q, $admin)[1], 'PER_Persona');
+
+        self::assertSame([Ident::aTexto($jose)], $ids('q='.urlencode('jose '.mb_strtolower(str_replace('ú', 'u', $apellido)))), 'Sin tildes ni mayúsculas; otra sede no aparece.');
+        self::assertSame([Ident::aTexto($jose)], $ids('q='.urlencode("{$apellido} JOSÉ")), 'Las palabras en cualquier orden.');
+        self::assertEqualsCanonicalizing([Ident::aTexto($jose), Ident::aTexto($baja)], $ids('q='.urlencode($apellido).'&inactivas=1'));
+        self::assertSame([], $ids('q='.urlencode($apellido.' Pedro')), 'Cada palabra debe coincidir.');
+        self::assertSame([], $ids('q=j'), 'Con una letra no busca.');
+        self::assertSame([], $ids('q='.urlencode('%_')), 'Los comodines de LIKE se buscan como texto.');
+
+        $consulta = $this->token(D::crearUsuario(['rol' => 'CONSULTA', 'sedes' => [$a]]));
+        self::assertSame([403, 'NOT_ENOUGH_PERMISSIONS'], $this->detalle('GET', '/api/v1/org/personas/buscar?q=jose', $consulta));
+    }
+
     /** Al correo llega el enlace para restablecer la clave: quien lleva el padrón no puede quedarse con una cuenta cambiándolo. */
     public function testElCorreoDeUnaCuentaSoloLoCambiaQuienAdministraCuentas(): void
     {

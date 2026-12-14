@@ -26,7 +26,8 @@ import { stateLabel } from '../../utils/catalogLabels';
 import type { CatalogoItem } from '../../api/catalogoService';
 import { CatalogField } from '../../components/CatalogField';
 import { pideDetalle, useCatalogo } from '../../hooks/useCatalogo';
-import { createSearchFilter } from '../../utils/autocomplete';
+import { personService } from '../persons/personService';
+import { useServerSearch } from '../../hooks/useServerSearch';
 import { nombrePersona } from '../../utils/personas';
 import { assetService } from '../assets/assetService';
 import { movementService } from './movementService';
@@ -35,7 +36,10 @@ import type { PersonaResumen } from '../../types/users';
 import type { Area } from '../../types/geo';
 
 
-const filtroPersona = createSearchFilter<PersonaResumen>((p) => `${nombrePersona(p)} ${p.PER_Email_Corporativo}`);
+// La persona se busca en el servidor mientras se escribe, solo entre las activas (no se entrega a quien ya salió).
+const buscarActivas = (q: string, signal: AbortSignal) => personService.search(q, { signal });
+const mismaPersona = (a: PersonaResumen, b: PersonaResumen) => a.PER_Persona === b.PER_Persona;
+const yaFiltradas = (o: PersonaResumen[]) => o;
 
 interface HandoverDraft {
   persona: PersonaResumen | null;
@@ -64,7 +68,6 @@ interface Props {
 export const EntregaPuestoForm = ({ personaFija, personaInicial, activosIniciales, onCompleted, onCancel }: Props) => {
   const { t } = useTranslation();
   const { enqueueSnackbar } = useSnackbar();
-  const [personas, setPersonas] = useState<PersonaResumen[]>([]);
   const [areas, setAreas] = useState<Area[]>([]);
   const [tipos, setTipos] = useState<TipoActivo[]>([]);
   const [estados, setEstados] = useState<EstadoOperativo[]>([]);
@@ -100,8 +103,8 @@ export const EntregaPuestoForm = ({ personaFija, personaInicial, activosIniciale
 
   // Lo que falta se crea aquí mismo (solo quien puede crearlo) y vuelve elegido, sin perder lo escrito.
   const [personaTexto, setPersonaTexto] = useState('');
+  const personasEncontradas = useServerSearch(personaTexto, buscarActivas, { selected: persona, sameAs: mismaPersona, enabled: !personaFija });
   const personCreate = useInlinePersonCreate((nueva) => {
-    setPersonas((all) => (all.some((p) => p.PER_Persona === nueva.PER_Persona) ? all : [...all, nueva]));
     setPersona(nueva);
   });
   const areaCreate = useInlineAreaCreate((nueva) => {
@@ -136,9 +139,8 @@ export const EntregaPuestoForm = ({ personaFija, personaInicial, activosIniciale
   });
 
   useEffect(() => {
-    Promise.all([movementService.getPersonasLookup(), movementService.getAreas(), assetService.getTipos(), assetService.getEstados()])
-      .then(([p, a, tp, es]) => {
-        setPersonas(p.filter((x) => x.PER_Estado !== false));
+    Promise.all([movementService.getAreas(), assetService.getTipos(), assetService.getEstados()])
+      .then(([a, tp, es]) => {
         setAreas(a);
         setTipos(tp);
         setEstados(es);
@@ -268,9 +270,11 @@ export const EntregaPuestoForm = ({ personaFija, personaInicial, activosIniciale
             <Typography variant="subtitle1" fontWeight={700}>{nombrePersona(personaFija)}</Typography>
           ) : (
             <Autocomplete
-              options={personas}
+              options={personasEncontradas.options}
+              loading={personasEncontradas.loading}
+              loadingText={t('common.loading')}
               value={persona}
-              filterOptions={filtroPersona}
+              filterOptions={yaFiltradas}
               autoHighlight
               openOnFocus={false}
               getOptionLabel={(p) => `${nombrePersona(p)} (${p.PER_Email_Corporativo})`}

@@ -18,6 +18,8 @@ import { getApiErrorCode, getApiErrorMessage } from '../../api/errors';
 // --- SERVICIOS ---
 // Mantenemos la estructura de producción: movementService es la autoridad
 import { movementService } from './movementService';
+import { personService } from '../persons/personService';
+import { useServerSearch } from '../../hooks/useServerSearch';
 import { normalizeLanguage } from '../../types/language';
 import { assetService } from '../assets/assetService';
 import { HostnameTakenHint } from '../assets/HostnameTakenHint';
@@ -28,7 +30,6 @@ import { Activo, TipoActivo } from '../../types/inventory';
 import { PersonaResumen } from '../../types/users';
 import { Movimiento, MovimientoCreate, TipoMovimiento } from '../../types/traceability';
 import { Area } from '../../types/geo';
-import { createSearchFilter } from '../../utils/autocomplete';
 import type { CatalogoItem, MovimientoAplica } from '../../api/catalogoService';
 import { CatalogField } from '../../components/CatalogField';
 import client from '../../api/axios';
@@ -55,13 +56,11 @@ interface AssignmentFormData {
     motivo_detalle: string;
     fecha_prevista: string;
 }
-const personFilter = createSearchFilter<PersonaResumen>((person) => [
-    person.PER_Primer_Nombre,
-    person.PER_Segundo_Nombre ?? '',
-    person.PER_Primer_Apellido,
-    person.PER_Segundo_Apellido ?? '',
-    person.PER_Email_Corporativo,
-].join(' '));
+// La persona se busca en el servidor mientras se escribe (nombre, correo o código), solo entre las activas: no se
+// entregan equipos a quien ya salió, y no se descarga el padrón entero cada vez que se abre la entrega.
+const searchActivePeople = (q: string, signal: AbortSignal) => personService.search(q, { signal });
+const samePerson = (a: PersonaResumen, b: PersonaResumen) => a.PER_Persona === b.PER_Persona;
+const serverFiltered = <T,>(options: T[]) => options;
 const personLabel = (person: PersonaResumen) => [
     person.PER_Primer_Nombre,
     person.PER_Segundo_Nombre,
@@ -103,7 +102,6 @@ export const AssignmentDialog = ({ open, onClose, activoInicial }: Props) => {
             enqueueSnackbar(getApiErrorMessage(err, t('common.error_save')), { variant: 'error' });
         }
     };
-    const [personas, setPersonas] = useState<PersonaResumen[]>([]);
     const [tiposMov, setTiposMov] = useState<TipoMovimiento[]>([]);
     const [areas, setAreas] = useState<Area[]>([]);
     const [tiposActivo, setTiposActivo] = useState<TipoActivo[]>([]);
@@ -127,11 +125,11 @@ export const AssignmentDialog = ({ open, onClose, activoInicial }: Props) => {
     });
     // Persona o área que falta: se crea encima y vuelve elegida, con el resto del formulario intacto.
     const [personText, setPersonText] = useState('');
+    const personSearch = useServerSearch(personText, searchActivePeople, { selected: selectedPerson ?? null, sameAs: samePerson, enabled: open });
     // Nombre que el servidor rechazó por estar en otro equipo: se ofrece intercambiarlo.
     const [hostnameOcupado, setHostnameOcupado] = useState('');
     const [areaText, setAreaText] = useState('');
     const personCreate = useInlinePersonCreate((nueva) => {
-        setPersonas((all) => (all.some((p) => p.PER_Persona === nueva.PER_Persona) ? all : [...all, nueva]));
         setValue('persona', nueva, { shouldDirty: true, shouldValidate: true });
     });
     const areaCreate = useInlineAreaCreate((nueva) => {
@@ -191,13 +189,10 @@ export const AssignmentDialog = ({ open, onClose, activoInicial }: Props) => {
             setLoadingData(true);
             setResultado(null);
             Promise.all([
-                movementService.getPersonasLookup(),
                 movementService.getTiposMovimiento(),
                 movementService.getAreas(),
                 assetService.getTipos() // Necesario para el filtro y labels
-            ]).then(([p, tm, ar, ta]) => {
-                // Solo personas activas: no se entregan equipos a quien ya salió.
-                setPersonas(p.filter((persona) => persona.PER_Estado !== false));
+            ]).then(([tm, ar, ta]) => {
                 setTiposMov(tm);
                 setAreas(ar);
                 setTiposActivo(ta);
@@ -402,7 +397,7 @@ export const AssignmentDialog = ({ open, onClose, activoInicial }: Props) => {
               <SectionCard title={t('operations.sections.assignment')}>
               <Box display="flex" flexDirection="column" gap={3}>
               {/* 3. SELECCIÓN DE PERSONA (Producción) */}
-              <Controller name="persona" control={control} rules={{ required: t('common.required') }} render={({ field: { onChange, value }, fieldState: { error } }) => (<Autocomplete options={personas} getOptionLabel={(option) => `${personLabel(option)} (${option.PER_Email_Corporativo || t('users.dialog.no_email')})`} filterOptions={personFilter} autoHighlight openOnFocus={false} isOptionEqualToValue={(option, selected) => option.PER_Persona === selected.PER_Persona} noOptionsText={personCreate.canCreate && personText.trim().length >= 2
+              <Controller name="persona" control={control} rules={{ required: t('common.required') }} render={({ field: { onChange, value }, fieldState: { error } }) => (<Autocomplete options={personSearch.options} loading={personSearch.loading} loadingText={t('common.loading')} getOptionLabel={(option) => `${personLabel(option)} (${option.PER_Email_Corporativo || t('users.dialog.no_email')})`} filterOptions={serverFiltered} autoHighlight openOnFocus={false} isOptionEqualToValue={(option, selected) => option.PER_Persona === selected.PER_Persona} noOptionsText={personCreate.canCreate && personText.trim().length >= 2
                     ? <InlineCreateButton label={t('inline_create.person', { name: personText.trim() })} onClick={() => personCreate.open(personText)}/>
                     : t('common.type_to_search')} onInputChange={(_, text, reason) => { if (reason === 'input' || reason === 'clear') setPersonText(text); }} value={value || null} onChange={(_, data) => onChange(data)} renderOption={(props, option) => (<Box component="li" {...props} key={option.PER_Persona}>
                         <Box sx={{ minWidth: 0 }}>
