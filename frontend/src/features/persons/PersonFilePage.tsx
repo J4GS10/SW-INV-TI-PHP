@@ -6,6 +6,7 @@ import DescriptionIcon from '@mui/icons-material/Description';
 import KeyIcon from '@mui/icons-material/Key';
 import LinkOffIcon from '@mui/icons-material/LinkOff';
 import LogoutIcon from '@mui/icons-material/Logout';
+import PublicIcon from '@mui/icons-material/Public';
 import { useTranslation } from 'react-i18next';
 import { useSnackbar } from 'notistack';
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
@@ -23,11 +24,13 @@ import type { LicenciaDisponible } from '../../types/software';
 import { movementService } from '../operations/movementService';
 import { softwareService } from '../software/softwareService';
 import { OffboardingDialog } from './OffboardingDialog';
+import { CountryChangeDialog } from './CountryChangeDialog';
 import { WorkstationValueSection } from '../accounting/WorkstationValueSection';
 import { personService } from './personService';
 import type { PersonaResumen } from '../../types/users';
 import { Dialog } from '../../components/ui/Dialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { useSedes } from '../../hooks/useSedes';
 import { useFilePreview } from '../../components/file-preview/file-preview-context';
 
 interface Ficha {
@@ -40,6 +43,8 @@ interface Ficha {
   licencias: Array<{ INS_Instalacion: number; LIC_Licencia: number; software: string; cuenta: string | null; desde: string; vence: string | null }>;
   consumibles: Array<{ MOC_Movimiento: number; nombre: string; cantidad: number; unidad: string; fecha: string; motivo: string | null }>;
   historial: Array<{ KDX_Evento: number; fecha: string; tipo: string; referencia: string | null; motivo: string | null; sentido: string }>;
+  /** Jobs this person had before the current one, in another country. */
+  previous_employments: Array<{ country: string | null; employee_code: string | null; national_id_hint: string | null; started_on: string | null; ended_on: string | null }>;
 }
 
 type Pestana = 'equipos' | 'licencias' | 'consumibles' | 'historial' | 'valor';
@@ -62,6 +67,8 @@ export const PersonFilePage = () => {
   const [persona, setPersona] = useState<PersonaResumen | null>(null);
   const [pestana, setPestana] = useState<Pestana>('equipos');
   const [salida, setSalida] = useState(false);
+  const [cambioPais, setCambioPais] = useState(false);
+  const { sedes } = useSedes(canAdminInventory);
   const [asignarLic, setAsignarLic] = useState(false);
   const [disponibles, setDisponibles] = useState<LicenciaDisponible[]>([]);
   const [elegidas, setElegidas] = useState<number[]>([]);
@@ -73,6 +80,11 @@ export const PersonFilePage = () => {
         client.get<Ficha>(`/productividad/personas/${personaId}/ficha`).then((r) => r.data),
         personService.get(personaId),
       ]);
+      // Un duplicado ya unido: sus datos y su historial están en la ficha de la persona que quedó.
+      if (p.PER_Merged_Into) {
+        navigate(`/empleados/${p.PER_Merged_Into}`, { replace: true });
+        return;
+      }
       setFicha(f);
       setPersona(p);
       agregarReciente({ tipo: 'persona', id: personaId, titulo: f.persona.nombre, subtitulo: f.persona.PER_Email_Corporativo,
@@ -90,6 +102,9 @@ export const PersonFilePage = () => {
     return <Box display="flex" justifyContent="center" py={6}><CircularProgress /></Box>;
   }
   const p = ficha.persona;
+  // Cambiar de país solo se ofrece a quien tiene a su cargo una sede en otro.
+  const pais = sedes.find((s) => s.SED_Sede === persona.SED_Sede)?.pais_iso;
+  const sedesDeOtroPais = pais ? sedes.filter((s) => s.pais_iso && s.pais_iso !== pais) : [];
   const activos = ficha.equipos.map((e) => ({ ACT_Activo: e.ACT_Activo, ACT_Codigo_Interno: e.codigo }) as Activo);
 
   const actaConsolidada = async () => {
@@ -163,6 +178,11 @@ export const PersonFilePage = () => {
                 {t('person_file.consolidated_record')}
               </Button>
             )}
+            {canAdminInventory && sedesDeOtroPais.length > 0 && (
+              <Button variant="outlined" startIcon={<PublicIcon />} onClick={() => setCambioPais(true)}>
+                {t('country_change.title')}
+              </Button>
+            )}
             {canAdminInventory && (
               <Button variant="outlined" color="warning" startIcon={<LogoutIcon />} onClick={() => setSalida(true)}>
                 {t('persons.offboarding.from_detail')}
@@ -192,6 +212,33 @@ export const PersonFilePage = () => {
           ))}
         </Box>
       </SectionCard>
+
+      {ficha.previous_employments.length > 0 && (
+        <Box sx={{ mt: 2 }}>
+          <SectionCard title={t('person_file.previous_employments')}>
+            <Box sx={{ overflowX: 'auto' }}>
+              <Table size="small">
+                <TableHead><TableRow>
+                  <TableCell>{t('person_file.country')}</TableCell><TableCell>{t('persons.employee_code')}</TableCell>
+                  <TableCell>{t('merge.fields.national_id')}</TableCell><TableCell>{t('person_file.since')}</TableCell>
+                  <TableCell>{t('person_file.until')}</TableCell>
+                </TableRow></TableHead>
+                <TableBody>
+                  {ficha.previous_employments.map((e, i) => (
+                    <TableRow key={i}>
+                      <TableCell>{e.country ?? '—'}</TableCell>
+                      <TableCell>{e.employee_code ?? '—'}</TableCell>
+                      <TableCell>{e.national_id_hint ?? '—'}</TableCell>
+                      <TableCell>{e.started_on ? formatDate(e.started_on, i18n.language) : '—'}</TableCell>
+                      <TableCell>{e.ended_on ? formatDate(e.ended_on, i18n.language) : '—'}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </Box>
+          </SectionCard>
+        </Box>
+      )}
 
       <Box sx={{ mt: 2 }}>
         <Tabs value={pestana} onChange={(_e, v) => setPestana(v)} variant="scrollable" allowScrollButtonsMobile sx={{ mb: 1 }}>
@@ -296,6 +343,7 @@ export const PersonFilePage = () => {
         </SectionCard>
       </Box>
 
+      {cambioPais && <CountryChangeDialog person={persona} sites={sedesDeOtroPais} onClose={(hecho) => { setCambioPais(false); if (hecho) void cargar(); }} />}
       <OffboardingDialog open={salida} persona={persona} onClose={() => setSalida(false)} onCompleted={() => void cargar()} />
 
       <Dialog open={asignarLic} onClose={() => setAsignarLic(false)} maxWidth="xs" fullWidth>

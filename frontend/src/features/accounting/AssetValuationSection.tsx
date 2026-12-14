@@ -69,6 +69,39 @@ export const AssetValuationSection = ({ activoId }: { activoId: string }) => {
               </TableContainer>
             </Box>
           )}
+          {data.transfers.length > 0 && (
+            <Box>
+              <Typography variant="subtitle2" fontWeight={700} gutterBottom>{t('accounting.transfers.title')}</Typography>
+              <TableContainer>
+                <Table size="small">
+                  <TableHead>
+                    <TableRow>
+                      <TableCell>{t('accounting.transfers.date')}</TableCell>
+                      <TableCell>{t('accounting.transfers.from')}</TableCell>
+                      <TableCell>{t('accounting.transfers.to')}</TableCell>
+                      <TableCell>{t('accounting.transfers.based_on')}</TableCell>
+                      <TableCell align="right">{t('accounting.transfers.price')}</TableCell>
+                      <TableCell align="right">{t('accounting.book_value')}</TableCell>
+                      <TableCell>{t('accounting.transfers.by')}</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {data.transfers.map((x, i) => (
+                      <TableRow key={i}>
+                        <TableCell>{formatDate(x.agreed_on, i18n.language)}</TableCell>
+                        <TableCell>{x.from_site}</TableCell>
+                        <TableCell>{x.to_site}</TableCell>
+                        <TableCell>{t(`accounting.transfers.basis.${x.basis}`)}</TableCell>
+                        <TableCell align="right">{formatMoney(x.price, x.currency, i18n.language)}</TableCell>
+                        <TableCell align="right">{formatMoney(x.book_value, x.value_currency, i18n.language)}</TableCell>
+                        <TableCell>{x.agreed_by}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            </Box>
+          )}
         </>
       )}
       <AttachmentsDialog asset={files} onClose={() => setFiles(null)}/>

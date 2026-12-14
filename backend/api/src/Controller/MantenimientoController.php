@@ -9,6 +9,7 @@ use App\Http\Peticion;
 use App\Crud\Campo;
 use App\Dominio\Ident;
 use App\Dominio\Roles;
+use App\EventListener\OcultarCostosListener;
 use App\Http\ClienteHttp;
 use App\Validacion\Entrada;
 use App\Inventario\Mantenimientos;
@@ -115,12 +116,12 @@ final readonly class MantenimientoController
             [$hay, $v] = $e->campo($c, true);
             $d[$c->nombre] = $hay && null !== $v ? $v : $c->defecto;
         }
-        $d['MAN_Costo_Total'] = (string) $d['MAN_Costo_Total'];
+        $d['MAN_Costo_Total'] = $this->sinCostos() ? '0' : (string) $d['MAN_Costo_Total'];
         $d['MAN_Moneda'] = $e->presente('MAN_Moneda') ? ($e->moneda('MAN_Moneda') ?? 'GTQ') : 'GTQ';
         $detalles = [];
         foreach ($e->lista('detalles', 200) ?? [] as $item) {
             $s = Entrada::de(\is_array($item) ? $item : []);
-            $detalles[] = self::detalle($s);
+            $detalles[] = ['DMA_Costo_Item' => $this->costoQueRegistra(self::detalle($s)['DMA_Costo_Item']) ?? '0'] + self::detalle($s);
             $e->absorber($s);
         }
         $e->validar();
@@ -134,12 +135,13 @@ final readonly class MantenimientoController
     {
         $id = Peticion::uuidDeRuta($request, 'ticket');
         $e = Peticion::json($request);
-        [, $costo] = $e->campo(new Campo('MAN_Costo_Total', Campo::DECIMAL, requerido: true, escala: 10, minimo: 0), true);
+        // Sin total, o si quien cierra no ve costos, el total es la suma de las acciones anotadas.
+        [, $costo] = $e->campo(new Campo('MAN_Costo_Total', Campo::DECIMAL, escala: 10, minimo: 0), true);
         $moneda = $e->moneda('MAN_Moneda');
         [, $fecha] = $e->campo(new Campo('MAN_Fecha_Cierre', Campo::FECHAHORA), true);
         $e->validar();
 
-        return new JsonResponse($this->mantenimientos->cerrar($id, (string) $costo, $moneda, $fecha, $this->usuario(), ClienteHttp::ip($request)));
+        return new JsonResponse($this->mantenimientos->cerrar($id, $this->costoQueRegistra($costo), $this->sinCostos() ? null : $moneda, $fecha, $this->usuario(), ClienteHttp::ip($request)));
     }
 
     #[Route('/{ticket}', methods: ['DELETE'], requirements: ['ticket' => '[0-9a-fA-F-]{32,36}'])]
@@ -165,6 +167,7 @@ final readonly class MantenimientoController
         $e = Peticion::json($request);
         $d = self::detalle($e);
         $e->validar();
+        $d['DMA_Costo_Item'] = $this->costoQueRegistra($d['DMA_Costo_Item']) ?? '0';
 
         return new JsonResponse($this->mantenimientos->agregarDetalle($ticket, $d, $this->usuario(), ClienteHttp::ip($request)), 201);
     }
@@ -177,6 +180,8 @@ final readonly class MantenimientoController
         $e = Peticion::json($request);
         $d = self::detalle($e);
         $e->validar();
+        // Sin costo (o si quien edita no ve costos) se conserva el que ya tenía: no se borra lo que anotó otro.
+        $d['DMA_Costo_Item'] = $this->costoQueRegistra($d['DMA_Costo_Item']);
 
         return new JsonResponse($this->mantenimientos->cambiarDetalle($id, $d, $this->usuario(), ClienteHttp::ip($request)));
     }
@@ -190,14 +195,25 @@ final readonly class MantenimientoController
         return new Response(status: 204);
     }
 
-    /** @return array{DMA_Accion_Realizada: string, DMA_Costo_Item: string, AMA_Accion: ?int} */
+    /** Quien no ve costos tampoco los registra (como en consumibles): su valor se ignora. */
+    private function sinCostos(): bool
+    {
+        return OcultarCostosListener::ocultaCostos($this->actual->usuario()->rol);
+    }
+
+    private function costoQueRegistra(mixed $costo): ?string
+    {
+        return $this->sinCostos() || null === $costo ? null : (string) $costo;
+    }
+
+    /** @return array{DMA_Accion_Realizada: string, DMA_Costo_Item: ?string, AMA_Accion: ?int} */
     private static function detalle(Entrada $s): array
     {
         [, $accion] = $s->campo(Campo::texto('DMA_Accion_Realizada', max: 255, defecto: ''), true);
         [$hay, $costo] = $s->campo(new Campo('DMA_Costo_Item', Campo::DECIMAL, escala: 10, minimo: 0), true);
         [, $ama] = $s->campo(Campo::entero('AMA_Accion'), true);
 
-        return ['DMA_Accion_Realizada' => (string) ($accion ?? ''), 'DMA_Costo_Item' => $hay && null !== $costo ? (string) $costo : '0',
+        return ['DMA_Accion_Realizada' => (string) ($accion ?? ''), 'DMA_Costo_Item' => $hay && null !== $costo ? (string) $costo : null,
             'AMA_Accion' => null === $ama ? null : (int) $ama];
     }
 }

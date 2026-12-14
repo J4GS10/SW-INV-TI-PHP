@@ -89,7 +89,7 @@ test('importación desde Excel: plantilla -> vista previa -> confirmación crea 
   const tipoNombre = (await consulta<any>('SELECT "TAC_Nombre" N FROM "INV_TIPO_ACTIVO" WHERE "TAC_Tipo_Activo" = :t', { t: cat.tipo }))[0].N;
   const areaId = await area(SEDES.A);
   const areaNombre = (await consulta<any>('SELECT "ARE_Nombre" N FROM "INV_AREA" WHERE "ARE_Area" = :a', { a: areaId }))[0].N;
-  const serie = `IMP-${sufijo()}`;
+  const serie = `IMP-${sufijo()}`.toUpperCase(); // La serie se guarda en mayúsculas.
   const valores: Record<string, unknown> = { 'Categoría': tipoNombre, 'Descripción': 'Laptop importada', 'Marca': `Marca IMP ${sufijo()}`, 'Modelo': 'M1',
     'Serie': serie, 'Ubicación': areaNombre, 'Fecha de compra': '15/03/2026', 'Costo': '1250.50', 'Moneda': 'GTQ' };
   const fila = hoja.getRow(2);

@@ -134,7 +134,7 @@ final readonly class SalidaDePersona
     }
 
     /** Cuentas que quien gestiona una salida puede desactivar sin pasar por IAM. */
-    private static function puedeDesactivarEnSalida(string $solicitante, string $objetivo): bool
+    public static function puedeDesactivarEnSalida(string $solicitante, string $objetivo): bool
     {
         return Roles::puedeAdministrar($solicitante, $objetivo) || \in_array($objetivo, match ($solicitante) {
             Roles::ADMIN_TI => [Roles::ADMIN_TI, Roles::TECNICO, Roles::CONSULTA, Roles::COMPRAS],

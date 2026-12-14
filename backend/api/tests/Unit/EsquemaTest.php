@@ -79,8 +79,8 @@ final class EsquemaTest extends TestCase
     {
         $politicas = (new PoliticasVpd('INVENTARIO_CTX'))->todas();
 
-        // 31 de antes y 8 de los avisos y cartuchos (mejora 11), menos 5 del módulo de órdenes de compra retirado (2026-12-10), más 4 de red y extensiones (fase C).
-        self::assertCount(38, $politicas);
+        // 31 de antes y 8 de los avisos y cartuchos (mejora 11), menos 5 del módulo de órdenes de compra retirado (2026-12-10), más 4 de red y extensiones (fase C) y la de las relaciones laborales anteriores (fase D).
+        self::assertCount(40, $politicas);
         $nombres = array_map(static fn (PoliticaVpd $p): string => "{$p->tabla}/{$p->operacion}", $politicas);
         self::assertSame($nombres, array_values(array_unique($nombres)));
         foreach (['CNS_CARTRIDGE/LECTURA', 'CNS_CARTRIDGE_READING/LECTURA', 'ALR_STATE/LECTURA', 'ALR_THRESHOLD/LECTURA', 'ALR_THRESHOLD/ESCRITURA',

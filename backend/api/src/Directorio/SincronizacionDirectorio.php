@@ -108,7 +108,17 @@ final readonly class SincronizacionDirectorio
         $personas = $this->datos->personasVisibles();
         $porGuid = [];
         $porCorreo = [];
+        // Cuenta o correo de un duplicado ya unido => [el duplicado, la persona que quedó].
+        $unidas = [];
         foreach ($personas as $id => $p) {
+            if (null !== $p['PER_Merged_Into']) {
+                $unidas[strtolower((string) $p['PER_Email_Corporativo'])] = [(string) $id, (string) $p['PER_Merged_Into']];
+                if (null !== $p['PER_AD_GUID']) {
+                    $unidas[(string) $p['PER_AD_GUID']] = [(string) $id, (string) $p['PER_Merged_Into']];
+                }
+                unset($personas[$id]);
+                continue;
+            }
             if (null !== $p['PER_AD_GUID']) {
                 $porGuid[(string) $p['PER_AD_GUID']] = $id;
             }
@@ -136,6 +146,18 @@ final readonly class SincronizacionDirectorio
             $guidsVistos[$u->guid] = true;
 
             $id = $porGuid[$u->guid] ?? null;
+            $unida = $unidas[$u->guid] ?? (isset($porCorreo[$correo]) ? null : $unidas[$correo] ?? null);
+            if (null === $id && null !== $unida) {
+                // La cuenta de un duplicado: es de la persona que quedó, salvo que ya tenga la suya (o no esté en el alcance).
+                if (!isset($personas[$unida[1]]) || null !== $personas[$unida[1]]['PER_AD_GUID']) {
+                    if (isset($personas[$unida[1]])) {
+                        // Quien lo tenga de jefe en el directorio queda a cargo de la persona que quedó.
+                        $porDn[mb_strtolower($u->dn)] = $unida[1];
+                    }
+                    continue;
+                }
+                $id = $unida[1];
+            }
             if (null === $id) {
                 $id = $porCorreo[$correo] ?? null;
                 if (null !== $id && null !== $personas[$id]['PER_AD_GUID'] && $personas[$id]['PER_AD_GUID'] !== $u->guid) {
@@ -145,6 +167,13 @@ final readonly class SincronizacionDirectorio
             } elseif (isset($porCorreo[$correo]) && $porCorreo[$correo] !== $id) {
                 $r->error($correo, 'EMAIL_EN_USO_POR_OTRA_PERSONA');
                 continue;
+            }
+            // El correo y la cuenta son únicos: si los conserva un duplicado ya unido, los suelta.
+            if (isset($unidas[$correo])) {
+                $this->datos->liberarCorreo($unidas[$correo][0]);
+            }
+            if (isset($unidas[$u->guid])) {
+                $this->datos->liberarCuenta($unidas[$u->guid][0]);
             }
 
             if (null === $id) {

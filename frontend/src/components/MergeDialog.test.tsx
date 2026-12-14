@@ -46,6 +46,16 @@ test('a clash is named and stops the merge', async () => {
   expect(confirm().disabled).toBe(true);
 });
 
+test('people have text ids, and it says which account is deactivated', async () => {
+  const people = { preview: vi.fn<(from: string, into: string) => Promise<MergePreview>>(), merge: vi.fn() };
+  people.preview.mockResolvedValue({ conteos: {}, total: 0, account: { kept: 'ana', deactivated: 'ana2' } });
+  render(<MergeDialog from={{ id: 'a-1', name: 'Ana 2' }} options={[{ id: 'b-2', name: 'Ana' }]} api={people} onClose={onClose}/>);
+  fireEvent.mouseDown(screen.getByRole('combobox'));
+  fireEvent.click(screen.getByRole('option', { name: 'Ana' }));
+  expect(await screen.findByText('merge.account_deactivated')).toBeTruthy();
+  expect(people.preview).toHaveBeenCalledWith('a-1', 'b-2');
+});
+
 test('if somebody changed one of the two, it shows them again', async () => {
   api.merge.mockRejectedValue({ isAxiosError: true, response: { status: 412, data: { detail: 'RECORD_CHANGED_BY_ANOTHER_USER' } } });
   await open({ conteos: {}, total: 0 });

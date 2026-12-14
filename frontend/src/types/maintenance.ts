@@ -23,7 +23,8 @@ export interface DetalleMantenimiento {
 export interface DetalleCreate {
   /** Detalle escrito; con acción del catálogo es opcional. */
   DMA_Accion_Realizada: string;
-  DMA_Costo_Item: number;
+  /** Solo quien ve costos lo manda; sin él, el sistema conserva el que ya tenía (o cero). */
+  DMA_Costo_Item?: number;
   AMA_Accion?: number | null;
 }
 

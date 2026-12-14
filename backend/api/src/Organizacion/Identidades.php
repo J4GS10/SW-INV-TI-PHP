@@ -27,6 +27,7 @@ use App\Seguridad\Contrasenas;
 use App\Seguridad\PoliticaContrasenas;
 use App\Seguridad\PoliticaSesion;
 use App\Organizacion\Infrastructure\CuentasStore;
+use App\Organizacion\Infrastructure\OrganizacionStore;
 
 /**
  * Gestión de identidades (SUPER_ADMIN y ADMIN_SEGURIDAD), con las reglas del
@@ -53,6 +54,7 @@ final readonly class Identidades
         private CambioContrasena $cambio,
         private Notificador $notificador,
         private Alcance $alcance,
+        private OrganizacionStore $organizacion,
         private ContextoRls $rls,
         private Ajustes $ajustes,
         private BloqueoCuenta $bloqueo,
@@ -213,7 +215,7 @@ final readonly class Identidades
 
     /**
      * @param array<string, mixed> $c campos enviados (USU_Password, USU_Rol, USU_Estado, USU_SSO_Habilitado,
-     *                                USU_SSO_Provider, USU_Alcance_Global, sedes)
+     *                                USU_SSO_Provider, USU_Alcance_Global, sedes) y el correo de su persona (PER_Email_Corporativo)
      *
      * @return array<string, mixed>
      */
@@ -269,8 +271,17 @@ final readonly class Identidades
             \array_key_exists('USU_Alcance_Global', $c) ? $c['USU_Alcance_Global'] : null,
             \array_key_exists('sedes', $c) ? $c['sedes'] : null, $solicitante->rol);
         $accesoRevocado = $estadoAntes && $desactiva;
+        // A ese correo llegan los enlaces para restablecer la clave: solo se cambia desde la cuenta.
+        $personaHex = (string) $fila['PER_Persona'];
+        $correoAntes = (string) (((array) $this->cuentas->personaCompleta($personaHex))['PER_Email_Corporativo'] ?? '');
+        $correo = mb_strtolower(trim((string) ($c['PER_Email_Corporativo'] ?? $correoAntes)));
+        unset($c['PER_Email_Corporativo']);
+        $cambiaCorreo = $correo !== mb_strtolower($correoAntes);
+        if ($cambiaCorreo && $this->alcance->elevado(fn (): bool => $this->organizacion->existeCorreo($correo))) {
+            throw ErrorDominio::invalido('EMAIL_ALREADY_EXISTS');
+        }
 
-        $this->transaccion->ejecutar(function () use ($objetivo, $objetivoHex, $c, $password, $alcance, $alcanceAntes, $accesoRevocado, $rolAntes, $estadoAntes, $ssoAntes, $proveedorAntes, $auditar): void {
+        $this->transaccion->ejecutar(function () use ($cambiaCorreo, $correo, $correoAntes, $personaHex, $objetivo, $objetivoHex, $c, $password, $alcance, $alcanceAntes, $accesoRevocado, $rolAntes, $estadoAntes, $ssoAntes, $proveedorAntes, $auditar): void {
             if (null !== $password) {
                 $this->cambio->aplicar($objetivo, $password, false);
                 // Fijada por un administrador → temporal (cambio obligatorio).
@@ -288,6 +299,11 @@ final readonly class Identidades
                     $this->guardarSedes($objetivoHex, $alcance['sedes']);
                 }
             });
+            if ($cambiaCorreo) {
+                $this->alcance->elevado(fn () => $this->cuentas->cambiarCorreo($personaHex, $correo));
+                // Un enlace pedido antes salió al correo anterior.
+                $this->credenciales->invalidarResets($objetivoHex);
+            }
             // Desactivar corta el acceso ya: sin esto, al reactivar la cuenta sus sesiones volvían a valer.
             if ($accesoRevocado) {
                 $this->revocarAcceso($objetivoHex);
@@ -300,6 +316,9 @@ final readonly class Identidades
             }
             if ($alcance !== $alcanceAntes) {
                 $diff['alcance'] = ['antes' => $alcanceAntes, 'despues' => $alcance];
+            }
+            if ($cambiaCorreo) {
+                $diff['PER_Email_Corporativo'] = ['antes' => $correoAntes, 'despues' => $correo];
             }
             $cambios = $c;
             unset($cambios['USU_Password']);

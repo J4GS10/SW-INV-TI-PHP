@@ -6,8 +6,11 @@ namespace App\Controller;
 
 use App\Accounting\Application\AccountingCategories;
 use App\Accounting\Application\AssetRegisterCsv;
+use App\Accounting\Application\AssetTransfers;
 use App\Accounting\Application\AssetValuation;
 use App\Crud\Campo;
+use App\Documentos\TransferReport;
+use App\Dominio\Ident;
 use App\Dominio\Reloj;
 use App\Dominio\Roles;
 use App\Http\ClienteHttp;
@@ -37,6 +40,8 @@ final readonly class AccountingController
         private AccountingCategories $categories,
         private AssetValuation $valuation,
         private AssetRegisterCsv $register,
+        private TransferReport $transfers,
+        private AssetTransfers $agreements,
         private GobiernoRepositorio $audit,
         private UsuarioActual $current,
         private \App\Config\Ajustes $settings,
@@ -64,12 +69,14 @@ final readonly class AccountingController
         return new JsonResponse($this->categories->update(Peticion::enteroDeRuta($request), self::body($request), $this->user(), ClienteHttp::ip($request)));
     }
 
-    /** An asset with every component installed in it, its yearly table and the totals of the equipment. */
+    /** An asset with every component installed in it, its yearly table, the totals of the equipment and the price of each transfer to another country. */
     #[Route('/assets/{asset}/valuation', methods: ['GET'])]
     #[Autenticado(roles: Roles::VALORACION_DETALLE)]
     public function asset(Request $request): JsonResponse
     {
-        return new JsonResponse($this->valuation->forAsset(Peticion::uuidDeRuta($request, 'asset'), $this->asOf($request)));
+        $asset = Peticion::uuidDeRuta($request, 'asset');
+
+        return new JsonResponse([...$this->valuation->forAsset($asset, $this->asOf($request)), 'transfers' => $this->agreements->history($asset)]);
     }
 
     /** What a person has in custody, components included: how much their workstation is worth. */
@@ -104,6 +111,27 @@ final readonly class AccountingController
             $this->user(), ClienteHttp::ip($request));
 
         return Descarga::csv($content, 'activos_fijos_'.$asOf->format('Ymd').'.csv');
+    }
+
+    /** Cost, depreciation, book value and custodians of some assets, for two sites to agree the price of handing them over (PDF). */
+    #[Route('/transfer-report', methods: ['GET'])]
+    #[Autenticado(roles: Roles::VALORACION_DETALLE)]
+    #[Limite('10/minute')]
+    public function transferReport(Request $request): Response
+    {
+        $asOf = $this->asOf($request);
+        $input = Peticion::consulta($request);
+        $assets = $input->uuids('assets', 50, 1) ?? [];
+        $language = $input->idioma();
+        $input->validar();
+        if ([] === $assets) {
+            throw new ErrorApi(422, 'VALIDATION_ERROR');
+        }
+        [$content, $name] = $this->transfers->build($assets, $asOf, $language);
+        $this->audit->registrarAuditoria('REPORT_EXPORT', 'REPORT', ['reporte' => 'asset_transfer', 'fecha' => $asOf->format('Y-m-d'),
+            'activos' => array_map(Ident::aTexto(...), $assets)], $this->user(), ClienteHttp::ip($request));
+
+        return Descarga::archivo($content, 'application/pdf', $name);
     }
 
     private function user(): string

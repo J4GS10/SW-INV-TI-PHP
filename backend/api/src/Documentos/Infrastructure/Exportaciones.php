@@ -224,7 +224,7 @@ final readonly class Exportaciones
         [$alcance, $p] = $this->alcance->lectura('INV_PERSONA', 'p');
         $filas = $this->conexion->fetchAllAssociative('SELECT p."PER_Primer_Nombre", p."PER_Primer_Apellido", p."PER_Email_Corporativo", d."DEP_Nombre", c."CAR_Nombre", p."PER_Modalidad", p."PER_Estado" '
             .'FROM "INV_PERSONA" p LEFT JOIN "INV_DEPARTAMENTO" d ON d."DEP_Departamento" = p."DEP_Departamento" LEFT JOIN "INV_CARGO" c ON c."CAR_Cargo" = p."CAR_Cargo" '
-            .'WHERE '.$alcance.' ORDER BY p."PER_Primer_Apellido", p."PER_Primer_Nombre"', $p);
+            .'WHERE p."PER_Merged_Into" IS NULL AND '.$alcance.' ORDER BY p."PER_Primer_Apellido", p."PER_Primer_Nombre"', $p);
 
         return $this->csv('personas', $idioma, array_map(static fn (array $f): array => [$f['PER_Primer_Nombre'], $f['PER_Primer_Apellido'], $f['PER_Email_Corporativo'] ?? '', $f['DEP_Nombre'] ?? '', $f['CAR_Nombre'] ?? '',
             self::MODALIDADES[$idioma->value][(string) $f['PER_Modalidad']] ?? (string) $f['PER_Modalidad'], Traducciones::siNo(1 === (int) $f['PER_Estado'], $idioma)], $filas));

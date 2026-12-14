@@ -63,6 +63,15 @@ final class UbicacionTest extends WebTestCase
         [, $lista] = $this->pedir('GET', "/api/v1/geo/estados?pais_id={$pais['PAI_Pais']}", $t, null, true);
         self::assertSame([$est], $lista);
 
+        // El mismo nombre no se repite en el mismo país (sin distinguir mayúsculas ni espacios), ni al crear ni al renombrar.
+        self::assertSame([409, 'STATE_ALREADY_EXISTS'], $this->pedir('POST', '/api/v1/geo/estados', $t, ['EST_Nombre' => ' estado x ', 'PAI_Pais' => $pais['PAI_Pais']]));
+        [$e, $otro] = $this->pedir('POST', '/api/v1/geo/estados', $t, ['EST_Nombre' => 'Estado Y', 'PAI_Pais' => $pais['PAI_Pais']], true);
+        self::assertSame(201, $e);
+        self::assertSame([409, 'STATE_ALREADY_EXISTS'], $this->pedir('PATCH', "/api/v1/geo/estados/{$otro['EST_Estado']}", $t, ['EST_Nombre' => 'ESTADO X']));
+        // Renombrarlo a sí mismo (otra escritura del mismo nombre) sí se puede.
+        self::assertSame(200, $this->pedir('PATCH', "/api/v1/geo/estados/{$otro['EST_Estado']}", $t, ['EST_Nombre' => 'Estado y'])[0]);
+        self::assertSame(204, $this->pedir('DELETE', "/api/v1/geo/estados/{$otro['EST_Estado']}", $t)[0]);
+
         self::assertSame(204, $this->pedir('DELETE', "/api/v1/geo/estados/{$est['EST_Estado']}", $t)[0]);
         self::assertSame(204, $this->pedir('DELETE', "/api/v1/geo/paises/{$pais['PAI_Pais']}", $t)[0]);
         self::assertSame([404, 'COUNTRY_NOT_FOUND'], $this->pedir('GET', "/api/v1/geo/paises/{$pais['PAI_Pais']}", $t));

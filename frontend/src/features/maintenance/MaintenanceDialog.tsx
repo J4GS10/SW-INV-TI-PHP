@@ -25,6 +25,7 @@ import { InlineCreateButton } from '../../components/ui/InlineCreateButton';
 import { useInlinePersonCreate } from '../persons/useInlinePersonCreate';
 import { useFormDraft } from '../../hooks/useFormDraft';
 import { catalogSlug } from '../../utils/catalogLabels';
+import { usePermissions } from '../../hooks/usePermissions';
 interface Props {
     open: boolean;
     onClose: (refresh?: boolean) => void;
@@ -64,6 +65,7 @@ export const MaintenanceDialog = ({ open, onClose, activoInicialId }: Props) => 
         setValue('persona', nueva, { shouldDirty: true, shouldValidate: true });
     });
     // Borrador por equipo de partida; las sugerencias (solicitante, tipo, moneda) no cuentan como escritura.
+    const { canSeeCosts } = usePermissions();
     const typed = !!(dirtyFields.descripcion || dirtyFields.costo || dirtyFields.falla || (dirtyFields.activo && !activoInicialId));
     const draft = useFormDraft<MaintenanceFormValues>({
         form: 'maintenance', record: activoInicialId, version: 1, values: watch(), dirty: typed && !submitting, active: open,
@@ -161,7 +163,7 @@ export const MaintenanceDialog = ({ open, onClose, activoInicialId }: Props) => 
                 TMA_Tipo_Mantenimiento: Number(data.tipo_mantenimiento),
                 TFA_Tipo_Falla: data.falla?.id ?? null,
                 MAN_Descripcion_Falla: data.descripcion.trim(),
-                MAN_Costo_Total: Number(data.costo || 0),
+                ...(canSeeCosts ? { MAN_Costo_Total: Number(data.costo || 0) } : {}),
                 MAN_Moneda: data.moneda || DEFAULT_CURRENCY,
             };
             await maintenanceService.create(payload);
@@ -232,10 +234,10 @@ export const MaintenanceDialog = ({ open, onClose, activoInicialId }: Props) => 
                 <SuggestionHint hint={typeHint}/>
                 </Box>
 
-                <Box sx={{ flex: 1, minWidth: 0 }}>
+                {canSeeCosts && (<Box sx={{ flex: 1, minWidth: 0 }}>
                 <Controller name="moneda" control={control} defaultValue={DEFAULT_CURRENCY} render={({ field: moneda }) => (<Controller name="costo" control={control} defaultValue="" render={({ field }) => (<MoneyField name={field.name} value={field.value} onChange={field.onChange} onBlur={field.onBlur} currency={moneda.value} onCurrencyChange={moneda.onChange} fullWidth label={t('maintenance.estimated_cost')}/>)}/>)}/>
                 <SuggestionHint hint={currencyHint}/>
-                </Box>
+                </Box>)}
               </Box>
 
               {/* 4. DESCRIPCIÓN */}

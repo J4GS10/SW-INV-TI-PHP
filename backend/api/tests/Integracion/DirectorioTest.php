@@ -243,6 +243,36 @@ final class DirectorioTest extends PruebaApi
         }
     }
 
+    /** La cuenta o el correo de un duplicado ya unido son de la persona que quedó: sincronizar nunca lo trae de vuelta. */
+    public function testSincronizarTrasUnirNoCreaNiReactivaAlDuplicado(): void
+    {
+        AD::configurar();
+        $c = D::conexion();
+        $datos = static function (string $id) use ($c): array {
+            $f = $c->fetchAssociative('SELECT "PER_Email_Corporativo", "PER_AD_GUID", "PER_Estado" FROM "INV_PERSONA" WHERE "PER_Persona" = :p', ['p' => $id]);
+            self::assertIsArray($f);
+
+            return [$f['PER_Email_Corporativo'], null !== $f['PER_AD_GUID'], (int) $f['PER_Estado']];
+        };
+        $unir = static fn (string $de, string $a): int => (int) $c->executeStatement(
+            'UPDATE "INV_PERSONA" SET "PER_Estado" = 0, "PER_Merged_Into" = :a, "PER_Merged_At" = SYSTIMESTAMP WHERE "PER_Persona" = :d', ['a' => $a, 'd' => $de]);
+
+        // Unidos antes de la primera sincronización: el correo del AD lo conserva el duplicado.
+        [$duplicada, $queda] = [D::crearPersona(null, 'Duplicada'), D::crearPersona(null, 'Queda')];
+        $c->executeStatement('UPDATE "INV_PERSONA" SET "PER_Email_Corporativo" = :c WHERE "PER_Persona" = :p', ['c' => AD::ANA, 'p' => $duplicada]);
+        $unir($duplicada, $queda);
+        $r = $this->ok(200, 'POST', self::BASE.'/sincronizar', token: $this->super);
+        self::assertSame([1, 1, []], [$r['creados'], $r['vinculados'], $r['errores']], 'Se crea solo el jefe.');
+        self::assertSame([[AD::ANA, true, 1], ["unida.{$duplicada}@duplicado.invalid", false, 0]], [$datos($queda), $datos($duplicada)]);
+
+        // Los dos tenían cuenta: la que no se eligió se ignora, sin crear, reactivar ni contar como baja.
+        $jefe = (string) $c->fetchOne('SELECT "PER_Persona" FROM "INV_PERSONA" WHERE "PER_Email_Corporativo" = :c', ['c' => AD::JEFE]);
+        $unir($jefe, $queda);
+        $r = $this->ok(200, 'POST', self::BASE.'/sincronizar', token: $this->super);
+        self::assertSame([0, 0, 0, 0, []], [$r['creados'], $r['vinculados'], $r['reactivados'], $r['desactivados'], $r['errores']]);
+        self::assertSame([[AD::ANA, true, 1], [AD::JEFE, true, 0]], [$datos($queda), $datos($jefe)]);
+    }
+
     public function testBajasEnElDirectorioRespetanActivosYProtegenAlUltimoSuperAdmin(): void
     {
         AD::configurar();

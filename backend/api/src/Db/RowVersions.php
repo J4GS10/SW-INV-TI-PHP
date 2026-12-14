@@ -54,7 +54,7 @@ final class RowVersions implements ResetInterface
             'CAR_Cargo', 'SED_Sede', 'PER_Modalidad', 'PER_Employee_Code', 'PER_National_Id_Hash'],
         'INV_PROVEEDOR' => null, 'INV_SEDE' => null, 'INV_SOFTWARE' => null, 'INV_TIPO_ACTIVO' => null, 'INV_TIPO_AREA' => null,
         'INV_TIPO_CONEXION' => null, 'INV_TIPO_DOCUMENTO' => null, 'INV_TIPO_ESPECIFICACION' => null, 'INV_TIPO_EVIDENCIA' => null,
-        'INV_TIPO_FALLA' => null, 'INV_TIPO_LICENCIA' => null, 'INV_TIPO_MANTENIMIENTO' => null,
+        'INV_TIPO_FALLA' => null, 'INV_TIPO_LICENCIA' => null, 'INV_TIPO_MANTENIMIENTO' => null, 'INV_TIPO_MOVIMIENTO' => null,
         'INV_UNIDAD_MEDIDA' => null,
         'INV_USUARIO' => ['USU_Username', 'USU_Rol', 'USU_Estado', 'USU_SSO_Habilitado', 'USU_SSO_Provider', 'USU_Alcance_Global',
             'PER_Persona', 'USU_MFA_Exento_Hasta', 'USU_MFA_Exento_Motivo', 'USU_Bloqueo_Admin_Motivo', 'USU_Bloqueo_Admin_Hasta'],

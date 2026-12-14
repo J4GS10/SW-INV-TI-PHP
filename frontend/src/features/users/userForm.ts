@@ -7,6 +7,8 @@ export type SsoProvider = '' | 'microsoft' | 'google';
 export interface UserFormValues {
   PER_Persona: string;
   USU_Username: string;
+  /** Only when editing: the e-mail of its person. */
+  PER_Email_Corporativo: string;
   USU_Password: string;
   /** Empty until a person is chosen: it is prefilled with the suggested role. */
   USU_Rol: UserRole | '';
@@ -22,6 +24,7 @@ export interface UserFormValues {
 export const emptyUserForm: UserFormValues = {
   PER_Persona: '',
   USU_Username: '',
+  PER_Email_Corporativo: '',
   USU_Password: '',
   USU_Rol: '',
   authMethod: 'password',

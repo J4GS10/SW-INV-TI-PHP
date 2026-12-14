@@ -3,6 +3,7 @@ import { Stack, Box, Button, Chip, MenuItem, TableCell, TableRow, TextField, Too
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import EditIcon from '@mui/icons-material/Edit';
 import LogoutIcon from '@mui/icons-material/Logout';
+import CallMergeIcon from '@mui/icons-material/CallMerge';
 import HowToRegIcon from '@mui/icons-material/HowToReg';
 import AddIcon from '@mui/icons-material/Add';
 import AssignmentIndIcon from '@mui/icons-material/AssignmentInd';
@@ -24,8 +25,11 @@ import { WORK_MODES, type PersonaResumen, type WorkMode } from '../../types/user
 import { personService } from './personService';
 import { PersonDetailDialog } from './PersonDetailDialog';
 import { PersonDialog } from './PersonDialog';
+import { MergeDialog } from '../../components/MergeDialog';
 import { OffboardingDialog } from './OffboardingDialog';
 import { usePermissions } from '../../hooks/usePermissions';
+import { useGlobalScope } from '../../hooks/useGlobalScope';
+import { nombrePersona } from '../../utils/personas';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
 import { useLatestRequest } from '../../hooks/useLatestRequest';
 export const PersonsPage = () => {
@@ -56,6 +60,9 @@ export const PersonsPage = () => {
     const [detailOpen, setDetailOpen] = useState(false);
     const [offboardOpen, setOffboardOpen] = useState(false);
     const [editOpen, setEditOpen] = useState(false);
+    const [merging, setMerging] = useState<PersonaResumen | null>(null);
+    // Unir mueve registros de todas las sedes: quien no las ve todas no lo hace.
+    const canMerge = useGlobalScope(canAdminInventory);
     const latestLoad = useLatestRequest();
     const load = useCallback(async () => {
         const isLatest = latestLoad();
@@ -112,6 +119,8 @@ export const PersonsPage = () => {
         ]
             .some((v) => !!v && v.toLowerCase().includes(q)));
     }, [personas, search, modalidad]);
+    // El correo distingue a dos personas que se llaman igual.
+    const asOption = (p: PersonaResumen) => ({ id: p.PER_Persona, name: `${nombrePersona(p)} · ${p.PER_Email_Corporativo}` });
     return (<Box>
       <PageHeader help="persons"
         title={t('persons.title')}
@@ -172,6 +181,7 @@ export const PersonsPage = () => {
                       <RowActionsMenu actions={[
                         ...(canOperate && p.PER_Estado ? [{ key: 'handover', label: t('handover.button'), icon: <AssignmentIndIcon fontSize="small"/>, onClick: () => abrirEntrega({ persona: p }) }] : []),
                         ...(canAdminInventory ? [{ key: 'edit', label: t('common.edit'), icon: <EditIcon fontSize="small"/>, onClick: () => { setSelected(p); setEditOpen(true); } }] : []),
+                        ...(canMerge ? [{ key: 'merge', label: t('persons.merge'), icon: <CallMergeIcon fontSize="small"/>, onClick: () => setMerging(p) }] : []),
                         ...(canAdminInventory && !p.PER_Estado ? [{ key: 'reactivate', label: t('persons.reactivate'), icon: <HowToRegIcon fontSize="small"/>, onClick: () => { void handleReactivate(p); } }] : []),
                         ...(canAdminInventory && p.PER_Estado ? [{ key: 'offboarding', label: t('persons.offboarding.tooltip'), icon: <LogoutIcon fontSize="small"/>, onClick: () => { setSelected(p); setOffboardOpen(true); }, danger: true }] : []),
                       ]}/>
@@ -184,6 +194,8 @@ export const PersonsPage = () => {
         onHandover={canOperate && selected ? () => abrirEntrega({ persona: selected }) : undefined}
         onOffboard={canAdminInventory ? () => { cerrarFicha(); setOffboardOpen(true); } : undefined}/>
       <OffboardingDialog open={offboardOpen} persona={selected} onClose={() => setOffboardOpen(false)} onCompleted={load}/>
+      <MergeDialog from={merging && asOption(merging)} options={merging ? personas.filter((p) => p.PER_Estado).map(asOption) : []} api={personService.merges}
+        help={t('merge.help_people')} onClose={(done) => { setMerging(null); if (done) void load(); }}/>
       <PersonDialog open={editOpen} persona={selected} onClose={(refresh) => { setEditOpen(false); setSelected(null); if (refresh)
         load(); }}/>
     </Box>);

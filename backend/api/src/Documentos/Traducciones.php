@@ -110,6 +110,8 @@ final class Traducciones
             ['Depuración de la bitácora por retención', 'Audit log retention purge', 'Eliminazione del registro per conservazione', 'AUDIT_RETENTION_PURGE'],
             ['Alta confirmada pese a un nombre parecido', 'Created despite a similar name', 'Creazione confermata nonostante un nome simile', 'CONFIRM_SIMILAR'],
             ['Consulta de documento de identidad', 'Identity document viewed', 'Consultazione del documento d’identità', 'VIEW_NATIONAL_ID'],
+            ['Unión de personas duplicadas', 'Duplicate people merged', 'Unione di persone duplicate', 'PERSON_MERGE'],
+            ['Cambio de país', 'Country change', 'Cambio di paese', 'COUNTRY_CHANGE'],
             ['Consulta de claves de licencia', 'License keys viewed', 'Consultazione delle chiavi di licenza', 'VIEW_KEYS'],
             ['Cambio de sede del activo', 'Asset site change', "Cambio di sede dell'asset", 'ASSET_SEDE_CHANGE'],
             ['Recepción de compra', 'Purchase receipt', "Ricevimento dell'acquisto", 'RECEIVE'],

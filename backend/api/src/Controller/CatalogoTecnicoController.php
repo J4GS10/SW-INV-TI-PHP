@@ -112,7 +112,9 @@ final readonly class CatalogoTecnicoController
     #[Autenticado(roles: Roles::ADMIN)]
     public function eliminarTipo(Request $r): Response
     {
-        return $this->eliminarEnUso(T::tipoActivo(), $r, 'ASSET_TYPE_NOT_FOUND', 'TAC_Nombre', 'CANNOT_DELETE_ASSET_TYPE_IN_USE');
+        $this->catalogo->eliminarTipo(Peticion::enteroDeRuta($r), ClienteHttp::origen($r));
+
+        return new Response(null, 204);
     }
 
     // ================= MARCA =================

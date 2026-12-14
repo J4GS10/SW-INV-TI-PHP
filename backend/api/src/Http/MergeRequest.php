@@ -23,12 +23,20 @@ final readonly class MergeRequest
 
     public function merge(string $subject, int $from, int $into, Request $request): JsonResponse
     {
+        [$take, $fromVersion, $intoVersion] = self::confirmation($request);
+
+        return new JsonResponse($this->merge->merge($subject, $from, $into, $take, $fromVersion, $intoVersion, ClienteHttp::origen($request)));
+    }
+
+    /** @return array{0: list<string>, 1: int, 2: int} the fields taken from the absorbed record and the version of each one */
+    public static function confirmation(Request $request): array
+    {
         $input = Peticion::json($request);
         [, $fromVersion] = $input->campo(Campo::entero('from_version', true, minimo: 1), true);
         [, $intoVersion] = $input->campo(Campo::entero('into_version', true, minimo: 1), true);
-        $take = $input->textos('take', 10) ?? [];
+        $take = $input->textos('take', 20) ?? [];
         $input->validar();
 
-        return new JsonResponse($this->merge->merge($subject, $from, $into, $take, (int) $fromVersion, (int) $intoVersion, ClienteHttp::origen($request)));
+        return [$take, (int) $fromVersion, (int) $intoVersion];
     }
 }

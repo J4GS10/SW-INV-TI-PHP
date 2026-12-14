@@ -50,16 +50,27 @@ final readonly class Mantenimientos
     /** @return list<array<string, mixed>> */
     public function tipos(): array
     {
-        return array_map(static fn (array $t): array => ['TMA_Nombre' => $t['TMA_Nombre'], 'TMA_Tipo_Mantenimiento' => (int) $t['TMA_Tipo_Mantenimiento']],
-            $this->datos->tipos());
+        return array_map(self::tipoAApi(...), $this->datos->tipos());
     }
 
     /** @return array<string, mixed> */
     public function tipo(int $id): array
     {
-        $n = $this->datos->nombreDeTipo($id);
+        $t = $this->datos->tipoConVersion($id);
 
-        return false === $n ? throw ErrorDominio::noEncontrado('MAINTENANCE_TYPE_NOT_FOUND') : ['TMA_Nombre' => $n, 'TMA_Tipo_Mantenimiento' => $id];
+        return false === $t ? throw ErrorDominio::noEncontrado('MAINTENANCE_TYPE_NOT_FOUND') : self::tipoAApi($t);
+    }
+
+    /**
+     * Con su versión, como los demás catálogos: quien lo edita la manda en If-Match y no pisa un cambio ajeno.
+     *
+     * @param array<string, mixed> $t
+     *
+     * @return array<string, mixed>
+     */
+    private static function tipoAApi(array $t): array
+    {
+        return ['TMA_Nombre' => $t['TMA_Nombre'], 'TMA_Tipo_Mantenimiento' => (int) $t['TMA_Tipo_Mantenimiento'], 'row_version' => (int) $t['ROW_VERSION']];
     }
 
     /** @return array<string, mixed> */
@@ -267,7 +278,7 @@ final readonly class Mantenimientos
      *
      * @return array<string, mixed>
      */
-    public function cerrar(string $id, string $costo, ?string $moneda, ?\DateTimeImmutable $fecha, string $usuario, ?string $ip): array
+    public function cerrar(string $id, ?string $costo, ?string $moneda, ?\DateTimeImmutable $fecha, string $usuario, ?string $ip): array
     {
         return $this->transaccion->ejecutar(function () use ($id, $costo, $moneda, $fecha, $usuario, $ip): array {
             $this->datos->bloquear($id);
@@ -285,6 +296,8 @@ final readonly class Mantenimientos
                 throw ErrorDominio::invalido('CLOSE_DATE_CANNOT_BE_IN_THE_FUTURE');
             }
             $moneda ??= $m['MAN_Moneda'];
+            // Sin total, el del ticket es la suma de lo anotado en sus acciones.
+            $costo ??= Esquema::decimal((string) round(array_sum(array_map(static fn (array $x): float => (float) $x['DMA_Costo_Item'], $this->datos->detallesDe($id))), 2), 2);
             if (!$this->datos->cerrar($id, $fecha, $costo, $moneda)) {
                 throw ErrorDominio::invalido('TICKET_ALREADY_CLOSED');
             }
@@ -391,6 +404,7 @@ final readonly class Mantenimientos
                 throw ErrorDominio::invalido('CANNOT_MODIFY_DETAILS_OF_CLOSED_TICKET');
             }
             $d['DMA_Accion_Realizada'] = $this->textoDeDetalle($d);
+            $d['DMA_Costo_Item'] ??= (string) $actual['DMA_Costo_Item'];
             $this->datos->actualizarDetalle($id, $d['DMA_Accion_Realizada'], $d['AMA_Accion'], $d['DMA_Costo_Item']);
             $this->gobierno->registrarAuditoria('UPDATE', 'INV_DETALLE_MANT', ['detalle_id' => $id, 'cambios' => $d], $usuario, $ip);
             $r = $this->detalle($id);

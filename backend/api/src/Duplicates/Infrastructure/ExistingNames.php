@@ -57,7 +57,7 @@ final readonly class ExistingNames
             'active' => 1 === (int) $p['PER_Estado'],
         ], $this->connection->fetchAllAssociative(
             'SELECT p."PER_Persona", p."PER_Email_Corporativo", p."PER_Primer_Nombre", p."PER_Primer_Apellido", p."PER_Segundo_Apellido", p."PER_Estado" '
-            .'FROM "INV_PERSONA" p WHERE '.$sites.' AND '.$visible.' ORDER BY p."PER_Primer_Apellido", p."PER_Primer_Nombre"', [...$siteParams, ...$visibleParams]));
+            .'FROM "INV_PERSONA" p WHERE p."PER_Merged_Into" IS NULL AND '.$sites.' AND '.$visible.' ORDER BY p."PER_Primer_Apellido", p."PER_Primer_Nombre"', [...$siteParams, ...$visibleParams]));
     }
 
     /**

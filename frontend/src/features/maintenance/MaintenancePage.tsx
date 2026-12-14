@@ -27,7 +27,7 @@ import { SearchInput } from '../../components/SearchInput';
 import { useLatestRequest } from '../../hooks/useLatestRequest';
 export const MaintenancePage = () => {
     const { t, i18n } = useTranslation();
-    const { canOperate, canAdminInventory, canExport } = usePermissions();
+    const { canOperate, canAdminInventory, canExport, canSeeCosts } = usePermissions();
     const confirm = useConfirm();
     const { enqueueSnackbar } = useSnackbar();
     const [tickets, setTickets] = useState<Mantenimiento[]>([]);
@@ -101,7 +101,7 @@ export const MaintenancePage = () => {
           { key: 'asset', label: t('maintenance.col_asset'), serverSortable: true },
           { key: 'type', label: t('maintenance.col_type'), serverSortable: true },
           { key: 'failure', label: t('maintenance.col_failure') },
-          { key: 'cost', label: t('maintenance.col_cost'), serverSortable: true },
+          ...(canSeeCosts ? [{ key: 'cost', label: t('maintenance.col_cost'), serverSortable: true }] : []),
           { key: 'status', label: t('operations.table.status'), serverSortable: true },
           { key: 'actions', label: t('common.actions'), align: 'right' },
         ]}
@@ -119,7 +119,7 @@ export const MaintenancePage = () => {
                 <TableCell sx={{ maxWidth: 280, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                   {row.MAN_Descripcion_Falla}
                 </TableCell>
-                <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatMoney(row.MAN_Costo_Total, row.MAN_Moneda, i18n.language)}</TableCell>
+                {canSeeCosts && <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatMoney(row.MAN_Costo_Total, row.MAN_Moneda, i18n.language)}</TableCell>}
                 <TableCell>
                   <Chip label={cerrado ? t('common.closed') : t('maintenance.open')} color={cerrado ? 'default' : 'warning'} size="small"/>
                 </TableCell>

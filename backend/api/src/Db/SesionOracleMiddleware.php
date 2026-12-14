@@ -18,6 +18,13 @@ use Doctrine\DBAL\Driver\Middleware\AbstractDriverMiddleware;
  *   del idioma del Instant Client.
  * - CURRENT_SCHEMA: con un usuario de ejecución (INVENTARIO_APP) los nombres
  *   sin calificar resuelven en el esquema del dueño.
+ * - Sin conversión de índices B-tree a bitmap: en Oracle 21c el optimizador puede
+ *   unir dos índices con BITMAP AND usando una desigualdad con variable enlazada
+ *   como acceso («RNG_RANGE <> :x»), y ese plan devuelve justo la fila que debía
+ *   excluir. Lo usan las comprobaciones de duplicados «otro registro con el mismo
+ *   valor que no sea este» (rangos, series, hostname, extensiones, MAC/IP…): con
+ *   el plan erróneo, editar un registro sin cambiar su clave chocaba consigo mismo.
+ *   Con literales o con este ajuste el resultado es el correcto.
  */
 #[AsMiddleware]
 final readonly class SesionOracleMiddleware implements Middleware
@@ -35,6 +42,7 @@ final readonly class SesionOracleMiddleware implements Middleware
             "ALTER SESSION SET NLS_TIMESTAMP_TZ_FORMAT = 'YYYY-MM-DD HH24:MI:SS.FF6 TZH:TZM'",
             "ALTER SESSION SET NLS_DATE_FORMAT = 'YYYY-MM-DD HH24:MI:SS'",
             "ALTER SESSION SET NLS_NUMERIC_CHARACTERS = '.,'",
+            'ALTER SESSION SET "_b_tree_bitmap_plans" = FALSE',
         ];
         if ('' !== $esquema && $esquema !== $usuarioConexion) {
             if (1 !== preg_match('/^[A-Z][A-Z0-9_$#]{0,127}$/', $esquema)) {

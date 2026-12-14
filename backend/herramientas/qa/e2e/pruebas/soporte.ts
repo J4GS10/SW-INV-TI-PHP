@@ -292,3 +292,19 @@ export async function llenarOrdenDeCompra(pagina: Page) {
   const campo = pagina.getByLabel('Orden de compra');
   await campo.fill((await campo.getAttribute('placeholder')) ?? '');
 }
+
+/**
+ * Cierra una toma física como la pantalla: una toma grande responde 202 «CERRANDO» y el worker la termina (una pasada por
+ * minuto); se consulta hasta que queda CERRADA y se devuelve con su resumen.
+ */
+export async function cerrarToma(ctx: APIRequestContext, toma: number | string, datos: Record<string, unknown> = {}): Promise<any> {
+  const r = await ctx.post(`/api/v1/inventario/tomas/${toma}/cerrar`, { data: datos });
+  expect([200, 202], await r.text()).toContain(r.status());
+  let t = await r.json();
+  const hasta = Date.now() + 180_000;
+  while ('CERRANDO' === t.TOM_Estado && Date.now() < hasta) {
+    await new Promise((listo) => setTimeout(listo, 3_000));
+    t = await (await ctx.get(`/api/v1/inventario/tomas/${toma}`)).json();
+  }
+  return t;
+}

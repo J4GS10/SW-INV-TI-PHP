@@ -1,4 +1,6 @@
 import client from '../../api/axios';
+import type { TransferBasis } from '../accounting/accountingService';
+import type { MergeApi, VersionedMergePreview } from '../../components/MergeDialog';
 import type { PersonaResumen, WorkMode } from '../../types/users';
 import type { NationalId } from '../../utils/nationalId';
 
@@ -41,12 +43,33 @@ export interface PersonaUpdate {
 }
 
 export interface ActivoVigente {
+  ACT_Activo: string;
   MOV_Movimiento: string;
   MOV_Fecha_Asignacion: string;
   MOV_Observacion: string | null;
   activo?: { ACT_Codigo_Interno: string; ACT_Hostname: string | null };
   area?: { ARE_Nombre: string };
   tipo_movimiento?: { TMO_Nombre: string };
+}
+
+/** An asset that goes to another country and the price agreed for it (not needed if it already belongs there). */
+export interface AssetTransfer {
+  asset: string;
+  basis?: TransferBasis;
+  /** Only with OTHER: the server works out the cost and the book value. */
+  amount?: string;
+  currency?: string;
+}
+
+/** The new job of somebody who goes on working in another country; `transfer`: the assets that go to `area`, of the new site. */
+export interface CountryChange {
+  site: number;
+  started_on: string;
+  employee_code: string | null;
+  national_id?: NationalId;
+  area: number | null;
+  transfer: AssetTransfer[];
+  row_version?: number;
 }
 
 export interface OffboardingResult {
@@ -80,6 +103,15 @@ export const personService = {
     (await client.get<{ national_id: NationalId | null }>(`/org/personas/${id}/documento`)).data.national_id,
   delete: async (id: string): Promise<void> => {
     await client.delete(`/org/personas/${id}`);
+  },
+  /** Unir dos registros de la misma persona: lo que tiene el primero pasa al segundo. */
+  merges: {
+    preview: async (from, into) => (await client.get(`/org/personas/${from}/merge/${into}`)).data,
+    merge: async (from, into, preview, take) =>
+      (await client.post(`/org/personas/${from}/merge/${into}`, { from_version: preview.from.version, into_version: preview.into.version, take })).data,
+  } satisfies MergeApi<VersionedMergePreview<string>, string>,
+  changeCountry: async (id: string, data: CountryChange): Promise<void> => {
+    await client.patch(`/org/personas/${id}/country-change`, data);
   },
   asignacionesVigentes: async (id: string): Promise<ActivoVigente[]> => {
     const r = await client.get<ActivoVigente[]>(`/trazabilidad/persona/${id}/asignaciones`);

@@ -12,7 +12,8 @@ export interface FiltrosMantenimiento {
 }
 
 export interface MantenimientoCierre {
-  MAN_Costo_Total: number;
+  /** Sin total (o si quien cierra no ve costos), el sistema suma las acciones. */
+  MAN_Costo_Total?: number;
   MAN_Moneda?: string;
   MAN_Fecha_Cierre?: string | null;
 }

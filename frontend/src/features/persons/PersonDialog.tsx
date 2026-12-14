@@ -222,6 +222,8 @@ export const PersonDialog = ({ open, persona, onClose, onCreated, initialName, o
                 PER_Primer_Apellido: names.firstLastName, PER_Segundo_Apellido: names.secondLastName });
         }
     }, [open, persona, reset, initialName]);
+    // El correo de quien tiene cuenta se cambia en Usuarios, y el de Active Directory, allá.
+    const emailManagedBy = useEntityContext(open && isEdit ? persona?.PER_Persona : null, suggestionService.persona).data?.email_managed_by ?? null;
     // Posible duplicado: otra persona activa con el mismo nombre y primer apellido.
     const duplicates = useMemo(() => findNameDuplicates(personas, firstName, firstLastName, persona?.PER_Persona),
         [personas, firstName, firstLastName, persona]);
@@ -307,7 +309,11 @@ export const PersonDialog = ({ open, persona, onClose, onCreated, initialName, o
             <SectionCard title={t('persons.sections.contact')}>
               <Stack spacing={2}>
                 <Box>
-                <Controller name="PER_Email_Corporativo" control={control} rules={{ required: true, pattern: /^[^\s@]+@[^\s@]+\.[^\s@]+$/ }} render={({ field }) => (<TextField {...field} fullWidth type="email" label={t('persons.col_email')} error={!!errors.PER_Email_Corporativo} helperText={issueText(t, errors.PER_Email_Corporativo?.message)} required/>)}/>
+                {emailManagedBy ? (<>
+                  <Typography variant="caption" color="text.secondary">{t('persons.col_email')}</Typography>
+                  <Typography variant="body1" sx={{ overflowWrap: 'anywhere' }}>{persona?.PER_Email_Corporativo}</Typography>
+                  <Typography variant="caption" color="text.secondary">{t(`persons.email_managed_by.${emailManagedBy}`)}</Typography>
+                </>) : <Controller name="PER_Email_Corporativo" control={control} rules={{ required: true, pattern: /^[^\s@]+@[^\s@]+\.[^\s@]+$/ }} render={({ field }) => (<TextField {...field} fullWidth type="email" label={t('persons.col_email')} error={!!errors.PER_Email_Corporativo} helperText={issueText(t, errors.PER_Email_Corporativo?.message)} required/>)}/>}
                 <SuggestionHint hint={emailHint}/>
                 </Box>
                 <PhoneField label={t('persons.col_phone')} country={watch('PER_Telefono_Pais') || phoneCountry} number={watch('PER_Telefono_Numero') ?? ''}

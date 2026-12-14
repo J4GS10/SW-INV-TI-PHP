@@ -19,7 +19,7 @@ test('componente con modelo nuevo, registrado e instalado en un paso', async ({ 
   const [{ MARCA: marca }] = await consulta<{ MARCA: string }>(
     'SELECT ma."MAR_Nombre" MARCA FROM "INV_MODELO" m JOIN "INV_MARCA" ma ON ma."MAR_Marca" = m."MAR_Marca" WHERE m."MOD_Modelo" = :m', { m: bateria.modelo });
   const modeloNuevo = `Pila E2E ${sufijo()}`;
-  const serie = `BAT-E2E-${sufijo()}`;
+  const serie = `BAT-E2E-${sufijo()}`.toUpperCase(); // La serie se guarda en mayúsculas.
 
   await iniciarSesionUi(page, 'qa_componentes_ti');
   await irA(page, `/activos/${encodeURIComponent(equipo.ACT_Codigo_Interno)}`);
@@ -48,7 +48,7 @@ test('componente con modelo nuevo, registrado e instalado en un paso', async ({ 
   // La siguiente pieza igual: el formulario sigue con el tipo y el modelo (ya creado); solo se escribe la serie y Enter.
   await expect(page.getByText('Listo para la siguiente pieza', { exact: false })).toBeVisible();
   await expect(form.getByRole('combobox', { name: 'Modelo' })).toHaveValue(new RegExp(modeloNuevo));
-  const serie2 = `BAT-E2E-${sufijo()}`;
+  const serie2 = `BAT-E2E-${sufijo()}`.toUpperCase();
   await form.getByLabel('Número de serie').fill(serie2);
   await form.getByLabel('Número de serie').press('Enter');
   await expect(form).toHaveCount(0);

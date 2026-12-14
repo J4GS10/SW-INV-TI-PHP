@@ -37,6 +37,8 @@ export interface PersonaResumen {
   PER_AD_GUID?: string | null;
   /** Fecha ISO de la última sincronización desde AD. */
   PER_AD_Sincronizado_En?: string | null;
+  /** La persona con la que se unió este registro duplicado; su ficha es la que vale. */
+  PER_Merged_Into?: string | null;
 }
 
 export interface PersonaCombo {
@@ -153,6 +155,8 @@ export interface UsuarioCreatePayload {
 }
 
 export interface UsuarioUpdatePayload {
+  /** The e-mail of its person: password resets and single sign-on use it, so it is changed with the account. */
+  PER_Email_Corporativo?: string;
   USU_Rol?: UserRole;
   USU_Estado?: boolean;
   USU_SSO_Habilitado?: boolean;

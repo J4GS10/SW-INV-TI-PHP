@@ -41,6 +41,8 @@ export default defineConfig({
     { name: 'api', testMatch: /api\/.*\.spec\.ts/, use: { ...comun } },
     // Recorrido completo del cliente con cuentas creadas desde la interfaz: una vez, en Chromium.
     { name: 'recorrido', testMatch: /recorrido\/.*\.spec\.ts/, use: { ...devices['Desktop Chrome'], ...comun } },
+    // Lo que hace a diario quien usa el sistema, todo con clics (empleados, movimientos, consumibles, red, compras…).
+    { name: 'usuario', testMatch: /usuario\/.*\.spec\.ts/, use: { ...devices['Desktop Chrome'], ...comun } },
     { name: 'chromium', testMatch: /ui\/.*\.spec\.ts/, use: { ...devices['Desktop Chrome'], ...comun } },
     { name: 'firefox', testMatch: /ui\/.*\.spec\.ts/, use: { ...devices['Desktop Firefox'], ...comun } },
     { name: 'webkit', testMatch: /ui\/.*\.spec\.ts/, use: { ...devices['Desktop Safari'], ...comun } },

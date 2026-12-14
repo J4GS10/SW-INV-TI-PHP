@@ -218,6 +218,32 @@ final class TrazabilidadTest extends PruebaApi
         self::assertSame('En Bodega', $this->estado($impresora));
     }
 
+    /** Quien no ve costos (técnico) tampoco los registra; no borra lo que anotó TI y al cerrar el total es la suma de las acciones. */
+    public function testElTecnicoNoRegistraCostosYElCierreSumaLasAcciones(): void
+    {
+        if (0 === D::contar('SELECT COUNT(*) FROM "INV_TIPO_MANTENIMIENTO"')) {
+            D::conexion()->executeStatement("INSERT INTO \"INV_TIPO_MANTENIMIENTO\" (\"TMA_Nombre\") VALUES ('Correctivo')");
+        }
+        $tma = (int) D::conexion()->fetchOne('SELECT MIN("TMA_Tipo_Mantenimiento") FROM "INV_TIPO_MANTENIMIENTO"');
+        $a = $this->activo();
+        $t = $this->ok(201, 'POST', '/api/v1/mantenimiento/', ['ACT_Activo' => $a, 'PER_Persona_Solicita' => $this->uuid($this->persona),
+            'TMA_Tipo_Mantenimiento' => $tma, 'MAN_Descripcion_Falla' => 'Pantalla rota']);
+        $ticket = $t['MAN_Mantenimiento'];
+        $tecnico = $this->tokenDe(D::crearUsuario(['rol' => 'TECNICO', 'sedes' => [$this->sede]]));
+
+        $propia = $this->ok(201, 'POST', "/api/v1/mantenimiento/{$ticket}/detalles", ['DMA_Accion_Realizada' => 'Desarmado', 'DMA_Costo_Item' => 999], token: $tecnico);
+        self::assertArrayNotHasKey('DMA_Costo_Item', $propia, 'Tampoco lo ve en la respuesta.');
+        $pantalla = $this->ok(201, 'POST', "/api/v1/mantenimiento/{$ticket}/detalles", ['DMA_Accion_Realizada' => 'Pantalla nueva', 'DMA_Costo_Item' => 120.5]);
+        $this->ok(200, 'PATCH', "/api/v1/mantenimiento/detalles/{$pantalla['DMA_Detalle_Mant']}", ['DMA_Accion_Realizada' => 'Pantalla nueva 14"', 'DMA_Costo_Item' => 0], token: $tecnico);
+        $costos = array_column($this->ok(200, 'GET', "/api/v1/mantenimiento/{$ticket}/detalles"), 'DMA_Costo_Item');
+        self::assertSame(['0.00', '120.50'], $costos, 'Lo del técnico queda en cero y su edición no borra el costo de TI.');
+
+        $c = $this->ok(200, 'PATCH', "/api/v1/mantenimiento/{$ticket}/cerrar", ['MAN_Costo_Total' => 1, 'MAN_Moneda' => 'USD'], token: $tecnico);
+        self::assertArrayNotHasKey('MAN_Costo_Total', $c);
+        $cerrado = $this->ok(200, 'GET', "/api/v1/mantenimiento/{$ticket}");
+        self::assertSame(['120.50', 'GTQ'], [$cerrado['MAN_Costo_Total'], $cerrado['MAN_Moneda']], 'El total es la suma de las acciones, en la moneda del ticket.');
+    }
+
     public function testMantenimientoEstadosYCierreCondicional(): void
     {
         if (0 === D::contar('SELECT COUNT(*) FROM "INV_TIPO_MANTENIMIENTO"')) {

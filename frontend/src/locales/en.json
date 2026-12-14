@@ -591,7 +591,9 @@
             "APPROVAL_CANCEL": "Request cancelled",
             "VIEW_NATIONAL_ID": "Identity document viewed",
             "CONFIRM_SIMILAR": "Created despite a similar name",
-            "HOSTNAME_SWAP": "Hostname swap"
+            "HOSTNAME_SWAP": "Hostname swap",
+            "PERSON_MERGE": "Duplicate people merged",
+            "COUNTRY_CHANGE": "Country change"
         },
         "entities": {
             "INV_ACTIVO": "Asset",
@@ -744,6 +746,11 @@
             "show": "Show in full (it is logged)",
             "remove": "Remove",
             "will_remove": "It will be removed when you save."
+        },
+        "merge": "Merge with another person",
+        "email_managed_by": {
+            "account": "This person has an account: whoever manages accounts changes their e-mail.",
+            "directory": "It comes from Active Directory: change it there."
         }
     },
     "dashboard": {
@@ -1247,7 +1254,8 @@
             "generate": "Generate",
             "sso_any": "Any configured provider",
             "password_via_reset": "To assign a new password, use \"Reset password\" in the actions menu.",
-            "person_has_user": "This person already has the user {{username}}"
+            "person_has_user": "This person already has the user {{username}}",
+            "email_help": "Password reset links are sent to this e-mail."
         },
         "table": {
             "actions": "Actions",
@@ -2455,6 +2463,12 @@
         "CONNECTION_TYPE_ALREADY_EXISTS": "A connection type with that name already exists.",
         "COUNTRY_ALREADY_EXISTS": "A country with that name already exists.",
         "COUNTRY_ISO_ALREADY_EXISTS": "A country with that ISO code already exists.",
+        "STATE_ALREADY_EXISTS": "A state with that name already exists in that country.",
+        "MUNICIPALITY_ALREADY_EXISTS": "A municipality with that name already exists in that state.",
+        "SITE_ALREADY_EXISTS": "A site with that name already exists in that municipality.",
+        "BUILDING_ALREADY_EXISTS": "A building with that name already exists at that site.",
+        "LEVEL_ALREADY_EXISTS": "That floor already exists in the building.",
+        "AREA_ALREADY_EXISTS": "An area with that name already exists on that floor.",
         "LICENSE_TYPE_ALREADY_EXISTS": "A license type with that name already exists.",
         "MAINTENANCE_TYPE_ALREADY_EXISTS": "A maintenance type with that name already exists.",
         "MODEL_ALREADY_EXISTS": "A model with that name already exists for that brand.",
@@ -2554,7 +2568,17 @@
         "EXTENSION_NUMBER_INVALID": "An extension has 2 to 10 digits.",
         "HOSTNAME_SWAP_SAME_ASSET": "Choose another device: it cannot be swapped with itself.",
         "HOSTNAME_SWAP_WITHOUT_NAMES": "Neither device has a hostname.",
-        "HOSTNAME_SWAP_DECOMMISSIONED": "One of the devices is decommissioned: only devices in service can swap."
+        "HOSTNAME_SWAP_DECOMMISSIONED": "One of the devices is decommissioned: only devices in service can swap.",
+        "PERSON_MERGED": "This record was merged into another person and can no longer be changed. Use the file of the person who remains.",
+        "PERSON_MERGE_CONFLICT": "These two people cannot be merged. Check the preview: it shows what has to be corrected.",
+        "COUNTRY_CHANGE_SAME_COUNTRY": "Choose a site in another country.",
+        "COUNTRY_CHANGE_DATE_INVALID": "The start date cannot be in the future or before the job that ends.",
+        "COUNTRY_CHANGE_ASSET_NOT_IN_CUSTODY": "One of the chosen assets is no longer held by this person. Open the window again.",
+        "COUNTRY_CHANGE_AREA_REQUIRED": "Choose an area of the new site for the assets being transferred.",
+        "PERSON_EMAIL_BELONGS_TO_ACCOUNT": "Only whoever manages accounts can change the e-mail of a person with an account.",
+        "PERSON_EMAIL_FROM_DIRECTORY": "That e-mail comes from Active Directory: change it there.",
+        "TRANSFER_PRICE_REQUIRED": "Enter the agreed price of each asset being transferred.",
+        "TRANSFER_PRICE_AMOUNT_REQUIRED": "Enter the agreed amount and its currency: this asset has no recorded cost, or its parts are in different currencies."
     },
     "catalog": {
         "states": {
@@ -3891,7 +3915,14 @@
             "INV_ADJUNTO__ADJ_Categoria": "Attachments",
             "PUR_GOODS_RECEIPT__GRC_OIN_ORIGIN": "Goods receipts",
             "INV_ACTIVO__CAC_Condicion": "Assets",
-            "INV_ORIGEN_INGRESO__CAC_Condicion": "Receipt origins"
+            "INV_ORIGEN_INGRESO__CAC_Condicion": "Receipt origins",
+            "INV_MOVIMIENTO__PER_Persona": "Asset assignments",
+            "INV_MOVIMIENTO_CONSUMIBLE__PER_Persona": "Consumable deliveries",
+            "INV_MANTENIMIENTO__PER_Persona_Solicita": "Requested tickets",
+            "INV_INSTALACION__PER_Persona": "Assigned licences",
+            "INV_ACTIVO__ACT_Responsable": "Assets they are responsible for",
+            "INV_PERSONA__PER_Jefe": "People they manage",
+            "ORG_PREVIOUS_EMPLOYMENT__PEM_PER_PERSON": "Previous employment"
         },
         "kit_license": "License",
         "kit_add_license": "Add license",
@@ -4161,7 +4192,10 @@
         "no_history": "There are no movements yet.",
         "licenses_assigned_one": "{{count}} license was assigned.",
         "licenses_assigned_other": "{{count}} licenses were assigned.",
-        "license_released": "The license was released."
+        "license_released": "The license was released.",
+        "previous_employments": "Previous employment",
+        "country": "Country",
+        "until": "Until"
     },
     "notifications": {
         "title_one": "{{count}} item to attend to",
@@ -4659,6 +4693,20 @@
             "person": "No custodian (storage or areas)",
             "department": "No department",
             "site": "No site"
+        },
+        "transfers": {
+            "title": "Transfers between countries",
+            "date": "Date",
+            "from": "From",
+            "to": "To",
+            "based_on": "Basis",
+            "price": "Agreed price",
+            "by": "Recorded by",
+            "basis": {
+                "BOOK_VALUE": "Book value",
+                "COST": "Purchase cost",
+                "OTHER": "Another amount"
+            }
         }
     },
     "file_preview": {
@@ -5017,7 +5065,11 @@
         "clash": {
             "document": "Document {{name}} is registered with both suppliers ({{from}} and {{into}}).",
             "serial": "Serial number {{name}} is on two assets: {{from}} and {{into}}.",
-            "model_type": "Model “{{name}}” exists in both brands with a different asset type."
+            "model_type": "Model “{{name}}” exists in both brands with a different asset type.",
+            "national_id": "They have different identity documents from the same country ({{name}}): {{from}} and {{into}}. They are not the same person, or one is mistyped.",
+            "licence": "Both have the same “{{name}}” licence assigned. Release one of the two.",
+            "account_own": "The account to be deactivated is yours ({{name}}). Ask another administrator to merge them, or merge them the other way round.",
+            "account_protected": "Account {{name}} has a role that only Security manages. Ask them to review it before merging."
         },
         "help_models": "Only models of the same brand and asset type are listed.",
         "fields": {
@@ -5029,7 +5081,40 @@
             "asset_type": "Asset type",
             "release_year": "Release year",
             "connection_type": "Connection type",
-            "support_end": "End of support"
-        }
+            "support_end": "End of support",
+            "person_name": "Name",
+            "directory": "Active Directory account",
+            "employee_code": "Employee code",
+            "national_id": "Identity document",
+            "department": "Department",
+            "position": "Position",
+            "manager": "Manager",
+            "site": "Site",
+            "previous_employment": "Previous employment"
+        },
+        "help_people": "The merged person becomes inactive and their history appears in the other one’s file. If they worked in different countries, that job is kept as previous employment.",
+        "account_deactivated": "Account {{kept}} stays. Account {{deactivated}} is deactivated and its sessions are closed.",
+        "account_kept": "Account {{kept}} stays with the target person."
+    },
+    "country_change": {
+        "title": "Country change",
+        "help": "The person keeps the same file. Their current job, with its code and document, is kept as previous employment.",
+        "new_job": "New job",
+        "site": "New site",
+        "started_on": "Start",
+        "started_on_help": "The previous job ends the day before.",
+        "assets": "Assets they hold",
+        "assets_help": "Mark the ones that go to the new site. The rest still belong to the country of origin, and the person keeps them.",
+        "area": "Area where they will be",
+        "area_help": "Choose the new site first.",
+        "report": "View report",
+        "report_help": "The report shows the cost, depreciation, book value and custodians of each asset. The price you choose is kept in the history of the asset.",
+        "report_file": "Transfer report",
+        "confirm": "Change country",
+        "done": "Change saved: they now work in {{site}}.",
+        "no_areas": "The new site has no areas registered.",
+        "price_of": "Agreed price of {{code}}",
+        "price_amount": "Agreed amount for {{code}}",
+        "price_not_needed": "{{code}} already belongs to that country: no price is needed."
     }
 }

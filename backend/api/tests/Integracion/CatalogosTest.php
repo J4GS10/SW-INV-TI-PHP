@@ -79,6 +79,19 @@ final class CatalogosTest extends WebTestCase
         self::assertSame([404, 'ASSET_TYPE_NOT_FOUND'], $this->detalle('PUT', "/api/v1/cat/tipos-activo/{$id}/componentes", ['componentes' => [999999999]]));
     }
 
+    /** La plantilla que recibe un tipo al crearse (especificaciones y valores permitidos) no es «uso»: un tipo sin activos se quita. */
+    public function testUnTipoSinUsoSeQuitaConSuPlantilla(): void
+    {
+        [$e, $libre] = $this->pedir('POST', '/api/v1/cat/tipos-activo', ['TAC_Nombre' => 'Tipo libre '.D::sufijo(), 'TAC_Clase' => 'COMPUTO']);
+        self::assertSame(201, $e);
+        $id = $libre['TAC_Tipo_Activo'];
+        $valores = 'SELECT COUNT(*) FROM CAT_SPEC_ALLOWED_VALUE WHERE ASV_TAC_ASSET_TYPE = :t';
+        self::assertGreaterThan(0, D::contar($valores, ['t' => $id]), 'Un tipo de cómputo nace con valores permitidos (antes impedían quitarlo).');
+        self::assertSame(204, $this->pedir('DELETE', "/api/v1/cat/tipos-activo/{$id}")[0]);
+        self::assertSame([404, 'ASSET_TYPE_NOT_FOUND'], $this->detalle('GET', "/api/v1/cat/tipos-activo/{$id}"));
+        self::assertSame(0, D::contar($valores, ['t' => $id]));
+    }
+
     public function testMarcasModelosUnicidadYUso(): void
     {
         $nombre = 'Marca '.D::sufijo();

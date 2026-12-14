@@ -16,7 +16,7 @@
  * aviso) se anota como fallo suave (expect.soft) para que el recorrido siga y el informe lo liste todo.
  */
 import { test, expect, type Page, type APIRequestContext, type Browser, request as pwRequest } from '@playwright/test';
-import { SEDES, URL_QA, claveAleatoria, conCerrojo, consulta, ejecutar, iniciarSesionUi, irA, llenarOrdenDeCompra, sesionApi, sufijo, totpNuevo } from '../soporte';
+import { SEDES, URL_QA, claveAleatoria, conCerrojo, consulta, ejecutar, iniciarSesionUi, irA, llenarOrdenDeCompra, sesionApi, sufijo, totpNuevo, cerrarToma } from '../soporte';
 import { area, hex, kardexDe, persona, uuid } from '../datos';
 import { leerQr } from '../qr';
 
@@ -149,6 +149,7 @@ test('1. el administrador del sistema crea una cuenta por rol desde Usuarios y a
 
   await iniciarSesionUi(page, 'qa_superadmin');
   await irA(page, '/usuarios');
+  let avisos = 0;
   for (const [clave, c] of Object.entries(cuentas) as [Clave, Cuenta][]) {
     await page.getByRole('button', { name: 'Nuevo usuario' }).click();
     const d = page.getByRole('dialog', { name: 'Crear usuario' });
@@ -190,9 +191,10 @@ test('1. el administrador del sistema crea una cuenta por rol desde Usuarios y a
     await d.getByRole('button', { name: 'Guardar' }).click();
     const res = await creada;
     expect(res.status(), `${c.username}: ${await res.text()}`).toBe(201);
-    // El aviso de la cuenta anterior puede seguir en pantalla: basta con que haya uno.
-    await expect(page.getByText('Usuario creado correctamente').first()).toBeVisible();
     await expect(d).toHaveCount(0);
+    // El aviso sale con la primera cuenta; las siguientes repiten el mismo texto y la app no apila duplicados
+    // (preventDuplicate), así que de ahí en adelante lo que cuenta es el diálogo cerrado y lo que quedó en Oracle.
+    if (avisos++ === 0) await expect(page.getByText('Usuario creado correctamente').first()).toBeVisible();
   }
 
   // Lo creado en la interfaz es lo que quedó en Oracle: persona, rol, alcance y cambio obligatorio.
@@ -434,11 +436,29 @@ test('4. catálogo e ingreso a bodega: Compras registra, el técnico clasifica, 
   await tec.getByRole('link', { name: 'Por completar' }).first().click();
   const unidad = tec.locator('.MuiCard-root').filter({ hasText: r.producto });
   await expect(unidad).toHaveCount(1);
-  const serie = `SN-RT-${s}`;
+  // La serie se guarda en mayúsculas, sin importar cómo se escriba.
+  const serie = `SN-RT-${s}`.toUpperCase();
   // Sin los datos obligatorios del tipo, Guardar no se habilita y la tarjeta dice qué falta.
   await expect.soft(unidad.getByText(/^Para guardar, complete: Serie, Procesador, RAM, Almacenamiento\./)).toBeVisible();
   // Nombre accesible (sin el «*» oculto de obligatorio): getByLabel exacto no lo encuentra.
-  for (const [campo, valor] of [['Procesador', 'Intel Core i5-1345U'], ['RAM (GB)', '16'], ['Almacenamiento (GB)', '512']]) {
+  // El procesador se elige del catálogo técnico (todos los equipos con el mismo chip dicen lo mismo); si no está,
+  // el técnico lo agrega ahí mismo, como haría en el trabajo.
+  const cpu = unidad.getByRole('combobox', { name: /^Procesador/ });
+  await cpu.fill('i5 1345U');
+  const yaEsta = tec.getByRole('option', { name: /i5-1345U/ }).first();
+  if (await yaEsta.isVisible().catch(() => false)) await yaEsta.click();
+  else {
+    await tec.getByRole('button', { name: /^Agregar «i5 1345U» al catálogo/ }).click();
+    const alta = tec.getByRole('dialog', { name: /^Agregar al catálogo técnico/ });
+    await alta.getByRole('combobox', { name: /^Fabricante/ }).fill('Intel');
+    await alta.getByRole('combobox', { name: /^Familia/ }).fill('Core i5');
+    await alta.getByLabel(/^Generación/).fill('13');
+    await alta.getByLabel(/^Modelo exacto/).fill('i5-1345U');
+    await alta.getByRole('button', { name: 'Guardar' }).click();
+    await expect(alta).toHaveCount(0);
+  }
+  await expect(cpu).toHaveValue(/1345U/);
+  for (const [campo, valor] of [['RAM (GB)', '16'], ['Almacenamiento (GB)', '512']]) {
     await unidad.getByRole('textbox', { name: campo, exact: true }).fill(valor);
   }
   await unidad.getByLabel('Serie').fill(serie);
@@ -528,8 +548,8 @@ test('5. entrega de puesto en la interfaz, transferencia, mantenimiento, devoluc
   expect(t.status(), await t.text()).toBe(201);
   const ticket = await t.json();
   await rechazo(await api.tecnico.post('/api/v1/mantenimiento/', { data: { ACT_Activo: r.laptop!.id, PER_Persona_Solicita: r.otraPersona, TMA_Tipo_Mantenimiento: tma } }));
-  // Sin costo no se cierra (422 VALIDATION_ERROR con el campo): el costo total es obligatorio al cerrar.
-  await rechazo(await admin.patch(`/api/v1/mantenimiento/${ticket.MAN_Mantenimiento}/cerrar`, { data: { MAN_Solucion: 'Cambio de batería' } }), 422);
+  // Un costo negativo no se acepta (422). Sin costo, el total sería la suma de las acciones anotadas.
+  await rechazo(await admin.patch(`/api/v1/mantenimiento/${ticket.MAN_Mantenimiento}/cerrar`, { data: { MAN_Solucion: 'Cambio de batería', MAN_Costo_Total: -1 } }), 422);
   const cerrar = await admin.patch(`/api/v1/mantenimiento/${ticket.MAN_Mantenimiento}/cerrar`, { data: { MAN_Solucion: 'Cambio de batería', MAN_Costo_Total: 350 } });
   expect(cerrar.status(), await cerrar.text()).toBeLessThan(300);
   expect((await (await api.tecnico.get(`/api/v1/mantenimiento/${ticket.MAN_Mantenimiento}`)).json()).MAN_Costo_Total).toBeUndefined();
@@ -629,7 +649,7 @@ test('7. toma física, hoja de vida, cierre mensual y exportes coinciden con la 
     expect(await leer(equipo.ACT_Codigo_Interno)).toBe('REPETIDO');
     expect(await leer(r.laptop!.codigo)).toBe('DE_BAJA');
     expect(await leer(`NOEXISTE-${s}`)).toBe('NO_REGISTRADO');
-    const cerrada = await (await admin.post(`/api/v1/inventario/tomas/${toma.TOM_Toma}/cerrar`, { data: {} })).json();
+    const cerrada = await cerrarToma(admin, toma.TOM_Toma);
     expect(cerrada.TOM_Estado).toBe('CERRADA');
     expect(cerrada.resumen.faltantes.map((f: any) => f.codigo)).not.toContain(equipo.ACT_Codigo_Interno);
     await rechazo(await admin.post(`/api/v1/inventario/tomas/${toma.TOM_Toma}/lecturas`, { data: { codigo: equipo.ACT_Codigo_Interno, ARE_Area: r.areaA } }));

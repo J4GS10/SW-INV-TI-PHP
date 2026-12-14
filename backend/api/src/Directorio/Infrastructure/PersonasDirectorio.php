@@ -48,6 +48,19 @@ final readonly class PersonasDirectorio
         $this->conexion->executeStatement('UPDATE "INV_PERSONA" SET "PER_Estado" = 1 WHERE "PER_Persona" = :id', ['id' => $persona]);
     }
 
+    /** A person merged into another lets go of their e-mail, so that whoever has it in the directory can take it. */
+    public function liberarCorreo(string $persona): void
+    {
+        $this->conexion->executeStatement('UPDATE "INV_PERSONA" SET "PER_Email_Corporativo" = :c WHERE "PER_Persona" = :id AND "PER_Merged_Into" IS NOT NULL',
+            ['c' => "unida.{$persona}@duplicado.invalid", 'id' => $persona]);
+    }
+
+    /** The same with their directory account. */
+    public function liberarCuenta(string $persona): void
+    {
+        $this->conexion->executeStatement('UPDATE "INV_PERSONA" SET "PER_AD_GUID" = NULL WHERE "PER_Persona" = :id AND "PER_Merged_Into" IS NOT NULL', ['id' => $persona]);
+    }
+
     public function fijarJefe(string $persona, ?string $jefe): void
     {
         $this->conexion->executeStatement('UPDATE "INV_PERSONA" SET "PER_Jefe" = :jefe WHERE "PER_Persona" = :id', ['jefe' => $jefe, 'id' => $persona]);

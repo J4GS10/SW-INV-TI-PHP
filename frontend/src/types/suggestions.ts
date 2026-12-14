@@ -39,6 +39,8 @@ export interface PersonaContexto {
   area_sugerida: AreaSugerida | null;
   /** Códigos internos de los activos que tiene en custodia. */
   activos_vigentes: string[];
+  /** Who changes their e-mail when it is not whoever keeps the directory of people. */
+  email_managed_by?: 'account' | 'directory' | null;
   usuario: { USU_Usuario: string; username: string; rol: UserRole } | null;
   /** Nulo si la persona ya tiene usuario. */
   username_sugerido: string | null;

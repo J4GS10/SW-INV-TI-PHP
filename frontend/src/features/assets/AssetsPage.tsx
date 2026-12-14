@@ -54,6 +54,8 @@ const CLAVES_VISTA = ['q', 'tipo', 'estado'];
 export const AssetsPage = () => {
     const { t, i18n } = useTranslation();
     const { canOperate, canAdminInventory, canExportFinance: canExport } = usePermissions();
+    // Seleccionar solo sirve para las acciones en lote: un rol sin ninguna (p. ej. Solo consulta) no ve las casillas.
+    const seleccionable = canOperate || canAdminInventory || canExport;
     const { enqueueSnackbar } = useSnackbar();
     const { showBlob } = useFilePreview();
     const { abrirEntrega, abrirDevolucion, agregarReciente } = useWorkspace();
@@ -383,14 +385,14 @@ export const AssetsPage = () => {
 
             <DataTableShell
                 columns={[
-                    {
+                    ...(seleccionable ? [{
                         key: 'select',
-                        padding: 'checkbox',
+                        padding: 'checkbox' as const,
                         label: (
                             <Checkbox color="primary" indeterminate={someVisibleSelected} checked={allVisibleSelected}
                                 onChange={handleToggleVisibleSelection} inputProps={{ 'aria-label': t('assets.labels.select_visible') }} />
                         ),
-                    },
+                    }] : []),
                     { key: 'code', label: t('assets.table.code'), serverSortable: true },
                     { key: 'type', label: t('assets.table.type') },
                     { key: 'brand', label: t('assets.dialog.brand') },
@@ -414,7 +416,7 @@ export const AssetsPage = () => {
                 onRowsPerPageChange={(n) => setFiltros({ n: n === 25 ? null : n })}
                 emptyTitle={activeFilters ? t('bulk.no_matches') : t('assets.table.empty')}
                 emptyAction={activeFilters ? { label: t('views.clear'), onClick: () => setParams(new URLSearchParams(), { replace: true }) } : undefined}
-                toolbar={selectedCount > 0 ? (
+                toolbar={seleccionable && selectedCount > 0 ? (
                     <AssetsBulkToolbar selection={seleccion} describe={describir} isAssigned={esAsignado}
                         onClear={limpiarSeleccion} onDone={tras} onBatchEdit={setEdicionLote} onBatchDecommission={setBajaLote} />
                 ) : undefined}
@@ -423,10 +425,12 @@ export const AssetsPage = () => {
                     return (
                         <TableRow key={row.ACT_Activo} hover selected={isSelected} sx={{ cursor: 'pointer' }}
                             onClick={(e) => { if (!(e.target as HTMLElement).closest('button, input')) handleView(row); }}>
-                            <TableCell padding="checkbox">
-                                <Checkbox color="primary" checked={isSelected} onChange={() => handleToggleAssetSelection(row)}
-                                    inputProps={{ 'aria-label': t('assets.labels.select_asset', { code: row.ACT_Codigo_Interno }) }} />
-                            </TableCell>
+                            {seleccionable && (
+                                <TableCell padding="checkbox">
+                                    <Checkbox color="primary" checked={isSelected} onChange={() => handleToggleAssetSelection(row)}
+                                        inputProps={{ 'aria-label': t('assets.labels.select_asset', { code: row.ACT_Codigo_Interno }) }} />
+                                </TableCell>
+                            )}
                             <TableCell sx={{ fontWeight: 'bold' }}>{row.ACT_Codigo_Interno}</TableCell>
                             <TableCell>{getTipoName(row.TAC_Tipo_Activo)}</TableCell>
                             <TableCell>{getMarcaName(row.MOD_Modelo)}</TableCell>

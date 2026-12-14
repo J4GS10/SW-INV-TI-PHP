@@ -231,15 +231,23 @@ final readonly class Productividad
                 .'FETCH FIRST 50 ROWS ONLY', ['p' => $id]));
         $historial = array_map(static fn (array $f): array => ['KDX_Evento' => (int) $f['KDX_Evento'], 'fecha' => Reloj::iso(Reloj::desdeBd((string) $f['KDX_Fecha'])),
             'tipo' => $f['KDX_Tipo'], 'objeto' => $f['KDX_Objeto'], 'referencia' => $f['KDX_Referencia'], 'motivo' => $f['KDX_Motivo'],
-            'sentido' => (string) $f['KDX_Destino_Persona'] === $id ? 'RECIBE' : 'ENTREGA'],
-            $this->conexion->fetchAllAssociative('SELECT "KDX_Evento", "KDX_Fecha", "KDX_Tipo", "KDX_Objeto", "KDX_Referencia", "KDX_Motivo", "KDX_Destino_Persona" FROM "INV_KARDEX" '
-                .'WHERE "KDX_Destino_Persona" = :p OR "KDX_Origen_Persona" = :p ORDER BY "KDX_Fecha" DESC, "KDX_Evento" DESC FETCH FIRST 100 ROWS ONLY', ['p' => $id]));
+            'sentido' => 1 === (int) $f['RECIBE'] ? 'RECIBE' : 'ENTREGA'],
+            // Incluye los eventos de los duplicados que se unieron a esta persona: el kardex no se reescribe.
+            $this->conexion->fetchAllAssociative('WITH suyas AS (SELECT "PER_Persona" FROM "INV_PERSONA" WHERE "PER_Persona" = :p OR "PER_Merged_Into" = :p) '
+                .'SELECT "KDX_Evento", "KDX_Fecha", "KDX_Tipo", "KDX_Objeto", "KDX_Referencia", "KDX_Motivo", '
+                .'CASE WHEN "KDX_Destino_Persona" IN (SELECT "PER_Persona" FROM suyas) THEN 1 ELSE 0 END AS "RECIBE" FROM "INV_KARDEX" '
+                .'WHERE "KDX_Destino_Persona" IN (SELECT "PER_Persona" FROM suyas) OR "KDX_Origen_Persona" IN (SELECT "PER_Persona" FROM suyas) '
+                .'ORDER BY "KDX_Fecha" DESC, "KDX_Evento" DESC FETCH FIRST 100 ROWS ONLY', ['p' => $id]));
+        $empleos = array_map(static fn (array $f): array => ['country' => $f['PAI_Nombre'], 'employee_code' => $f['PEM_EMPLOYEE_CODE'], 'national_id_hint' => $f['PEM_NATIONAL_ID_HINT'],
+            'started_on' => null === $f['PEM_STARTED_ON'] ? null : substr((string) $f['PEM_STARTED_ON'], 0, 10), 'ended_on' => null === $f['PEM_ENDED_ON'] ? null : substr((string) $f['PEM_ENDED_ON'], 0, 10)],
+            $this->conexion->fetchAllAssociative('SELECT pa."PAI_Nombre", e.PEM_EMPLOYEE_CODE, e.PEM_NATIONAL_ID_HINT, e.PEM_STARTED_ON, e.PEM_ENDED_ON FROM ORG_PREVIOUS_EMPLOYMENT e '
+                .'LEFT JOIN "INV_PAIS" pa ON pa."PAI_Pais" = e.PEM_PAI_COUNTRY WHERE e.PEM_PER_PERSON = :p ORDER BY e.PEM_ENDED_ON DESC NULLS LAST, e.PEM_EMPLOYMENT DESC', ['p' => $id]));
 
         return ['persona' => ['PER_Persona' => Ident::aTexto($id), 'nombre' => self::nombre($p), 'PER_Email_Corporativo' => $p['PER_Email_Corporativo'],
             'PER_Telefono_E164' => $p['PER_Telefono_E164'] ?? null, 'PER_Employee_Code' => $p['PER_Employee_Code'] ?? null, 'PER_Estado' => 1 === (int) $p['PER_Estado'], 'departamento' => $p['DEP_Nombre'], 'cargo' => $p['CAR_Nombre'],
             'jefe' => $jefe, 'PER_Jefe' => null === $p['PER_Jefe'] ? null : Ident::aTexto((string) $p['PER_Jefe']), 'sede' => $p['SED_Nombre'],
             'SED_Sede' => null === $p['SED_Sede'] ? null : (int) $p['SED_Sede'], 'PER_Modalidad' => (string) ($p['PER_Modalidad'] ?? 'PRESENCIAL')],
-            'equipos' => $equipos, 'licencias' => $licencias, 'consumibles' => $consumibles, 'historial' => $historial];
+            'equipos' => $equipos, 'licencias' => $licencias, 'consumibles' => $consumibles, 'historial' => $historial, 'previous_employments' => $empleos];
     }
 
     // ------------------------------------------------------------------

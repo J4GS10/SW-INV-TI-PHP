@@ -591,7 +591,9 @@
             "APPROVAL_CANCEL": "Solicitud anulada",
             "VIEW_NATIONAL_ID": "Consulta de documento de identidad",
             "CONFIRM_SIMILAR": "Alta confirmada pese a un nombre parecido",
-            "HOSTNAME_SWAP": "Intercambio de hostname"
+            "HOSTNAME_SWAP": "Intercambio de hostname",
+            "PERSON_MERGE": "Unión de personas duplicadas",
+            "COUNTRY_CHANGE": "Cambio de país"
         },
         "entities": {
             "INV_ACTIVO": "Activo",
@@ -744,6 +746,11 @@
             "show": "Ver completo (queda registrado)",
             "remove": "Quitar",
             "will_remove": "Se quitará al guardar."
+        },
+        "merge": "Unir con otra persona",
+        "email_managed_by": {
+            "account": "Esta persona tiene cuenta en el sistema: su correo lo cambia quien administra las cuentas.",
+            "directory": "Viene de Active Directory: se cambia allá."
         }
     },
     "dashboard": {
@@ -1247,7 +1254,8 @@
             "generate": "Generar",
             "sso_any": "Cualquier proveedor configurado",
             "password_via_reset": "Para asignar una contraseña nueva, utilice «Restablecer contraseña» en el menú de acciones.",
-            "person_has_user": "Esta persona ya tiene el usuario {{username}}"
+            "person_has_user": "Esta persona ya tiene el usuario {{username}}",
+            "email_help": "A este correo llegan los enlaces para restablecer la contraseña."
         },
         "table": {
             "actions": "Acciones",
@@ -2455,6 +2463,12 @@
         "CONNECTION_TYPE_ALREADY_EXISTS": "Ya existe un tipo de conexión con ese nombre.",
         "COUNTRY_ALREADY_EXISTS": "Ya existe un país con ese nombre.",
         "COUNTRY_ISO_ALREADY_EXISTS": "Ya existe un país con ese código ISO.",
+        "STATE_ALREADY_EXISTS": "Ya existe un estado con ese nombre en ese país.",
+        "MUNICIPALITY_ALREADY_EXISTS": "Ya existe un municipio con ese nombre en ese estado.",
+        "SITE_ALREADY_EXISTS": "Ya existe una sede con ese nombre en ese municipio.",
+        "BUILDING_ALREADY_EXISTS": "Ya existe un edificio con ese nombre en esa sede.",
+        "LEVEL_ALREADY_EXISTS": "Ese nivel ya existe en el edificio.",
+        "AREA_ALREADY_EXISTS": "Ya existe un área con ese nombre en ese piso.",
         "LICENSE_TYPE_ALREADY_EXISTS": "Ya existe un tipo de licencia con ese nombre.",
         "MAINTENANCE_TYPE_ALREADY_EXISTS": "Ya existe un tipo de mantenimiento con ese nombre.",
         "MODEL_ALREADY_EXISTS": "Ya existe un modelo con ese nombre para esa marca.",
@@ -2554,7 +2568,17 @@
         "EXTENSION_NUMBER_INVALID": "La extensión lleva de 2 a 10 dígitos.",
         "HOSTNAME_SWAP_SAME_ASSET": "Elija otro equipo: no se puede intercambiar consigo mismo.",
         "HOSTNAME_SWAP_WITHOUT_NAMES": "Ninguno de los dos equipos tiene hostname.",
-        "HOSTNAME_SWAP_DECOMMISSIONED": "Uno de los equipos está dado de baja: solo se intercambia entre equipos en servicio."
+        "HOSTNAME_SWAP_DECOMMISSIONED": "Uno de los equipos está dado de baja: solo se intercambia entre equipos en servicio.",
+        "PERSON_MERGED": "Este registro se unió con otra persona y ya no se puede modificar. Use la ficha de la persona que quedó.",
+        "PERSON_MERGE_CONFLICT": "No se pueden unir estas dos personas. Revise la vista previa: indica qué hay que corregir.",
+        "COUNTRY_CHANGE_SAME_COUNTRY": "Elija una sede de otro país.",
+        "COUNTRY_CHANGE_DATE_INVALID": "La fecha de inicio no puede ser futura ni anterior a la relación laboral que termina.",
+        "COUNTRY_CHANGE_ASSET_NOT_IN_CUSTODY": "Uno de los equipos elegidos ya no está a cargo de esta persona. Vuelva a abrir la ventana.",
+        "COUNTRY_CHANGE_AREA_REQUIRED": "Elija un área de la nueva sede para los equipos que se trasladan.",
+        "PERSON_EMAIL_BELONGS_TO_ACCOUNT": "El correo de una persona con cuenta solo lo cambia quien administra las cuentas.",
+        "PERSON_EMAIL_FROM_DIRECTORY": "Ese correo viene de Active Directory: cámbielo allá.",
+        "TRANSFER_PRICE_REQUIRED": "Indique el precio acordado de cada equipo que se traslada.",
+        "TRANSFER_PRICE_AMOUNT_REQUIRED": "Escriba el monto acordado y su moneda: este equipo no tiene un costo registrado, o sus partes están en monedas distintas."
     },
     "catalog": {
         "states": {
@@ -3891,7 +3915,14 @@
             "INV_ADJUNTO__ADJ_Categoria": "Adjuntos",
             "PUR_GOODS_RECEIPT__GRC_OIN_ORIGIN": "Ingresos a bodega",
             "INV_ACTIVO__CAC_Condicion": "Activos",
-            "INV_ORIGEN_INGRESO__CAC_Condicion": "Orígenes del ingreso"
+            "INV_ORIGEN_INGRESO__CAC_Condicion": "Orígenes del ingreso",
+            "INV_MOVIMIENTO__PER_Persona": "Asignaciones de equipos",
+            "INV_MOVIMIENTO_CONSUMIBLE__PER_Persona": "Entregas de consumibles",
+            "INV_MANTENIMIENTO__PER_Persona_Solicita": "Tickets solicitados",
+            "INV_INSTALACION__PER_Persona": "Licencias asignadas",
+            "INV_ACTIVO__ACT_Responsable": "Equipos de los que es responsable",
+            "INV_PERSONA__PER_Jefe": "Personas a su cargo",
+            "ORG_PREVIOUS_EMPLOYMENT__PEM_PER_PERSON": "Relaciones laborales anteriores"
         },
         "kit_license": "Licencia",
         "kit_add_license": "Agregar licencia",
@@ -4161,7 +4192,10 @@
         "no_history": "Aún no hay movimientos.",
         "licenses_assigned_one": "Se asignó {{count}} licencia.",
         "licenses_assigned_other": "Se asignaron {{count}} licencias.",
-        "license_released": "La licencia quedó libre."
+        "license_released": "La licencia quedó libre.",
+        "previous_employments": "Relaciones laborales anteriores",
+        "country": "País",
+        "until": "Hasta"
     },
     "notifications": {
         "title_one": "{{count}} pendiente por atender",
@@ -4659,6 +4693,20 @@
             "person": "Sin responsable (bodega o áreas)",
             "department": "Sin departamento",
             "site": "Sin sede"
+        },
+        "transfers": {
+            "title": "Traslados entre países",
+            "date": "Fecha",
+            "from": "Entrega",
+            "to": "Recibe",
+            "based_on": "Base",
+            "price": "Precio acordado",
+            "by": "Registrado por",
+            "basis": {
+                "BOOK_VALUE": "Valor neto",
+                "COST": "Costo de compra",
+                "OTHER": "Otro monto"
+            }
         }
     },
     "file_preview": {
@@ -5017,7 +5065,11 @@
         "clash": {
             "document": "El documento {{name}} está registrado con los dos proveedores ({{from}} y {{into}}).",
             "serial": "La serie {{name}} está en dos equipos: {{from}} y {{into}}.",
-            "model_type": "El modelo «{{name}}» está en las dos marcas con distinto tipo de activo."
+            "model_type": "El modelo «{{name}}» está en las dos marcas con distinto tipo de activo.",
+            "national_id": "Tienen documentos de identidad distintos del mismo país ({{name}}): {{from}} y {{into}}. No son la misma persona, o uno está mal escrito.",
+            "licence": "Las dos tienen asignada la misma licencia de «{{name}}». Libere una de las dos.",
+            "account_own": "La cuenta que se desactivaría es la suya ({{name}}). Pida a otro administrador que haga la unión, o únalas al revés.",
+            "account_protected": "La cuenta {{name}} tiene un rol que solo administra Seguridad. Pida que la revisen antes de unir."
         },
         "help_models": "Solo aparecen modelos de la misma marca y del mismo tipo de activo.",
         "fields": {
@@ -5029,7 +5081,40 @@
             "asset_type": "Tipo de activo",
             "release_year": "Año de lanzamiento",
             "connection_type": "Tipo de conexión",
-            "support_end": "Fin de soporte"
-        }
+            "support_end": "Fin de soporte",
+            "person_name": "Nombre",
+            "directory": "Cuenta de Active Directory",
+            "employee_code": "Código de empleado",
+            "national_id": "Documento de identidad",
+            "department": "Departamento",
+            "position": "Cargo",
+            "manager": "Jefe inmediato",
+            "site": "Sede",
+            "previous_employment": "Relación laboral anterior"
+        },
+        "help_people": "La persona que se une queda inactiva y su historial aparece en la ficha de la otra. Si trabajaron en países distintos, ese empleo se guarda como relación laboral anterior.",
+        "account_deactivated": "Queda la cuenta {{kept}}. La cuenta {{deactivated}} se desactiva y se cierran sus sesiones.",
+        "account_kept": "La cuenta {{kept}} queda con la persona de destino."
+    },
+    "country_change": {
+        "title": "Cambio de país",
+        "help": "La persona conserva la misma ficha. Su relación laboral actual, con su código y su documento, queda guardada como anterior.",
+        "new_job": "Nueva relación laboral",
+        "site": "Nueva sede",
+        "started_on": "Inicio",
+        "started_on_help": "La relación anterior termina el día antes.",
+        "assets": "Equipos a su cargo",
+        "assets_help": "Marque los que pasan a la nueva sede. Los demás siguen siendo del país de origen, y la persona los conserva.",
+        "area": "Área donde quedan",
+        "area_help": "Elija primero la nueva sede.",
+        "report": "Ver informe",
+        "report_help": "El informe trae el costo, la depreciación, el valor neto y los custodios de cada equipo. El precio que elija queda guardado en el historial del equipo.",
+        "report_file": "Informe de traslado",
+        "confirm": "Cambiar de país",
+        "done": "Cambio registrado: ahora trabaja en {{site}}.",
+        "no_areas": "La nueva sede no tiene áreas registradas.",
+        "price_of": "Precio acordado de {{code}}",
+        "price_amount": "Monto acordado de {{code}}",
+        "price_not_needed": "{{code}} ya pertenece a ese país: no lleva precio."
     }
 }

@@ -21,6 +21,7 @@ import { maintenanceService } from './maintenanceService';
 import { Dialog } from '../../components/ui/Dialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
 import { withRowVersion } from '../../api/rowVersion';
+import { usePermissions } from '../../hooks/usePermissions';
 interface Props {
     open: boolean;
     ticket: Mantenimiento | null;
@@ -31,6 +32,8 @@ export const MaintenanceDetailDialog = ({ open, ticket, onClose, onChanged }: Pr
     const { t, i18n } = useTranslation();
     const confirm = useConfirm();
     const { enqueueSnackbar } = useSnackbar();
+    // Quien no ve costos (técnico) tampoco los anota: el total lo calcula el sistema con lo que anotó quien sí los ve.
+    const { canSeeCosts } = usePermissions();
     const [detalles, setDetalles] = useState<DetalleMantenimiento[]>([]);
     const [loading, setLoading] = useState(false);
     // Form: nuevo detalle
@@ -99,7 +102,7 @@ export const MaintenanceDetailDialog = ({ open, ticket, onClose, onChanged }: Pr
             const payload: DetalleCreate = {
                 DMA_Accion_Realizada: detAccion.trim(),
                 AMA_Accion: detAccionItem.id,
-                DMA_Costo_Item: detCosto ? Number(detCosto) : 0,
+                ...(canSeeCosts ? { DMA_Costo_Item: detCosto ? Number(detCosto) : 0 } : {}),
             };
             if (editingDet) {
                 await maintenanceService.updateDetalle(editingDet.DMA_Detalle_Mant, withRowVersion(payload, editingDet));
@@ -141,16 +144,16 @@ export const MaintenanceDetailDialog = ({ open, ticket, onClose, onChanged }: Pr
         setDetCosto(String(det.DMA_Costo_Item ?? 0));
     };
     const handleClose = async () => {
-        if (!costoTotal || Number(costoTotal) < 0) {
+        if (canSeeCosts && (!costoTotal || Number(costoTotal) < 0)) {
             enqueueSnackbar(t('maintenance.errors.bad_cost'), { variant: 'warning' });
             return;
         }
         setClosing(true);
         try {
-            await maintenanceService.close(ticket.MAN_Mantenimiento, {
+            await maintenanceService.close(ticket.MAN_Mantenimiento, canSeeCosts ? {
                 MAN_Costo_Total: Number(costoTotal),
                 MAN_Moneda: moneda,
-            });
+            } : {});
             enqueueSnackbar(t('maintenance.closed_ok'), { variant: 'success' });
             onChanged?.();
             onClose();
@@ -194,10 +197,10 @@ export const MaintenanceDetailDialog = ({ open, ticket, onClose, onChanged }: Pr
             <Typography variant="caption" color="text.secondary">{t('maintenance.type')}</Typography>
             <Typography>{ticket.tipo_mantenimiento?.TMA_Nombre ?? '—'}</Typography>
           </Box>
-          <Box sx={{ minWidth: 200, flex: '1 1 200px' }}>
+          {canSeeCosts && (<Box sx={{ minWidth: 200, flex: '1 1 200px' }}>
             <Typography variant="caption" color="text.secondary">{t('maintenance.cost_total')}</Typography>
             <Typography>{formatMoney(ticket.MAN_Costo_Total ?? 0, ticket.MAN_Moneda, i18n.language)}</Typography>
-          </Box>
+          </Box>)}
           <Box sx={{ width: '100%' }}>
             <Typography variant="caption" color="text.secondary">{t('maintenance.description')}</Typography>
             <Typography>{ticket.MAN_Descripcion_Falla}</Typography>
@@ -213,14 +216,14 @@ export const MaintenanceDetailDialog = ({ open, ticket, onClose, onChanged }: Pr
               <TableHead>
                 <TableRow>
                   <TableCell>{t('maintenance.col_action')}</TableCell>
-                  <TableCell align="right">{t('maintenance.col_cost')}</TableCell>
+                  {canSeeCosts && <TableCell align="right">{t('maintenance.col_cost')}</TableCell>}
                   {!isClosed && <TableCell align="right">{t('common.actions')}</TableCell>}
                 </TableRow>
               </TableHead>
               <TableBody>
                 {detalles.map((d) => (<TableRow key={d.DMA_Detalle_Mant} hover>
                     <TableCell>{d.DMA_Accion_Realizada}</TableCell>
-                    <TableCell align="right">{formatMoney(d.DMA_Costo_Item, ticket.MAN_Moneda, i18n.language)}</TableCell>
+                    {canSeeCosts && <TableCell align="right">{formatMoney(d.DMA_Costo_Item, ticket.MAN_Moneda, i18n.language)}</TableCell>}
                     {!isClosed && (<TableCell align="right">
                         <Tooltip title={t('common.edit') as string}>
                           <IconButton aria-label={t('common.edit') as string} size="small" onClick={() => handleStartEdit(d)}>
@@ -242,14 +245,18 @@ export const MaintenanceDetailDialog = ({ open, ticket, onClose, onChanged }: Pr
             <Typography variant="subtitle2" gutterBottom>
               {editingDet ? t('common.edit') : t('maintenance.add_detail')}
             </Typography>
+            {/* Los campos en una fila y los botones debajo: con todo en una sola fila, el costo se encogía hasta no dejar escribir. */}
             <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
-              <Box sx={{ minWidth: 220 }}>
+              <Box sx={{ minWidth: 220, flexShrink: 0 }}>
                 <CatalogField size="small" clave="acciones-mantenimiento" required label={t('maintenance.col_action')}
                   value={detAccionItem?.id ?? null} onChange={(_v, item) => setDetAccionItem(item)}/>
               </Box>
               <TextField fullWidth size="small" label={t('returns.detail')} value={detAccion} onChange={(e) => setDetAccion(e.target.value)}
                 error={pideDetalle(detAccionItem) && detAccion.trim().length < 5}/>
-              <MoneyField size="small" label={t('maintenance.col_cost')} value={detCosto} onChange={setDetCosto} currency={ticket.MAN_Moneda ?? DEFAULT_CURRENCY} sx={{ width: 200 }}/>
+              {canSeeCosts && (<MoneyField size="small" label={t('maintenance.col_cost')} value={detCosto} onChange={setDetCosto} currency={ticket.MAN_Moneda ?? DEFAULT_CURRENCY}
+                sx={{ width: { xs: '100%', md: 220 }, flexShrink: 0 }}/>)}
+            </Stack>
+            <Stack direction="row" spacing={1} justifyContent="flex-end" sx={{ mt: 2 }}>
               <Button onClick={resetDetForm} disabled={savingDet}>{t('common.cancel')}</Button>
               <Button variant="contained" onClick={handleSaveDetalle} startIcon={<SaveIcon />} disabled={savingDet}>
                 {savingDet ? t('common.saving') : t('common.save')}
@@ -267,7 +274,7 @@ export const MaintenanceDetailDialog = ({ open, ticket, onClose, onChanged }: Pr
             }}>
                 {t('maintenance.close_button')}
               </Button>) : (<Stack direction="row" spacing={2} alignItems="center">
-                <MoneyField label={t('maintenance.cost_total')} value={costoTotal} onChange={setCostoTotal} currency={moneda} onCurrencyChange={setMoneda} size="small" sx={{ width: 240 }}/>
+                {canSeeCosts && <MoneyField label={t('maintenance.cost_total')} value={costoTotal} onChange={setCostoTotal} currency={moneda} onCurrencyChange={setMoneda} size="small" sx={{ width: 240 }}/>}
                 <Button onClick={() => setClosing(false)}>{t('common.cancel')}</Button>
                 <Button variant="contained" color="success" onClick={handleClose} startIcon={<CheckCircleIcon />}>
                   {t('maintenance.confirm_close')}

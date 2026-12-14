@@ -59,6 +59,43 @@ final class OrganizacionTest extends WebTestCase
         self::assertSame(200, $this->pedir('GET', '/api/v1/org/sedes', $consulta)[0]);
     }
 
+    /** Al correo llega el enlace para restablecer la clave: quien lleva el padrón no puede quedarse con una cuenta cambiándolo. */
+    public function testElCorreoDeUnaCuentaSoloLoCambiaQuienAdministraCuentas(): void
+    {
+        $sede = D::crearSede('Correo '.D::sufijo());
+        $admin = $this->token(D::crearUsuario(['rol' => 'ADMIN_TI', 'global' => true]));
+        $super = $this->token(D::crearUsuario(['rol' => 'SUPER_ADMIN']));
+        $correo = static fn (string $persona): string => (string) D::conexion()->fetchOne('SELECT "PER_Email_Corporativo" FROM "INV_PERSONA" WHERE "PER_Persona" = :p', ['p' => $persona]);
+        foreach (['SUPER_ADMIN', 'ADMIN_SEGURIDAD', 'ADMIN_TI', 'TECNICO'] as $rol) {
+            $cuenta = D::crearUsuario(['rol' => $rol, 'sedes' => [$sede]]);
+            $ruta = '/api/v1/org/personas/'.Ident::aTexto($cuenta['persona']);
+            D::conexion()->executeStatement('UPDATE "INV_PERSONA" SET "SED_Sede" = :s WHERE "PER_Persona" = :p', ['s' => $sede, 'p' => $cuenta['persona']]);
+            $antes = $correo($cuenta['persona']);
+            self::assertSame([403, 'PERSON_EMAIL_BELONGS_TO_ACCOUNT'], $this->detalle('PATCH', $ruta, $admin, ['PER_Email_Corporativo' => 'mio.'.D::sufijo().'@pruebas.local']), $rol);
+            self::assertSame($antes, $correo($cuenta['persona']));
+            // El mismo correo, que el formulario siempre envía, no estorba para editar lo demás.
+            self::assertSame(200, $this->pedir('PATCH', $ruta, $admin, ['PER_Email_Corporativo' => strtoupper($antes), 'PER_Primer_Nombre' => 'Otra'])[0], $rol);
+            self::assertSame('account', $this->pedir('GET', $ruta.'/contexto', $admin)[1]['email_managed_by']);
+        }
+
+        // Quien administra cuentas sí lo cambia, y el enlace que se hubiera pedido antes deja de servir.
+        D::conexion()->executeStatement('INSERT INTO "SYS_PASSWORD_RESET" ("PRT_Id", "USU_Usuario", "PRT_Token_Hash", "PRT_Expira", "PRT_Usado", "PRT_Creado_En") VALUES (:id, :u, :h, SYSTIMESTAMP + 1, 0, SYSTIMESTAMP)',
+            ['id' => Ident::nuevo(), 'u' => $cuenta['id'], 'h' => hash('sha256', D::sufijo())]);
+        $nuevo = 'nuevo.'.D::sufijo().'@pruebas.local';
+        self::assertSame([400, 'EMAIL_ALREADY_EXISTS'], $this->detalle('PATCH', '/api/v1/org/usuarios/'.Ident::aTexto($cuenta['id']), $super, ['PER_Email_Corporativo' => $correo(D::crearPersona($sede))]));
+        [$e, $r] = $this->pedir('PATCH', '/api/v1/org/usuarios/'.Ident::aTexto($cuenta['id']), $super, ['PER_Email_Corporativo' => strtoupper($nuevo)]);
+        self::assertSame([200, $nuevo], [$e, $r['persona']['PER_Email_Corporativo']]);
+        self::assertSame(0, D::contar('SELECT COUNT(*) FROM "SYS_PASSWORD_RESET" WHERE "USU_Usuario" = :u AND "PRT_Usado" = 0', ['u' => $cuenta['id']]));
+        self::assertSame(1, D::contar('SELECT COUNT(*) FROM "INV_AUDITORIA_SISTEMA" WHERE "AUD_Entidad_Afectada" = \'INV_USUARIO\' AND "AUD_Snapshot_JSON" LIKE :c', ['c' => '%"despues":"'.$nuevo.'"%']));
+
+        // El de Active Directory se cambia allá: aquí la siguiente sincronización lo repondría.
+        $vinculada = D::crearPersona($sede);
+        D::conexion()->executeStatement('UPDATE "INV_PERSONA" SET "PER_AD_GUID" = :g WHERE "PER_Persona" = :p', ['g' => $vinculada, 'p' => $vinculada]);
+        self::assertSame([409, 'PERSON_EMAIL_FROM_DIRECTORY'], $this->detalle('PATCH', '/api/v1/org/personas/'.Ident::aTexto($vinculada), $admin, ['PER_Email_Corporativo' => 'x.'.D::sufijo().'@pruebas.local']));
+        $libre = Ident::aTexto(D::crearPersona($sede));
+        self::assertSame(200, $this->pedir('PATCH', "/api/v1/org/personas/{$libre}", $admin, ['PER_Email_Corporativo' => 'y.'.D::sufijo().'@pruebas.local'])[0]);
+    }
+
     public function testTelefonoConPaisYNumeroEnPersonasYProveedores(): void
     {
         $a = D::crearSede('Tel '.D::sufijo());

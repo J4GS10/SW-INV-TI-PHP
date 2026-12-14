@@ -3,7 +3,7 @@
  * Solo contra QA. Cada prueba documenta el ataque y lo que debe pasar:
  *  - JWT (alg none, firma alterada, refresh como access, revocación), 2FA (reutilización),
  *    enumeración de usuarios (mensaje y tiempo).
- *  - Barrido de las 325 rutas: sin token = 401; ninguna ruta 5xx con entrada vacía o hostil;
+ *  - Barrido de todas las rutas que registra la aplicación (debug:router; e2e.sh las deja en /qa/rutas.json): sin token = 401; ninguna ruta 5xx con entrada vacía o hostil;
  *    CONSULTA (solo lectura) no escribe; IDOR del técnico de la sede Sur sobre recursos de la Norte.
  *  - Asignación masiva, inyección SQL (búsqueda, filtros, orden), CSV con fórmulas, HTML en PDF,
  *    cabeceras de correo, archivos (tipo real, tamaño, nombres, XXE, bomba zip) y SSRF del logo.
@@ -109,14 +109,22 @@ test('enumeración: usuario inexistente y contraseña errónea dan la misma resp
 });
 
 // ---------------------------------------------------------------- Barrido de rutas
-interface Ruta { metodo: string; ruta: string }
-const RUTAS: Ruta[] = readFileSync('/qa/rutas.md', 'utf8').split('\n')
-  .map((l) => l.match(/^\| \[x\] \| (GET|POST|PUT|PATCH|DELETE) \| `([^`]+)` \|/))
-  .filter((m): m is RegExpMatchArray => !!m).map((m) => ({ metodo: m[1], ruta: m[2] }));
+interface Ruta { metodo: string; ruta: string; requisitos: Record<string, string> }
+const RUTAS: Ruta[] = Object.values(JSON.parse(readFileSync('/qa/rutas.json', 'utf8')) as Record<string, { path: string; method: string; requirements: unknown }>)
+  .flatMap((x) => x.method.split('|').filter((m) => /^(GET|POST|PUT|PATCH|DELETE)$/.test(m))
+    .map((metodo) => ({ metodo, ruta: x.path, requisitos: (typeof x.requirements === 'object' ? x.requirements : {}) as Record<string, string> })));
 const PUBLICAS = /^\/(health|metrics|health\/full)?$|^\/api\/v1\/login\/(sso\/|access-token|2fa\/verify|refresh|logout|password-reset)|^\/api\/v1\/gov\/config(\/logo)?$/;
 
-function concretar(ruta: string, ids: Record<string, string | number>): string {
-  return ruta.replace(/\{([^}]+)\}/g, (_, p: string) => String(ids[p] ?? ids.id ?? '1'));
+const UUID_NADIE = '00000000-0000-0000-0000-000000000001';
+/** Los parámetros que la ruta exige numéricos reciben un número: con otra cosa no casaría y no se probaría nada. */
+function concretar(r: Ruta, ids: Record<string, string | number>, numero = 1): string {
+  return r.ruta.replace(/\{([^}]+)\}/g, (_, p: string) => {
+    const valor = String(ids[p] ?? ids.id ?? numero);
+    const exige = r.requisitos[p];
+    // Una lista cerrada (`stock|entries|assignments`): cualquier otro valor no casaría con la ruta.
+    if (exige && /^[A-Za-z_-]+(\|[A-Za-z_-]+)+$/.test(exige)) return exige.split('|')[0];
+    return exige?.includes('\\d') && !/^\d+$/.test(valor) ? String(numero) : valor;
+  });
 }
 
 async function pedir(ctx: Sesion['ctx'] | Awaited<ReturnType<typeof contextoApi>>, r: Ruta, url: string, data?: unknown): Promise<APIResponse> {
@@ -131,15 +139,19 @@ async function pedir(ctx: Sesion['ctx'] | Awaited<ReturnType<typeof contextoApi>
 }
 
 test(`barrido de las ${RUTAS.length} rutas sin token: todo lo no público responde 401`, async () => {
-  expect(RUTAS.length).toBeGreaterThanOrEqual(320);
+  expect(RUTAS.length).toBeGreaterThanOrEqual(420);
   const api = await contextoApi();
   const fallas: string[] = [];
   for (const r of RUTAS) {
     if (PUBLICAS.test(r.ruta) || r.ruta === '/') continue;
-    const url = concretar(r.ruta, { id: '00000000-0000-0000-0000-000000000001', provider: 'google', clave: 'marcas', evento: 'asignacion' });
+    const url = concretar(r, { id: UUID_NADIE, provider: 'google', clave: 'marcas', evento: 'asignacion' });
     const res = await pedir(api, r, url);
     // Rutas con identificador numérico: con UUID no casan (404 antes de autenticar); se prueba con 1.
-    const final = res.status() === 404 ? await pedir(api, r, concretar(r.ruta, { id: 1, provider: 'google', clave: 'marcas', evento: 'asignacion' })) : res;
+    const final = res.status() === 404 ? await pedir(api, r, concretar(r, { id: 1, provider: 'google', clave: 'marcas', evento: 'asignacion' })) : res;
+    // La variante con o sin barra final de la misma ruta redirige (301/308) a la otra: vale si esa pide sesión.
+    const destino = [301, 308].includes(final.status()) ? final.headers().location ?? '' : '';
+    const ruta = destino.replace(/^https?:\/\/[^/]+/, '');
+    if (ruta && ruta.replace(/\/$/, '') === url.replace(/\/$/, '') && (await pedir(api, r, ruta)).status() === 401) continue;
     if (final.status() !== 401) fallas.push(`${r.metodo} ${r.ruta} -> ${final.status()}`);
   }
   expect(fallas).toEqual([]);
@@ -148,16 +160,13 @@ test(`barrido de las ${RUTAS.length} rutas sin token: todo lo no público respon
 test('barrido con entrada hostil por rol: ninguna ruta 5xx ni filtra detalles internos; CONSULTA no escribe', async () => {
   test.setTimeout(600_000);
   const hostil = { q: "' OR 1=1--", nombre: '<script>alert(1)</script>', id: "1' AND SLEEP(5)--", limit: -1, page: 'x', sort: 'ACT_Costo; DROP TABLE X' };
-  const ids = { id: "1'--", activo_id: 'zz', persona_id: '..%2F..%2Fetc', provider: 'evil', clave: '../../x', origen: 1, destino: 2, evento: '<x>',
-    session_id: 'x', usuario_id: '00000000-0000-0000-0000-000000000000', tipo_id: 999999, toma_id: 999999, faltante_id: 999999, aprobacion_id: 999999,
-    movimiento_id: 'x', mantenimiento_id: 'x', detalle_id: 999999, esp_id: 999999, componente_id: 'x', kit_id: 999999, item_id: 999999, orden_id: 999999,
-    licencia_id: 999999 };
+  const ids = { id: "1'--", activo: 'zz', asset: 'zz', persona: '..%2F..%2Fetc', person: '..%2F..%2Fetc', provider: 'evil', clave: '../../x', origen: 1, destino: 2, evento: '<x>' };
   const cincos: string[] = [];
   const escrituras: string[] = [];
   for (const [s, nombre] of [[consultaNorte, 'CONSULTA'], [tecnicoSur, 'TECNICO'], [jefe, 'JEFE_TI']] as const) {
     for (const r of RUTAS) {
       if (r.ruta.startsWith('/api/v1/login/logout') || r.ruta.includes('/sessions') || r.ruta.endsWith('/logout-all') || r.ruta === '/') continue;
-      const url = concretar(r.ruta, ids) + (r.metodo === 'GET' ? `?q=${encodeURIComponent(hostil.q)}&sort=${encodeURIComponent(hostil.sort)}&limit=-1` : '');
+      const url = concretar(r, ids, 999999) + (r.metodo === 'GET' ? `?q=${encodeURIComponent(hostil.q)}&sort=${encodeURIComponent(hostil.sort)}&limit=-1` : '');
       const res = await pedir(s.ctx, r, url, r.metodo === 'GET' || r.metodo === 'DELETE' ? undefined : hostil);
       const cuerpo = await res.text();
       if (res.status() >= 500) cincos.push(`${nombre} ${r.metodo} ${r.ruta} -> ${res.status()} ${cuerpo.slice(0, 120)}`);
@@ -180,12 +189,15 @@ test('IDOR entre sedes: el técnico de la sede Sur no lee ni opera recursos de l
     TMO_Tipo_Movimiento: await tipoMovimiento('Asignación'), MOV_Motivo: 'IDOR' } })).json();
   const adj = await (await jefe.ctx.post(`/api/v1/adjuntos/activos/${a.ACT_Activo}`, {
     multipart: { file: { name: 'secreto.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n%%EOF\n') } } })).json();
-  const ids: Record<string, string | number> = { id: a.ACT_Activo, activo_id: a.ACT_Activo, persona_id: p, movimiento_id: m.MOV_Movimiento };
+  const ids: Record<string, string | number> = { activo: a.ACT_Activo, asset: a.ACT_Activo, persona: p, person: p, movimiento: m.MOV_Movimiento, adjunto: adj.ADJ_Adjunto ?? adj.id };
+  // {id} es lo que nombre la ruta: una persona, un movimiento o, en lo demás, el activo.
+  const idDe = (ruta: string): string | number => (ruta.includes('/personas/{id}') ? p : ruta.includes('/movimientos/{id}') ? m.MOV_Movimiento : a.ACT_Activo);
   const fugas: string[] = [];
-  const conIds = RUTAS.filter((r) => /\{(id|activo_id|persona_id|movimiento_id)\}/.test(r.ruta)
-    && /\/(core|trazabilidad|inventario|org\/personas|productividad|soft\/activos|soft\/personas|adjuntos)\//.test(r.ruta));
+  const conIds = RUTAS.filter((r) => /\{(activo|asset|persona|person|movimiento|adjunto)\}/.test(r.ruta)
+    || (r.ruta.includes('{id}') && !r.requisitos.id?.includes('\\d') ) || /\/(movimientos|personas|activos)\/\{id\}/.test(r.ruta));
+  expect(conIds.length).toBeGreaterThanOrEqual(40);
   for (const r of conIds) {
-    const url = concretar(r.ruta, ids);
+    const url = concretar(r, { ...ids, id: idDe(r.ruta) });
     const res = await pedir(tecnicoSur.ctx, r, url, r.metodo === 'GET' || r.metodo === 'DELETE' ? undefined : { MOV_Motivo: 'x', ACT_Hostname: 'IDOR' });
     const texto = await res.text();
     const filtra = res.status() < 300 && (texto.includes(a.ACT_Codigo_Interno) || texto.includes(hex(a.ACT_Activo)) || texto.includes(a.ACT_Activo) || texto.includes('IDOR'));

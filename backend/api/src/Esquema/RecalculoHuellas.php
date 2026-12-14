@@ -33,6 +33,7 @@ final readonly class RecalculoHuellas
     public function recalcular(): array
     {
         $this->recalcularDocumentos();
+        $this->recalcularDocumentosAnteriores();
 
         return $this->conexion->transactional(function (Connection $c): array {
             $filas = $c->fetchAllAssociative('SELECT "LCL_Licencia_Clave", "LIC_Licencia", "LCL_Clave_Activacion", "LCL_Serial", "LCL_Dispositivo", '
@@ -101,6 +102,25 @@ final readonly class RecalculoHuellas
                 }
                 if ($huella !== $f['PER_National_Id_Hash']) {
                     $c->executeStatement('UPDATE "INV_PERSONA" SET "PER_National_Id_Hash" = :h WHERE "PER_Persona" = :p', ['h' => $huella, 'p' => $f['PER_Persona']]);
+                }
+            }
+        });
+    }
+
+    /** Los documentos de las relaciones laborales anteriores (ORG_PREVIOUS_EMPLOYMENT). */
+    private function recalcularDocumentosAnteriores(): void
+    {
+        $this->conexion->transactional(function (Connection $c): void {
+            foreach ($c->fetchAllAssociative('SELECT PEM_EMPLOYMENT, PEM_NATIONAL_ID_COUNTRY, PEM_NATIONAL_ID_ENC, PEM_NATIONAL_ID_HASH FROM ORG_PREVIOUS_EMPLOYMENT '
+                .'WHERE PEM_NATIONAL_ID_ENC IS NOT NULL FOR UPDATE') as $f) {
+                try {
+                    $numero = (string) $this->cifrado->descifrar((string) $f['PEM_NATIONAL_ID_ENC']);
+                    $huella = $this->cifrado->huella(NationalId::of((string) $f['PEM_NATIONAL_ID_COUNTRY'], $numero)->key());
+                } catch (TokenFernetInvalido|ErrorDominio) {
+                    continue; // Sin poder descifrar se conserva la huella actual.
+                }
+                if ($huella !== $f['PEM_NATIONAL_ID_HASH']) {
+                    $c->executeStatement('UPDATE ORG_PREVIOUS_EMPLOYMENT SET PEM_NATIONAL_ID_HASH = :h WHERE PEM_EMPLOYMENT = :e', ['h' => $huella, 'e' => $f['PEM_EMPLOYMENT']]);
                 }
             }
         });

@@ -53,6 +53,8 @@ final class Entidades
             // Dónde trabaja dentro de su sede (oficina, casa o ambas): la sede no cambia por trabajar en casa.
             new Campo('PER_Modalidad', opciones: WorkMode::values(), defecto: WorkMode::Office->value),
             Campo::logico('PER_Estado', defecto: true),
+            // La persona en la que quedó unido un duplicado (App\Organizacion\PersonMerge).
+            Campo::salida('PER_Merged_Into', Campo::UUID),
             Campo::salida('PER_AD_GUID'),
             Campo::salida('PER_AD_Sincronizado_En', Campo::FECHAHORA),
             Campo::salida('created_at', Campo::FECHAHORA, 'CREATED_AT'),

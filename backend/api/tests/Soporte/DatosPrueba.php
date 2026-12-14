@@ -69,6 +69,20 @@ final class DatosPrueba
         return (int) $c->fetchOne('SELECT MAX("SED_Sede") FROM "INV_SEDE" WHERE "SED_Nombre" = :n', ['n' => $nombre]);
     }
 
+    /** A site in the second test country (ISO «YQ»), for what depends on two countries. */
+    public static function crearSedeEnOtroPais(string $nombre): int
+    {
+        $c = self::conexion();
+        if (0 === self::contar('SELECT COUNT(*) FROM "INV_PAIS" WHERE "PAI_Codigo_ISO" = \'YQ\'')) {
+            $c->executeStatement('INSERT INTO "INV_PAIS" ("PAI_Nombre", "PAI_Codigo_ISO") VALUES (\'Otro país de pruebas\', \'YQ\')');
+        }
+        $c->executeStatement('INSERT INTO "INV_ESTADO" ("EST_Nombre", "PAI_Pais") SELECT :n, "PAI_Pais" FROM "INV_PAIS" WHERE "PAI_Codigo_ISO" = \'YQ\'', ['n' => $nombre]);
+        $c->executeStatement('INSERT INTO "INV_MUNICIPIO" ("MUN_Nombre", "EST_Estado") SELECT :n, "EST_Estado" FROM "INV_ESTADO" WHERE "EST_Nombre" = :n', ['n' => $nombre]);
+        $c->executeStatement('INSERT INTO "INV_SEDE" ("SED_Nombre", "MUN_Municipio") SELECT :n, "MUN_Municipio" FROM "INV_MUNICIPIO" WHERE "MUN_Nombre" = :n', ['n' => $nombre]);
+
+        return (int) $c->fetchOne('SELECT "SED_Sede" FROM "INV_SEDE" WHERE "SED_Nombre" = :n', ['n' => $nombre]);
+    }
+
     public static function crearPersona(?int $sede, string $nombre = 'Persona'): string
     {
         $c = self::conexion();

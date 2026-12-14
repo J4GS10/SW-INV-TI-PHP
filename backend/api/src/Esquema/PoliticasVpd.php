@@ -69,6 +69,11 @@ final readonly class PoliticasVpd
             $lectura('INV_ACTIVO', $this->sede('"INV_ACTIVO"."SED_Sede"')),
             new PoliticaVpd('INV_PERSONA', PoliticaVpd::LECTURA, ['SELECT'], $personaRelacionada),
             new PoliticaVpd('INV_PERSONA', PoliticaVpd::ESCRITURA, ['INSERT', 'UPDATE', 'DELETE'], $this->sede('"INV_PERSONA"."SED_Sede"')),
+            // Las relaciones laborales anteriores se ven con su persona.
+            $lectura('ORG_PREVIOUS_EMPLOYMENT', self::existe('INV_PERSONA', 'p', 'p."PER_Persona" = "ORG_PREVIOUS_EMPLOYMENT"."PEM_PER_PERSON"')),
+            // El precio de un traspaso lo ven las dos sedes (la que entregó ya no ve el activo) y quien tenga hoy el activo.
+            $lectura('FIN_ASSET_TRANSFER', '('.$this->sede('"FIN_ASSET_TRANSFER"."FAT_SED_FROM"').' OR '.$this->sede('"FIN_ASSET_TRANSFER"."FAT_SED_TO"')
+                .' OR '.self::existe('INV_ACTIVO', 'a', 'a."ACT_Activo" = "FIN_ASSET_TRANSFER"."FAT_ACT_ASSET"').')'),
             $lectura('INV_ESPECIFICACION', self::activoVisible('INV_ESPECIFICACION')),
             new PoliticaVpd('INV_MOVIMIENTO', PoliticaVpd::LECTURA, ['SELECT'], $movimientoVisible),
             new PoliticaVpd('INV_MOVIMIENTO', PoliticaVpd::ESCRITURA, ['UPDATE', 'DELETE'], $movimientoVisible),

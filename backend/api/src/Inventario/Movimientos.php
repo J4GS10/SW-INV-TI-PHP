@@ -332,14 +332,15 @@ final readonly class Movimientos
     // =====================================================================
 
     /**
-     * @param array<string, mixed> $d TransferenciaCreate (hex)
+     * @param array<string, mixed>                                         $d      TransferenciaCreate (hex)
+     * @param array{basis: string, amount: string, currency: string}|null $precio el que acordaron las sedes si el activo pasa a otro país
      *
      * @return array<string, mixed>
      */
-    public function transferir(array $d, string $usuario, ?string $ip): array
+    public function transferir(array $d, string $usuario, ?string $ip, ?array $precio = null): array
     {
         // Si choca el índice único es que otra custodia del mismo activo se abrió a la vez.
-        return $this->transaccion->ejecutarUnica(function () use ($d, $usuario, $ip): array {
+        return $this->transaccion->ejecutarUnica(function () use ($d, $usuario, $ip, $precio): array {
             $activo = $this->custodia->activo($d['ACT_Activo']) ?? throw ErrorDominio::noEncontrado('ASSET_NOT_FOUND');
             $this->reglas->exigirAsignableAPersona($activo);
             EstadosActivo::validarTransicion($this->custodia->estadoDe($activo) ?? throw ErrorDominio::interno('UNKNOWN_CURRENT_STATE'), EstadosActivo::ASIGNADO);
@@ -370,7 +371,8 @@ final readonly class Movimientos
             $this->kardex->registrar('TRANSFERENCIA', activo: $activo, usuario: $usuario,
                 origen: ['persona' => (string) $vigente['PER_Persona'], 'area' => (int) $vigente['ARE_Area'], 'sede' => $sedeOrigen],
                 destino: ['persona' => $d['PER_Persona_Destino'], 'area' => (int) $d['ARE_Area_Destino'], 'sede' => $sede],
-                documento: ['MOVIMIENTO', Ident::aTexto($mov)], motivo: ($motivo['MOV_Motivo'] ?? null) ?: ($d['MOV_Observacion'] ?? null));
+                documento: ['MOVIMIENTO', Ident::aTexto($mov)], motivo: ($motivo['MOV_Motivo'] ?? null) ?: ($d['MOV_Observacion'] ?? null),
+                costo: $precio['amount'] ?? null, moneda: $precio['currency'] ?? null, detalle: null === $precio ? null : ['precio_base' => $precio['basis']]);
             $this->gobierno->registrarAuditoria('TRANSFER', 'INV_MOVIMIENTO', ['activo' => Ident::aTexto($d['ACT_Activo']), 'de' => Ident::aTexto((string) $vigente['PER_Persona']),
                 'a' => Ident::aTexto($d['PER_Persona_Destino']), 'sede_origen' => $sedeOrigen, 'sede_destino' => $sede], $usuario, $ip, sedeId: $sede);
             $origen = $this->datos->contactoDePersona($vigente['PER_Persona']) ?: null;

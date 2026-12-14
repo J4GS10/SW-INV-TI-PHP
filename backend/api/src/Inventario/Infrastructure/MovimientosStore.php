@@ -34,10 +34,16 @@ final readonly class MovimientosStore
 
     // ---- Movement types and reasons ----
 
-    /** @return list<array<string, mixed>> TMO_Tipo_Movimiento and TMO_Nombre, by id */
+    /** @return list<array<string, mixed>> TMO_Tipo_Movimiento, TMO_Nombre and ROW_VERSION, by id */
     public function tipos(): array
     {
-        return $this->conexion->fetchAllAssociative('SELECT "TMO_Tipo_Movimiento", "TMO_Nombre" FROM "INV_TIPO_MOVIMIENTO" ORDER BY "TMO_Tipo_Movimiento"');
+        return $this->conexion->fetchAllAssociative('SELECT "TMO_Tipo_Movimiento", "TMO_Nombre", "ROW_VERSION" FROM "INV_TIPO_MOVIMIENTO" ORDER BY "TMO_Tipo_Movimiento"');
+    }
+
+    /** @return array<string, mixed>|false a movement type with its version, to edit it with If-Match */
+    public function tipoConVersion(int $id): array|false
+    {
+        return $this->conexion->fetchAssociative('SELECT "TMO_Tipo_Movimiento", "TMO_Nombre", "ROW_VERSION" FROM "INV_TIPO_MOVIMIENTO" WHERE "TMO_Tipo_Movimiento" = :id', ['id' => $id]);
     }
 
     /** @return mixed the name of a movement type; false when it does not exist */

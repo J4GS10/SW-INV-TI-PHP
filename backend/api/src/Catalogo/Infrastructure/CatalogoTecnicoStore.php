@@ -115,6 +115,13 @@ final readonly class CatalogoTecnicoStore
         $this->conexion->executeStatement('DELETE FROM "INV_ESPECIFICACION_TIPO_ACTIVO" WHERE "TAC_Tipo_Activo" = :t', ['t' => $tipo]);
     }
 
+    /** La configuración propia de un tipo (qué especificaciones pide y qué valores admite): no es «uso» del tipo. */
+    public function quitarConfiguracionDeTipo(int $tipo): void
+    {
+        $this->conexion->executeStatement('DELETE FROM CAT_SPEC_ALLOWED_VALUE WHERE ASV_TAC_ASSET_TYPE = :t', ['t' => $tipo]);
+        $this->quitarEspecificacionesDeTipo($tipo);
+    }
+
     public function agregarEspecificacionATipo(int $tipo, int $especificacion, bool $obligatoria, int $orden): void
     {
         $this->conexion->executeStatement(

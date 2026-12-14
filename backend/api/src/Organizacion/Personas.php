@@ -20,9 +20,15 @@ use App\Seguridad\CifradoCampos;
 /**
  * Padrón de personas. Cada usuario ve y administra las de las sedes de su alcance; el correo corporativo es
  * único en toda la empresa, nadie es su propio jefe y quien tiene cuenta de usuario no se da de baja.
+ *
+ * A ese correo llega el enlace para restablecer la clave y con él se entra por SSO: el de quien tiene cuenta es parte de la
+ * cuenta y solo lo cambia quien administra cuentas (Identidades). El de Active Directory se cambia allá.
  */
 final readonly class Personas
 {
+    public const string CORREO_DE_CUENTA = 'account';
+    public const string CORREO_DE_DIRECTORIO = 'directory';
+
     public function __construct(
         private OrganizacionStore $datos,
         private CuentasStore $cuentas,
@@ -84,12 +90,22 @@ final readonly class Personas
         $cambios = self::conCodigoNormalizado($cambios);
         $persona = $this->visible($id);
         $this->alcance->exigirPropio($persona['SED_Sede']);
+        if (null !== $persona['PER_Merged_Into']) {
+            throw ErrorDominio::conflicto('PERSON_MERGED');
+        }
         if (\array_key_exists('SED_Sede', $cambios)) {
             $cambios['SED_Sede'] = $this->alcance->exigirSede($cambios['SED_Sede'], false);
         }
         $cambios = Telefono::normalizarCampos($cambios, 'PER');
         if (isset($cambios['PER_Email_Corporativo'])) {
             $cambios['PER_Email_Corporativo'] = mb_strtolower((string) $cambios['PER_Email_Corporativo']);
+        }
+        if (isset($cambios['PER_Email_Corporativo']) && $cambios['PER_Email_Corporativo'] !== mb_strtolower((string) $persona['PER_Email_Corporativo'])) {
+            match ($this->correoAdministradoPor($persona)) {
+                self::CORREO_DE_CUENTA => throw ErrorDominio::prohibido('PERSON_EMAIL_BELONGS_TO_ACCOUNT'),
+                self::CORREO_DE_DIRECTORIO => throw ErrorDominio::conflicto('PERSON_EMAIL_FROM_DIRECTORY'),
+                default => null,
+            };
         }
         if (null !== ($cambios['PER_Jefe'] ?? null) && $cambios['PER_Jefe'] === $id) {
             throw ErrorDominio::invalido('PERSON_CANNOT_BE_OWN_MANAGER');
@@ -102,6 +118,20 @@ final readonly class Personas
 
             return false === $document ? $actual : $this->guardarDocumento($id, $document, $origen, $sede);
         });
+    }
+
+    /**
+     * Quién administra el correo de esa persona, si no es quien lleva el padrón.
+     *
+     * @param array<string, mixed> $persona
+     */
+    public function correoAdministradoPor(array $persona): ?string
+    {
+        return match (true) {
+            $this->cuentas->personaTieneCuenta(Ident::aHex((string) $persona['PER_Persona'])) => self::CORREO_DE_CUENTA,
+            null !== $persona['PER_AD_GUID'] => self::CORREO_DE_DIRECTORIO,
+            default => null,
+        };
     }
 
     /**
@@ -129,9 +159,14 @@ final readonly class Personas
     /** @return array<string, mixed> la persona con su documento; el número nunca entra en la auditoría */
     private function guardarDocumento(string $id, ?NationalId $document, Origen $origen, ?int $sede): array
     {
+        $huella = null === $document ? null : $this->cifrado->huella($document->key());
+        // El índice único cubre los documentos vigentes; aquí, los de quien ya trabajó en otro país.
+        if (null !== $huella && $this->alcance->elevado(fn (): bool => $this->datos->documentoAnteriorDeOtra($huella, Ident::aHex($id)))) {
+            throw ErrorDominio::conflicto('NATIONAL_ID_ALREADY_EXISTS');
+        }
         $this->datos->guardarDocumento(Ident::aHex($id), null === $document ? null : [
             'country' => $document->country, 'encrypted' => (string) $this->cifrado->cifrar($document->number),
-            'hash' => $this->cifrado->huella($document->key()), 'hint' => $document->hint(),
+            'hash' => (string) $huella, 'hint' => $document->hint(),
         ]);
         $this->crud->auditar('UPDATE', 'INV_PERSONA', ['id' => Ident::aTexto($id), 'documento' => null === $document ? 'quitado' : 'registrado'], $origen, $sede);
 

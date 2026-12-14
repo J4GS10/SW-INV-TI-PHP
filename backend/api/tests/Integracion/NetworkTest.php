@@ -104,6 +104,12 @@ final class NetworkTest extends PruebaApi
 
         self::assertFalse($this->add($asset, ['kind' => 'ETHERNET', 'ip_mode' => 'STATIC', 'ip' => '10.20.30.40'])['out_of_range']);
         self::assertTrue($this->add($asset, ['kind' => 'OTHER', 'ip_mode' => 'STATIC', 'ip' => '172.16.5.4'])['out_of_range']);
+        // Corregir solo el nombre o la VLAN (el mismo rango): no choca consigo mismo.
+        // Con lo que manda la pantalla: la versión que cargó y una clave de idempotencia.
+        [$estado, $mismo] = $this->pedir('PATCH', "/api/v1/network/ranges/{$range['id']}", ['name' => 'Oficinas piso 2', 'cidr' => '10.20.30.0/24', 'vlan' => 31],
+            $this->admin, ['If-Match' => '"1"', 'Idempotency-Key' => bin2hex(random_bytes(16)), 'X-Client-Id' => 'b1e6c0de-0000-4000-8000-000000000001']);
+        self::assertSame(200, $estado, (string) json_encode($mismo));
+        self::assertSame(['Oficinas piso 2', '10.20.30.0/24', 31], [$mismo['name'], $mismo['cidr'], $mismo['vlan']]);
         $this->ok(200, 'PATCH', "/api/v1/network/ranges/{$range['id']}", ['name' => 'Todo', 'cidr' => '172.16.0.0/16'], $this->admin);
         $flags = array_column($this->ok(200, 'GET', "/api/v1/network/assets/{$asset}/interfaces", token: $this->admin), 'out_of_range', 'ip');
         self::assertSame(['10.20.30.40' => true, '172.16.5.4' => false], $flags);

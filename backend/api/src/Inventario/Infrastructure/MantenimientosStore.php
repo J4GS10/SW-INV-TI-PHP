@@ -31,10 +31,16 @@ final readonly class MantenimientosStore
     {
     }
 
-    /** @return list<array<string, mixed>> TMA_Tipo_Mantenimiento and TMA_Nombre, by id */
+    /** @return list<array<string, mixed>> TMA_Tipo_Mantenimiento, TMA_Nombre and ROW_VERSION, by id */
     public function tipos(): array
     {
-        return $this->conexion->fetchAllAssociative('SELECT "TMA_Tipo_Mantenimiento", "TMA_Nombre" FROM "INV_TIPO_MANTENIMIENTO" ORDER BY "TMA_Tipo_Mantenimiento"');
+        return $this->conexion->fetchAllAssociative('SELECT "TMA_Tipo_Mantenimiento", "TMA_Nombre", "ROW_VERSION" FROM "INV_TIPO_MANTENIMIENTO" ORDER BY "TMA_Tipo_Mantenimiento"');
+    }
+
+    /** @return array<string, mixed>|false a maintenance type with its version, to edit it with If-Match */
+    public function tipoConVersion(int $id): array|false
+    {
+        return $this->conexion->fetchAssociative('SELECT "TMA_Tipo_Mantenimiento", "TMA_Nombre", "ROW_VERSION" FROM "INV_TIPO_MANTENIMIENTO" WHERE "TMA_Tipo_Mantenimiento" = :id', ['id' => $id]);
     }
 
     /** @return mixed the name of a maintenance type; false when it does not exist */

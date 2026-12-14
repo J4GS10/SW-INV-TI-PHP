@@ -35,16 +35,27 @@ final readonly class TiposMovimiento
     /** @return list<array<string, mixed>> */
     public function tipos(): array
     {
-        return array_map(static fn (array $t): array => ['TMO_Nombre' => $t['TMO_Nombre'], 'TMO_Tipo_Movimiento' => (int) $t['TMO_Tipo_Movimiento']],
-            $this->datos->tipos());
+        return array_map(self::tipoAApi(...), $this->datos->tipos());
     }
 
     /** @return array<string, mixed> */
     public function tipo(int $id): array
     {
-        $n = $this->datos->nombreDeTipo($id);
+        $t = $this->datos->tipoConVersion($id);
 
-        return false === $n ? throw ErrorDominio::noEncontrado('MOVEMENT_TYPE_NOT_FOUND') : ['TMO_Nombre' => $n, 'TMO_Tipo_Movimiento' => $id];
+        return false === $t ? throw ErrorDominio::noEncontrado('MOVEMENT_TYPE_NOT_FOUND') : self::tipoAApi($t);
+    }
+
+    /**
+     * Con su versión, como los demás catálogos: quien lo edita la manda en If-Match y no pisa un cambio ajeno.
+     *
+     * @param array<string, mixed> $t
+     *
+     * @return array<string, mixed>
+     */
+    private static function tipoAApi(array $t): array
+    {
+        return ['TMO_Nombre' => $t['TMO_Nombre'], 'TMO_Tipo_Movimiento' => (int) $t['TMO_Tipo_Movimiento'], 'row_version' => (int) $t['ROW_VERSION']];
     }
 
     /** @return array<string, mixed> */

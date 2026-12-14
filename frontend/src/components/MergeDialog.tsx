@@ -8,8 +8,11 @@ import { useSnackbar } from 'notistack';
 import { getApiErrorCode, getApiErrorMessage } from '../api/errors';
 import { Dialog } from './ui/Dialog';
 
-export interface MergeOption {
-  id: number;
+/** Catalogs have numeric ids; people have a UUID. */
+type MergeId = number | string;
+
+export interface MergeOption<I extends MergeId = number> {
+  id: I;
   name: string;
 }
 
@@ -32,26 +35,28 @@ export interface MergePreview {
   discarded?: MergePair[];
   /** What has to be corrected before merging. */
   clashes?: (MergePair & { kind: string })[];
+  /** People only: which of their accounts stays and which one is deactivated. */
+  account?: { kept: string; deactivated: string | null } | null;
 }
 
 /** The version of each record that the preview showed, so nobody confirms over a later change. */
-export interface VersionedMergePreview extends MergePreview {
-  from: MergeOption & { version: number };
-  into: MergeOption & { version: number };
+export interface VersionedMergePreview<I extends MergeId = number> extends MergePreview {
+  from: MergeOption<I> & { version: number };
+  into: MergeOption<I> & { version: number };
 }
 
-export interface MergeApi<P extends MergePreview = MergePreview> {
-  preview: (from: number, into: number) => Promise<P>;
-  merge: (from: number, into: number, preview: P, take: string[]) => Promise<unknown>;
+export interface MergeApi<P extends MergePreview = MergePreview, I extends MergeId = number> {
+  preview: (from: I, into: I) => Promise<P>;
+  merge: (from: I, into: I, preview: P, take: string[]) => Promise<unknown>;
 }
 
-interface Props<P extends MergePreview> {
+interface Props<P extends MergePreview, I extends MergeId> {
   /** The duplicate that disappears; null keeps the dialog closed. */
-  from: MergeOption | null;
+  from: MergeOption<I> | null;
   /** Where it may go. */
-  options: MergeOption[];
+  options: MergeOption<I>[];
   /** Keep the same object between renders: the preview is asked again when it changes. */
-  api: MergeApi<P>;
+  api: MergeApi<P, I>;
   help?: string;
   onClose: (done: boolean) => void;
 }
@@ -60,10 +65,10 @@ interface Props<P extends MergePreview> {
  * Merges a duplicate («Kingstom» into «Kingston»), the same way for every catalog: choose the target, see what
  * moves, what differs and what would stop it, and confirm. It cannot be undone.
  */
-export const MergeDialog = <P extends MergePreview>({ from, options, api, help, onClose }: Props<P>) => {
+export const MergeDialog = <P extends MergePreview, I extends MergeId = number>({ from, options, api, help, onClose }: Props<P, I>) => {
   const { t } = useTranslation();
   const { enqueueSnackbar } = useSnackbar();
-  const [target, setTarget] = useState<MergeOption | null>(null);
+  const [target, setTarget] = useState<MergeOption<I> | null>(null);
   const [preview, setPreview] = useState<P | null>(null);
   const [take, setTake] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
@@ -181,6 +186,13 @@ export const MergeDialog = <P extends MergePreview>({ from, options, api, help, 
                 <Typography variant="body2" fontWeight={600}>{t('merge.discarded')}</Typography>
                 {list((preview.discarded ?? []).map((d) => ({ key: d.name, primary: d.name, secondary: t('merge.discarded_value', { from: d.from, into: d.into }) })))}
               </div>
+            )}
+            {preview.account && (
+              <Typography variant="body2">
+                {preview.account.deactivated
+                  ? t('merge.account_deactivated', { kept: preview.account.kept, deactivated: preview.account.deactivated })
+                  : t('merge.account_kept', { kept: preview.account.kept })}
+              </Typography>
             )}
             <Alert severity="warning">{t('merge.irreversible')}</Alert>
           </>)}

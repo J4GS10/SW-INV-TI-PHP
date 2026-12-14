@@ -8,12 +8,16 @@ use App\Http\Versioned;
 use App\Http\Peticion;
 use App\Crud\Campo;
 use App\Crud\Esquema;
+use App\Accounting\Application\AssetTransfers;
 use App\Crud\Operaciones;
+use App\Dominio\Ident;
 use App\Dominio\Roles;
 use App\Http\ClienteHttp;
 use App\Validacion\Entrada;
 use App\Http\ErrorApi;
 use App\Http\Limite;
+use App\Http\MergeRequest;
+use App\Inventario\CountryChange;
 use App\Organizacion\Entidades as E;
 use App\Organizacion\Identidades;
 use App\Organizacion\Infrastructure\Sugerencias;
@@ -45,6 +49,9 @@ final readonly class OrganizacionController
         private UsuarioActual $actual,
         private \App\Organizacion\Departamentos $departamentos,
         private \App\Organizacion\Personas $padron,
+        private \App\Organizacion\PersonMerge $uniones,
+        private CountryChange $cambioDePais,
+        private \App\Documentos\FormatoLocal $formato,
     ) {
     }
 
@@ -282,12 +289,62 @@ final readonly class OrganizacionController
         return new Response(null, 204);
     }
 
+    /** Qué pasaría al unir a una persona repetida con otra: lo que se mueve, los datos distintos y lo que lo impide. */
+    #[Route('/personas/{id}/merge/{into}', methods: ['GET'])]
+    #[Autenticado(roles: Roles::ADMIN)]
+    public function previaUnionDePersonas(Request $r): JsonResponse
+    {
+        return new JsonResponse($this->uniones->preview(Peticion::uuidDeRuta($r), Peticion::uuidDeRuta($r, 'into'), $this->actual->usuario()));
+    }
+
+    /** Une a una persona repetida con otra. No se puede deshacer. */
+    #[Route('/personas/{id}/merge/{into}', methods: ['POST'])]
+    #[Autenticado(roles: Roles::ADMIN)]
+    public function unirPersonas(Request $r): JsonResponse
+    {
+        [$take, $fromVersion, $intoVersion] = MergeRequest::confirmation($r);
+
+        return new JsonResponse($this->uniones->merge(Peticion::uuidDeRuta($r), Peticion::uuidDeRuta($r, 'into'), $take, $fromVersion, $intoVersion,
+            $this->actual->usuario(), ClienteHttp::origen($r)));
+    }
+
+    /** La persona deja de trabajar en un país y sigue en otro: una sola ficha, con la relación anterior y lo que decida de sus equipos. */
+    #[Route('/personas/{id}/country-change', methods: ['PATCH'])]
+    #[Versioned('INV_PERSONA', 'PER_Persona', uuid: true)]
+    #[Autenticado(roles: Roles::ADMIN)]
+    public function cambiarDePais(Request $r): JsonResponse
+    {
+        $e = Peticion::json($r);
+        [, $sede] = $e->campo(Campo::entero('site', true, minimo: 1), true);
+        [, $desde] = $e->campo(new Campo('started_on', Campo::FECHA, true), true);
+        [, $codigo] = $e->campo(Campo::texto('employee_code', max: 30), false);
+        [, $area] = $e->campo(Campo::entero('area', minimo: 1), false);
+        $trasladar = [];
+        foreach ($e->lista('transfer', 200) ?? [] as $i => $item) {
+            $s = Entrada::de(\is_array($item) ? $item : [], "body.transfer.{$i}");
+            [, $activo] = $s->campo(new Campo('asset', Campo::UUID, true), true);
+            [, $base] = $s->campo(new Campo('basis', opciones: AssetTransfers::BASES), false);
+            [, $monto] = $s->campo(new Campo('amount', Campo::DECIMAL, max: 14, escala: 2, minimo: 0), false);
+            $trasladar[] = ['asset' => (string) $activo, 'basis' => null === $base ? null : (string) $base, 'amount' => null === $monto ? null : (string) $monto,
+                'currency' => $s->moneda('currency')];
+            $e->absorber($s);
+        }
+        $e->validar();
+        $trasladar = array_map(static fn (array $t): array => [...$t, 'asset' => Ident::aHex($t['asset'])], $trasladar);
+
+        return new JsonResponse($this->cambioDePais->change(Peticion::uuidDeRuta($r), ['site' => (int) $sede, 'started_on' => (string) $desde,
+            'employee_code' => null === $codigo ? null : (string) $codigo, 'area' => null === $area ? null : (int) $area, 'transfer' => $trasladar],
+            self::documento($r) ?: null, $this->formato->ahora()->format('Y-m-d'), $this->actual->usuario(), ClienteHttp::origen($r)));
+    }
+
     /** Departamento, cargo, jefe, área habitual, activos en custodia y, para IAM, usuario y rol sugeridos. */
     #[Route('/personas/{id}/contexto', methods: ['GET'])]
     #[Autenticado(roles: self::PERSONAS)]
     public function contextoPersona(Request $r): JsonResponse
     {
-        return new JsonResponse($this->sugerencias->persona(Peticion::uuidDeRuta($r)));
+        $id = Peticion::uuidDeRuta($r);
+
+        return new JsonResponse([...$this->sugerencias->persona($id), 'email_managed_by' => $this->padron->correoAdministradoPor($this->padron->visible($id))]);
     }
 
     // ================= USUARIOS (identidades y accesos) =================
@@ -458,7 +515,8 @@ final readonly class OrganizacionController
         $e = Peticion::json($r);
         $cambios = [];
         foreach ([new Campo('USU_Password', min: 8, max: 128), new Campo('USU_Rol', opciones: Roles::TODOS), Campo::logico('USU_Estado'),
-            Campo::logico('USU_SSO_Habilitado'), new Campo('USU_SSO_Provider', opciones: ['microsoft', 'google']), Campo::logico('USU_Alcance_Global')] as $campo) {
+            Campo::logico('USU_SSO_Habilitado'), new Campo('USU_SSO_Provider', opciones: ['microsoft', 'google']), Campo::logico('USU_Alcance_Global'),
+            new Campo('PER_Email_Corporativo', Campo::CORREO)] as $campo) {
             [$presente, $valor] = $e->campo($campo, false);
             if ($presente) {
                 $cambios[$campo->nombre] = $valor;

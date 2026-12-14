@@ -229,6 +229,24 @@ final readonly class CatalogoTecnico
         return $this->crud->actualizar(T::estadoOperativo(), $id, $cambios, $origen);
     }
 
+    /**
+     * Borrado lógico de un tipo de activo que nadie usa (modelos, activos, ingresos, kits, componentes). Su configuración
+     * (la plantilla de especificaciones que recibió al crearse) se va con él: sin esto, ningún tipo se podía quitar.
+     */
+    public function eliminarTipo(int $id, Origen $origen): void
+    {
+        $tipo = $this->crud->obtenerO404(T::tipoActivo(), $id, 'ASSET_TYPE_NOT_FOUND');
+        $this->transaccion->ejecutar(function () use ($id, $tipo, $origen): void {
+            $this->datos->quitarConfiguracionDeTipo($id);
+            try {
+                $this->crud->eliminar(T::tipoActivo(), $id, $origen, ['id' => $id, 'nombre' => $tipo['TAC_Nombre']]);
+            } catch (RecordInUse) {
+                // Se deshace también lo quitado de su configuración.
+                throw ErrorDominio::conflicto('CANNOT_DELETE_ASSET_TYPE_IN_USE');
+            }
+        });
+    }
+
     /** Borrado lógico de un estado operativo que no es del sistema ni está en uso. */
     public function eliminarEstadoOperativo(int $id, Origen $origen): void
     {

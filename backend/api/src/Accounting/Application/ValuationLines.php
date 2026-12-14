@@ -39,7 +39,7 @@ final class ValuationLines
             'parent_id' => null === $row['PARENT_ID'] ? null : Ident::aTexto((string) $row['PARENT_ID']),
             'category' => null === $row['CATEGORY_ID'] ? null : ['id' => (int) $row['CATEGORY_ID'], 'code' => $row['CATEGORY_CODE'], 'name' => $row['CATEGORY_NAME'],
                 'annual_rate' => self::number($row['ANNUAL_RATE']), 'account_code' => $row['ACCOUNT_CODE']],
-            'site' => $row['SITE_NAME'], 'currency' => $row['CURRENCY'], 'invoice' => $row['INVOICE'], 'acquired_on' => $row['ACQUIRED_ON'], 'disposed_on' => $row['DISPOSED_ON'],
+            'site_id' => null === $row['SITE_ID'] ? null : (int) $row['SITE_ID'], 'site' => $row['SITE_NAME'], 'currency' => $row['CURRENCY'], 'invoice' => $row['INVOICE'], 'acquired_on' => $row['ACQUIRED_ON'], 'disposed_on' => $row['DISPOSED_ON'],
             'useful_life_months' => $policy->usefulLifeMonths(),
             'acquisition_cost' => $value?->cost, 'monthly_depreciation' => $value?->monthly, 'months_elapsed' => null === $value ? 0 : $value->monthsElapsed,
             'accumulated_depreciation' => $value?->accumulated, 'book_value' => $value?->bookValue, 'residual_value' => $value?->residualValue,

@@ -16,6 +16,8 @@
 #   CONFIRMAR=SI bash herramientas/qa/e2e.sh                          # toda la suite, todos los navegadores
 #   CONFIRMAR=SI bash herramientas/qa/e2e.sh --project=chromium       # argumentos extra para `playwright test`
 #   CONFIRMAR=SI bash herramientas/qa/e2e.sh pruebas/ui/login.spec.ts
+#   AISLADO=SI bash herramientas/qa/e2e.sh                            # sin tocar producción: instalación nueva con
+#                                                                     # el código actual (qa/aislado.sh); MANTENER=SI la deja en pie
 #   CONFIRMAR=SI QA_LIMITES=produccion bash herramientas/qa/e2e.sh    # con los límites de peticiones reales
 #
 # La imagen de Playwright se construye la primera vez: descarga navegadores y paquetes, así que hágalo
@@ -23,10 +25,11 @@
 # trazas): api/var/qa/evidencia/e2e (no versionada).
 set -uo pipefail
 export MSYS_NO_PATHCONV=1
-[ "${CONFIRMAR:-}" = "SI" ] || { echo "Detiene el sistema y restaura la base al terminar. Defina CONFIRMAR=SI." >&2; exit 2; }
+[ "${AISLADO:-}" = "SI" ] || [ "${CONFIRMAR:-}" = "SI" ] || { echo "Detiene el sistema y restaura la base al terminar. Defina CONFIRMAR=SI (o AISLADO=SI, que no toca producción)." >&2; exit 2; }
 AQUI="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=../ventana_produccion.sh
 source "$AQUI/../ventana_produccion.sh"
+PROYECTO=inventario
 RED="${RED_PRUEBAS:-inv_php_pruebas}"
 SITIO=e2e.inventario.local
 API=inventario-e2e-api
@@ -56,6 +59,8 @@ trap terminar EXIT
 # Las imágenes se preparan ANTES de abrir la ventana: si falta red, no se detiene el sistema en vano.
 secreto=()
 [ -n "${CA_CORPORATIVA:-}" ] && secreto=(--secret "id=ca_corporativa,src=$CA_CORPORATIVA")
+# shellcheck source=aislado.sh
+[ "${AISLADO:-}" = "SI" ] && source "$AQUI/aislado.sh"
 docker build -q "${secreto[@]}" -t inventario-qa-e2e "$E2E" >/dev/null || { echo "!! No se pudo construir la imagen de Playwright." >&2; exit 1; }
 docker image inspect inventario-php-dev >/dev/null 2>&1 \
   || docker build -q -f "$RAIZ/docker/Dockerfile" --target dev -t inventario-php-dev "$RAIZ" >/dev/null \
@@ -84,10 +89,9 @@ umask 077
   echo "QA_ORACLE_APP=$(leer ORACLE_APP_USER)"; echo "QA_ORACLE_APP_CLAVE=$(leer ORACLE_APP_PASSWORD)"
 } > "$TMP/navegador.env"
 mkdir -p "$TMP/qa"
-cp "$AQUI/e2e/rutas.md" "$TMP/qa/rutas.md"
 
 echo "==> Sembrando las cuentas de la suite…"
-if ! docker run --rm --name "$SIEMBRA" --network inventario_internal --user root --env-file "$(nativa "$TMP/siembra.env")" \
+if ! docker run --rm --name "$SIEMBRA" --network "${PROYECTO}_internal" --user root --env-file "$(nativa "$TMP/siembra.env")" \
   -e E2E_VENTANA=SI -e QA_SALIDA=/qa/usuarios.json -v "$RAIZ:/repo:ro" -v "$(nativa "$TMP/qa"):/qa" \
   --entrypoint php inventario-php-dev /repo/herramientas/qa/sembrar.php; then
   rm -f "$TMP/siembra.env" "$TMP/navegador.env"
@@ -133,26 +137,48 @@ if [ "$lista" != si ]; then
   exit 1
 fi
 
+# Las rutas que registra la aplicación que se prueba (no una lista escrita a mano que se queda atrás):
+# las barre seguridad.spec.ts y con ellas se mide qué ejerció la suite.
+docker exec "$API" php bin/console debug:router --format=json > "$TMP/qa/rutas.json" 2>/dev/null
+if [ "$(grep -o '"path"' "$TMP/qa/rutas.json" | wc -l)" -lt 300 ]; then
+  rm -f "$TMP/navegador.env"
+  echo "!! No se pudo leer la lista de rutas de la API de prueba." >&2
+  cerrar_ventana
+  exit 1
+fi
+
 # Caddy de prueba: el Caddyfile de producción (mismas cabeceras y rutas) hacia la API de prueba, sin puertos publicados.
 # Desde la alta disponibilidad el Caddyfile busca las copias por DNS (`dynamic a { name api_php }`).
 sed -e "s/^\([[:space:]]*name\) api_php$/\1 $API/" -e "s/api_php:8000/$API:8000/" "$DEPLOY/Caddyfile" > "$TMP/Caddyfile"
 grep -qE "name $API\$|$API:8000" "$TMP/Caddyfile" || { echo "!! El Caddyfile de prueba no apunta a la API de prueba ($API)." >&2; cerrar_ventana; exit 1; }
-docker run -d --name "$BORDE" --network inventario_salida --network-alias "$SITIO" \
+docker run -d --name "$BORDE" --network "${PROYECTO}_salida" --network-alias "$SITIO" \
   -e DOMAIN="$SITIO" -e TLS_DEFAULT_SNI="$SITIO" -e TLS_EMISOR=internal \
   -v "$(nativa "$TMP/Caddyfile"):/etc/caddy/Caddyfile:ro" caddy:2-alpine >/dev/null
 
 echo "==> Suite de navegador contra https://$SITIO…"
-docker create --name "$NAVEGADOR" --network inventario_salida --ipc=host --init --env-file "$(nativa "$TMP/navegador.env")" \
+docker create --name "$NAVEGADOR" --network "${PROYECTO}_salida" --ipc=host --init --env-file "$(nativa "$TMP/navegador.env")" \
   -e QA_URL="https://$SITIO" -e QA_LIMITES="${QA_LIMITES:-funcionales}" -e QA_MAILPIT=http://mailpit:8025 \
   -e QA_ORACLE="oracle:1521/$SERVICIO" -e QA_USUARIOS=/qa/usuarios.json -e QA_EVIDENCIA=/evidencia \
   -v "$E2E:/e2e/pruebas_src:ro" -v "$(nativa "$TMP/qa"):/qa:ro" -v "$EVIDENCIA:/evidencia" \
   -w /e2e inventario-qa-e2e \
   sh -c 'cp -r /e2e/pruebas_src/pruebas /e2e/pruebas_src/playwright.config.ts /e2e/ && npx playwright test "$@"' -- "$@" >/dev/null
 rm -f "$TMP/navegador.env"
-docker network connect inventario_internal "$NAVEGADOR"
+docker network connect "${PROYECTO}_internal" "$NAVEGADOR"
 docker network connect "$RED" "$NAVEGADOR"
 docker start -a "$NAVEGADOR"
 rc=$?
+
+# Cobertura: qué rutas respondieron bien al menos una vez (registro de acceso de la API de prueba).
+SALIDA_EVIDENCIA="$HERRAMIENTAS/../api/var/qa/evidencia/e2e"
+docker logs "$API" > "$TMP/qa_api.log" 2>&1 || true
+# El registro queda en la evidencia (no versionada): sirve para diagnosticar una falla y para sumar la cobertura de varias
+# tandas (node e2e/cobertura_rutas.mjs rutas.json registros/*.log).
+mkdir -p "$SALIDA_EVIDENCIA/registros" && cp "$TMP/qa_api.log" "$SALIDA_EVIDENCIA/registros/api_$(date +%Y%m%d_%H%M%S).log" \
+  && cp "$TMP/qa/rutas.json" "$SALIDA_EVIDENCIA/registros/rutas.json"
+cp "$TMP/qa/rutas.json" "$TMP/qa_rutas.json"
+docker run --rm --entrypoint node -v "$E2E:/e2e/src:ro" -v "$(nativa "$TMP"):/datos:ro" inventario-qa-e2e \
+  /e2e/src/cobertura_rutas.mjs /datos/qa_rutas.json /datos/qa_api.log > "$SALIDA_EVIDENCIA/rutas_ejercidas.md" \
+  && sed -n 3p "$SALIDA_EVIDENCIA/rutas_ejercidas.md"
 
 docker rm -f "$NAVEGADOR" "$API" "$WORKER" "$BORDE" "$CANARIO" "$REDIS" >/dev/null 2>&1 || true
 cerrar_ventana

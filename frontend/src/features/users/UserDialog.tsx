@@ -137,6 +137,7 @@ export const UserDialog = ({ open, onClose, userToEdit, policy, personaInicial }
       reset({
         PER_Persona: userToEdit.persona?.PER_Persona ?? '',
         USU_Username: userToEdit.USU_Username,
+        PER_Email_Corporativo: userToEdit.persona?.PER_Email_Corporativo ?? '',
         USU_Password: '',
         USU_Rol: userToEdit.USU_Rol,
         authMethod: userToEdit.USU_SSO_Habilitado ? 'sso' : 'password',
@@ -177,6 +178,7 @@ export const UserDialog = ({ open, onClose, userToEdit, policy, personaInicial }
           USU_SSO_Habilitado: data.USU_SSO_Habilitado,
           USU_SSO_Provider: data.USU_SSO_Habilitado ? data.USU_SSO_Provider || null : null,
           ...scopePayload(data),
+          ...(data.PER_Email_Corporativo.trim() ? { PER_Email_Corporativo: data.PER_Email_Corporativo.trim() } : {}),
         };
         await userService.updateUser(userToEdit.USU_Usuario, withRowVersion(payload, userToEdit));
         enqueueSnackbar(t('users.messages.updated'), { variant: 'success' });
@@ -288,6 +290,17 @@ export const UserDialog = ({ open, onClose, userToEdit, policy, personaInicial }
                 )}
               />
               <SuggestionHint hint={usernameHint} />
+              {isEdit && (
+                <Controller
+                  name="PER_Email_Corporativo"
+                  control={control}
+                  rules={{ required: true, pattern: /^[^\s@]+@[^\s@]+\.[^\s@]+$/ }}
+                  render={({ field }) => (
+                    <TextField {...field} fullWidth required margin="dense" type="email" label={t('persons.col_email')}
+                      error={!!errors.PER_Email_Corporativo} helperText={t('users.dialog.email_help')}/>
+                  )}
+                />
+              )}
             </SectionCard>
 
             <SectionCard title={t('users.sections.permissions')}>

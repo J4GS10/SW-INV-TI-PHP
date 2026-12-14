@@ -97,6 +97,7 @@ final readonly class UbicacionController
     {
         $this->alcance->exigirGlobal();
         $d = $this->validarCreacion(E::estado(), $r);
+        $this->sinRepetir(E::estado(), 'EST_Nombre', $d['EST_Nombre'], 'PAI_Pais', $d['PAI_Pais'], null, 'STATE_ALREADY_EXISTS');
 
         return new JsonResponse($this->crud->crear(E::estado(), $d, ClienteHttp::origen($r), ['nombre' => $d['EST_Nombre'], 'pais_id' => $d['PAI_Pais']]), 201);
     }
@@ -124,6 +125,7 @@ final readonly class UbicacionController
         $this->alcance->exigirGlobal();
         $cambios = $this->validarCambios(E::estado(), $r);
         $this->crud->obtenerO404(E::estado(), $id, 'STATE_NOT_FOUND');
+        $this->sinRepetirAlCambiar(E::estado(), $id, $cambios, 'EST_Nombre', 'PAI_Pais', 'STATE_ALREADY_EXISTS');
 
         return new JsonResponse($this->crud->actualizar(E::estado(), $id, $cambios, ClienteHttp::origen($r)));
     }
@@ -149,6 +151,7 @@ final readonly class UbicacionController
     {
         $this->alcance->exigirGlobal();
         $d = $this->validarCreacion(E::municipio(), $r);
+        $this->sinRepetir(E::municipio(), 'MUN_Nombre', $d['MUN_Nombre'], 'EST_Estado', $d['EST_Estado'], null, 'MUNICIPALITY_ALREADY_EXISTS');
 
         return new JsonResponse($this->crud->crear(E::municipio(), $d, ClienteHttp::origen($r), ['nombre' => $d['MUN_Nombre'], 'estado_id' => $d['EST_Estado']]), 201);
     }
@@ -176,6 +179,7 @@ final readonly class UbicacionController
         $this->alcance->exigirGlobal();
         $cambios = $this->validarCambios(E::municipio(), $r);
         $this->crud->obtenerO404(E::municipio(), $id, 'MUNICIPALITY_NOT_FOUND');
+        $this->sinRepetirAlCambiar(E::municipio(), $id, $cambios, 'MUN_Nombre', 'EST_Estado', 'MUNICIPALITY_ALREADY_EXISTS');
 
         return new JsonResponse($this->crud->actualizar(E::municipio(), $id, $cambios, ClienteHttp::origen($r)));
     }
@@ -201,6 +205,7 @@ final readonly class UbicacionController
     {
         $this->alcance->exigirGlobal();
         $d = $this->validarCreacion(E::sede(), $r);
+        $this->sinRepetir(E::sede(), 'SED_Nombre', $d['SED_Nombre'], 'MUN_Municipio', $d['MUN_Municipio'], null, 'SITE_ALREADY_EXISTS');
 
         return new JsonResponse($this->crud->crear(E::sede(), $d, ClienteHttp::origen($r), ['nombre' => $d['SED_Nombre']]), 201);
     }
@@ -235,6 +240,7 @@ final readonly class UbicacionController
         $this->alcance->exigirGlobal();
         $cambios = $this->validarCambios(E::sede(), $r);
         $this->crud->obtenerO404(E::sede(), $id, 'SITE_NOT_FOUND');
+        $this->sinRepetirAlCambiar(E::sede(), $id, $cambios, 'SED_Nombre', 'MUN_Municipio', 'SITE_ALREADY_EXISTS');
 
         return new JsonResponse($this->crud->actualizar(E::sede(), $id, $cambios, ClienteHttp::origen($r)));
     }
@@ -260,6 +266,7 @@ final readonly class UbicacionController
     {
         $d = $this->validarCreacion(E::edificio(), $r);
         $this->alcance->exigirSede($d['SED_Sede']);
+        $this->sinRepetir(E::edificio(), 'EDI_Nombre', $d['EDI_Nombre'], 'SED_Sede', $d['SED_Sede'], null, 'BUILDING_ALREADY_EXISTS');
 
         return new JsonResponse($this->crud->crear(E::edificio(), $d, ClienteHttp::origen($r),
             ['nombre' => $d['EDI_Nombre'], 'sede_id' => $d['SED_Sede']], $d['SED_Sede']), 201);
@@ -295,6 +302,7 @@ final readonly class UbicacionController
         $id = Peticion::enteroDeRuta($r);
         $cambios = $this->validarCambios(E::edificio(), $r);
         $this->alcance->exigirPropio($this->sedeDeEdificio($id));
+        $this->sinRepetirAlCambiar(E::edificio(), $id, $cambios, 'EDI_Nombre', 'SED_Sede', 'BUILDING_ALREADY_EXISTS');
 
         return new JsonResponse($this->crud->actualizar(E::edificio(), $id, $cambios, ClienteHttp::origen($r)));
     }
@@ -320,6 +328,7 @@ final readonly class UbicacionController
     {
         $d = $this->validarCreacion(E::nivel(), $r);
         $this->alcance->exigirPropio($this->sedeDeEdificio($d['EDI_Edificio']));
+        $this->sinRepetir(E::nivel(), 'NIV_Numero_Piso', $d['NIV_Numero_Piso'], 'EDI_Edificio', $d['EDI_Edificio'], null, 'LEVEL_ALREADY_EXISTS');
 
         return new JsonResponse($this->crud->crear(E::nivel(), $d, ClienteHttp::origen($r),
             ['piso' => $d['NIV_Numero_Piso'], 'edificio_id' => $d['EDI_Edificio']]), 201);
@@ -355,6 +364,7 @@ final readonly class UbicacionController
         $id = Peticion::enteroDeRuta($r);
         $cambios = $this->validarCambios(E::nivel(), $r);
         $this->alcance->exigirPropio($this->sedeDeNivel($id));
+        $this->sinRepetirAlCambiar(E::nivel(), $id, $cambios, 'NIV_Numero_Piso', 'EDI_Edificio', 'LEVEL_ALREADY_EXISTS');
 
         return new JsonResponse($this->crud->actualizar(E::nivel(), $id, $cambios, ClienteHttp::origen($r)));
     }
@@ -399,6 +409,7 @@ final readonly class UbicacionController
         $d = $this->validarCreacion(E::area(), $r);
         $this->alcance->exigirPropio($this->sedeDeNivel($d['NIV_Nivel']));
         $this->validarTipoArea($d['TAR_Tipo_Area'] ?? null);
+        $this->sinRepetir(E::area(), 'ARE_Nombre', $d['ARE_Nombre'], 'NIV_Nivel', $d['NIV_Nivel'], null, 'AREA_ALREADY_EXISTS');
 
         return new JsonResponse($this->crud->crear(E::area(), $d, ClienteHttp::origen($r),
             ['nombre' => $d['ARE_Nombre'], 'nivel_id' => $d['NIV_Nivel']]), 201);
@@ -436,6 +447,9 @@ final readonly class UbicacionController
         $area = $this->crud->obtenerO404(E::area(), $id, 'AREA_NOT_FOUND');
         $this->alcance->exigirPropio($this->sedeDeNivel($area['NIV_Nivel']));
         $this->validarTipoArea($cambios['TAR_Tipo_Area'] ?? null);
+        if (\array_key_exists('ARE_Nombre', $cambios)) {
+            $this->sinRepetir(E::area(), 'ARE_Nombre', $cambios['ARE_Nombre'], 'NIV_Nivel', $area['NIV_Nivel'], $id, 'AREA_ALREADY_EXISTS');
+        }
 
         return new JsonResponse($this->crud->actualizar(E::area(), $id, $cambios, ClienteHttp::origen($r)));
     }
@@ -476,6 +490,30 @@ final readonly class UbicacionController
         $entrada->validar();
 
         return $datos;
+    }
+
+    /**
+     * El mismo nombre (sin distinguir mayúsculas ni espacios) no se repite bajo el mismo padre: dos «Escuintla» en un país
+     * o dos «Torre A» en una sede confunden al elegir y parten el inventario. Un área sí puede llamarse igual en otro piso.
+     */
+    private function sinRepetir(Entidad $e, string $columna, mixed $valor, string $padre, mixed $padreId, ?int $excepto, string $codigo): void
+    {
+        if (null === $valor || null === $padreId) {
+            return;
+        }
+        if ($this->crud->repositorio->existeTexto($e, $columna, (string) $valor, $excepto, ' AND t."'.$padre.'" = :padre', ['padre' => (int) $padreId])) {
+            throw new ErrorApi(409, $codigo);
+        }
+    }
+
+    /** @param array<string, mixed> $cambios */
+    private function sinRepetirAlCambiar(Entidad $e, int $id, array $cambios, string $columna, string $padre, string $codigo): void
+    {
+        if (!\array_key_exists($columna, $cambios)) {
+            return;
+        }
+        $actual = $this->crud->repositorio->obtener($e, $id);
+        $this->sinRepetir($e, $columna, $cambios[$columna], $padre, $actual[$padre] ?? null, $id, $codigo);
     }
 
     private function consultaEntera(Request $r, string $nombre): int

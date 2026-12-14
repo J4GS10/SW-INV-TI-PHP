@@ -47,6 +47,15 @@ final readonly class OrganizacionStore
         return false !== $this->conexion->fetchOne('SELECT 1 FROM "INV_DEPARTAMENTO" WHERE "DEP_Nombre" = :n', ['n' => $nombre]);
     }
 
+    /** The country where a site is; null if the site does not exist or has none. */
+    public function countryOfSite(int $site): ?int
+    {
+        $country = $this->conexion->fetchOne('SELECT e."PAI_Pais" FROM "INV_SEDE" s JOIN "INV_MUNICIPIO" m ON m."MUN_Municipio" = s."MUN_Municipio" '
+            .'JOIN "INV_ESTADO" e ON e."EST_Estado" = m."EST_Estado" WHERE s."SED_Sede" = :s', ['s' => $site]);
+
+        return false === $country || null === $country ? null : (int) $country;
+    }
+
     /** Whether a person has that corporate e-mail (run it elevated to check the whole company). */
     public function existeCorreo(mixed $correo): bool
     {
@@ -127,7 +136,7 @@ final readonly class OrganizacionStore
         [$per, $parPer] = $this->alcance->lectura('INV_PERSONA', 't');
         $condicion = $sinCuenta ? 'NOT EXISTS (SELECT 1 FROM "INV_USUARIO" u WHERE u."PER_Persona" = t."PER_Persona")' : '1 = 1';
 
-        return $this->entidades->listar(Entidades::persona(), "{$condicion} AND {$sedes} AND {$per}", [...$parSedes, ...$parPer],
+        return $this->entidades->listar(Entidades::persona(), "{$condicion} AND t.\"PER_Merged_Into\" IS NULL AND {$sedes} AND {$per}", [...$parSedes, ...$parPer],
             't."PER_Primer_Apellido", t."PER_Primer_Nombre", t."PER_Persona"');
     }
 
@@ -138,6 +147,13 @@ final readonly class OrganizacionStore
 
         return false === $fila || null === $fila['PER_National_Id_Enc'] ? null
             : ['country' => (string) $fila['PER_National_Id_Country'], 'encrypted' => (string) $fila['PER_National_Id_Enc']];
+    }
+
+    /** Whether that identity document belongs to a previous job of somebody else (run it elevated to check the whole company). */
+    public function documentoAnteriorDeOtra(string $huella, string $persona): bool
+    {
+        return false !== $this->conexion->fetchOne('SELECT 1 FROM ORG_PREVIOUS_EMPLOYMENT WHERE PEM_NATIONAL_ID_HASH = :h AND PEM_PER_PERSON <> :p FETCH FIRST 1 ROWS ONLY',
+            ['h' => $huella, 'p' => $persona]);
     }
 
     /** @param array{country: string, encrypted: string, hash: string, hint: string}|null $documento null to remove it */

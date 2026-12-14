@@ -55,6 +55,11 @@ final readonly class CuentasStore
         return $this->conexion->fetchAssociative('SELECT * FROM "INV_PERSONA" WHERE "PER_Persona" = :p', ['p' => $persona]);
     }
 
+    public function cambiarCorreo(string $persona, string $correo): void
+    {
+        $this->conexion->executeStatement('UPDATE "INV_PERSONA" SET "PER_Email_Corporativo" = :c WHERE "PER_Persona" = :p', ['c' => $correo, 'p' => $persona]);
+    }
+
     public function personaTieneCuenta(string $persona): bool
     {
         return false !== $this->conexion->fetchOne('SELECT 1 FROM "INV_USUARIO" WHERE "PER_Persona" = :p', ['p' => $persona]);

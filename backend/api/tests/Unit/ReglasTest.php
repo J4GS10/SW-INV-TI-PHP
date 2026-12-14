@@ -93,6 +93,8 @@ final class ReglasTest extends TestCase
         $sentencias = SesionOracleMiddleware::sentencias($a->esquema(), $a->usuarioConexion());
         self::assertContains("ALTER SESSION SET TIME_ZONE = 'UTC'", $sentencias);
         self::assertContains('ALTER SESSION SET CURRENT_SCHEMA = "INVENTARIO"', $sentencias);
+        // Sin el plan B-tree→bitmap que, con «<> :x», devuelve la fila excluida (duplicados que chocan consigo mismos).
+        self::assertContains('ALTER SESSION SET "_b_tree_bitmap_plans" = FALSE', $sentencias);
         self::assertNotContains(
             'ALTER SESSION SET CURRENT_SCHEMA = "INVENTARIO"',
             SesionOracleMiddleware::sentencias('INVENTARIO', 'INVENTARIO'),

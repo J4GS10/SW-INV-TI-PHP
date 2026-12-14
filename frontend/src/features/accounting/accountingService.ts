@@ -54,6 +54,8 @@ export interface ValuedAsset {
   type: string;
   parent_id: string | null;
   category: { id: number; code: string; name: string; annual_rate: string | null; account_code: string | null } | null;
+  site_id: number | null;
+  site: string | null;
   currency: string;
   invoice: string | null;
   acquired_on: string;
@@ -87,10 +89,27 @@ export interface ScheduleRow {
   book_value: string;
 }
 
+export type TransferBasis = 'BOOK_VALUE' | 'COST' | 'OTHER';
+
+/** A time the asset went to another country, with the price its sites agreed and what it was worth that day. */
+export interface AgreedTransfer {
+  agreed_on: string;
+  from_site: string;
+  to_site: string;
+  basis: TransferBasis;
+  price: string;
+  currency: string;
+  acquisition_cost: string | null;
+  book_value: string | null;
+  value_currency: string | null;
+  agreed_by: string;
+}
+
 export interface AssetValuationResult {
   as_of: string;
   asset: ValuedAsset;
   schedule: ScheduleRow[];
+  transfers: AgreedTransfer[];
   totals: CurrencyTotal[];
   pending: Pending;
 }
@@ -140,6 +159,13 @@ export const accountingService = {
 
   summary: async (asOf?: string, siteId?: number | ''): Promise<SummaryResult> =>
     (await client.get<SummaryResult>(`/accounting/summary${query({ as_of: asOf, site_id: siteId })}`)).data,
+
+  /** PDF with the cost, depreciation, book value and custodians of some assets, for two sites to agree their price. */
+  transferReport: async (assets: string[], lang: string): Promise<Blob> => {
+    const q = new URLSearchParams({ lang });
+    assets.forEach((a) => q.append('assets[]', a));
+    return (await client.get<Blob>(`/accounting/transfer-report?${q.toString()}`, { responseType: 'blob' })).data;
+  },
 
   /** Ruta del registro de activos fijos en CSV, para api/downloadCsv. */
   registerPath: (asOf?: string, siteId?: number | ''): string => `/accounting/register.csv${query({ as_of: asOf, site_id: siteId })}`,

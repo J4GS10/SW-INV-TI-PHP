@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Http\Peticion;
+use App\Http\Versioned;
 use App\Crud\Campo;
 use App\Dominio\Ident;
 use App\Dominio\Roles;
@@ -68,6 +69,7 @@ final readonly class TrazabilidadController
     }
 
     #[Route('/tipos/{id}', methods: ['PATCH'])]
+    #[Versioned('INV_TIPO_MOVIMIENTO', 'TMO_Tipo_Movimiento')]
     #[Autenticado(roles: Roles::ADMIN)]
     public function cambiarTipo(int $id, Request $request): JsonResponse
     {

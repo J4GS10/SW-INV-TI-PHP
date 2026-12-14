@@ -251,7 +251,9 @@ final readonly class Kardex
             $p['licencia'] = $f['licencia'];
         }
         if (null !== ($f['persona'] ?? null)) {
-            $agregar('(k."KDX_Origen_Persona" = :persona OR k."KDX_Destino_Persona" = :persona)');
+            // El kardex no se reescribe: los eventos de un duplicado siguen a nombre de él y se ven con la persona en la que quedó.
+            $suyas = '(SELECT pk."PER_Persona" FROM "INV_PERSONA" pk WHERE pk."PER_Merged_Into" = :persona)';
+            $agregar("(k.\"KDX_Origen_Persona\" = :persona OR k.\"KDX_Destino_Persona\" = :persona OR k.\"KDX_Origen_Persona\" IN {$suyas} OR k.\"KDX_Destino_Persona\" IN {$suyas})");
             $p['persona'] = $f['persona'];
         }
         if (null !== ($f['sede'] ?? null)) {

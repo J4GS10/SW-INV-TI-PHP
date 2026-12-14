@@ -6,7 +6,7 @@
  * concurrencia, fechas en UTC, cierre mensual y consistencia API = exporte = base.
  */
 import { test, expect } from '@playwright/test';
-import { consulta, ejecutar, sesionApi, SEDES, sufijo, usuario, type Sesion } from '../soporte';
+import { consulta, ejecutar, sesionApi, SEDES, sufijo, usuario, type Sesion, cerrarToma } from '../soporte';
 import { area, estado, hex, kardexDe, persona, tipoMovimiento, tipoYModelo } from '../datos';
 
 test.describe.configure({ mode: 'serial' });
@@ -188,7 +188,7 @@ test('lotes opuestos sobre los mismos activos: ninguno termina en bloqueo mutuo'
 
 test('edición concurrente del mismo activo: sin 5xx y la base queda con uno de los valores enviados', async () => {
   const a = await alta(admin);
-  const valores = Array.from({ length: 8 }, (_, i) => `HOST-${i}-${sufijo()}`);
+  const valores = Array.from({ length: 8 }, (_, i) => `HOST-${i}-${sufijo()}`.toUpperCase()); // El hostname se guarda en mayúsculas.
   const res = await Promise.all(valores.map((v, i) => (i % 2 ? jefe : admin).ctx.patch(`/api/v1/core/activos/${a.ACT_Activo}`, { data: { ACT_Hostname: v } })));
   expect(res.map((r) => r.status()).every((c) => c < 500)).toBe(true);
   const final = (await consulta<any>('SELECT "ACT_Hostname" H FROM "INV_ACTIVO" WHERE "ACT_Activo" = :a', { a: hex(a.ACT_Activo) }))[0].H;
@@ -315,7 +315,7 @@ test('toma física por API: ENCONTRADO, REPETIDO, OTRA_UBICACION, OTRA_SEDE, DE_
   test.info().annotations.push({ type: 'toma', description: JSON.stringify(resultados) });
   expect(resultados).toEqual({ encontrado: 'ENCONTRADO', repetido: 'REPETIDO', otraUbicacion: 'OTRA_UBICACION', otraSede: 'OTRA_SEDE',
     deBaja: 'DE_BAJA', noRegistrado: 'NO_REGISTRADO' });
-  const cerrada = await (await jefe.ctx.post(`/api/v1/inventario/tomas/${toma.TOM_Toma}/cerrar`, { data: {} })).json();
+  const cerrada = await cerrarToma(jefe.ctx, toma.TOM_Toma);
   expect(cerrada.TOM_Estado).toBe('CERRADA');
   const faltantes = cerrada.resumen.faltantes.map((f: any) => f.codigo);
   expect(faltantes).toContain(faltara.ACT_Codigo_Interno);
