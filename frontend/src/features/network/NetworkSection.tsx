@@ -11,6 +11,7 @@ import { SectionCard } from '../../components/ui';
 import { useConfirm } from '../../components/confirm-context';
 import { getApiErrorMessage } from '../../api/errors';
 import { useLiveTick } from '../../hooks/useLiveRefresh';
+import { LIVE } from '../../hooks/liveResources';
 import { extensionService, type Extension } from '../extensions/extensionService';
 import { InterfaceDialog } from './InterfaceDialog';
 import { networkService, type NetworkInterface } from './networkService';
@@ -27,7 +28,7 @@ export const NetworkSection = ({ assetId, expected, canEdit }: Props) => {
   const { t } = useTranslation();
   const { enqueueSnackbar } = useSnackbar();
   const confirm = useConfirm();
-  const tick = useLiveTick();
+  const tick = useLiveTick({ resources: [...LIVE.equipos, ...LIVE.catalogos] });
   const [items, setItems] = useState<NetworkInterface[] | null>(null);
   const [extensions, setExtensions] = useState<Extension[]>([]);
   const [failed, setFailed] = useState(false);

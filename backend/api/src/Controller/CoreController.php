@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Http\SoloLectura;
 use App\Http\Versioned;
 use App\Http\Peticion;
 use App\Crud\Campo;
@@ -238,6 +239,7 @@ final readonly class CoreController
     }
 
     #[Route('/activos/search', methods: ['POST'], priority: 10)]
+    #[SoloLectura]
     #[Limite('120/minute')]
     public function buscar(Request $request): JsonResponse
     {

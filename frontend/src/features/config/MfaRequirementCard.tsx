@@ -7,6 +7,7 @@ import { getApiErrorMessage } from '../../api/errors';
 import { SectionCard } from '../../components/ui';
 import { configService } from './configService';
 import { useLiveTick } from '../../hooks/useLiveRefresh';
+import { LIVE } from '../../hooks/liveResources';
 
 /**
  * MFA obligatorio: un interruptor que se guarda al instante y queda en la bitácora. Si el servidor no permite
@@ -18,7 +19,7 @@ export const MfaRequirementCard = () => {
     const [estado, setEstado] = useState<{ required: boolean; can_be_disabled: boolean } | null>(null);
     const [saving, setSaving] = useState(false);
 
-    const liveTick = useLiveTick();
+    const liveTick = useLiveTick({ resources: [...LIVE.configuracion, ...LIVE.personas] });
     useEffect(() => {
         let active = true;
         configService.getMfaRequirement()

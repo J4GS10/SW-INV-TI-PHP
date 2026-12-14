@@ -85,7 +85,7 @@ export const AccountSecurityDialog = ({ open, onClose, onChangePassword }: Props
       setSessions([]);
     }
   }, []);
-  useLiveRefresh(loadSessions);
+  useLiveRefresh(loadSessions, { resources: ['me/sessions', 'org/usuarios'] });
 
   const [devices, setDevices] = useState<TrustedDevice[]>([]);
   const loadDevices = useCallback(async () => {
@@ -95,7 +95,7 @@ export const AccountSecurityDialog = ({ open, onClose, onChangePassword }: Props
       setDevices([]);
     }
   }, []);
-  useLiveRefresh(loadDevices);
+  useLiveRefresh(loadDevices, { resources: ['me/trusted-devices', 'org/usuarios'] });
 
   const closeSession = async (session: SesionActiva) => {
     if (!(await confirm({

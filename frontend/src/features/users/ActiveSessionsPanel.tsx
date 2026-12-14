@@ -38,7 +38,7 @@ export const ActiveSessionsPanel = ({ refreshKey }: { refreshKey?: number }) => 
       setLoading(false);
     }
   }, []);
-  useLiveRefresh(load);
+  useLiveRefresh(load, { resources: ['org/usuarios', 'me/sessions'] });
 
   useEffect(() => { void load(); }, [load, refreshKey]);
 

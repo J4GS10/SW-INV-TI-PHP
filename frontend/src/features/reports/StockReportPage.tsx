@@ -10,6 +10,7 @@ import { reportsService } from './reportsService';
 import type { AssetStockRow, AssignmentRow, ConsumableStockRow, EntryRow } from './reportsService';
 import { DateField } from '../../components/ui/DateField';
 import { useLiveTick } from '../../hooks/useLiveRefresh';
+import { LIVE } from '../../hooks/liveResources';
 import i18n from '../../i18n';
 import { formatDate } from '../../utils/dates';
 
@@ -36,7 +37,7 @@ export const StockReportPage = () => {
     return !texto || campos.some((c) => (c ?? '').toLowerCase().includes(texto));
   };
 
-  const liveTick = useLiveTick();
+  const liveTick = useLiveTick({ resources: [...LIVE.equipos, ...LIVE.consumibles] });
   useEffect(() => {
     let active = true;
     const periodo = { desde: desde || undefined, hasta: hasta || undefined };

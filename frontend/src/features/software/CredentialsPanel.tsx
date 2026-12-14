@@ -19,6 +19,7 @@ import { CredentialsEditor } from './CredentialsEditor';
 import { camposDelMetodo, etiquetaCampo, generarSecreto } from './credenciales';
 import { Dialog } from '../../components/ui/Dialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { LIVE } from '../../hooks/liveResources';
 import { useLatestRequest } from '../../hooks/useLatestRequest';
 
 interface Props {
@@ -70,7 +71,7 @@ export const CredentialsPanel = ({ licencia, onChanged }: Props) => {
   }, [latestCargar, licencia.LIC_Licencia, enqueueSnackbar, t]);
 
   useEffect(() => { void cargar(); }, [cargar]);
-  useLiveRefresh(cargar);
+  useLiveRefresh(cargar, { resources: [...LIVE.software] });
 
   // Los secretos mostrados se ocultan solos a los 30 s.
   const hayVisibles = Object.keys(visibles).length > 0;

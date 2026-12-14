@@ -8,6 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useSnackbar } from 'notistack';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { LIVE } from '../../hooks/liveResources';
 import { ContextCaption, PageHeader } from '../../components/ui';
 import { useAuth } from '../../context/auth-context';
 import { useEntityContext } from '../../hooks/useEntityContext';
@@ -51,7 +52,7 @@ export const OnboardingPage = () => {
       setPersonas([]);
       enqueueSnackbar(t('common.error_loading'), { variant: 'warning' });
     }), [enqueueSnackbar, t]);
-  useLiveRefresh(cargarPersonas);
+  useLiveRefresh(cargarPersonas, { resources: [...LIVE.personas, ...LIVE.equipos] });
   useEffect(() => { void Promise.resolve().then(cargarPersonas); }, [cargarPersonas]);
 
   const ctx = useEntityContext(persona?.PER_Persona ?? null, suggestionService.persona);

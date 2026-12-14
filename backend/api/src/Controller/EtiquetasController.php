@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Http\SoloLectura;
 use App\Http\Peticion;
 use App\Http\Descarga;
 use App\Documentos\Etiquetas;
@@ -26,6 +27,7 @@ final readonly class EtiquetasController
     }
 
     #[Route('/activos/etiquetas.pdf', methods: ['POST'], priority: 1)]
+    #[SoloLectura]
     #[Autenticado(roles: Roles::OPERATIVO)]
     public function generar(Request $request): Response
     {

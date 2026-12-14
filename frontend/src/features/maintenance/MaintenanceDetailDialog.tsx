@@ -20,6 +20,7 @@ import { Mantenimiento, DetalleMantenimiento, DetalleCreate } from '../../types/
 import { maintenanceService } from './maintenanceService';
 import { Dialog } from '../../components/ui/Dialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { LIVE } from '../../hooks/liveResources';
 import { withRowVersion } from '../../api/rowVersion';
 import { usePermissions } from '../../hooks/usePermissions';
 interface Props {
@@ -65,7 +66,7 @@ export const MaintenanceDetailDialog = ({ open, ticket, onClose, onChanged }: Pr
             setLoading(false);
         }
     }, [enqueueSnackbar, t, ticket]);
-    useLiveRefresh(load);
+    useLiveRefresh(load, { resources: [...LIVE.equipos, ...LIVE.catalogos] });
     useEffect(() => {
         if (open && ticket) {
             load();

@@ -10,6 +10,7 @@ import { usePermissions } from '../../hooks/usePermissions';
 import { formatDateTimeValue } from '../../utils/dates';
 import { Dialog } from '../../components/ui/Dialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { LIVE } from '../../hooks/liveResources';
 
 type AreaRuta = { ARE_Area: number; ruta: string };
 type Accion = { tipo: 'nota' | 'localizado' | 'baja'; faltante: Faltante } | null;
@@ -50,7 +51,7 @@ export const FaltantesPanel = ({ areas }: { areas: AreaRuta[] }) => {
   }, [abiertos, enqueueSnackbar, t]);
 
   useEffect(() => { cargar(); }, [cargar]);
-  useLiveRefresh(cargar);
+  useLiveRefresh(cargar, { resources: [...LIVE.equipos] });
 
   const abrir = (tipo: 'nota' | 'localizado' | 'baja', faltante: Faltante) => {
     setNota('');

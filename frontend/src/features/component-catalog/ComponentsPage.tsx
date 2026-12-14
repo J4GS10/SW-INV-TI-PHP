@@ -14,6 +14,7 @@ import { DataTableShell, EmptyState } from '../../components/ui';
 import { MergeDialog } from '../../components/MergeDialog';
 import { getApiErrorMessage } from '../../api/errors';
 import { useLiveTick } from '../../hooks/useLiveRefresh';
+import { LIVE } from '../../hooks/liveResources';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useSedes } from '../../hooks/useSedes';
 import { ComponentDialog } from './ComponentDialog';
@@ -31,7 +32,7 @@ export const ComponentsPage = () => {
   const { enqueueSnackbar } = useSnackbar();
   const { canOperate, canAdminInventory } = usePermissions();
   const { sedes } = useSedes();
-  const tick = useLiveTick();
+  const tick = useLiveTick({ resources: [...LIVE.equipos, ...LIVE.catalogos] });
   const [types, setTypes] = useState<CatalogSpecType[]>([]);
   const [type, setType] = useState<number | null>(null);
   const [view, setView] = useState<'list' | 'usage'>('list');

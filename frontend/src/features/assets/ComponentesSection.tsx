@@ -20,6 +20,7 @@ import AddBoxIcon from '@mui/icons-material/AddBox';
 import { NuevoComponenteForm } from './NuevoComponenteForm';
 import type { ComponentesActivo } from '../../types/kardex';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { LIVE } from '../../hooks/liveResources';
 
 interface Props {
   activoId: string;
@@ -93,7 +94,7 @@ export const ComponentesSection = ({ activoId, canOperate, onChanged, tipoEquipo
   }, [activoId, enqueueSnackbar, t]);
 
   useEffect(() => { cargar(); }, [cargar]);
-  useLiveRefresh(cargar);
+  useLiveRefresh(cargar, { resources: [...LIVE.equipos, ...LIVE.catalogos] });
 
   useEffect(() => {
     const q = busqueda.trim();

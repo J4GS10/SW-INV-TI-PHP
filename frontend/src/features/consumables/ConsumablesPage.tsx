@@ -28,6 +28,7 @@ import { usePermissions } from '../../hooks/usePermissions';
 import { CollapsibleToolbar } from '../../components/CollapsibleToolbar';
 import { useConfirm } from '../../components/confirm-context';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { LIVE } from '../../hooks/liveResources';
 import { useLatestRequest } from '../../hooks/useLatestRequest';
 export const ConsumablesPage = () => {
     const { t, i18n } = useTranslation();
@@ -63,7 +64,7 @@ export const ConsumablesPage = () => {
         }
     }, [latestLoad, enqueueSnackbar, soloBajo, t]);
     useEffect(() => { load(); }, [load]);
-    useLiveRefresh(load);
+    useLiveRefresh(load, { resources: [...LIVE.consumibles] });
     const handleDelete = async (c: Consumible) => {
         if (!(await confirm({ message: t('common.confirm_delete'), destructive: true, confirmText: t('common.delete') })))
             return;

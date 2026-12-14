@@ -9,6 +9,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { productividadService, type CalidadDatos, type ItemVerificacion } from '../../api/productividadService';
 import { useLiveTick } from '../../hooks/useLiveRefresh';
+import { LIVE } from '../../hooks/liveResources';
 
 const COLOR = { alta: 'error', media: 'warning', baja: 'info' } as const;
 
@@ -30,7 +31,7 @@ export const DataQualityCard = () => {
   const [datos, setDatos] = useState<CalidadDatos | null>(null);
   const [abierta, setAbierta] = useState<string | null>(null);
 
-  const liveTick = useLiveTick();
+  const liveTick = useLiveTick({ resources: [...LIVE.equipos, ...LIVE.personas] });
   useEffect(() => {
     productividadService.calidadDatos().then(setDatos).catch(() => setDatos({ pendientes: 0, verificaciones: [] }));
   }, [liveTick]);

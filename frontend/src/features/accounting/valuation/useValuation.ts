@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getApiErrorMessage } from '../../../api/errors';
 import { useLiveRefresh } from '../../../hooks/useLiveRefresh';
+import { LIVE } from '../../../hooks/liveResources';
 
 /** Hoy en la zona del navegador, como YYYY-MM-DD (la fecha que la API espera). */
 export const today = (): string => {
@@ -35,7 +36,7 @@ export function useValuation<T>(load: (asOf: string) => Promise<T>) {
 
   useEffect(() => { void reload(); }, [reload]);
   // Asignar, instalar un componente, cambiar un costo o una categoría mueven los valores: cualquier cambio recarga.
-  useLiveRefresh(reload);
+  useLiveRefresh(reload, { resources: [...LIVE.equipos, ...LIVE.contabilidad] });
 
   return { asOf, setAsOf, data, loading, error, reload };
 }

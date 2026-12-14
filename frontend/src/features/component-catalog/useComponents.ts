@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLiveTick } from '../../hooks/useLiveRefresh';
+import { LIVE } from '../../hooks/liveResources';
 import { componentService, type CatalogComponent } from './componentService';
 
 /**
@@ -8,7 +9,7 @@ import { componentService, type CatalogComponent } from './componentService';
  */
 export const useCatalogSpecTypes = (): Set<number> => {
   const [types, setTypes] = useState<Set<number>>(new Set());
-  const tick = useLiveTick();
+  const tick = useLiveTick({ resources: [...LIVE.equipos, ...LIVE.catalogos] });
   useEffect(() => {
     let alive = true;
     componentService.types()
@@ -23,7 +24,7 @@ export const useCatalogSpecTypes = (): Set<number> => {
 export const useComponents = (specificationType: number | null) => {
   const [components, setComponents] = useState<CatalogComponent[]>([]);
   const [loading, setLoading] = useState(false);
-  const tick = useLiveTick();
+  const tick = useLiveTick({ resources: [...LIVE.equipos, ...LIVE.catalogos] });
 
   const reload = useCallback(async () => {
     if (specificationType === null) {

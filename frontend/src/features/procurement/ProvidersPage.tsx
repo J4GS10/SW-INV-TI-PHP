@@ -21,6 +21,7 @@ import { CollapsibleToolbar } from '../../components/CollapsibleToolbar';
 import { MergeDialog } from '../../components/MergeDialog';
 import { useConfirm } from '../../components/confirm-context';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { LIVE } from '../../hooks/liveResources';
 import { useLatestRequest } from '../../hooks/useLatestRequest';
 export const ProvidersPage = () => {
     const { t } = useTranslation();
@@ -52,7 +53,7 @@ export const ProvidersPage = () => {
         }
     }, [latestLoad, enqueueSnackbar, t]);
     useEffect(() => { load(); }, [load]);
-    useLiveRefresh(load);
+    useLiveRefresh(load, { resources: [...LIVE.compras] });
     const handleDelete = async (p: Proveedor) => {
         if (!(await confirm({ message: t('common.confirm_delete'), destructive: true, confirmText: t('common.delete') })))
             return;

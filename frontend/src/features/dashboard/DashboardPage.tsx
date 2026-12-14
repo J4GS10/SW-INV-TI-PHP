@@ -17,6 +17,7 @@ import { formatMoneyTotals } from '../../utils/currency';
 import { usePermissions } from '../../hooks/usePermissions';
 import { DataQualityCard } from './DataQualityCard';
 import { useLiveTick } from '../../hooks/useLiveRefresh';
+import { LIVE } from '../../hooks/liveResources';
 import { useAuth } from '../../context/auth-context';
 interface DashboardDistributionItem {
     label: string;
@@ -114,7 +115,7 @@ export const DashboardPage = () => {
     const cuenta = useAuth().user?.sub;
     const [stats, setStats] = useState<DashboardStats | null>(() => indicadoresDe(cuenta));
     const [loading, setLoading] = useState(() => indicadoresDe(cuenta) === null);
-    const liveTick = useLiveTick();
+    const liveTick = useLiveTick({ resources: [...LIVE.equipos, ...LIVE.personas, ...LIVE.consumibles, ...LIVE.software] });
     useEffect(() => {
         client.get('/stats/dashboard')
             .then(({ data }) => { if (cuenta) ultimosIndicadores = { cuenta, datos: data }; setStats(data); })

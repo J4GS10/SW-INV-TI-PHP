@@ -14,6 +14,7 @@ import { locationService } from './locationService';
 import { useConfirm } from '../../components/confirm-context';
 import { Dialog } from '../../components/ui/Dialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { LIVE } from '../../hooks/liveResources';
 import { withRowVersion } from '../../api/rowVersion';
 import { CURRENCIES, CURRENCY_LABEL_KEY } from '../../utils/currency';
 type LevelType = 'PAIS' | 'ESTADO' | 'MUNICIPIO' | 'SEDE' | 'EDIFICIO' | 'NIVEL' | 'AREA';
@@ -132,7 +133,7 @@ export const LocationsPage = () => {
         }
     }, [api, breadcrumbs, currentLevel, enqueueSnackbar, t]);
     useEffect(() => { loadItems(); }, [loadItems]);
-    useLiveRefresh(loadItems);
+    useLiveRefresh(loadItems, { resources: [...LIVE.ubicaciones] });
     const navigateInto = (item: LocationItem) => {
         const next = meta.next;
         if (!next)

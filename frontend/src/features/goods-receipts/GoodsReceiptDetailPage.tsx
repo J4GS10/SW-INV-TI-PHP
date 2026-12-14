@@ -13,6 +13,7 @@ import { goodsReceiptService, statusColor } from './goodsReceiptService';
 import type { ClassifiedLine, GoodsReceipt, GoodsReceiptLine, LineType } from './goodsReceiptService';
 import { Dialog } from '../../components/ui/Dialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { LIVE } from '../../hooks/liveResources';
 import { useCatalogLabel } from '../../hooks/useCatalogo';
 import { catalogCodeLabel } from '../../utils/catalogLabels';
 import { attachmentService, type Adjunto } from '../attachments/attachmentService';
@@ -100,7 +101,7 @@ export const GoodsReceiptDetailPage = () => {
     setDrafts(initial);
     return data;
   }, [receiptId]);
-  useLiveRefresh(load, { enabled: !editing });
+  useLiveRefresh(load, { resources: [...LIVE.compras, ...LIVE.equipos, ...LIVE.consumibles, ...LIVE.software], enabled: !editing });
 
   const canConfirm = !!receipt && receipt.status === 'REGISTERED' && canOperate && !receipt.mine;
 

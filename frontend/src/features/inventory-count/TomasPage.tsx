@@ -18,6 +18,7 @@ import { formatDateTimeValue } from '../../utils/dates';
 import { TomaDialog } from './TomaDialog';
 import { Dialog } from '../../components/ui/Dialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { LIVE } from '../../hooks/liveResources';
 import { useLatestRequest } from '../../hooks/useLatestRequest';
 
 type AreaRuta = { ARE_Area: number; ruta: string; SED_Sede?: number | null };
@@ -62,7 +63,7 @@ export const TomasPage = () => {
   }, [latestCargar, enqueueSnackbar, t]);
 
   useEffect(() => { cargar(); }, [cargar]);
-  useLiveRefresh(cargar);
+  useLiveRefresh(cargar, { resources: [...LIVE.equipos, ...LIVE.ubicaciones] });
   useEffect(() => { if (unica && sede === '') setSede(unica.SED_Sede); }, [sede, unica]);
 
   const nombreSede = (id: number) => sedes.find((s) => s.SED_Sede === id)?.SED_Nombre ?? `#${id}`;

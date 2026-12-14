@@ -88,7 +88,7 @@ export const AttachmentsSection = ({ owner, canUpload, compact = false }: Props)
         }
     }, [kind, id, enqueueSnackbar, t]);
     useEffect(() => { load(); }, [load]);
-    useLiveRefresh(load);
+    useLiveRefresh(load, { resources: ['adjuntos'] });
     const limpiar = () => {
         if (fileRef.current) fileRef.current.value = '';
         if (cameraRef.current) cameraRef.current.value = '';

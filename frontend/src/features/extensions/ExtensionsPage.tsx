@@ -12,6 +12,7 @@ import { DataTableShell, PageHeader } from '../../components/ui';
 import { useConfirm } from '../../components/confirm-context';
 import { getApiErrorMessage } from '../../api/errors';
 import { useLiveTick } from '../../hooks/useLiveRefresh';
+import { LIVE } from '../../hooks/liveResources';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useSedes } from '../../hooks/useSedes';
 import { ExtensionDialog } from './ExtensionDialog';
@@ -25,7 +26,7 @@ export const ExtensionsPage = () => {
   const { canOperate, canSeeInventory } = usePermissions();
   const { sedes } = useSedes();
   const confirm = useConfirm();
-  const tick = useLiveTick();
+  const tick = useLiveTick({ resources: [...LIVE.catalogos] });
   const [rows, setRows] = useState<Extension[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);

@@ -26,6 +26,7 @@ import { ExtrasDialog } from './ExtrasDialog';
 import { camposPedidos, columnasPedidas } from './camposPedidos';
 import TuneIcon from '@mui/icons-material/Tune';
 import { useLiveRefresh } from '../../../hooks/useLiveRefresh';
+import { LIVE } from '../../../hooks/liveResources';
 import { withRowVersion } from '../../../api/rowVersion';
 import { useLatestRequest } from '../../../hooks/useLatestRequest';
 
@@ -116,7 +117,7 @@ export const CatalogItemsPanel = ({ def }: Props) => {
   }, [latestCargar, clave, enqueueSnackbar, t]);
 
   useEffect(() => { void cargar(); }, [cargar]);
-  useLiveRefresh(cargar);
+  useLiveRefresh(cargar, { resources: [...LIVE.catalogos] });
 
   // Dónde se pide cada especificación y qué valores acepta: así se ve dónde vive «DDR4».
   useEffect(() => {

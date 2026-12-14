@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Http\SoloLectura;
 use App\Http\Peticion;
 use App\Crud\Campo;
 use App\Directorio\ErrorDirectorio;
@@ -153,6 +154,7 @@ final readonly class DirectorioController
 
     /** Envía un correo real con los valores del formulario (sin guardarlos). */
     #[Route('/integracion/probar-correo', methods: ['POST'])]
+    #[SoloLectura]
     #[Autenticado(roles: [Roles::SUPER_ADMIN])]
     #[Limite('5/minute')]
     public function probarCorreo(Request $request): JsonResponse
@@ -167,6 +169,7 @@ final readonly class DirectorioController
 
     /** Bind y búsqueda de usuarios con los valores del formulario (sin guardarlos). */
     #[Route('/integracion/probar-ad', methods: ['POST'])]
+    #[SoloLectura]
     #[Autenticado(roles: [Roles::SUPER_ADMIN])]
     #[Limite('5/minute')]
     public function probarAd(Request $request): JsonResponse

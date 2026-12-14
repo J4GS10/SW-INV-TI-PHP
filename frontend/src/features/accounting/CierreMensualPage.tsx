@@ -15,6 +15,7 @@ import { ReopenMonthDialog } from './ReopenMonthDialog';
 import { useConfirm } from '../../components/confirm-context';
 import { normalizeLanguage } from '../../types/language';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { LIVE } from '../../hooks/liveResources';
 import { monthName } from '../../utils/dates';
 
 type Fila = Record<string, string | number | null>;
@@ -65,7 +66,7 @@ export const CierreMensualPage = () => {
   }, [anio, mes, sede, enqueueSnackbar, t]);
 
   useEffect(() => { cargar(); }, [cargar]);
-  useLiveRefresh(cargar);
+  useLiveRefresh(cargar, { resources: [...LIVE.contabilidad] });
 
   const dinero = (v: string | number | null, moneda: string | number | null) =>
     (v == null ? '—' : formatMoney(Number(v), String(moneda ?? 'GTQ'), i18n.language));

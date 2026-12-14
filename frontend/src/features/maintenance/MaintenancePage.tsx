@@ -20,6 +20,7 @@ import { downloadCsv } from '../../api/downloadCsv';
 import { usePermissions } from '../../hooks/usePermissions';
 import { formatMoney } from '../../utils/currency';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { LIVE } from '../../hooks/liveResources';
 import { useServerPaging } from '../../hooks/useServerPaging';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { CollapsibleToolbar } from '../../components/CollapsibleToolbar';
@@ -52,7 +53,7 @@ export const MaintenancePage = () => {
             .catch(() => { if (isLatest()) enqueueSnackbar(t('common.error_loading'), { variant: 'error' }); })
             .finally(() => { if (isLatest()) setLoading(false); });
     }, [latestLoadData, pedido, busqueda, estado, enqueueSnackbar, t]);
-    useLiveRefresh(loadData);
+    useLiveRefresh(loadData, { resources: [...LIVE.equipos, ...LIVE.catalogos] });
     useEffect(() => { void Promise.resolve().then(loadData); }, [loadData]);
     const handleView = (row: Mantenimiento) => { setSelected(row); setDetailOpen(true); };
     const handleDelete = async (row: Mantenimiento) => {

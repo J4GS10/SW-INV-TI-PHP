@@ -9,6 +9,7 @@ import type { HistorialLicencia, Licencia } from '../../types/software';
 import { formatDate } from '../../utils/dates';
 import { Dialog } from '../../components/ui/Dialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { LIVE } from '../../hooks/liveResources';
 
 interface Props {
   licencia: Licencia | null;
@@ -36,7 +37,7 @@ export const LicenseHistoryDialog = ({ licencia, titulo, onClose }: Props) => {
   }, [licencia, enqueueSnackbar, t]);
 
   useEffect(() => { cargar(); }, [cargar]);
-  useLiveRefresh(cargar);
+  useLiveRefresh(cargar, { resources: [...LIVE.software] });
 
   return (
     <Dialog open={!!licencia} onClose={onClose} maxWidth="md" fullWidth>

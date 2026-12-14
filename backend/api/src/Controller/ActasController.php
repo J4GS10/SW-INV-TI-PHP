@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Http\SoloLectura;
 use App\Http\Peticion;
 use App\Http\Descarga;
 use App\Crud\Campo;
@@ -41,6 +42,7 @@ final readonly class ActasController
 
     /** Una sola acta para varios movimientos de la misma persona (hasta 50). */
     #[Route('/acta/lote', methods: ['POST'], priority: 1)]
+    #[SoloLectura]
     public function lote(Request $request): Response
     {
         $cuerpo = Peticion::json($request);

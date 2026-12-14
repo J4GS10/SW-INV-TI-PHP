@@ -15,6 +15,7 @@ import { AssetTypeDialog } from './AssetTypeDialog';
 import { ReclasificarDialog } from './ReclasificarDialog';
 import SwapVertIcon from '@mui/icons-material/SwapVert';
 import { useLiveTick } from '../../../hooks/useLiveRefresh';
+import { LIVE } from '../../../hooks/liveResources';
 import { apiCache } from '../../../api/cache';
 import { catalogoConfigService, type EspecificacionTipo } from '../../../api/catalogoService';
 import { accountingService, type AccountingCategory } from '../../accounting/accountingService';
@@ -61,7 +62,7 @@ export const AssetTypesPage = () => {
             setLoading(false);
         }
     };
-    const liveTick = useLiveTick();
+    const liveTick = useLiveTick({ resources: [...LIVE.catalogos] });
     useEffect(() => {
         loadData();
     }, [liveTick]);

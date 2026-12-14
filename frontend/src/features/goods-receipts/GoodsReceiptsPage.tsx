@@ -13,6 +13,7 @@ import { usePermissions } from '../../hooks/usePermissions';
 import { goodsReceiptService, statusColor } from './goodsReceiptService';
 import type { GoodsReceipt, GoodsReceiptStatus } from './goodsReceiptService';
 import { useLiveTick } from '../../hooks/useLiveRefresh';
+import { LIVE } from '../../hooks/liveResources';
 import { useServerPaging } from '../../hooks/useServerPaging';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { SearchInput } from '../../components/SearchInput';
@@ -33,7 +34,7 @@ export const GoodsReceiptsPage = () => {
   const search = useDebouncedValue(text.trim());
   const { pedido, tabla } = useServerPaging(`${search}|${status}`);
 
-  const liveTick = useLiveTick();
+  const liveTick = useLiveTick({ resources: [...LIVE.compras] });
   useEffect(() => {
     let active = true;
     goodsReceiptService.list({ ...pedido, status: status || undefined, q: search || undefined })

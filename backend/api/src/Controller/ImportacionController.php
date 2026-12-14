@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Http\SoloLectura;
 use App\Http\Peticion;
 use App\Http\Descarga;
 use App\Crud\Campo;
@@ -45,6 +46,7 @@ final readonly class ImportacionController
 
     /** Valida el archivo sin guardar nada y devuelve el resultado fila por fila. */
     #[Route('/previsualizar', methods: ['POST'])]
+    #[SoloLectura]
     #[Limite('30/minute')]
     public function previsualizar(Request $request): JsonResponse
     {

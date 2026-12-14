@@ -17,6 +17,7 @@ import { isForbidden } from './directoryUtils';
 import type { DirectoryStatus, SyncResult } from './types';
 import { Dialog } from '../../components/ui/Dialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { LIVE } from '../../hooks/liveResources';
 
 
 const COUNT_KEYS = [
@@ -234,7 +235,7 @@ export const AdStatusSection = ({ canTestConnection, refreshKey = 0 }: Props) =>
       setLoading(false);
     }
   }, []);
-  useLiveRefresh(load);
+  useLiveRefresh(load, { resources: [...LIVE.directorio] });
 
   useEffect(() => {
     load();

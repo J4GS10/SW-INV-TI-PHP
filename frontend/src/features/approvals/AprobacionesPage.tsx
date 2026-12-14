@@ -16,6 +16,7 @@ import { formatDateTimeValue } from '../../utils/dates';
 import { approvalSummaryLabel } from '../../utils/catalogLabels';
 import { Dialog } from '../../components/ui/Dialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { LIVE } from '../../hooks/liveResources';
 import { useLatestRequest } from '../../hooks/useLatestRequest';
 
 const COLOR: Record<EstadoAprobacion, 'warning' | 'success' | 'error' | 'default'> = {
@@ -58,7 +59,7 @@ export const AprobacionesPage = () => {
   }, [latestCargar, enqueueSnackbar, t, vista]);
 
   useEffect(() => { cargar(); }, [cargar]);
-  useLiveRefresh(cargar);
+  useLiveRefresh(cargar, { resources: [...LIVE.equipos, ...LIVE.personas] });
 
   const resolver = async () => {
     if (!accion) return;

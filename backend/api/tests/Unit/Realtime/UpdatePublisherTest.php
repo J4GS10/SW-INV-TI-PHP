@@ -6,6 +6,7 @@ namespace App\Tests\Unit\Realtime;
 
 use App\Config\Ajustes;
 use App\EventListener\PublishChangesListener;
+use App\Http\SoloLectura;
 use App\Realtime\UpdatePublisher;
 use App\Seguridad\UsuarioActual;
 use Firebase\JWT\JWT;
@@ -16,6 +17,7 @@ use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Event\ControllerEvent;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 
@@ -59,6 +61,32 @@ final class UpdatePublisherTest extends TestCase
         $listener->onResponse($this->event('POST', '/health', 200));
 
         self::assertSame([], $publisher->queued());
+    }
+
+    public function testAPostThatOnlyReadsIsNotAnnounced(): void
+    {
+        $publisher = $this->publisher();
+        $listener = new PublishChangesListener($publisher, new UsuarioActual(), $this->settings());
+        $controller = new class {
+            #[SoloLectura]
+            public function search(): void
+            {
+            }
+
+            public function create(): void
+            {
+            }
+        };
+
+        $search = $this->event('POST', '/api/v1/core/activos/search', 200);
+        $listener->onController(new ControllerEvent($this->createStub(HttpKernelInterface::class), $controller->search(...), $search->getRequest(), HttpKernelInterface::MAIN_REQUEST));
+        $listener->onResponse($search);
+        self::assertSame([], $publisher->queued(), 'A search by one person must not reload everyone else\'s screens.');
+
+        $create = $this->event('POST', '/api/v1/core/activos', 201);
+        $listener->onController(new ControllerEvent($this->createStub(HttpKernelInterface::class), $controller->create(...), $create->getRequest(), HttpKernelInterface::MAIN_REQUEST));
+        $listener->onResponse($create);
+        self::assertCount(1, $publisher->queued());
     }
 
     public function testAChangeToAUserAlsoReachesThatUsersOpenTabs(): void

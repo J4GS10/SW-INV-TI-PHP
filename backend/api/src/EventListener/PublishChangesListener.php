@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\EventListener;
 
+use App\Http\SoloLectura;
 use App\Realtime\UpdatePublisher;
 use App\Config\Ajustes;
 use App\Dominio\Ident;
 use App\Seguridad\UsuarioActual;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
+use Symfony\Component\HttpKernel\Event\ControllerEvent;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\Messenger\Event\WorkerMessageHandledEvent;
@@ -25,17 +27,28 @@ final readonly class PublishChangesListener
     private const array WRITES = ['POST', 'PUT', 'PATCH', 'DELETE'];
     // Signing in or out only concerns the browser that does it.
     private const array IGNORED = ['login', 'logout'];
+    // Marca de la petición cuyo controlador lleva #[SoloLectura].
+    public const string READ_ONLY = '_solo_lectura';
 
     public function __construct(private UpdatePublisher $publisher, private UsuarioActual $actual, private Ajustes $ajustes,
         private ?\App\Catalogo\VersionCatalogos $catalogos = null)
     {
     }
 
+    #[AsEventListener(event: KernelEvents::CONTROLLER)]
+    public function onController(ControllerEvent $event): void
+    {
+        if ([] !== $event->getAttributes(SoloLectura::class)) {
+            $event->getRequest()->attributes->set(self::READ_ONLY, true);
+        }
+    }
+
     #[AsEventListener(event: KernelEvents::RESPONSE, priority: -64)]
     public function onResponse(ResponseEvent $event): void
     {
         $request = $event->getRequest();
-        if (!$event->isMainRequest() || !\in_array($request->getMethod(), self::WRITES, true) || $event->getResponse()->getStatusCode() >= 400) {
+        if (!$event->isMainRequest() || !\in_array($request->getMethod(), self::WRITES, true) || $event->getResponse()->getStatusCode() >= 400
+            || $request->attributes->getBoolean(self::READ_ONLY)) {
             return;
         }
         $prefix = rtrim($this->ajustes->prefijoApi, '/').'/';

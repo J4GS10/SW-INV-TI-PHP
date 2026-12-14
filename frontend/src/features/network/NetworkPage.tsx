@@ -11,6 +11,7 @@ import { useConfirm } from '../../components/confirm-context';
 import { getApiErrorMessage } from '../../api/errors';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { useLiveTick } from '../../hooks/useLiveRefresh';
+import { LIVE } from '../../hooks/liveResources';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useSedes } from '../../hooks/useSedes';
 import { RangeDialog } from './RangeDialog';
@@ -20,7 +21,7 @@ import { networkService, type ListedInterface, type NetworkRange } from './netwo
 const AddressesTab = () => {
   const { t } = useTranslation();
   const { sedes } = useSedes();
-  const tick = useLiveTick();
+  const tick = useLiveTick({ resources: [...LIVE.equipos, ...LIVE.catalogos] });
   const [text, setText] = useState('');
   const search = useDebouncedValue(text.trim());
   const [site, setSite] = useState<number | ''>('');
@@ -86,7 +87,7 @@ const RangesTab = () => {
   const { enqueueSnackbar } = useSnackbar();
   const { canAdminInventory } = usePermissions();
   const confirm = useConfirm();
-  const tick = useLiveTick();
+  const tick = useLiveTick({ resources: [...LIVE.equipos, ...LIVE.catalogos] });
   const [rows, setRows] = useState<NetworkRange[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);

@@ -18,6 +18,7 @@ import type { LicenciaDisponible } from '../../../types/software';
 import { softwareService } from '../../software/softwareService';
 import { Dialog } from '../../../components/ui/Dialog';
 import { useLiveRefresh } from '../../../hooks/useLiveRefresh';
+import { LIVE } from '../../../hooks/liveResources';
 import { withRowVersion } from '../../../api/rowVersion';
 import { useLatestRequest } from '../../../hooks/useLatestRequest';
 
@@ -62,7 +63,7 @@ export const KitsPanel = () => {
       if (isLatest()) setLoading(false);
     }
   }, [latestCargar, enqueueSnackbar, t]);
-  useLiveRefresh(cargar);
+  useLiveRefresh(cargar, { resources: [...LIVE.catalogos, ...LIVE.software] });
 
   useEffect(() => {
     void cargar();

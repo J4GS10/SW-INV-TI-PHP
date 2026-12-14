@@ -14,6 +14,7 @@ import { alertService, type Inbox } from '../features/alerts/alertService';
 import { alertLink, alertTitle } from '../features/alerts/alertText';
 import { AlertPreferencesDialog } from '../features/alerts/AlertPreferencesDialog';
 import { useLiveTick } from '../hooks/useLiveRefresh';
+import { LIVE } from '../hooks/liveResources';
 import { usePermissions } from '../hooks/usePermissions';
 import type { ItemAtencion } from '../types/kardex';
 import { formatRelativeDate, parseApiDate } from '../utils/dates';
@@ -36,8 +37,9 @@ export const NotificationsBell = ({ showPending = true }: { showPending?: boolea
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [prefsOpen, setPrefsOpen] = useState(false);
 
-  // Cualquier cambio puede mover la bandeja; los avisos propios llegan por el tema de la persona.
-  const tickPendientes = useLiveTick();
+  // Los pendientes cambian con lo que se mueve en equipos, personas, consumibles, software y compras;
+  // los avisos propios llegan por el tema de la persona.
+  const tickPendientes = useLiveTick({ resources: [...LIVE.equipos, ...LIVE.consumibles, ...LIVE.software, ...LIVE.compras, ...LIVE.personas] });
   const tickAvisos = useLiveTick({ resources: ['me/notificaciones'] });
   useEffect(() => {
     if (!showPending) return undefined;

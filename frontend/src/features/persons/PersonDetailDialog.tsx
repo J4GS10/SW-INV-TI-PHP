@@ -14,6 +14,7 @@ import type { PersonaResumen } from '../../types/users';
 import { SectionCard } from '../../components/ui';
 import { Dialog } from '../../components/ui/Dialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { LIVE } from '../../hooks/liveResources';
 import { formatDate, formatDateTimeValue } from '../../utils/dates';
 interface Props {
     open: boolean;
@@ -42,7 +43,7 @@ export const PersonDetailDialog = ({ open, persona, onClose, onOffboard, onHando
         }
     }, [open, persona]);
     useEffect(() => { load(); }, [load]);
-    useLiveRefresh(load);
+    useLiveRefresh(load, { resources: [...LIVE.personas, ...LIVE.equipos, ...LIVE.software] });
     // Jefe directo (PER_Jefe) resuelto por id; `undefined` = cargando, `null` = sin jefe / no encontrado.
     const jefeId = open ? persona?.PER_Jefe ?? null : null;
     const [jefe, setJefe] = useState<{ id: string; data: PersonaResumen | null } | null>(null);

@@ -17,6 +17,7 @@ import { approvalSummaryLabel } from '../../utils/catalogLabels';
 import { useAuth } from '../../context/auth-context';
 import { DESTINO, pendientesDeRol, porAtender } from './atencion';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { LIVE } from '../../hooks/liveResources';
 
 type Fila = Record<string, unknown>;
 
@@ -47,7 +48,7 @@ export const AttentionInbox = ({ onLoaded }: { onLoaded?: (items: ItemAtencion[]
       setItems([]);
     }
   }, []);
-  useLiveRefresh(cargar);
+  useLiveRefresh(cargar, { resources: [...LIVE.equipos, ...LIVE.consumibles, ...LIVE.software, ...LIVE.compras, ...LIVE.personas] });
 
   useEffect(() => {
     let vivo = true;

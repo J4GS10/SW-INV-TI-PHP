@@ -57,6 +57,7 @@ import type { Movimiento } from '../../types/traceability';
 import { formatMoney } from '../../utils/currency';
 import { Dialog } from '../../components/ui/Dialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { LIVE } from '../../hooks/liveResources';
 const SIN_DATOS: never[] = [];
 interface Props {
     open: boolean;
@@ -150,7 +151,7 @@ export const AssetDetailDialog = ({ open, asset, marcas: marcasProp = SIN_DATOS,
             setLoading(false);
         }
     }, [asset, enqueueSnackbar, t, canSeePeople, canSeeInventory, canReadControl]);
-    useLiveRefresh(loadAll);
+    useLiveRefresh(loadAll, { resources: [...LIVE.equipos, ...LIVE.personas, ...LIVE.software, ...LIVE.consumibles] });
     // Con cada aviso en vivo la página entrega el mismo equipo como objeto nuevo: se recargan los datos,
     // pero la pestaña vuelve al inicio solo al abrir la ficha o al cambiar de equipo.
     const assetId = asset?.ACT_Activo;

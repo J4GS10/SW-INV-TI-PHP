@@ -25,6 +25,7 @@ import { ResumenMotivos, type ResumenMotivosData } from './ResumenMotivos';
 import { Dialog } from '../../components/ui/Dialog';
 import { DateField } from '../../components/ui/DateField';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { LIVE } from '../../hooks/liveResources';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { KardexEventDialog } from '../../components/kardex/KardexEventDialog';
 import { movementService } from '../operations/movementService';
@@ -155,7 +156,7 @@ export const TrazabilidadPage = () => {
   }, [latestCargar, desde, enqueueSnackbar, fecha, filtros, hasta, page, rowsPerPage, sede, t, vista]);
 
   useEffect(() => { cargar(); }, [cargar]);
-  useLiveRefresh(cargar);
+  useLiveRefresh(cargar, { resources: [...LIVE.equipos, ...LIVE.personas] });
 
   const cambiarVista = (_: unknown, nueva: Vista) => {
     setPage(0);

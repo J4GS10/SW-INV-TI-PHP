@@ -30,6 +30,7 @@ import { personService } from './personService';
 import type { PersonaResumen } from '../../types/users';
 import { Dialog } from '../../components/ui/Dialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { LIVE } from '../../hooks/liveResources';
 import { useSedes } from '../../hooks/useSedes';
 import { useFilePreview } from '../../components/file-preview/file-preview-context';
 
@@ -94,7 +95,7 @@ export const PersonFilePage = () => {
       navigate('/empleados', { replace: true });
     }
   }, [personaId, agregarReciente, enqueueSnackbar, t, navigate]);
-  useLiveRefresh(cargar);
+  useLiveRefresh(cargar, { resources: [...LIVE.personas, ...LIVE.equipos, ...LIVE.software] });
 
   useEffect(() => { void Promise.resolve().then(cargar); }, [cargar]);
 

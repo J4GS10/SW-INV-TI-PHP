@@ -2,6 +2,7 @@ import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import { CLIENT_ID, liveUpdates } from '../api/liveUpdates';
+import { LIVE } from './liveResources';
 import { useLiveRefresh } from './useLiveRefresh';
 
 /** EventSource stand-in: the test plays the hub. */
@@ -17,7 +18,7 @@ class FakeEventSource {
   send(data: object) { this.onmessage?.({ data: JSON.stringify(data) } as MessageEvent<string>); }
 }
 
-function Screen({ reload, resources, enabled }: { reload: () => void; resources?: string[]; enabled?: boolean }) {
+function Screen({ reload, resources = LIVE.todo, enabled }: { reload: () => void; resources?: readonly string[]; enabled?: boolean }) {
   useLiveRefresh(reload, { resources, enabled });
   return null;
 }
@@ -62,6 +63,22 @@ test('a screen with resources ignores other modules; the user topic never reload
   expect(reload).not.toHaveBeenCalled();
   act(() => {
     FakeEventSource.last?.send({ r: 'gov/config', o: 'x' });
+    vi.advanceTimersByTime(400);
+  });
+  expect(reload).toHaveBeenCalledTimes(1);
+});
+
+test('the people list does not reload for an equipment movement, and does for a change to a person', () => {
+  const reload = vi.fn();
+  render(<Screen reload={reload} resources={LIVE.personas} />);
+  act(() => {
+    FakeEventSource.last?.send({ r: 'core/activos/1', o: 'x' });
+    FakeEventSource.last?.send({ r: 'consumibles/4/salida', o: 'x' });
+    vi.advanceTimersByTime(400);
+  });
+  expect(reload).not.toHaveBeenCalled();
+  act(() => {
+    FakeEventSource.last?.send({ r: 'org/personas/9', o: 'x' });
     vi.advanceTimersByTime(400);
   });
   expect(reload).toHaveBeenCalledTimes(1);

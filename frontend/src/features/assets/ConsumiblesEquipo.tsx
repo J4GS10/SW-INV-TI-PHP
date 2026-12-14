@@ -5,6 +5,7 @@ import client from '../../api/axios';
 import { EmptyState } from '../../components/ui';
 import { formatDateTimeValue } from '../../utils/dates';
 import { useLiveTick } from '../../hooks/useLiveRefresh';
+import { LIVE } from '../../hooks/liveResources';
 
 interface Consumo {
   historial: { MOC_Movimiento: number; MOC_Fecha: string; consumible: string; unidad: string; MOC_Cantidad: number;
@@ -20,7 +21,7 @@ export const ConsumiblesEquipo = ({ activoId }: { activoId: string }) => {
   const { t, i18n } = useTranslation();
   const [datos, setDatos] = useState<Consumo | null>(null);
 
-  const liveTick = useLiveTick();
+  const liveTick = useLiveTick({ resources: [...LIVE.consumibles, ...LIVE.equipos] });
   useEffect(() => {
     client.get<Consumo>(`/core/activos/${activoId}/consumibles`).then((r) => setDatos(r.data))
       .catch(() => setDatos({ historial: [], compatibles: [] }));

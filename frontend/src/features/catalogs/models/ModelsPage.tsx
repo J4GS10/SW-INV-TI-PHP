@@ -18,6 +18,7 @@ import { CollapsibleToolbar } from '../../../components/CollapsibleToolbar';
 import { MergeDialog } from '../../../components/MergeDialog';
 import { useConfirm } from '../../../components/confirm-context';
 import { useLiveRefresh } from '../../../hooks/useLiveRefresh';
+import { LIVE } from '../../../hooks/liveResources';
 import { useLatestRequest } from '../../../hooks/useLatestRequest';
 export const ModelsPage = () => {
     const { t } = useTranslation();
@@ -72,7 +73,7 @@ export const ModelsPage = () => {
             if (isLatest()) setLoading(false);
         }
     }, [latestLoadModelos, selectedMarca]);
-    useLiveRefresh(loadModelos);
+    useLiveRefresh(loadModelos, { resources: [...LIVE.catalogos] });
     useEffect(() => {
         loadModelos();
     }, [loadModelos]);

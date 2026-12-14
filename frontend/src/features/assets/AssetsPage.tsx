@@ -45,6 +45,7 @@ import BuildIcon from '@mui/icons-material/Build';
 import HistoryIcon from '@mui/icons-material/History';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { LIVE } from '../../hooks/liveResources';
 import { useFilePreview } from '../../components/file-preview/file-preview-context';
 import { useLatestRequest } from '../../hooks/useLatestRequest';
 
@@ -179,7 +180,7 @@ export const AssetsPage = () => {
     }, [latestLoadActivos, q, tipoFilter, estadoFilter, page, rowsPerPage, orden, enqueueSnackbar, t]);
 
     useEffect(() => { loadActivos(); }, [loadActivos]);
-    useLiveRefresh(loadActivos);
+    useLiveRefresh(loadActivos, { resources: [...LIVE.equipos, ...LIVE.personas, ...LIVE.catalogos] });
 
     // ── Ficha con dirección propia: /activos/LAP-00001 ──────────────────────
     useEffect(() => {
@@ -212,7 +213,7 @@ export const AssetsPage = () => {
             // Dado de baja o fuera de su alcance: la ficha queda como estaba.
         }
     }, [selectedId]);
-    useLiveRefresh(reloadSelected, { enabled: detailOpen && !editOpen });
+    useLiveRefresh(reloadSelected, { resources: [...LIVE.equipos, ...LIVE.personas, ...LIVE.catalogos], enabled: detailOpen && !editOpen });
 
     // «?nuevo=1» (paleta de comandos o atajo) abre el alta.
     useEffect(() => {

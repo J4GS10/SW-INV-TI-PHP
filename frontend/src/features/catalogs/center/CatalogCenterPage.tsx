@@ -13,6 +13,7 @@ import { KitsPanel } from './KitsPanel';
 import { useAuth } from '../../../context/auth-context';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { useLiveTick } from '../../../hooks/useLiveRefresh';
+import { LIVE } from '../../../hooks/liveResources';
 
 const ModelsPage = lazy(() => import('../models/ModelsPage').then((m) => ({ default: m.ModelsPage })));
 const AssetTypesPage = lazy(() => import('../types/AssetTypesPage').then((m) => ({ default: m.AssetTypesPage })));
@@ -55,7 +56,7 @@ export const CatalogCenterPage = () => {
   const [licenseTypes, setLicenseTypes] = useState(false);
   const [params, setParams] = useSearchParams();
 
-  const liveTick = useLiveTick();
+  const liveTick = useLiveTick({ resources: [...LIVE.catalogos] });
   useEffect(() => {
     catalogoService.definiciones().then(setDefs).catch(() => setDefs([])).finally(() => setLoaded(true));
   }, [liveTick]);

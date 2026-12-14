@@ -24,6 +24,7 @@ import { RuleEditDialog } from './RuleEditDialog';
 import { NOTIFICATION_EVENTS } from './types';
 import type { NotificationRule, NotificationRuleInput } from './types';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { LIVE } from '../../hooks/liveResources';
 
 type ToggleField = 'activa' | 'notificar_afectado' | 'notificar_jefe' | 'copiar_admins';
 
@@ -66,7 +67,7 @@ export const NotificationRulesSection = () => {
       setLoading(false);
     }
   }, [enqueueSnackbar, t]);
-  useLiveRefresh(load);
+  useLiveRefresh(load, { resources: [...LIVE.directorio] });
 
   useEffect(() => {
     load();

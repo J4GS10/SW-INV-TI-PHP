@@ -28,6 +28,7 @@ import AssignmentIndIcon from '@mui/icons-material/AssignmentInd';
 import { useSearchParams } from 'react-router-dom';
 import { useAccionPagina, useWorkspace } from '../../context/workspace-context';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { LIVE } from '../../hooks/liveResources';
 import { useServerPaging } from '../../hooks/useServerPaging';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { useFilePreview } from '../../components/file-preview/file-preview-context';
@@ -101,7 +102,7 @@ export const MovementsPage = () => {
             .then((tipos) => setTiposMovimiento(tipos.map((tp) => tp.TMO_Nombre).sort()))
             .catch(() => setTiposMovimiento([]));
     }, []);
-    useLiveRefresh(loadData);
+    useLiveRefresh(loadData, { resources: [...LIVE.equipos, ...LIVE.personas] });
     useEffect(() => {
         loadData();
     }, [loadData]);
