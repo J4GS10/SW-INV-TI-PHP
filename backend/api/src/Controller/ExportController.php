@@ -147,8 +147,9 @@ final readonly class ExportController
     /**
      * Bitácora filtrada por el alcance del lector. La propia exportación queda
      * registrada (quién, cuándo, qué rango y cuántos eventos) antes de entregarla.
+     * Se publica solo en /api/v1/gov/auditoria.csv (config/routes.yaml), que es la que usa la pantalla de auditoría:
+     * la copia en /export no la usaba nadie y era una puerta más que vigilar.
      */
-    #[Route('/auditoria.csv', name: 'export_auditoria_csv', methods: ['GET'])]
     #[Autenticado(roles: Roles::LECTORES_AUDITORIA)]
     #[Limite('5/minute')]
     public function auditoria(Request $request): Response

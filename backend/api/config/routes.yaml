@@ -10,8 +10,8 @@
 controllers:
     resource: routing.controllers
 
-# La exportación de la bitácora también se publica en /gov: el administrador de
-# seguridad no tiene rol de inventario. Mismo controlador, mismos roles y límite.
+# La exportación de la bitácora se publica solo en /gov (el administrador de seguridad
+# no tiene rol de inventario); roles y límite son los atributos del método.
 gov_auditoria_csv:
     path: /api/v1/gov/auditoria.csv
     controller: App\Controller\ExportController::auditoria

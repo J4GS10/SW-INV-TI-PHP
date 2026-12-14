@@ -147,11 +147,12 @@ final class ArchivosTest extends PruebaApi
             .'ORDER BY "AUD_Fecha_Hora" DESC FETCH FIRST 1 ROWS ONLY'), true);
         self::assertSame(['idioma' => 'en', 'accion' => 'AUDIT_EXPORT'], ['idioma' => $detalle['idioma'], 'accion' => $detalle['accion']]);
 
-        $segunda = self::csv($this->archivo('GET', '/api/v1/export/auditoria.csv?limit=1&accion=AUDIT_EXPORT', token: $seguridad));
+        $segunda = self::csv($this->archivo('GET', '/api/v1/gov/auditoria.csv?limit=1&accion=AUDIT_EXPORT', token: $seguridad));
         self::assertSame('Exportación de la bitácora', $segunda[1][1], 'Acción traducida.');
         self::assertStringStartsWith('{"registros": ', $segunda[1][6], 'JSON con el formato del backend anterior.');
         self::assertSame(403, $this->archivo('GET', '/api/v1/gov/auditoria.csv')->getStatusCode(), 'ADMIN_TI no lee la bitácora.');
         self::assertSame(422, $this->archivo('GET', '/api/v1/gov/auditoria.csv?limit=50001', token: $seguridad)->getStatusCode());
+        self::assertSame(404, $this->archivo('GET', '/api/v1/export/auditoria.csv', token: $seguridad)->getStatusCode(), 'La copia en /export se retiró.');
     }
 
     // ================= /inventario =================
