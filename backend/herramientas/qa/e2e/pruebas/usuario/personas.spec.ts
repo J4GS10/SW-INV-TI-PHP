@@ -69,8 +69,7 @@ test('registrar un empleado y corregir sus datos', async () => {
 
 test('el correo de quien tiene cuenta no se cambia en Empleados, sino en Usuarios y accesos', async ({ browser }) => {
   const u = usuario('qa_cambio');
-  // La siembra pone el usuario como apellido («qa_cambio») y el formulario, con razón, no acepta el guion bajo:
-  // se le da un apellido de persona para que lo único en juego sea el correo.
+  // Un apellido único de esta corrida, para encontrarla en la lista sin depender de lo sembrado.
   const apellido = `Cambio${s}`;
   await ejecutar('UPDATE "INV_PERSONA" SET "PER_Primer_Apellido" = :a WHERE "PER_Persona" = (SELECT "PER_Persona" FROM "INV_USUARIO" WHERE "USU_Username" = :u)',
     { a: apellido, u: u.username });

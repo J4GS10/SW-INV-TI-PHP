@@ -119,10 +119,13 @@ foreach ($plan as $username => [$rol, $global, $susSedes, $metodo, $debeCambiar]
     $sedePersona = [] === $susSedes ? null : $sedes[$susSedes[0]];
     if (false === $id || null === $id) {
         $persona = Ident::nuevo();
+        // Un apellido como los de una persona (solo letras), para que la ficha se pueda editar en la interfaz:
+        // «qa_admin_ti_norte» → «AdminTiNorte». El usuario ya identifica la cuenta.
+        $apellido = implode('', array_map(static fn (string $p): string => ucfirst($p), \array_slice(explode('_', $username), 1)));
         $c->executeStatement(
             'INSERT INTO "INV_PERSONA" ("PER_Persona", "PER_Primer_Nombre", "PER_Primer_Apellido", "PER_Email_Corporativo", '
             .'"PER_Estado", "DEP_Departamento", "CAR_Cargo", "SED_Sede") VALUES (:id, :n, :a, :correo, 1, :dep, :car, :sede)',
-            ['id' => $persona, 'n' => 'QA', 'a' => $username, 'correo' => $correo, 'dep' => $departamento, 'car' => $cargo, 'sede' => $sedePersona],
+            ['id' => $persona, 'n' => 'QA', 'a' => $apellido, 'correo' => $correo, 'dep' => $departamento, 'car' => $cargo, 'sede' => $sedePersona],
         );
         $id = Ident::nuevo();
         $c->executeStatement(
