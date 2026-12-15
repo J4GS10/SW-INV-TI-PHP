@@ -307,20 +307,21 @@ final readonly class Mantenimientos
             $activo = $this->datos->activo($activoId) ?: null;
             // Un equipo compartido vuelve a su área («Instalado»).
             $instalado = null !== $activo && 1 === (int) $activo['ACT_Instalado'] && false === $custodia;
-            $final = false !== $custodia ? 'Asignado' : ($instalado ? 'Instalado' : 'En Bodega');
+            // Un equipo dado de baja mientras estaba en taller no "resucita": sigue de baja, y así lo dicen el kardex y el aviso.
+            $deBaja = null !== $activo && (int) $activo['EOP_Estado_Operativo'] === $this->estados->idDe(EstadosActivo::BAJA);
+            $final = $deBaja ? 'Baja' : (false !== $custodia ? 'Asignado' : ($instalado ? 'Instalado' : 'En Bodega'));
             $nuevo = false !== $custodia ? $this->estados->idDe(EstadosActivo::ASIGNADO)
                 : ($instalado ? $this->estados->idDe(EstadosActivo::INSTALADO) : $this->datos->estadoCuyoNombreContiene('bodega'));
             if (null === $nuevo) {
                 throw ErrorDominio::interno('SYSTEM_CONFIG_ERROR_MISSING_OPERATIONAL_STATE');
             }
-            // Un equipo dado de baja mientras estaba en taller no "resucita".
-            if (null !== $activo && (int) $activo['EOP_Estado_Operativo'] !== $this->estados->idDe(EstadosActivo::BAJA)) {
+            if (null !== $activo && !$deBaja) {
                 $this->datos->cambiarEstadoDeActivo($activoId, (int) $nuevo);
             }
             $sede = null === $activo || null === $activo['SED_Sede'] ? null : (int) $activo['SED_Sede'];
             // Reparado y sin custodio ni área de uso general: vuelve a la bodega de su sede (si no estaba ya en una).
             $area = null === $activo || null === $activo['ARE_Area_Ubicacion'] ? null : (int) $activo['ARE_Area_Ubicacion'];
-            if ('En Bodega' === $final && null !== $sede && (int) $activo['EOP_Estado_Operativo'] !== $this->estados->idDe(EstadosActivo::BAJA)) {
+            if ('En Bodega' === $final && null !== $sede) {
                 $bodega = $this->bodegas->alVolver($sede, $area, $usuario);
                 if ($bodega !== $area) {
                     $this->datos->ubicarActivo($activoId, $bodega);
@@ -334,7 +335,7 @@ final readonly class Mantenimientos
             $custodio = false === $custodia ? false : $this->consultas->correoDePersona((string) $custodia);
             $op = $this->operador->de($usuario);
             $contexto = ['codigo' => $activo['ACT_Codigo_Interno'] ?? '', 'costo' => "{$costo} {$moneda}", 'fecha' => Reloj::iso($fecha),
-                'estado_final' => false !== $custodia ? 'Asignado' : 'En Bodega'];
+                'estado_final' => $final];
             $this->transaccion->alConfirmar(fn () => $this->notificador->enviar('mantenimiento_cerrado', $contexto, [], responderA: $op['correo'], operador: $op['nombre'],
                 rolOperador: $op['rol'], afectados: false === $custodio || '' === $custodio ? [] : [$custodio]));
 

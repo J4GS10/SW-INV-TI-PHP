@@ -34,6 +34,7 @@ final readonly class TrazabilidadController
         private \App\Inventario\SalidaDePersona $salidas,
         private \App\Inventario\InstalacionEnArea $instalacionEnArea,
         private OperacionesLote $lote,
+        private \App\Inventario\CustodiaEntrePaises $entrePaises,
         private UsuarioActual $actual,
     ) {
     }
@@ -121,9 +122,10 @@ final readonly class TrazabilidadController
         if (null !== $d['MOV_Fecha_Prevista_Devolucion'] && $d['MOV_Fecha_Prevista_Devolucion'] < $this->calendario->hoy()) {
             $e->errorDeValor('MOV_Fecha_Prevista_Devolucion', 'La fecha prevista de devolución no puede estar en el pasado', $d['MOV_Fecha_Prevista_Devolucion']);
         }
+        $precio = $this->precioAcordado($e);
         $e->validar();
 
-        return new JsonResponse($this->movimientos->asignar($d, $this->usuario(), ClienteHttp::ip($request)), 201);
+        return new JsonResponse($this->entrePaises->asignar($d, $precio, $this->puedeAcordarPrecio(), $this->calendario->hoy(), $this->usuario(), ClienteHttp::ip($request)), 201);
     }
 
     #[Route('/devolucion', methods: ['POST'])]
@@ -156,9 +158,36 @@ final readonly class TrazabilidadController
         foreach ([Campo::entero('ARE_Area_Destino', true), Campo::texto('MOV_Observacion', max: 1000), ...self::camposMotivo()] as $c) {
             [, $d[$c->nombre]] = $e->campo($c, true);
         }
+        $precio = $this->precioAcordado($e);
         $e->validar();
 
-        return new JsonResponse($this->movimientos->transferir($d, $this->usuario(), ClienteHttp::ip($request)), 201);
+        return new JsonResponse($this->entrePaises->transferir($d, $precio, $this->puedeAcordarPrecio(), $this->calendario->hoy(), $this->usuario(), ClienteHttp::ip($request)), 201);
+    }
+
+    /**
+     * `transfer_price`: el precio que acordaron las sedes cuando el equipo pasa a otro país (`basis`, y `amount` y `currency`
+     * si es otro monto). Dentro del mismo país se ignora.
+     *
+     * @return array{basis: string, amount: ?string, currency: ?string}|null
+     */
+    private function precioAcordado(Entrada $e): ?array
+    {
+        $p = $e->objeto('transfer_price');
+        if (null === $p) {
+            return null;
+        }
+        [, $base] = $p->campo(new Campo('basis', opciones: \App\Accounting\Application\AssetTransfers::BASES, requerido: true), true);
+        [, $monto] = $p->campo(new Campo('amount', Campo::DECIMAL, max: 14, escala: 2, minimo: 0), false);
+        $moneda = $p->moneda('currency');
+        $e->absorber($p);
+
+        return null === $base ? null : ['basis' => (string) $base, 'amount' => null === $monto ? null : (string) $monto, 'currency' => $moneda];
+    }
+
+    /** Solo administración acuerda precios entre países: el técnico no ve montos. */
+    private function puedeAcordarPrecio(): bool
+    {
+        return \in_array($this->actual->usuario()->rol, Roles::ADMIN, true);
     }
 
     #[Route('/activo/{activo}/historial', methods: ['GET'])]

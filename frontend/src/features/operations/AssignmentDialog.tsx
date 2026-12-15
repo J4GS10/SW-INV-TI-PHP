@@ -38,6 +38,7 @@ import { Dialog } from '../../components/ui/Dialog';
 import { DateField } from '../../components/ui/DateField';
 import { useFilePreview } from '../../components/file-preview/file-preview-context';
 import { MovementEvidence } from './MovementEvidence';
+import { CrossCountryPrice, type CrossCountryState } from './CrossCountryPrice';
 interface Props {
     open: boolean;
     onClose: (refresh?: boolean) => void;
@@ -107,6 +108,8 @@ export const AssignmentDialog = ({ open, onClose, activoInicial }: Props) => {
     const [tiposActivo, setTiposActivo] = useState<TipoActivo[]>([]);
     const [loadingData, setLoadingData] = useState(false);
     const [submitting, setSubmitting] = useState(false);
+    // Otro país: el equipo cambia de dueño y lleva el precio que acordaron las sedes.
+    const [crossCountry, setCrossCountry] = useState<CrossCountryState>({ crosses: false, price: {} });
     // --- NUEVA LÓGICA: Watch para el filtro de categoría ---
     const selectedCategory = watch('categoria');
     // --- SUGERENCIAS RELACIONALES (prellenan sin pisar lo que elija el usuario) ---
@@ -268,6 +271,11 @@ export const AssignmentDialog = ({ open, onClose, activoInicial }: Props) => {
             enqueueSnackbar(t('operations.dialog.loan_date_required'), { variant: 'warning' });
             return;
         }
+        if (crossCountry.crosses && !crossCountry.price?.basis) {
+            enqueueSnackbar(t('operations.cross_country.price_required'), { variant: 'warning' });
+            return;
+        }
+        const transfer_price = crossCountry.crosses && crossCountry.price?.basis ? { ...crossCountry.price, basis: crossCountry.price.basis } : undefined;
         setSubmitting(true);
         try {
             let mov: Movimiento;
@@ -276,6 +284,7 @@ export const AssignmentDialog = ({ open, onClose, activoInicial }: Props) => {
                     ACT_Activo: data.activo.ACT_Activo,
                     PER_Persona_Destino: data.persona.PER_Persona,
                     ARE_Area_Destino: data.area.ARE_Area,
+                    transfer_price,
                     MOV_Observacion: data.motivo_detalle.trim() || undefined,
                     MMO_Motivo: data.motivo?.id ?? null,
                     MOV_Motivo_Detalle: data.motivo_detalle.trim() || null,
@@ -285,6 +294,7 @@ export const AssignmentDialog = ({ open, onClose, activoInicial }: Props) => {
                     ACT_Activo: data.activo.ACT_Activo,
                     PER_Persona: data.persona.PER_Persona,
                     ARE_Area: data.area.ARE_Area,
+                    transfer_price,
                     TMO_Tipo_Movimiento: data.tipo_movimiento.TMO_Tipo_Movimiento,
                     MOV_Observacion: data.motivo_detalle.trim() || undefined,
                     // Vacío: el equipo conserva su hostname (asignar no lo borra).
@@ -434,6 +444,10 @@ export const AssignmentDialog = ({ open, onClose, activoInicial }: Props) => {
                 <SuggestionHint hint={typeHint}/>
                 </Box>
               </Box>
+              {selectedAsset && (
+                <CrossCountryPrice asset={selectedAsset.ACT_Activo} code={selectedAsset.ACT_Codigo_Interno} from={selectedAsset.SED_Sede}
+                  to={watch('area')?.SED_Sede} onChange={setCrossCountry}/>
+              )}
               </Box>
               </SectionCard>
 
@@ -456,7 +470,7 @@ export const AssignmentDialog = ({ open, onClose, activoInicial }: Props) => {
           <Button onClick={() => onClose()} color="inherit">
             {t('common.cancel')}
           </Button>
-          <Button type="submit" variant="contained" disabled={submitting || loadingData}>
+          <Button type="submit" variant="contained" disabled={submitting || loadingData || (crossCountry.crosses && !crossCountry.price?.basis)}>
             {submitting ? <CircularProgress size={24}/> : t('common.save')}
           </Button>
         </DialogActions>

@@ -141,14 +141,15 @@ final readonly class Movimientos
      * Abre una custodia (asignación o préstamo). El bloqueo de la custodia
      * vigente y un índice único impiden dos custodias abiertas del mismo activo.
      *
-     * @param array<string, mixed> $d MovimientoCreate (ids en hex)
+     * @param array<string, mixed>                                         $d      MovimientoCreate (ids en hex)
+     * @param array{basis: string, amount: string, currency: string}|null $precio el que acordaron las sedes si el activo pasa a otro país
      *
      * @return array<string, mixed> MovimientoResponse
      */
-    public function asignar(array $d, string $usuario, ?string $ip): array
+    public function asignar(array $d, string $usuario, ?string $ip, ?array $precio = null): array
     {
         // Si choca el índice único es que otra custodia del mismo activo se abrió a la vez.
-        return $this->transaccion->ejecutarUnica(function () use ($d, $usuario, $ip): array {
+        return $this->transaccion->ejecutarUnica(function () use ($d, $usuario, $ip, $precio): array {
             $activo = $this->custodia->activo($d['ACT_Activo']) ?? throw ErrorDominio::noEncontrado('ASSET_NOT_FOUND');
             // Una impresora o un switch se instalan en un área, no se asignan a una persona.
             $this->reglas->exigirAsignableAPersona($activo);
@@ -185,12 +186,13 @@ final readonly class Movimientos
                 throw ErrorDominio::invalido('ASSET_NOT_AVAILABLE_FOR_ASSIGNMENT');
             }
             $d = [...$d, ...$this->custodia->conMotivo($d, TiposMovimiento::PRESTAMO === $tipo ? 'PRESTAMO' : 'ASIGNACION')];
-            $this->custodia->ubicarEnSede($activo, $persona, $sede, $usuario, $ip);
+            $this->custodia->ubicarEnSede($activo, $persona, $sede, $usuario, $ip, null !== $precio);
             $mov = $this->insertarMovimiento($d, $usuario);
             $this->activos->actualizar($d['ACT_Activo'], ['ARE_Area_Ubicacion' => $d['ARE_Area']]);
             $this->kardex->registrar(TiposMovimiento::PRESTAMO === $tipo ? 'PRESTAMO' : 'ASIGNACION', activo: $activo, usuario: $usuario,
                 destino: ['persona' => $d['PER_Persona'], 'area' => (int) $d['ARE_Area'], 'sede' => $sede], documento: ['MOVIMIENTO', Ident::aTexto($mov)],
-                motivo: ($d['MOV_Motivo'] ?? null) ?: ($d['MOV_Observacion'] ?? null), detalle: ['devolucion_prevista' => $d['MOV_Fecha_Prevista_Devolucion']]);
+                motivo: ($d['MOV_Motivo'] ?? null) ?: ($d['MOV_Observacion'] ?? null), costo: $precio['amount'] ?? null, moneda: $precio['currency'] ?? null,
+                detalle: ['devolucion_prevista' => $d['MOV_Fecha_Prevista_Devolucion'], ...(null === $precio ? [] : ['precio_base' => $precio['basis']])]);
             $asignado = $this->custodia->idEstado(EstadosActivo::ASIGNADO);
             if ($asignado !== (int) $activo['EOP_Estado_Operativo']) {
                 $this->activos->actualizar($d['ACT_Activo'], ['EOP_Estado_Operativo' => $asignado]);
@@ -269,7 +271,10 @@ final readonly class Movimientos
                 if (!$this->custodia->existeArea((int) $destino)) {
                     throw ErrorDominio::noEncontrado('AREA_NOT_FOUND');
                 }
-                $this->custodia->sedeDeDestino((int) $destino);
+                // Lo devuelto se queda en su sede: pasar a otra es una transferencia, con su rastro (y su precio si es otro país).
+                if (null !== $activo['SED_Sede'] && $this->custodia->sedeDeDestino((int) $destino) !== (int) $activo['SED_Sede']) {
+                    throw ErrorDominio::invalido('AREA_NOT_IN_SEDE');
+                }
             }
             // Ningún equipo queda sin ubicación: lo devuelto vuelve a una bodega de su sede (la elegida o la de la sede).
             // En reparación sigue donde lo repara el técnico: el área elegida, o la bodega si no se eligió.
@@ -371,7 +376,7 @@ final readonly class Movimientos
                 throw ErrorDominio::conflicto('MOVEMENT_ALREADY_CLOSED');
             }
             $sedeOrigen = null === $activo['SED_Sede'] ? null : (int) $activo['SED_Sede'];
-            $this->custodia->ubicarEnSede($activo, $persona, $sede, $usuario, $ip);
+            $this->custodia->ubicarEnSede($activo, $persona, $sede, $usuario, $ip, null !== $precio);
             $mov = $this->insertarMovimiento(['ACT_Activo' => $d['ACT_Activo'], 'PER_Persona' => $d['PER_Persona_Destino'], 'ARE_Area' => (int) $d['ARE_Area_Destino'],
                 'TMO_Tipo_Movimiento' => $tipo, 'MOV_Observacion' => ($d['MOV_Observacion'] ?? null) ?: 'Transferencia de custodia', ...$motivo], $usuario);
             $this->activos->actualizar($d['ACT_Activo'], ['ARE_Area_Ubicacion' => (int) $d['ARE_Area_Destino'], 'EOP_Estado_Operativo' => $this->custodia->idEstado(EstadosActivo::ASIGNADO)]);

@@ -17,7 +17,7 @@ interface Props {
   onChange: (price: TransferPrice) => void;
 }
 
-/** The agreed price of a transferred asset: its book value or its cost as the books say today, or another amount. */
+/** The agreed price of a transferred asset: its book value or its cost as the books say today, another amount, or no charge (a gift). */
 export const TransferPriceField = ({ asset, code, alreadyThere, onChange }: Props) => {
   const { t, i18n } = useTranslation();
   const [value, setValue] = useState<AssetValuationResult | null>(null);
@@ -42,7 +42,9 @@ export const TransferPriceField = ({ asset, code, alreadyThere, onChange }: Prop
   useEffect(() => {
     if (free) onChange({});
     else if (basis === '' || (basis === 'OTHER' && (amount === '' || !(Number(amount) >= 0)))) onChange(null);
-    else onChange(basis === 'OTHER' ? { basis, amount, currency } : { basis });
+    else if (basis === 'OTHER') onChange({ basis, amount, currency });
+    // No charge: zero in the currency of the books, or in the one chosen when the asset has no cost.
+    else onChange(basis === 'NO_CHARGE' ? { basis, currency } : { basis });
     // `onChange` is a new function on every render of the dialog: only what the person chose matters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [free, basis, amount, currency]);
@@ -59,6 +61,7 @@ export const TransferPriceField = ({ asset, code, alreadyThere, onChange }: Prop
         {total && <MenuItem value="BOOK_VALUE">{`${t('accounting.transfers.basis.BOOK_VALUE')}: ${money(total.book_value)}`}</MenuItem>}
         {total && <MenuItem value="COST">{`${t('accounting.transfers.basis.COST')}: ${money(total.acquisition_cost)}`}</MenuItem>}
         <MenuItem value="OTHER">{t('accounting.transfers.basis.OTHER')}</MenuItem>
+        <MenuItem value="NO_CHARGE">{t('accounting.transfers.basis.NO_CHARGE')}</MenuItem>
       </TextField>
       {basis === 'OTHER' && <MoneyField required fullWidth size="small" label={t('country_change.price_amount', { code })} value={amount} onChange={setAmount}
         currency={currency} onCurrencyChange={setCurrency}/>}

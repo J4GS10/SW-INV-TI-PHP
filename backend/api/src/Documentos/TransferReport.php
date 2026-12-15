@@ -19,17 +19,17 @@ final readonly class TransferReport
         'es' => ['title' => 'Informe para el traslado de activos', 'as_of' => 'Valores al', 'serial' => 'Serie', 'site' => 'Sede dueña', 'acquired' => 'Compra', 'asset' => 'Activo',
             'cost' => 'Costo de compra', 'monthly' => 'Depreciación mensual', 'accumulated' => 'Depreciación acumulada', 'book' => 'Valor neto', 'total' => 'Total',
             'custodians' => 'Custodios', 'person' => 'Persona', 'area' => 'Área', 'from' => 'Desde', 'to' => 'Hasta', 'current' => 'Actual', 'none' => 'No ha tenido custodios.',
-            'no_cost' => 'Sin costo registrado', 'price' => 'Precio acordado', 'other' => 'Otro monto', 'gives' => 'Sede que entrega', 'receives' => 'Sede que recibe', 'file' => 'Informe_traslado',
+            'no_cost' => 'Sin costo registrado', 'price' => 'Precio acordado', 'other' => 'Otro monto', 'no_charge' => 'Sin cargo (donación)', 'gives' => 'Sede que entrega', 'receives' => 'Sede que recibe', 'file' => 'Informe_traslado',
             'previous' => 'Traslados anteriores', 'date' => 'Fecha', 'basis' => 'Base'],
         'en' => ['title' => 'Asset transfer report', 'as_of' => 'Values as of', 'serial' => 'Serial', 'site' => 'Owning site', 'acquired' => 'Purchased', 'asset' => 'Asset',
             'cost' => 'Purchase cost', 'monthly' => 'Monthly depreciation', 'accumulated' => 'Accumulated depreciation', 'book' => 'Net book value', 'total' => 'Total',
             'custodians' => 'Custodians', 'person' => 'Person', 'area' => 'Area', 'from' => 'From', 'to' => 'To', 'current' => 'Current', 'none' => 'It has had no custodians.',
-            'no_cost' => 'No cost recorded', 'price' => 'Agreed price', 'other' => 'Other amount', 'gives' => 'Handing-over site', 'receives' => 'Receiving site', 'file' => 'Transfer_report',
+            'no_cost' => 'No cost recorded', 'price' => 'Agreed price', 'other' => 'Other amount', 'no_charge' => 'No charge (gift)', 'gives' => 'Handing-over site', 'receives' => 'Receiving site', 'file' => 'Transfer_report',
             'previous' => 'Previous transfers', 'date' => 'Date', 'basis' => 'Basis'],
         'it' => ['title' => 'Rapporto per il trasferimento di beni', 'as_of' => 'Valori al', 'serial' => 'Seriale', 'site' => 'Sede proprietaria', 'acquired' => 'Acquisto', 'asset' => 'Bene',
             'cost' => "Costo d'acquisto", 'monthly' => 'Ammortamento mensile', 'accumulated' => 'Ammortamento accumulato', 'book' => 'Valore netto', 'total' => 'Totale',
             'custodians' => 'Custodi', 'person' => 'Persona', 'area' => 'Area', 'from' => 'Dal', 'to' => 'Al', 'current' => 'Attuale', 'none' => 'Non ha avuto custodi.',
-            'no_cost' => 'Nessun costo registrato', 'price' => 'Prezzo concordato', 'other' => 'Altro importo', 'gives' => 'Sede che consegna', 'receives' => 'Sede che riceve', 'file' => 'Rapporto_trasferimento',
+            'no_cost' => 'Nessun costo registrato', 'price' => 'Prezzo concordato', 'other' => 'Altro importo', 'no_charge' => 'Senza addebito (donazione)', 'gives' => 'Sede che consegna', 'receives' => 'Sede che riceve', 'file' => 'Rapporto_trasferimento',
             'previous' => 'Trasferimenti precedenti', 'date' => 'Data', 'basis' => 'Base'],
     ];
     private const string STYLES = '
@@ -109,7 +109,7 @@ final readonly class TransferReport
     /** @param array<string, string> $t */
     private function previous(string $asset, array $t, Idioma $language): string
     {
-        $bases = [AssetTransfers::BOOK_VALUE => $t['book'], AssetTransfers::COST => $t['cost'], AssetTransfers::OTHER => $t['other']];
+        $bases = [AssetTransfers::BOOK_VALUE => $t['book'], AssetTransfers::COST => $t['cost'], AssetTransfers::OTHER => $t['other'], AssetTransfers::NO_CHARGE => $t['no_charge']];
         $rows = '';
         foreach ($this->transfers->history($asset) as $x) {
             $rows .= '<tr>'.implode('', array_map(static fn (string $v): string => '<td>'.Pdf::e($v).'</td>', [(string) $x['agreed_on'], (string) $x['from_site'],

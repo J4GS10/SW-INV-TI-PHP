@@ -1064,7 +1064,12 @@
             "download_acta": "Descargar acta de entrega",
             "undone": "Se deshizo el movimiento: el equipo volvió a donde estaba (motivo «Revertido»)."
         },
-        "select_movement": "Seleccionar el movimiento de {{code}}"
+        "select_movement": "Seleccionar el movimiento de {{code}}",
+        "cross_country": {
+            "help": "El área es de una sede de otro país: el equipo cambia de dueño. Elija el precio que acordaron las sedes; queda en el historial del equipo y en su valor contable.",
+            "admin_only": "El área es de una sede de otro país: el equipo cambia de dueño y lleva un precio acordado entre las sedes. Lo registra administración de TI.",
+            "price_required": "Elija el precio acordado entre las sedes."
+        }
     },
     "software": {
         "sections": {
@@ -2071,7 +2076,8 @@
             "count_one": "{{count}} equipo en la lista",
             "count_other": "{{count}} equipos en la lista",
             "clear": "Vaciar",
-            "empty": "Escanee o escriba códigos para armar la lista."
+            "empty": "Escanee o escriba códigos para armar la lista.",
+            "not_handed": "{{count}} equipo(s) no se entregan a una persona (uso general, insumo o componente) y quedaron fuera."
         },
         "subtitle_scanner": "Escanee el QR de un equipo para ver quién lo tiene, su software y su historial. Cada cambio pide su código de operador."
     },
@@ -2603,7 +2609,8 @@
         "STORAGE_READ_FAILED": "No se pudo leer el archivo. Intente de nuevo en unos minutos.",
         "STORAGE_DELETE_FAILED": "No se pudo eliminar el archivo. Intente de nuevo en unos minutos.",
         "PURCHASE_DATE_IN_FUTURE": "La fecha de compra no puede ser futura.",
-        "INACTIVE_PEOPLE_SEARCH_REQUIRES_ADMIN": "Solo un administrador de TI puede buscar personas inactivas."
+        "INACTIVE_PEOPLE_SEARCH_REQUIRES_ADMIN": "Solo un administrador de TI puede buscar personas inactivas.",
+        "CROSS_COUNTRY_NEEDS_AGREED_PRICE": "El equipo pasaría a una sede de otro país. Ese traslado lo registra administración de TI con el precio que acordaron las sedes, al asignarlo, transferirlo o en el cambio de país de la persona."
     },
     "catalog": {
         "states": {
@@ -3141,7 +3148,9 @@
             "export": "Exportar CSV",
             "count_one": "{{count}} registro",
             "count_other": "{{count}} registros"
-        }
+        },
+        "without_cost_one": "{{count}} sin costo registrado: no suma al valor.",
+        "without_cost_other": "{{count}} sin costo registrado: no suman al valor."
     },
     "inventory_count": {
         "title": "Toma de inventario físico",
@@ -3212,7 +3221,8 @@
         "closed_ok": "Toma cerrada. El resultado quedó en el historial.",
         "final_summary": "Esperados: {{expected}} · Encontrados: {{found}} · Faltantes: {{missing}} · En otra ubicación: {{other}} · No registrados: {{unknown}}",
         "download_report": "Descargar reporte",
-        "tab_counts": "Tomas"
+        "tab_counts": "Tomas",
+        "more_in_report": "Se muestran {{shown}} de {{total}}. El reporte de la toma trae todos."
     },
     "returns": {
         "title": "Devolver {{code}}",
@@ -3278,8 +3288,8 @@
         "title_batch_other": "Solicitar baja de {{count}} equipos",
         "requested_batch_one": "Se solicitó la baja de {{count}} equipo; queda pendiente de aprobación.",
         "requested_batch_other": "Se solicitó la baja de {{count}} equipos; quedan pendientes de aprobación.",
-        "failed_batch": "No se pudo solicitar la baja de: {{list}}.",
-        "remove_components_batch": "Retirar los componentes instalados, si los tienen"
+        "remove_components_batch": "Retirar los componentes instalados, si los tienen",
+        "failed_batch_title": "Estos equipos no se pudieron dar de baja ({{count}}):"
     },
     "components": {
         "tab": "Componentes",
@@ -4768,7 +4778,8 @@
             "basis": {
                 "BOOK_VALUE": "Valor neto",
                 "COST": "Costo de compra",
-                "OTHER": "Otro monto"
+                "OTHER": "Otro monto",
+                "NO_CHARGE": "Sin cargo (donación)"
             }
         }
     },

@@ -52,7 +52,7 @@ const lugar = (...partes: Array<string | null | undefined>) => partes.filter(Boo
 export const TrazabilidadPage = () => {
   const { t, i18n } = useTranslation();
   const { enqueueSnackbar } = useSnackbar();
-  const { canExport, canVerifyKardex, canSeePeople } = usePermissions();
+  const { canExport, canVerifyKardex, canSeePeople, canSeeCosts } = usePermissions();
   const [verificacion, setVerificacion] = useState<VerificacionKardex | null>(null);
   const [verificando, setVerificando] = useState(false);
   const verificar = async () => {
@@ -303,6 +303,9 @@ export const TrazabilidadPage = () => {
                     {t('traceability.units_count', { count: r.cantidad })}
                     {r.valor_por_moneda && Object.keys(r.valor_por_moneda).length > 0 && ` · ${formatMoneyTotals(r.valor_por_moneda, i18n.language)}`}
                   </Typography>
+                  {canSeeCosts && !!r.sin_costo && (
+                    <Typography variant="caption" color="warning.main">{t('traceability.without_cost', { count: r.sin_costo })}</Typography>
+                  )}
                 </CardContent>
               </Card>
             </Grid>

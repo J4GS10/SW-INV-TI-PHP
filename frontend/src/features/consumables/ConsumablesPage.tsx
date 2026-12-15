@@ -139,12 +139,12 @@ export const ConsumablesPage = () => {
             <TableCell align="right">
               {canOperate && (<>
               <Tooltip title={t('consumables.entry_title') as string}>
-                <IconButton aria-label={t('consumables.entry_title') as string} size="small" sx={{ color: 'success.main' }} onClick={() => { setStockTarget(c); setStockModo('entrada'); }}>
+                <IconButton aria-label={`${t('consumables.entry_title')}: ${c.CON_Nombre}`} size="small" sx={{ color: 'success.main' }} onClick={() => { setStockTarget(c); setStockModo('entrada'); }}>
                   <ArrowUpwardIcon fontSize="small"/>
                 </IconButton>
               </Tooltip>
               <Tooltip title={t('consumables.exit_title') as string}>
-                <IconButton aria-label={t('consumables.exit_title') as string} size="small" sx={{ color: 'warning.main' }} onClick={() => { setStockTarget(c); setStockModo('salida'); }}>
+                <IconButton aria-label={`${t('consumables.exit_title')}: ${c.CON_Nombre}`} size="small" sx={{ color: 'warning.main' }} onClick={() => { setStockTarget(c); setStockModo('salida'); }}>
                   <ArrowDownwardIcon fontSize="small"/>
                 </IconButton>
               </Tooltip>
@@ -156,23 +156,23 @@ export const ConsumablesPage = () => {
                 </IconButton>
               </Tooltip>)}
               <Tooltip title={t('consumables.history') as string}>
-                <IconButton aria-label={t('consumables.history') as string} size="small" sx={{ color: 'text.secondary' }} onClick={() => setHistTarget(c)}>
+                <IconButton aria-label={`${t('consumables.history')}: ${c.CON_Nombre}`} size="small" sx={{ color: 'text.secondary' }} onClick={() => setHistTarget(c)}>
                   <HistoryIcon fontSize="small"/>
                 </IconButton>
               </Tooltip>
               {canAdminInventory && (<>
               <Tooltip title={t('consumables.adjust_title')}>
-                <IconButton aria-label={t('consumables.adjust_title')} size="small" sx={{ color: 'info.main' }} onClick={() => { setStockTarget(c); setStockModo('ajuste'); }}>
+                <IconButton aria-label={`${t('consumables.adjust_title')}: ${c.CON_Nombre}`} size="small" sx={{ color: 'info.main' }} onClick={() => { setStockTarget(c); setStockModo('ajuste'); }}>
                   <TuneIcon fontSize="small"/>
                 </IconButton>
               </Tooltip>
               <Tooltip title={t('common.edit')}>
-                <IconButton aria-label={t('common.edit')} size="small" sx={{ color: 'primary.main' }} onClick={() => { setToEdit(c); setDialogOpen(true); }}>
+                <IconButton aria-label={`${t('common.edit')}: ${c.CON_Nombre}`} size="small" sx={{ color: 'primary.main' }} onClick={() => { setToEdit(c); setDialogOpen(true); }}>
                   <EditIcon fontSize="small"/>
                 </IconButton>
               </Tooltip>
               <Tooltip title={t('common.delete')}>
-                <IconButton aria-label={t('common.delete')} size="small" sx={{ color: 'error.main' }} onClick={() => handleDelete(c)}>
+                <IconButton aria-label={`${t('common.delete')}: ${c.CON_Nombre}`} size="small" sx={{ color: 'error.main' }} onClick={() => handleDelete(c)}>
                   <DeleteIcon fontSize="small"/>
                 </IconButton>
               </Tooltip>

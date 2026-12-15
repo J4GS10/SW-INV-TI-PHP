@@ -109,7 +109,9 @@ export interface CustodiaItem {
 
 export interface ResumenEntradasSalidas {
   por_tipo: Array<{ tipo: TipoEvento; clase: 'ENTRADA' | 'SALIDA'; eventos: number; cantidad: number;
-    valor_por_moneda?: Record<string, number> }>;
+    valor_por_moneda?: Record<string, number>;
+    /** Events without a cost: they add nothing to the value. */
+    sin_costo?: number }>;
 }
 
 export type SeveridadAtencion = 'alta' | 'media' | 'baja';

@@ -43,6 +43,8 @@ export const BajaDialog = ({ open, activo, activos, lostOnly = false, onClose }:
   const destino = destinoItem?.codigo ?? '';
   const [fecha, setFecha] = useState(hoyLocal());
   const [documento, setDocumento] = useState('');
+  // Lote con fallas: cada equipo que no se pudo dar de baja, con su motivo, hasta que la persona cierre.
+  const [fallasLote, setFallasLote] = useState<{ hechos: number; fallas: { codigo: string; motivo: string }[] } | null>(null);
   const [observacion, setObservacion] = useState('');
   const [componentes, setComponentes] = useState<number | null>(null);
   const [retirar, setRetirar] = useState(false);
@@ -57,6 +59,7 @@ export const BajaDialog = ({ open, activo, activos, lostOnly = false, onClose }:
     setObservacion('');
     setComponentes(null);
     setRetirar(false);
+    setFallasLote(null);
   }, [open]);
 
   // Destino según el motivo, solo cuando no deja dudas (pérdida o robo: no recuperado).
@@ -80,24 +83,22 @@ export const BajaDialog = ({ open, activo, activos, lostOnly = false, onClose }:
   const confirmarLote = async (lista: ActivoRef[]) => {
     if (!motivo || !destino) return;
     setEnviando(true);
-    const fallidos: string[] = [];
+    const fallidos: { codigo: string; motivo: string }[] = [];
     for (const a of lista) {
       try {
         await inventarioService.darDeBaja(a.ACT_Activo, {
           motivo, destino, fecha, documento: documento.trim() || undefined,
           observacion: observacion.trim() || undefined, retirar_componentes: retirar,
         });
-      } catch {
-        fallidos.push(a.ACT_Codigo_Interno);
+      } catch (err) {
+        fallidos.push({ codigo: a.ACT_Codigo_Interno, motivo: getApiErrorMessage(err, t('common.error_save')) });
       }
     }
     setEnviando(false);
     const hechos = lista.length - fallidos.length;
     if (hechos) enqueueSnackbar(t('decommission.requested_batch', { count: hechos }), { variant: 'success' });
-    if (fallidos.length) {
-      enqueueSnackbar(t('decommission.failed_batch', { list: fallidos.join(', ') }), { variant: 'warning', autoHideDuration: 10000 });
-    }
-    onClose(hechos > 0);
+    if (fallidos.length) setFallasLote({ hechos, fallas: fallidos });
+    else onClose(hechos > 0);
   };
 
   const confirmar = async () => {
@@ -126,8 +127,21 @@ export const BajaDialog = ({ open, activo, activos, lostOnly = false, onClose }:
   };
 
   return (
-    <Dialog open={open} onClose={() => onClose(false)} maxWidth="sm" fullWidth>
+    <Dialog open={open} onClose={() => onClose(!!fallasLote?.hechos)} maxWidth="sm" fullWidth>
       <DialogTitle>{lote ? t('decommission.title_batch', { count: lote.length }) : lostOnly ? t('decommission.lost_title', { code: activo?.ACT_Codigo_Interno ?? '' }) : t('decommission.title', { code: activo?.ACT_Codigo_Interno ?? '' })}</DialogTitle>
+      {fallasLote ? (<>
+        <DialogContent>
+          <Alert severity="warning">
+            {t('decommission.failed_batch_title', { count: fallasLote.fallas.length })}
+            <Box component="ul" sx={{ m: 0, mt: 1, pl: 2.5 }}>
+              {fallasLote.fallas.map((f) => <li key={f.codigo}><strong>{f.codigo}</strong>: {f.motivo}</li>)}
+            </Box>
+          </Alert>
+        </DialogContent>
+        <DialogActions sx={{ p: 3 }}>
+          <Button variant="contained" onClick={() => onClose(fallasLote.hechos > 0)}>{t('common.close')}</Button>
+        </DialogActions>
+      </>) : (<>
       <DialogContent>
         <Stack spacing={2} sx={{ mt: 1 }}>
           <Alert severity="warning">{t('decommission.warning')}</Alert>
@@ -173,6 +187,7 @@ export const BajaDialog = ({ open, activo, activos, lostOnly = false, onClose }:
           {enviando ? <CircularProgress size={22} /> : t('decommission.request')}
         </Button>
       </DialogActions>
+      </>)}
     </Dialog>
   );
 };

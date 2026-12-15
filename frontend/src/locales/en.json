@@ -1064,7 +1064,12 @@
             "download_acta": "Download handover record",
             "undone": "The movement was undone: the equipment went back to where it was (reason “Reverted”)."
         },
-        "select_movement": "Select the movement of {{code}}"
+        "select_movement": "Select the movement of {{code}}",
+        "cross_country": {
+            "help": "The area belongs to a site in another country: the asset changes owner. Choose the price the sites agreed; it stays in the asset history and its book value.",
+            "admin_only": "The area belongs to a site in another country: the asset changes owner and needs a price agreed between the sites. IT administration records it.",
+            "price_required": "Choose the price agreed between the sites."
+        }
     },
     "software": {
         "sections": {
@@ -2071,7 +2076,8 @@
             "count_one": "{{count}} item on the list",
             "count_other": "{{count}} items on the list",
             "clear": "Clear",
-            "empty": "Scan or type codes to build the list."
+            "empty": "Scan or type codes to build the list.",
+            "not_handed": "{{count}} asset(s) are not handed to a person (shared use, supply or component) and were left out."
         },
         "subtitle_scanner": "Scan a device QR to see who has it, its software and its history. Every change asks for your operator code."
     },
@@ -2603,7 +2609,8 @@
         "STORAGE_READ_FAILED": "The file could not be read. Try again in a few minutes.",
         "STORAGE_DELETE_FAILED": "The file could not be deleted. Try again in a few minutes.",
         "PURCHASE_DATE_IN_FUTURE": "The purchase date cannot be in the future.",
-        "INACTIVE_PEOPLE_SEARCH_REQUIRES_ADMIN": "Only an IT administrator can search inactive people."
+        "INACTIVE_PEOPLE_SEARCH_REQUIRES_ADMIN": "Only an IT administrator can search inactive people.",
+        "CROSS_COUNTRY_NEEDS_AGREED_PRICE": "The asset would move to a site in another country. IT administration records that transfer with the price the sites agreed, when assigning or transferring it, or in the person's country change."
     },
     "catalog": {
         "states": {
@@ -3141,7 +3148,9 @@
             "export": "Export CSV",
             "count_one": "{{count}} record",
             "count_other": "{{count}} records"
-        }
+        },
+        "without_cost_one": "{{count}} without a recorded cost: not included in the value.",
+        "without_cost_other": "{{count}} without a recorded cost: not included in the value."
     },
     "inventory_count": {
         "title": "Physical inventory count",
@@ -3212,7 +3221,8 @@
         "closed_ok": "Count closed. The result was saved to the history.",
         "final_summary": "Expected: {{expected}} · Found: {{found}} · Missing: {{missing}} · In another location: {{other}} · Not registered: {{unknown}}",
         "download_report": "Download report",
-        "tab_counts": "Counts"
+        "tab_counts": "Counts",
+        "more_in_report": "Showing {{shown}} of {{total}}. The count report has all of them."
     },
     "returns": {
         "title": "Return {{code}}",
@@ -3278,8 +3288,8 @@
         "title_batch_other": "Request decommission of {{count}} items",
         "requested_batch_one": "Decommission was requested for {{count}} item; it is pending approval.",
         "requested_batch_other": "Decommission was requested for {{count}} items; they are pending approval.",
-        "failed_batch": "Decommission could not be requested for: {{list}}.",
-        "remove_components_batch": "Remove installed components, if any"
+        "remove_components_batch": "Remove installed components, if any",
+        "failed_batch_title": "These assets could not be decommissioned ({{count}}):"
     },
     "components": {
         "tab": "Components",
@@ -4768,7 +4778,8 @@
             "basis": {
                 "BOOK_VALUE": "Book value",
                 "COST": "Purchase cost",
-                "OTHER": "Another amount"
+                "OTHER": "Another amount",
+                "NO_CHARGE": "No charge (gift)"
             }
         }
     },

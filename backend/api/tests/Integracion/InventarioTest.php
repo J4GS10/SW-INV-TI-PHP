@@ -76,6 +76,10 @@ final class InventarioTest extends PruebaApi
         self::assertSame([], $this->ok(200, 'GET', '/api/v1/inventario/custodia?sede_id='.$this->sede.'&fecha=2020-01-01'), 'A una fecha anterior no tenía custodia.');
         $es = $this->ok(200, 'GET', '/api/v1/inventario/entradas-salidas?sede_id='.$this->sede);
         self::assertSame(['ALTA', 'ENTRADA', 1], [$es['por_tipo'][0]['tipo'], $es['por_tipo'][0]['clase'], $es['por_tipo'][0]['eventos']]);
+        self::assertSame(0, $es['por_tipo'][0]['sin_costo'], 'Con costo, suma al valor.');
+        $this->activo(['ACT_Costo' => null]);
+        $sinCosto = $this->ok(200, 'GET', '/api/v1/inventario/entradas-salidas?sede_id='.$this->sede)['por_tipo'][0];
+        self::assertSame([2, 1], [$sinCosto['eventos'], $sinCosto['sin_costo']], 'Lo que entró sin costo se cuenta aparte.');
         self::assertArrayHasKey('movimientos', $this->ok(200, 'GET', '/api/v1/inventario/resumen-motivos?sede_id='.$this->sede));
     }
 

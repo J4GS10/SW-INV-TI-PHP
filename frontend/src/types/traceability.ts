@@ -37,6 +37,8 @@ export interface Movimiento {
 
 // DTO para Crear
 export interface MovimientoCreate {
+  /** Only when the destination is in another country. */
+  transfer_price?: TransferPriceInput;
   ACT_Activo: string;
   PER_Persona: string;
   ARE_Area: number;
@@ -51,7 +53,16 @@ export interface MovimientoCreate {
   MOV_Motivo_Detalle?: string | null;
 }
 
+/** Price the sites agreed when the asset goes to another country (`amount` and `currency` only for another amount). */
+export interface TransferPriceInput {
+  basis: 'BOOK_VALUE' | 'COST' | 'OTHER' | 'NO_CHARGE';
+  amount?: string;
+  currency?: string;
+}
+
 export interface TransferenciaCreate {
+  /** Only when the destination is in another country. */
+  transfer_price?: TransferPriceInput;
   ACT_Activo: string;
   PER_Persona_Destino: string;
   ARE_Area_Destino: number;

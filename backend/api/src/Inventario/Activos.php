@@ -41,6 +41,7 @@ final readonly class Activos
         private \App\Catalogo\SpecificationRules $specificationRules,
         private Bodegas $bodegas,
         private MesesCerrados $meses,
+        private ReglasCustodia $custodia,
     ) {
     }
 
@@ -466,6 +467,10 @@ final readonly class Activos
                 }
                 if (null !== $actual['ACT_Activo_Padre']) {
                     throw ErrorDominio::invalido('COMPONENT_FOLLOWS_ITS_ASSET');
+                }
+                // A otro país solo pasa con el precio que acordaron las sedes: al asignarlo o transferirlo, o en el cambio de país.
+                if (null !== $cambios['SED_Sede'] && $this->custodia->cambiaDePais($sedeAntes, $cambios['SED_Sede'])) {
+                    throw ErrorDominio::conflicto('CROSS_COUNTRY_NEEDS_AGREED_PRICE');
                 }
                 $sedeFinal = $cambios['SED_Sede'];
                 // Cambia de sede y de lugar: queda en la bodega de la sede nueva (uno de baja sigue sin área).

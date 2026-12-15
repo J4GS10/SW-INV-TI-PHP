@@ -43,7 +43,7 @@ final class Version20261219100000 extends MigracionOracle
             FAT_USU_CREATED_BY CHAR(32) NOT NULL,
             CONSTRAINT PK_FIN_ASSET_TRANSFER_Id PRIMARY KEY (FAT_ASSET_TRANSFER),
             CONSTRAINT UQ_FIN_ASSET_TRANSFER_Movement UNIQUE (FAT_MOV_MOVEMENT),
-            CONSTRAINT CK_FIN_ASSET_TRANSFER_Basis CHECK (FAT_PRICE_BASIS IN ('BOOK_VALUE', 'COST', 'OTHER')),
+            CONSTRAINT CK_FIN_ASSET_TRANSFER_Basis CHECK (FAT_PRICE_BASIS IN ('BOOK_VALUE', 'COST', 'OTHER', 'NO_CHARGE')),
             CONSTRAINT CK_FIN_ASSET_TRANSFER_Price CHECK (FAT_AGREED_PRICE >= 0),
             CONSTRAINT CK_FIN_ASSET_TRANSFER_Sites CHECK (FAT_SED_FROM <> FAT_SED_TO)
         )");
@@ -64,7 +64,7 @@ final class Version20261219100000 extends MigracionOracle
                 RAISE_APPLICATION_ERROR(-20090, 'FIN_ASSET_TRANSFER es un historial: no se modifica ni se borra');
             END;");
         $this->addSql("COMMENT ON TABLE FIN_ASSET_TRANSFER IS 'Traspasos de activos entre sedes de distinto país con el precio que acordaron; solo inserción'");
-        $this->addSql("COMMENT ON COLUMN FIN_ASSET_TRANSFER.FAT_PRICE_BASIS IS 'BOOK_VALUE: valor neto de ese día; COST: costo de compra; OTHER: otro monto acordado'");
+        $this->addSql("COMMENT ON COLUMN FIN_ASSET_TRANSFER.FAT_PRICE_BASIS IS 'BOOK_VALUE: valor neto de ese día; COST: costo de compra; OTHER: otro monto acordado; NO_CHARGE: sin cargo, la sede que entrega lo dona'");
         $this->addSql("COMMENT ON COLUMN FIN_ASSET_TRANSFER.FAT_BOOK_VALUE IS 'Valor neto de ese día, componentes incluidos, en FAT_VALUE_CURRENCY; vacío si no tiene costo o mezcla monedas'");
     }
 

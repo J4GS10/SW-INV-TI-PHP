@@ -102,6 +102,60 @@ final class CountryChangeTest extends PruebaApi
         self::assertSame(0, D::contar('SELECT COUNT(*) FROM ORG_PREVIOUS_EMPLOYMENT WHERE PEM_PER_PERSON = :p', ['p' => $person]));
     }
 
+    /**
+     * Somebody from another country receives the equipment without moving themselves: it changes owner, so administration
+     * records the agreed price (also «no charge», when the giving site writes it off). Nothing else moves it across.
+     */
+    public function testCustodyGoingToAnotherCountryCarriesItsAgreedPrice(): void
+    {
+        $there = D::crearPersona($this->abroad, 'Luis');
+        $held = $this->assign(D::crearPersona($this->site));
+        $transfer = ['ACT_Activo' => $held, 'PER_Persona_Destino' => Ident::aTexto($there), 'ARE_Area_Destino' => $this->area, 'MOV_Motivo' => 'Traslado'];
+        $technician = $this->tokenDe(D::crearUsuario(['rol' => 'TECNICO', 'global' => true]));
+        self::assertSame([409, 'CROSS_COUNTRY_NEEDS_AGREED_PRICE'], $this->detalle('POST', '/api/v1/trazabilidad/transferencia',
+            [...$transfer, 'transfer_price' => ['basis' => 'NO_CHARGE']], $technician), 'Whoever sees no amounts does not agree one.');
+        self::assertSame([422, 'TRANSFER_PRICE_REQUIRED'], $this->detalle('POST', '/api/v1/trazabilidad/transferencia', $transfer));
+        self::assertSame($this->site, $this->siteOf($held), 'Refused, nothing moved.');
+
+        $this->ok(201, 'POST', '/api/v1/trazabilidad/transferencia', [...$transfer, 'transfer_price' => ['basis' => 'NO_CHARGE']]);
+        $gift = $this->ok(200, 'GET', "/api/v1/accounting/assets/{$held}/valuation")['transfers'][0];
+        self::assertSame(['NO_CHARGE', '0.00', 'USD', '1200.00'], [$gift['basis'], $gift['price'], $gift['currency'], $gift['acquisition_cost']]);
+        self::assertSame($this->abroad, $this->siteOf($held));
+        $kardex = $this->ok(200, 'GET', "/api/v1/inventario/kardex?activo={$held}&tipo=TRANSFERENCIA")['items'][0];
+        self::assertEqualsWithDelta(0.0, (float) $kardex['KDX_Costo'], 0.001);
+
+        // From the warehouse straight to somebody abroad, at its book value of today.
+        $type = I::tipo('COMPUTO');
+        $new = fn (): string => (string) $this->ok(201, 'POST', '/api/v1/core/activos', ['ACT_Serie_Fabricante' => 'CP-'.D::sufijo(), 'ACT_Fecha_Compra' => '2025-01-01',
+            'ACT_Costo' => 800.0, 'ACT_Moneda' => 'USD', 'MOD_Modelo' => I::modelo($type), 'TAC_Tipo_Activo' => $type, 'EOP_Estado_Operativo' => I::estado('En Bodega'),
+            'SED_Sede' => $this->site])['ACT_Activo'];
+        $stock = $new();
+        $assign = ['ACT_Activo' => $stock, 'PER_Persona' => Ident::aTexto($there), 'ARE_Area' => $this->area, 'TMO_Tipo_Movimiento' => I::movementType('Asignación'), 'MOV_Motivo' => 'Nuevo ingreso'];
+        self::assertSame([422, 'TRANSFER_PRICE_REQUIRED'], $this->detalle('POST', '/api/v1/trazabilidad/movimientos', $assign));
+        $this->ok(201, 'POST', '/api/v1/trazabilidad/movimientos', [...$assign, 'transfer_price' => ['basis' => 'BOOK_VALUE']]);
+        $valuation = $this->ok(200, 'GET', "/api/v1/accounting/assets/{$stock}/valuation");
+        self::assertSame(['BOOK_VALUE', $valuation['totals'][0]['book_value']], [$valuation['transfers'][0]['basis'], $valuation['transfers'][0]['price']]);
+        self::assertSame(2, D::contar('SELECT COUNT(*) FROM FIN_ASSET_TRANSFER WHERE FAT_ACT_ASSET IN (:a, :b)', ['a' => Ident::aHex($held), 'b' => Ident::aHex($stock)]));
+
+        // Editing the site, installing it in an area or giving it back somewhere else never moves it abroad without a price.
+        $spare = $new();
+        self::assertSame([409, 'CROSS_COUNTRY_NEEDS_AGREED_PRICE'], $this->detalle('PATCH', "/api/v1/core/activos/{$spare}", ['SED_Sede' => $this->abroad]));
+        $this->ok(200, 'PATCH', "/api/v1/core/activos/{$spare}", ['SED_Sede' => D::crearSede('Misma '.D::sufijo())]);
+        $printer = I::tipo('IMPRESION');
+        $shared = (string) $this->ok(201, 'POST', '/api/v1/core/activos', ['ACT_Serie_Fabricante' => 'IM-'.D::sufijo(), 'ACT_Fecha_Compra' => '2025-01-01',
+            'MOD_Modelo' => I::modelo($printer), 'TAC_Tipo_Activo' => $printer, 'EOP_Estado_Operativo' => I::estado('En Bodega'), 'SED_Sede' => $this->site])['ACT_Activo'];
+        self::assertSame([409, 'CROSS_COUNTRY_NEEDS_AGREED_PRICE'], $this->detalle('POST', '/api/v1/trazabilidad/instalar-area',
+            ['ACT_Activo' => $shared, 'ARE_Area' => $this->area, 'PER_Responsable' => Ident::aTexto($there), 'MOV_Motivo' => 'Sala']));
+        // Supplies with stock belong to the company of their country: they leave with a stock-out and come in with an entry.
+        $toner = $this->ok(201, 'POST', '/api/v1/consumibles', ['CON_Nombre' => 'Tóner '.D::sufijo(), 'CON_Stock_Minimo' => 1, 'CON_Stock_Actual' => 4, 'SED_Sede' => $this->site]);
+        self::assertSame([409, 'CONSUMABLE_STOCK_CANNOT_CHANGE_COUNTRY'], $this->detalle('PATCH', "/api/v1/consumibles/{$toner['CON_Consumible']}", ['SED_Sede' => $this->abroad]));
+        $empty = $this->ok(201, 'POST', '/api/v1/consumibles', ['CON_Nombre' => 'Pasta '.D::sufijo(), 'CON_Stock_Minimo' => 1, 'SED_Sede' => $this->site]);
+        $this->ok(200, 'PATCH', "/api/v1/consumibles/{$empty['CON_Consumible']}", ['SED_Sede' => $this->abroad]);
+        $returned = $this->assign(D::crearPersona($this->site));
+        self::assertSame([400, 'AREA_NOT_IN_SEDE'], $this->detalle('POST', '/api/v1/trazabilidad/devolucion',
+            ['ACT_Activo' => $returned, 'ARE_Area_Destino' => $this->area, 'MOV_Motivo' => 'Devolución', 'condicion' => 'BUENO']));
+    }
+
     public function testTheTransferReportIsOnlyForWhoSeesTheValueOfEachAsset(): void
     {
         $asset = $this->assign(D::crearPersona($this->site));

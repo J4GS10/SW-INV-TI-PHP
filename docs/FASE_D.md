@@ -94,6 +94,22 @@ Programado el 2026-12-11; recorrido en el navegador como usuario común el 2026-
 - También queda en el kardex de la transferencia (costo, moneda y base del precio), en la auditoría del cambio de país y en la ficha del equipo, pestaña «Valor contable», en «Traslados entre países». Los técnicos y quien solo consulta no ven los montos.
 - El costo de compra del activo no cambia: la depreciación sigue sobre el costo original.
 
+**Equipo que pasa a otro país sin que la persona cambie de país** (2026-12-15). Ejemplo: un empleado de GT pasa a trabajar
+para PE y se lleva sus equipos; o alguien de PE recibe un equipo de GT.
+
+- Pasar un equipo a una sede de otro país es un traspaso entre empresas. La sede que entrega y la que recibe acuerdan el
+  precio: **valor neto** (lo ya depreciado), **costo de compra** (el total), **otro monto** o **sin cargo** (`NO_CHARGE`:
+  la sede que entrega lo dona; queda en cero, en la moneda de los libros).
+- Se registra en el cambio de país de la persona o al **asignar o transferir** el equipo a alguien de un área de otro país:
+  el diálogo muestra el precio y el informe de traslado (`CustodiaEntrePaises`, campo `transfer_price`). Queda en
+  `FIN_ASSET_TRANSFER`, en el kardex y en la pestaña «Valor contable».
+- Solo ADMIN_TI acuerda el precio. El técnico, que no ve montos, recibe `CROSS_COUNTRY_NEEDS_AGREED_PRICE` y el aviso de que
+  lo registra administración.
+- Nada más mueve un equipo a otro país sin precio: ni la edición de la sede, ni la instalación en un área, ni la devolución
+  (que además se queda en la sede del equipo, `AREA_NOT_IN_SEDE`). Dentro del mismo país el cambio de sede es libre.
+- Los consumibles con existencia no cambian de país (`CONSUMABLE_STOCK_CANNOT_CHANGE_COUNTRY`): salen con una salida en su
+  sede y entran con un ingreso, a su costo, en la otra.
+
 **Correo de quien tiene cuenta** (corrección de seguridad del 2026-12-11):
 
 - El correo de una persona con cuenta es el destino de los enlaces de recuperación de contraseña y de los códigos de verificación. Quien lleva el padrón de empleados ya no lo cambia (`PERSON_EMAIL_BELONGS_TO_ACCOUNT`): lo cambia quien administra las cuentas, en «Usuarios y accesos». Al cambiarlo se invalidan los enlaces de recuperación pendientes y queda en la auditoría.

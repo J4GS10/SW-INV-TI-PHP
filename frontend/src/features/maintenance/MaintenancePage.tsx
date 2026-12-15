@@ -126,12 +126,12 @@ export const MaintenancePage = () => {
                 </TableCell>
                 <TableCell align="right">
                   <Tooltip title={t('common.view') as string}>
-                    <IconButton aria-label={t('common.view') as string} size="small" onClick={() => handleView(row)}>
+                    <IconButton aria-label={`${t('common.view')}: ${row.activo?.ACT_Codigo_Interno ?? row.MAN_Descripcion_Falla}`} size="small" onClick={() => handleView(row)}>
                       <VisibilityIcon fontSize="small"/>
                     </IconButton>
                   </Tooltip>
                   {cerrado && canAdminInventory && (<Tooltip title={t('common.delete') as string}>
-                      <IconButton aria-label={t('common.delete') as string} size="small" color="error" onClick={() => handleDelete(row)}>
+                      <IconButton aria-label={`${t('common.delete')}: ${row.activo?.ACT_Codigo_Interno ?? row.MAN_Descripcion_Falla}`} size="small" color="error" onClick={() => handleDelete(row)}>
                         <DeleteIcon fontSize="small"/>
                       </IconButton>
                     </Tooltip>)}

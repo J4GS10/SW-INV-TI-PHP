@@ -297,12 +297,22 @@ Revisión de lógica (`ecc:php-reviewer`), seguridad (`ecc:security-reviewer`) y
   con campos vacíos; asignar con hostname vacío no lo borra; el cierre de un ticket y el del mes no se envían dos veces;
   el año del cierre se elige de una lista; las cargas que fallan lo dicen (salida de persona, devoluciones, áreas).
 
-Quedan de la revisión, menores: el escáner con cámara no relee el mismo código seguido; «Asignar» aparece en el
-escáner para equipos de uso general o consumibles; textos accesibles (`aria-label`) sin el nombre del elemento en
-consumibles y mantenimiento; la toma recorta listas largas sin decirlo; la baja en lote no explica cada falla; la
-ficha del activo no se refresca tras sus diálogos; el formulario queda «con cambios» en las pantallas de éxito;
-consumibles que cambian de sede con el mes cerrado; entradas con existencia y sin costo en la valoración; el estado
-final de un mantenimiento de un equipo dado de baja; devolver desde reparación a un área de otra sede.
+Los pendientes menores de la revisión quedaron resueltos el 2026-12-15:
+
+- Escáner: relee el mismo código pasados 3 segundos o al cerrar la ficha, y solo ofrece «Asignar» para equipos de uso
+  personal (no de uso general, insumos ni componentes; en lote los deja fuera y lo dice).
+- Textos accesibles con el nombre del elemento en consumibles y mantenimiento.
+- La toma muestra hasta 500 por lista con desplazamiento y dice cuántos hay en total.
+- La baja en lote muestra cada equipo que falló con su motivo.
+- La ficha del activo vuelve a leer el equipo después de sus diálogos y con los avisos en vivo.
+- Unidades por completar: lo ya guardado no cuenta como cambio pendiente al salir.
+- Consumibles: el mes en curso nunca está cerrado, así que el cambio de sede no toca un mes cerrado. El riesgo real era
+  pasar existencia a otro país sin precio, y ya no se permite.
+- Entradas y salidas: cuántos eventos no tienen costo (`sin_costo`), para que el total no parezca completo.
+- Mantenimiento de un equipo dado de baja: sigue de baja y el kardex y el correo dicen «Baja».
+- Devolver desde reparación: el área elegida debe ser de la sede del equipo.
+- Traslado entre países con precio acordado también al asignar o transferir, con la opción «sin cargo» (ver
+  [FASE_D](FASE_D.md#personas)).
 
 ### Corregido en este corte (2026-12-11 a 2026-12-14)
 

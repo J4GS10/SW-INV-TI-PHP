@@ -89,7 +89,7 @@ export interface ScheduleRow {
   book_value: string;
 }
 
-export type TransferBasis = 'BOOK_VALUE' | 'COST' | 'OTHER';
+export type TransferBasis = 'BOOK_VALUE' | 'COST' | 'OTHER' | 'NO_CHARGE';
 
 /** A time the asset went to another country, with the price its sites agreed and what it was worth that day. */
 export interface AgreedTransfer {

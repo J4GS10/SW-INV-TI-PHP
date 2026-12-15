@@ -11,6 +11,7 @@ use App\Inventario\Infrastructure\DatosActivos;
 use App\Inventario\Infrastructure\Kardex;
 use App\Inventario\Infrastructure\MantenimientosStore;
 use App\Inventario\Infrastructure\MovimientosStore;
+use App\Organizacion\Infrastructure\OrganizacionStore;
 use App\Repositorio\GobiernoRepositorio;
 use App\Seguridad\Alcance;
 
@@ -29,6 +30,7 @@ final readonly class ReglasCustodia
         private EstadosActivo $estados,
         private Kardex $kardex,
         private GobiernoRepositorio $gobierno,
+        private OrganizacionStore $sedes,
     ) {
     }
 
@@ -108,6 +110,20 @@ final readonly class ReglasCustodia
     }
 
     /** Sede del área de destino, validada contra el alcance. */
+    /**
+     * Pasar un equipo a una sede de otro país es un traspaso entre empresas: la sede que lo entrega y la que lo recibe
+     * acuerdan un precio, que queda en FIN_ASSET_TRANSFER (App\Accounting\Application\AssetTransfers). Dentro del mismo
+     * país el equipo cambia de sede sin más.
+     */
+    public function cambiaDePais(?int $desde, int $hacia): bool
+    {
+        if (null === $desde || $desde === $hacia) {
+            return false;
+        }
+
+        return $this->sedes->countryOfSite($desde) !== $this->sedes->countryOfSite($hacia);
+    }
+
     public function sedeDeDestino(int $area): int
     {
         $sede = $this->datosDeActivos->sedeDeArea($area);
@@ -130,12 +146,15 @@ final readonly class ReglasCustodia
      * @param array<string, mixed>      $activo
      * @param array<string, mixed>|null $persona
      */
-    public function ubicarEnSede(array $activo, ?array $persona, ?int $sede, string $usuario, ?string $ip): void
+    public function ubicarEnSede(array $activo, ?array $persona, ?int $sede, string $usuario, ?string $ip, bool $precioAcordado = false): void
     {
         if (null === $sede) {
             return;
         }
         $actual = null === $activo['SED_Sede'] ? null : (int) $activo['SED_Sede'];
+        if (!$precioAcordado && $this->cambiaDePais($actual, $sede)) {
+            throw ErrorDominio::conflicto('CROSS_COUNTRY_NEEDS_AGREED_PRICE');
+        }
         if (null !== $actual && $actual !== $sede) {
             $this->gobierno->registrarAuditoria('ASSET_SEDE_CHANGE', 'INV_ACTIVO', ['activo' => Ident::aTexto((string) $activo['ACT_Activo']),
                 'codigo' => $activo['ACT_Codigo_Interno'], 'sede_origen' => $actual, 'sede_destino' => $sede], $usuario, $ip, sedeId: $actual);

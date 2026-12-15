@@ -240,12 +240,12 @@ export const MaintenanceDetailDialog = ({ open, ticket, onClose, onChanged }: Pr
                     {canSeeCosts && <TableCell align="right">{formatMoney(d.DMA_Costo_Item, ticket.MAN_Moneda, i18n.language)}</TableCell>}
                     {!isClosed && (<TableCell align="right">
                         <Tooltip title={t('common.edit') as string}>
-                          <IconButton aria-label={t('common.edit') as string} size="small" onClick={() => handleStartEdit(d)}>
+                          <IconButton aria-label={`${t('common.edit')}: ${d.DMA_Accion_Realizada}`} size="small" onClick={() => handleStartEdit(d)}>
                             <EditIcon fontSize="small"/>
                           </IconButton>
                         </Tooltip>
                         <Tooltip title={t('common.delete') as string}>
-                          <IconButton aria-label={t('common.delete') as string} size="small" color="error" onClick={() => handleDeleteDetalle(d)}>
+                          <IconButton aria-label={`${t('common.delete')}: ${d.DMA_Accion_Realizada}`} size="small" color="error" onClick={() => handleDeleteDetalle(d)}>
                             <DeleteIcon fontSize="small"/>
                           </IconButton>
                         </Tooltip>

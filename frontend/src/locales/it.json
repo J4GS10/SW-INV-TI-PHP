@@ -1064,7 +1064,12 @@
             "download_acta": "Scarica il verbale di consegna",
             "undone": "Il movimento è stato annullato: l'apparecchio è tornato dov'era (motivo «Annullato»)."
         },
-        "select_movement": "Seleziona il movimento di {{code}}"
+        "select_movement": "Seleziona il movimento di {{code}}",
+        "cross_country": {
+            "help": "L'area appartiene a una sede di un altro paese: il dispositivo cambia proprietario. Scegliere il prezzo concordato tra le sedi; resta nello storico del dispositivo e nel suo valore contabile.",
+            "admin_only": "L'area appartiene a una sede di un altro paese: il dispositivo cambia proprietario e richiede un prezzo concordato tra le sedi. Lo registra l'amministrazione IT.",
+            "price_required": "Scegliere il prezzo concordato tra le sedi."
+        }
     },
     "software": {
         "sections": {
@@ -2071,7 +2076,8 @@
             "count_one": "{{count}} dispositivo nell'elenco",
             "count_other": "{{count}} dispositivi nell'elenco",
             "clear": "Svuota",
-            "empty": "Scansioni o digiti i codici per comporre l'elenco."
+            "empty": "Scansioni o digiti i codici per comporre l'elenco.",
+            "not_handed": "{{count}} dispositivo/i non si consegnano a una persona (uso comune, materiale o componente) e sono stati esclusi."
         },
         "subtitle_scanner": "Scansioni il QR di un dispositivo per vedere chi lo ha, il suo software e la sua cronologia. Ogni modifica chiede il suo codice operatore."
     },
@@ -2603,7 +2609,8 @@
         "STORAGE_READ_FAILED": "Non è stato possibile leggere il file. Riprova tra qualche minuto.",
         "STORAGE_DELETE_FAILED": "Non è stato possibile eliminare il file. Riprova tra qualche minuto.",
         "PURCHASE_DATE_IN_FUTURE": "La data di acquisto non può essere futura.",
-        "INACTIVE_PEOPLE_SEARCH_REQUIRES_ADMIN": "Solo un amministratore IT può cercare persone inattive."
+        "INACTIVE_PEOPLE_SEARCH_REQUIRES_ADMIN": "Solo un amministratore IT può cercare persone inattive.",
+        "CROSS_COUNTRY_NEEDS_AGREED_PRICE": "Il dispositivo passerebbe a una sede di un altro paese. L'amministrazione IT registra quel trasferimento con il prezzo concordato tra le sedi, nell'assegnazione, nel trasferimento o nel cambio di paese della persona."
     },
     "catalog": {
         "states": {
@@ -3141,7 +3148,9 @@
             "export": "Esporta CSV",
             "count_one": "{{count}} record",
             "count_other": "{{count}} record"
-        }
+        },
+        "without_cost_one": "{{count}} senza costo registrato: non entra nel valore.",
+        "without_cost_other": "{{count}} senza costo registrato: non entrano nel valore."
     },
     "inventory_count": {
         "title": "Inventario fisico",
@@ -3212,7 +3221,8 @@
         "closed_ok": "Inventario chiuso. L'esito è stato registrato nello storico.",
         "final_summary": "Attesi: {{expected}} · Trovati: {{found}} · Mancanti: {{missing}} · In altra posizione: {{other}} · Non registrati: {{unknown}}",
         "download_report": "Scarica il report",
-        "tab_counts": "Inventari"
+        "tab_counts": "Inventari",
+        "more_in_report": "Mostrati {{shown}} di {{total}}. Il rapporto della conta li contiene tutti."
     },
     "returns": {
         "title": "Restituire {{code}}",
@@ -3278,8 +3288,8 @@
         "title_batch_other": "Richiedi la dismissione di {{count}} dispositivi",
         "requested_batch_one": "È stata richiesta la dismissione di {{count}} dispositivo; è in attesa di approvazione.",
         "requested_batch_other": "È stata richiesta la dismissione di {{count}} dispositivi; sono in attesa di approvazione.",
-        "failed_batch": "Non è stato possibile richiedere la dismissione di: {{list}}.",
-        "remove_components_batch": "Rimuovere i componenti installati, se presenti"
+        "remove_components_batch": "Rimuovere i componenti installati, se presenti",
+        "failed_batch_title": "Questi dispositivi non sono stati dismessi ({{count}}):"
     },
     "components": {
         "tab": "Componenti",
@@ -4768,7 +4778,8 @@
             "basis": {
                 "BOOK_VALUE": "Valore netto",
                 "COST": "Costo di acquisto",
-                "OTHER": "Altro importo"
+                "OTHER": "Altro importo",
+                "NO_CHARGE": "Senza addebito (donazione)"
             }
         }
     },

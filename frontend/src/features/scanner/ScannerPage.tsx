@@ -10,7 +10,8 @@ import AssignmentReturnIcon from '@mui/icons-material/AssignmentReturn';
 import QrCode2Icon from '@mui/icons-material/QrCode2';
 import { useWorkspace } from '../../context/workspace-context';
 import { normalizeLanguage } from '../../types/language';
-import type { EstadoOperativo } from '../../types/inventory';
+import type { EstadoOperativo, TipoActivo } from '../../types/inventory';
+import { reglasDe } from '../../utils/clasesActivo';
 import QrCodeScannerIcon from '@mui/icons-material/QrCodeScanner';
 import SearchIcon from '@mui/icons-material/Search';
 import HistoryIcon from '@mui/icons-material/History';
@@ -29,6 +30,9 @@ import { codigoDeQr } from '../../utils/lectorQr';
 import { useFilePreview } from '../../components/file-preview/file-preview-context';
 import { useScannerMode } from '../operator-code/operator-code-context';
 import { MaintenanceDialog } from '../maintenance/MaintenanceDialog';
+/** Same code again after this long is a new reading (the person scans it again on purpose). */
+const REREAD_AFTER_MS = 3000;
+
 export const ScannerPage = () => {
     const { t, i18n } = useTranslation();
     const { canOperate, canOperateWithCode, isScanner } = usePermissions();
@@ -43,6 +47,7 @@ export const ScannerPage = () => {
     });
     const [lote, setLote] = useState<Activo[]>([]);
     const [estados, setEstados] = useState<EstadoOperativo[]>([]);
+    const [tipos, setTipos] = useState<TipoActivo[]>([]);
     const modoLoteRef = useRef(modoLote);
     useEffect(() => {
         modoLoteRef.current = modoLote;
@@ -51,19 +56,24 @@ export const ScannerPage = () => {
     const { enqueueSnackbar } = useSnackbar();
     useEffect(() => {
         assetService.getEstados().then(setEstados).catch(() => { setEstados([]); enqueueSnackbar(t('common.error_loading'), { variant: 'warning' }); });
+        assetService.getTipos().then(setTipos).catch(() => setTipos([]));
     }, [enqueueSnackbar, t]);
     const { showBlob } = useFilePreview();
     const navigate = useNavigate();
+    // La cámara lee el mismo código muchas veces por segundo: solo se ignora la repetición inmediata, no el volver a leerlo.
     const lastCodeRef = useRef("");
+    const lastReadAtRef = useRef(0);
     const [manualCode, setManualCode] = useState('');
     const [asset, setAsset] = useState<Activo | null>(null);
     const [loading, setLoading] = useState(false);
     const [detailOpen, setDetailOpen] = useState(false);
     const resolveCode = useCallback(async (rawCode: string) => {
         const code = codigoDeQr(rawCode);
-        if (!code || code === lastCodeRef.current)
+        const now = Date.now();
+        if (!code || (code === lastCodeRef.current && now - lastReadAtRef.current < REREAD_AFTER_MS))
             return;
         lastCodeRef.current = code;
+        lastReadAtRef.current = now;
         setLoading(true);
         try {
             const found = await assetService.getActivoByCode(code);
@@ -111,6 +121,15 @@ export const ScannerPage = () => {
     const handleManualSearch = async () => {
         lastCodeRef.current = "";
         await resolveCode(manualCode);
+    };
+    // Una impresora o un switch se instalan en un área; un insumo o un componente no se entregan a una persona.
+    const entregable = (a: Activo) => !a.ACT_Activo_Padre && reglasDe(tipos.find((ti) => ti.TAC_Tipo_Activo === a.TAC_Tipo_Activo)).uso === 'PERSONAL';
+    const entregarLote = () => {
+        const aptos = lote.filter(entregable);
+        if (aptos.length < lote.length) {
+            enqueueSnackbar(t('scanner.batch.not_handed', { count: lote.length - aptos.length }), { variant: 'info' });
+        }
+        if (aptos.length) abrirEntrega({ activos: aptos, onDone: limpiarLote });
     };
     const esAsignado = (a: Activo) => estados.find((e) => e.EOP_Estado_Operativo === a.EOP_Estado_Operativo)?.EOP_Nombre === 'Asignado';
     const limpiarLote = () => { setLote([]); lastCodeRef.current = ''; };
@@ -202,7 +221,7 @@ export const ScannerPage = () => {
                   </Stack>
                 )}
                 {canOperateWithCode && lote.length > 0 && (<Stack spacing={1}>
-                    <Button variant="contained" startIcon={<AssignmentIndIcon />} onClick={() => abrirEntrega({ activos: lote, onDone: limpiarLote })}>
+                    <Button variant="contained" startIcon={<AssignmentIndIcon />} onClick={entregarLote}>
                       {t('bulk.handover', { count: lote.length })}
                     </Button>
                     <Button variant="outlined" startIcon={<AssignmentReturnIcon />} onClick={devolverLote}>{t('bulk.return')}</Button>
@@ -225,7 +244,7 @@ export const ScannerPage = () => {
                   {canOperate && asset.pending_completion && (<Button variant="contained" onClick={() => navigate('/ingresos/por-completar')}>
                     {t('assets.actions.complete')}
                   </Button>)}
-                  {canOperateWithCode && !asset.pending_completion && (<Button startIcon={<SwapHorizIcon />} variant="outlined" onClick={() => abrirEntrega({ activos: [asset] })}>
+                  {canOperateWithCode && !asset.pending_completion && entregable(asset) && (<Button startIcon={<SwapHorizIcon />} variant="outlined" onClick={() => abrirEntrega({ activos: [asset] })}>
                     {t('scanner.assign')}
                   </Button>)}
                   {canOperateWithCode && !asset.pending_completion && (<Button startIcon={<BuildIcon />} variant="outlined" onClick={() => setFalla(true)}>
@@ -237,7 +256,7 @@ export const ScannerPage = () => {
         </Paper>
       </Stack>
 
-      <AssetDetailDialog open={detailOpen} asset={asset} onClose={() => setDetailOpen(false)} onRepair={() => { setDetailOpen(false); setFalla(true); }}/>
+      <AssetDetailDialog open={detailOpen} asset={asset} onClose={() => { setDetailOpen(false); lastCodeRef.current = ''; }} onRepair={() => { setDetailOpen(false); setFalla(true); }}/>
       <MaintenanceDialog open={falla} activoInicialId={asset?.ACT_Activo ?? null} onClose={() => setFalla(false)}/>
     </Box>);
 };

@@ -283,11 +283,14 @@ final readonly class Reportes
         [$sql, $p] = $this->kardex->filtros(['categoria' => 'ENTRADAS_SALIDAS', 'desde' => $desde, 'hasta' => $hasta, 'sede' => $sede]);
         $resumen = [];
         foreach ($this->conexion->fetchAllNumeric('SELECT k."KDX_Tipo", k."KDX_Moneda", COUNT(*), NVL(SUM(k."KDX_Cantidad"), 0), '
-            .'NVL(SUM(k."KDX_Costo" * NVL(k."KDX_Cantidad", 1)), 0) FROM "INV_KARDEX" k WHERE '.$sql.' GROUP BY k."KDX_Tipo", k."KDX_Moneda"', $p) as [$tipo, $moneda, $n, $cantidad, $valor]) {
-            $resumen[$tipo] ??= ['tipo' => $tipo, 'eventos' => 0, 'cantidad' => 0, 'valor_por_moneda' => [],
+            .'NVL(SUM(k."KDX_Costo" * NVL(k."KDX_Cantidad", 1)), 0), SUM(CASE WHEN k."KDX_Costo" IS NULL THEN 1 ELSE 0 END) '
+            .'FROM "INV_KARDEX" k WHERE '.$sql.' GROUP BY k."KDX_Tipo", k."KDX_Moneda"', $p) as [$tipo, $moneda, $n, $cantidad, $valor, $sinCosto]) {
+            // Lo que entró o salió sin costo no suma valor: se cuenta aparte para que el total no parezca completo.
+            $resumen[$tipo] ??= ['tipo' => $tipo, 'eventos' => 0, 'cantidad' => 0, 'sin_costo' => 0, 'valor_por_moneda' => [],
                 'clase' => \in_array($tipo, Kardex::EVENTOS_ENTRADA, true) ? 'ENTRADA' : 'SALIDA'];
             $resumen[$tipo]['eventos'] += (int) $n;
             $resumen[$tipo]['cantidad'] += (int) $cantidad;
+            $resumen[$tipo]['sin_costo'] += (int) $sinCosto;
             if (null !== $moneda && 0.0 !== (float) $valor) {
                 $resumen[$tipo]['valor_por_moneda'][$moneda] = (float) $valor;
             }

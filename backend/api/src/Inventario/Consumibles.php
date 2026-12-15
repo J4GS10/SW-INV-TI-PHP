@@ -40,6 +40,7 @@ final readonly class Consumibles
         private \App\Db\LogicalDelete $borrado,
         private AlertEvaluator $alertas,
         private Cartridges $cartuchos,
+        private ReglasCustodia $custodia,
     ) {
     }
 
@@ -225,6 +226,11 @@ final readonly class Consumibles
             if (\array_key_exists('SED_Sede', $cambios) && $cambios['SED_Sede'] !== $sedeAntes) {
                 $cambios['SED_Sede'] = $this->alcance->exigirSede($cambios['SED_Sede'], requerida: false);
                 $sedeFinal = $cambios['SED_Sede'];
+                // La existencia de otro país es de otra empresa: sale con una salida en su sede y entra con un ingreso,
+                // a su costo, en la otra. Sin existencia, el artículo solo cambia de sede.
+                if (null !== $sedeFinal && (int) $c['CON_Stock_Actual'] > 0 && $this->custodia->cambiaDePais($sedeAntes, $sedeFinal)) {
+                    throw ErrorDominio::conflicto('CONSUMABLE_STOCK_CANNOT_CHANGE_COUNTRY');
+                }
             }
             self::exigirObjetivo([...$c, ...$cambios]);
             $snapshot = $cambios;

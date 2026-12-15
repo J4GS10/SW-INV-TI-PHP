@@ -83,7 +83,8 @@ export const PendingUnitsPage = () => {
   // se conserva (show mantiene el borrador de cada unidad que sigue pendiente).
   useLiveRefresh(cargar, { resources: [...LIVE.equipos] });
 
-  const dirty = Object.values(drafts).some((d) => d.serial.trim() || d.hostname.trim());
+  // Lo ya guardado no cuenta como cambio pendiente: salir después de completar no pide confirmación.
+  const dirty = Object.entries(drafts).some(([id, d]) => !done.some((x) => x.id === id) && (d.serial.trim() || d.hostname.trim()));
   useUnsavedChanges(dirty, t('common.unsaved_leave'));
 
   const patch = (id: string, value: Partial<UnitDraft>) => setDrafts((all) => ({ ...all, [id]: { ...all[id], ...value } }));

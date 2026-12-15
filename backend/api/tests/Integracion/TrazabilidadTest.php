@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Integracion;
 
+use App\Dominio\Ident;
 use App\Tests\Soporte\DatosPrueba as D;
 use App\Tests\Soporte\Inventario as I;
 use App\Tests\Soporte\PruebaApi;
@@ -242,6 +243,23 @@ final class TrazabilidadTest extends PruebaApi
         self::assertArrayNotHasKey('MAN_Costo_Total', $c);
         $cerrado = $this->ok(200, 'GET', "/api/v1/mantenimiento/{$ticket}");
         self::assertSame(['120.50', 'GTQ'], [$cerrado['MAN_Costo_Total'], $cerrado['MAN_Moneda']], 'El total es la suma de las acciones, en la moneda del ticket.');
+    }
+
+    /** Dado de baja mientras estaba en el taller: el cierre del ticket no lo revive, y el kardex dice que sigue de baja. */
+    public function testElCierreDeUnTicketNoReviveUnEquipoDeBaja(): void
+    {
+        if (0 === D::contar('SELECT COUNT(*) FROM "INV_TIPO_MANTENIMIENTO"')) {
+            D::conexion()->executeStatement("INSERT INTO \"INV_TIPO_MANTENIMIENTO\" (\"TMA_Nombre\") VALUES ('Correctivo')");
+        }
+        $tma = (int) D::conexion()->fetchOne('SELECT MIN("TMA_Tipo_Mantenimiento") FROM "INV_TIPO_MANTENIMIENTO"');
+        $a = $this->activo();
+        $t = $this->ok(201, 'POST', '/api/v1/mantenimiento/', ['ACT_Activo' => $a, 'PER_Persona_Solicita' => $this->uuid($this->persona),
+            'TMA_Tipo_Mantenimiento' => $tma, 'MAN_Descripcion_Falla' => 'Placa quemada']);
+        D::conexion()->executeStatement('UPDATE "INV_ACTIVO" SET "EOP_Estado_Operativo" = :b WHERE "ACT_Activo" = :a', ['b' => I::estado('Baja'), 'a' => Ident::aHex($a)]);
+        $this->ok(200, 'PATCH', "/api/v1/mantenimiento/{$t['MAN_Mantenimiento']}/cerrar", ['MAN_Costo_Total' => 0]);
+        self::assertSame('Baja', $this->estado($a));
+        self::assertSame(1, D::contar('SELECT COUNT(*) FROM "INV_KARDEX" WHERE "ACT_Activo" = :a AND "KDX_Tipo" = \'MANTENIMIENTO_SALIDA\' '
+            .'AND JSON_VALUE("KDX_Detalle", \'$.estado_final\') = \'Baja\'', ['a' => Ident::aHex($a)]));
     }
 
     public function testMantenimientoEstadosYCierreCondicional(): void

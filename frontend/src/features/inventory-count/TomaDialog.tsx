@@ -39,6 +39,9 @@ interface Props {
  * Pantalla de lectura de una toma: se escanea (cámara o lector USB/teclado)
  * y el sistema responde al instante qué es el equipo y si está donde debería.
  */
+/** Rows shown per list; the CSV report of the count brings all of them. */
+const SHOWN = 500;
+
 export const TomaDialog = ({ tomaId, areas, onClose }: Props) => {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
@@ -215,14 +218,15 @@ export const TomaDialog = ({ tomaId, areas, onClose }: Props) => {
               ] as const).filter(([, lista]) => lista.length > 0).map(([clave, lista]) => (
                 <Box key={clave}>
                   <Typography variant="subtitle2">{t(`inventory_count.groups.${clave}`)} ({lista.length})</Typography>
-                  <List dense>
-                    {lista.slice(0, 50).map((i) => (
+                  <List dense sx={{ maxHeight: 260, overflow: 'auto' }}>
+                    {lista.slice(0, SHOWN).map((i) => (
                       <ListItem key={`${clave}-${i.codigo}`} disableGutters>
                         <ListItemText primary={i.codigo}
                           secondary={i.area ? areas.find((a) => a.ARE_Area === i.area)?.ruta : undefined} />
                       </ListItem>
                     ))}
                   </List>
+                  {lista.length > SHOWN && <Typography variant="caption" color="text.secondary">{t('inventory_count.more_in_report', { shown: SHOWN, total: lista.length })}</Typography>}
                 </Box>
               ))}
             </Box>
@@ -230,13 +234,14 @@ export const TomaDialog = ({ tomaId, areas, onClose }: Props) => {
             <Box>
               <Typography variant="subtitle2" gutterBottom>{t('inventory_count.readings', { count: toma.lecturas.length })}</Typography>
               <List dense sx={{ maxHeight: 220, overflow: 'auto' }}>
-                {[...toma.lecturas].reverse().slice(0, 100).map((l) => (
+                {[...toma.lecturas].reverse().slice(0, SHOWN).map((l) => (
                   <ListItem key={l.TLE_Lectura} disableGutters
                     secondaryAction={<Chip size="small" color={COLOR[l.TLE_Resultado]} label={t(`inventory_count.results.${l.TLE_Resultado}`)} />}>
                     <ListItemText primary={l.TLE_Codigo_Leido} secondary={formatDateTimeValue(l.TLE_Fecha, i18n.language)} />
                   </ListItem>
                 ))}
               </List>
+              {toma.lecturas.length > SHOWN && <Typography variant="caption" color="text.secondary">{t('inventory_count.more_in_report', { shown: SHOWN, total: toma.lecturas.length })}</Typography>}
             </Box>
           </Stack>
         )}

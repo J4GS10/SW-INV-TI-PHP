@@ -9,8 +9,8 @@ use App\Accounting\Infrastructure\AssetTransferStore;
 use App\Dominio\ErrorDominio;
 
 /**
- * The price two sites agree when an asset goes to another country: its book value of that day, its purchase cost or any other
- * amount. It stays in the history of the asset; what the asset cost, and its depreciation, do not change.
+ * The price two sites agree when an asset goes to another country: its book value of that day, its purchase cost, any other
+ * amount, or nothing at all when the site that gives it writes it off as a gift. It stays in the history of the asset; what the asset cost, and its depreciation, do not change.
  *
  * @phpstan-type Agreement array{basis: string, amount: ?string, currency: ?string}
  * @phpstan-type Price array{basis: string, amount: string, currency: string, cost: ?string, book_value: ?string, value_currency: ?string}
@@ -20,7 +20,9 @@ final readonly class AssetTransfers
     public const string BOOK_VALUE = 'BOOK_VALUE';
     public const string COST = 'COST';
     public const string OTHER = 'OTHER';
-    public const array BASES = [self::BOOK_VALUE, self::COST, self::OTHER];
+    /** Given away: the receiving site pays nothing and the giving one writes it off. */
+    public const string NO_CHARGE = 'NO_CHARGE';
+    public const array BASES = [self::BOOK_VALUE, self::COST, self::OTHER, self::NO_CHARGE];
 
     public function __construct(private AssetValuation $valuation, private AssetTransferStore $store)
     {
@@ -51,6 +53,12 @@ final readonly class AssetTransfers
             }
 
             return ['basis' => self::OTHER, 'amount' => Money::of($agreement['amount']), 'currency' => $agreement['currency'], ...$worth];
+        }
+        if (self::NO_CHARGE === $agreement['basis']) {
+            // Zero, in the currency of the books; an asset without a cost needs the currency it is written off in.
+            $currency = $worth['value_currency'] ?? $agreement['currency'] ?? throw ErrorDominio::noProcesable('TRANSFER_PRICE_AMOUNT_REQUIRED');
+
+            return ['basis' => self::NO_CHARGE, 'amount' => Money::of('0'), 'currency' => $currency, ...$worth];
         }
         if (null === $value) {
             throw ErrorDominio::noProcesable('TRANSFER_PRICE_AMOUNT_REQUIRED');

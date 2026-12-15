@@ -79,7 +79,7 @@ interface SummaryItem {
     value: ReactNode;
     monospace?: boolean;
 }
-export const AssetDetailDialog = ({ open, asset, marcas: marcasProp = SIN_DATOS, modelos: modelosProp = SIN_DATOS, tipos: tiposProp = SIN_DATOS, estados: estadosProp = SIN_DATOS, onClose, onChanged, asPage, onRepair, }: Props) => {
+export const AssetDetailDialog = ({ open, asset: assetProp, marcas: marcasProp = SIN_DATOS, modelos: modelosProp = SIN_DATOS, tipos: tiposProp = SIN_DATOS, estados: estadosProp = SIN_DATOS, onClose, onChanged, asPage, onRepair, }: Props) => {
     const { t, i18n } = useTranslation();
     const motivoBaja = useCatalogLabel('motivos-baja');
     const destinoBaja = useCatalogLabel('destinos-baja');
@@ -89,6 +89,18 @@ export const AssetDetailDialog = ({ open, asset, marcas: marcasProp = SIN_DATOS,
     // el inventario sin costos ni software. Lo que el rol no ve no se pide.
     const { canOperate, canOperateWithCode, canAdminInventory, canSeeCosts, canSeeInventory, canSeePeople, canReadControl, canSeeAssetValue, isScanner } = usePermissions();
     const [kardex, setKardex] = useState<KardexEvento[]>([]);
+    // Lo que cambia un diálogo de la ficha (estado, sede, instalación, hostname) se vuelve a leer aquí: quien la abrió
+    // (el escáner, el tablero) no siempre vuelve a entregar el equipo.
+    const [fresco, setFresco] = useState<Activo | null>(null);
+    useEffect(() => { setFresco(null); }, [assetProp]);
+    const asset = fresco && assetProp && fresco.ACT_Activo === assetProp.ACT_Activo ? fresco : assetProp;
+    const refrescarEquipo = useCallback(async () => {
+        if (!assetProp) return;
+        try {
+            const a = await assetService.getActivo(assetProp.ACT_Activo);
+            setFresco(a);
+        } catch { /* la ficha sigue con lo que tenía; la carga del resto avisa si falla */ }
+    }, [assetProp]);
     // Baja solicitada y pendiente de aprobación: el equipo queda congelado.
     const [bajaPendiente, setBajaPendiente] = useState(false);
     const [dialogo, setDialogo] = useState<'asignar' | 'devolver' | 'baja' | 'instalar' | 'retirar' | 'hostname' | null>(null);
@@ -126,19 +138,19 @@ export const AssetDetailDialog = ({ open, asset, marcas: marcasProp = SIN_DATOS,
     const latest = useLatestRequest();
     const loadAll = useCallback(async () => {
         const isLatest = latest();
-        if (!asset)
+        if (!assetProp)
             return;
-        const primera = cargoEquipo.current !== asset.ACT_Activo;
+        const primera = cargoEquipo.current !== assetProp.ACT_Activo;
         if (primera)
             setLoading(true);
         try {
             const [ins, hist, kdx, pend] = await Promise.all([
-                canSeePeople ? assetService.getInstalaciones(asset.ACT_Activo, true) : Promise.resolve([]),
-                canSeeInventory ? assetService.getHistorial(asset.ACT_Activo) : Promise.resolve([]),
-                canSeeInventory ? inventarioService.kardex({ activo_id: asset.ACT_Activo }, 300) : Promise.resolve({ items: [] }),
+                canSeePeople ? assetService.getInstalaciones(assetProp.ACT_Activo, true) : Promise.resolve([]),
+                canSeeInventory ? assetService.getHistorial(assetProp.ACT_Activo) : Promise.resolve([]),
+                canSeeInventory ? inventarioService.kardex({ activo_id: assetProp.ACT_Activo }, 300) : Promise.resolve({ items: [] }),
                 // Solo los roles que el backend deja leer aprobaciones (TECNICO recibiría 403).
                 canReadControl
-                    ? aprobacionService.listar({ activo_id: asset.ACT_Activo, estado: 'PENDIENTE' }).catch(() => [])
+                    ? aprobacionService.listar({ activo_id: assetProp.ACT_Activo, estado: 'PENDIENTE' }).catch(() => [])
                     : Promise.resolve([]),
             ]);
             // Al pasar a otro equipo, el historial del anterior no reemplaza al del nuevo.
@@ -148,7 +160,7 @@ export const AssetDetailDialog = ({ open, asset, marcas: marcasProp = SIN_DATOS,
             setInstalaciones(ins);
             setHistorial(hist);
             setKardex(kdx.items);
-            cargoEquipo.current = asset.ACT_Activo;
+            cargoEquipo.current = assetProp.ACT_Activo;
         }
         catch {
             if (isLatest())
@@ -158,8 +170,9 @@ export const AssetDetailDialog = ({ open, asset, marcas: marcasProp = SIN_DATOS,
             if (isLatest())
                 setLoading(false);
         }
-    }, [asset, enqueueSnackbar, latest, t, canSeePeople, canSeeInventory, canReadControl]);
-    useLiveRefresh(loadAll, { resources: [...LIVE.equipos, ...LIVE.personas, ...LIVE.software, ...LIVE.consumibles] });
+    }, [assetProp, enqueueSnackbar, latest, t, canSeePeople, canSeeInventory, canReadControl]);
+    const recargar = useCallback(() => { void loadAll(); if (open) void refrescarEquipo(); }, [loadAll, open, refrescarEquipo]);
+    useLiveRefresh(recargar, { resources: [...LIVE.equipos, ...LIVE.personas, ...LIVE.software, ...LIVE.consumibles] });
     // Con cada aviso en vivo la página entrega el mismo equipo como objeto nuevo: se recargan los datos,
     // pero la pestaña vuelve al inicio solo al abrir la ficha o al cambiar de equipo.
     const assetId = asset?.ACT_Activo;
@@ -168,9 +181,9 @@ export const AssetDetailDialog = ({ open, asset, marcas: marcasProp = SIN_DATOS,
             setTab(0);
     }, [open, assetId]);
     useEffect(() => {
-        if (open && asset)
+        if (open && assetProp)
             loadAll();
-    }, [open, asset, loadAll]);
+    }, [open, assetProp, loadAll]);
     if (!asset)
         return null;
     // Custodia vigente (movimiento abierto) para el resumen y las acciones.
@@ -210,6 +223,7 @@ export const AssetDetailDialog = ({ open, asset, marcas: marcasProp = SIN_DATOS,
         setDialogo(null);
         if (changed) {
             loadAll();
+            void refrescarEquipo();
             onChanged?.();
         }
     };
