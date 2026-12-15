@@ -41,6 +41,20 @@ final class ConsistencyTest extends PruebaApi
         self::assertSame(409, $this->pedir('POST', '/api/v1/compras/proveedores', ['PRV_Nombre' => $name], $token)[0]);
     }
 
+    public function testAStoredAnswerIsEncryptedAndARetryStillReadsIt(): void
+    {
+        // Some answers show a secret only once (here, the TOTP one): the table, its backups and the read-only account must not keep it.
+        $token = $this->tokenDe(D::crearUsuario(['rol' => 'ADMIN_TI', 'global' => true]));
+        $key = 'k'.bin2hex(random_bytes(12));
+        [$status, $setup] = $this->pedir('POST', '/api/v1/me/2fa/totp/setup', null, $token, ['Idempotency-Key' => $key]);
+        self::assertSame(200, $status);
+        $stored = D::conexion()->fetchOne('SELECT "IDK_Response_Body" FROM "SYS_IDEMPOTENCY_KEY" WHERE "IDK_Key" = :k', ['k' => $key]);
+        $stored = \is_resource($stored) ? (string) stream_get_contents($stored) : (string) $stored;
+        self::assertStringStartsWith('{"enc":', $stored);
+        self::assertStringNotContainsString($setup['secret'], $stored);
+        self::assertSame([200, $setup], $this->pedir('POST', '/api/v1/me/2fa/totp/setup', null, $token, ['Idempotency-Key' => $key]));
+    }
+
     public function testAFailedWriteReleasesItsKeyAndAnAppliedOneIsNeverRepeated(): void
     {
         $token = $this->tokenDe(D::crearUsuario(['rol' => 'ADMIN_TI', 'global' => true]));

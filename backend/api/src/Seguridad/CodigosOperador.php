@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Seguridad;
 
+use App\Db\Transaccion;
 use App\Dominio\CodigoOperador;
 use App\Dominio\ErrorDominio;
 use App\Dominio\Ident;
@@ -25,6 +26,7 @@ final readonly class CodigosOperador
         private CodigoOperadorRepositorio $codigos,
         private UsuarioRepositorio $usuarios,
         private GobiernoRepositorio $gobierno,
+        private Transaccion $transaccion,
     ) {
     }
 
@@ -55,8 +57,11 @@ final readonly class CodigosOperador
         if (null !== $problema) {
             throw ErrorDominio::noProcesable($problema);
         }
-        $this->codigos->guardar($usuario->id, Contrasenas::hashear($codigo));
-        $this->gobierno->registrarAuditoria('OPERATOR_CODE_SET', 'INV_USUARIO', ['usuario' => $usuario->username], $usuario->id, $ip);
+        $hash = Contrasenas::hashear($codigo);
+        $this->transaccion->ejecutar(function () use ($usuario, $hash, $ip): void {
+            $this->codigos->guardar($usuario->id, $hash);
+            $this->gobierno->registrarAuditoria('OPERATOR_CODE_SET', 'INV_USUARIO', ['usuario' => $usuario->username], $usuario->id, $ip);
+        });
     }
 
     /** The system administrator clears someone's code (forgotten or exposed); its owner sets a new one. */
@@ -66,8 +71,10 @@ final readonly class CodigosOperador
         if (!Roles::puedeAdministrar($administrador->rol, $cuenta->rol)) {
             throw ErrorDominio::prohibido();
         }
-        $this->codigos->guardar($cuenta->id, null);
-        $this->gobierno->registrarAuditoria('OPERATOR_CODE_RESET', 'INV_USUARIO', ['usuario' => $cuenta->username], $administrador->id, $ip);
+        $this->transaccion->ejecutar(function () use ($administrador, $cuenta, $ip): void {
+            $this->codigos->guardar($cuenta->id, null);
+            $this->gobierno->registrarAuditoria('OPERATOR_CODE_RESET', 'INV_USUARIO', ['usuario' => $cuenta->username], $administrador->id, $ip);
+        });
     }
 
     /**

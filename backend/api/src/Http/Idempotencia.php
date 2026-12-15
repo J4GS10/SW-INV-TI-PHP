@@ -6,6 +6,7 @@ namespace App\Http;
 
 use App\Dominio\Reloj;
 use App\Db\ClavesIdempotencia;
+use App\Seguridad\CifradoCampos;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -29,7 +30,7 @@ final readonly class Idempotencia
     /** Más que el tiempo máximo de una petición (30 s): una reserva así de vieja ya no tiene dueño vivo. */
     public const int PENDIENTE_ABANDONADA_SEGUNDOS = 120;
 
-    public function __construct(private ClavesIdempotencia $claves)
+    public function __construct(private ClavesIdempotencia $claves, private CifradoCampos $cifrado)
     {
     }
 
@@ -65,7 +66,7 @@ final readonly class Idempotencia
 
             return match ($fila['IDK_Estado']) {
                 'COMPLETED' => new JsonResponse(
-                    null === $fila['IDK_Response_Body'] ? null : json_decode((string) $fila['IDK_Response_Body']),
+                    $this->abrir(null === $fila['IDK_Response_Body'] ? null : (string) $fila['IDK_Response_Body']),
                     (int) $fila['IDK_Response_Status'],
                 ),
                 'APPLIED' => throw new ErrorApi(409, $abandonada ? 'IDEMPOTENCY_ALREADY_APPLIED' : 'IDEMPOTENCY_REQUEST_IN_PROGRESS'),
@@ -84,7 +85,7 @@ final readonly class Idempotencia
      */
     public function completar(array $p, int $estado, ?string $cuerpo): void
     {
-        $this->claves->completar($p['clave'], $p['usuario'], $estado, $cuerpo);
+        $this->claves->completar($p['clave'], $p['usuario'], $estado, $this->cerrar($cuerpo));
     }
 
     /**
@@ -95,6 +96,26 @@ final readonly class Idempotencia
     public function liberar(array $p): void
     {
         $this->claves->liberar($p['clave'], $p['usuario']);
+    }
+
+    /**
+     * La respuesta se guarda cifrada: algunas llevan secretos que se muestran una sola vez (secreto y códigos de
+     * recuperación del 2FA, contraseña temporal, clave de una licencia) y no deben quedar legibles en la tabla, en los
+     * respaldos ni para la cuenta de consulta. Va dentro de un objeto porque la columna solo admite JSON.
+     */
+    private function cerrar(?string $cuerpo): ?string
+    {
+        return null === $cuerpo ? null : json_encode(['enc' => $this->cifrado->cifrar($cuerpo)], \JSON_THROW_ON_ERROR);
+    }
+
+    private function abrir(?string $guardada): mixed
+    {
+        if (null === $guardada) {
+            return null;
+        }
+        $sobre = json_decode($guardada, false, 512, \JSON_THROW_ON_ERROR);
+
+        return $sobre instanceof \stdClass && \is_string($sobre->enc ?? null) ? json_decode((string) $this->cifrado->descifrar($sobre->enc)) : null;
     }
 
     /**

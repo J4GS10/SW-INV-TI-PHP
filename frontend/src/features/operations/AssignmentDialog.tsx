@@ -145,7 +145,8 @@ export const AssignmentDialog = ({ open, onClose, activoInicial }: Props) => {
     const personCtx = useEntityContext(selectedPerson?.PER_Persona ?? null, suggestionService.persona);
     const assetCtx = useEntityContext(selectedAsset?.ACT_Activo ?? null, suggestionService.activo);
     const areaHint = useSuggestion<number | null>({
-        current: currentArea?.ARE_Area ?? null,
+        // Un nombre a medio escribir también cuenta: una sugerencia que llega tarde no lo reemplaza.
+        current: currentArea?.ARE_Area ?? (areaText.trim() !== '' ? -1 : null),
         empty: null,
         apply: (id) => setValue('area', areas.find((a) => a.ARE_Area === id) ?? null, { shouldDirty: true, shouldValidate: id != null }),
         suggestion: personCtx.loading ? undefined : personCtx.data?.area_sugerida ? {
@@ -191,6 +192,7 @@ export const AssignmentDialog = ({ open, onClose, activoInicial }: Props) => {
         if (open) {
             setLoadingData(true);
             setResultado(null);
+            setAreaText('');
             Promise.all([
                 movementService.getTiposMovimiento(),
                 movementService.getAreas(),
@@ -344,6 +346,7 @@ export const AssignmentDialog = ({ open, onClose, activoInicial }: Props) => {
             <Button onClick={() => {
                 const persona = resultado.persona;
                 setResultado(null);
+                setAreaText('');
                 reset({ categoria: '', activo: null, persona, area: null, tipo_movimiento: null, observacion: '',
                     hostname: '', motivo: null, motivo_detalle: '', fecha_prevista: hoyLocal(7) });
             }}>{t('operations.done.assign_another')}</Button>

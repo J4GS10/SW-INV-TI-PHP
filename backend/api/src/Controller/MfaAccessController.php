@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Db\Transaccion;
 use App\Http\Peticion;
 use App\Autenticacion\InicioSesion;
 use App\Http\CookiesSesion;
@@ -34,6 +35,7 @@ final readonly class MfaAccessController
         private InicioSesion $signIn,
         private GobiernoRepositorio $audit,
         private UsuarioActual $current,
+        private Transaccion $transaction,
     ) {
     }
 
@@ -88,11 +90,13 @@ final readonly class MfaAccessController
     public function forgetDevice(Request $request, int $device): Response
     {
         $user = $this->current->usuario();
-        if (!$this->devices->forget($user->id, $device)) {
-            throw new ErrorApi(404, 'TRUSTED_DEVICE_NOT_FOUND');
-        }
-        $this->audit->registrarAuditoria('MFA_DEVICE_FORGOTTEN', 'INV_USUARIO', ['username' => $user->username, 'device' => $device],
-            $user->id, ClienteHttp::ip($request), ClienteHttp::userAgent($request));
+        $this->transaction->ejecutar(function () use ($user, $device, $request): void {
+            if (!$this->devices->forget($user->id, $device)) {
+                throw new ErrorApi(404, 'TRUSTED_DEVICE_NOT_FOUND');
+            }
+            $this->audit->registrarAuditoria('MFA_DEVICE_FORGOTTEN', 'INV_USUARIO', ['username' => $user->username, 'device' => $device],
+                $user->id, ClienteHttp::ip($request), ClienteHttp::userAgent($request));
+        });
 
         return new Response(null, 204);
     }
@@ -102,9 +106,13 @@ final readonly class MfaAccessController
     public function forgetAllDevices(Request $request): JsonResponse
     {
         $user = $this->current->usuario();
-        $removed = $this->devices->forgetAll($user->id);
-        $this->audit->registrarAuditoria('MFA_DEVICE_FORGOTTEN', 'INV_USUARIO', ['username' => $user->username, 'all' => true, 'count' => $removed],
-            $user->id, ClienteHttp::ip($request), ClienteHttp::userAgent($request));
+        $removed = $this->transaction->ejecutar(function () use ($user, $request): int {
+            $removed = $this->devices->forgetAll($user->id);
+            $this->audit->registrarAuditoria('MFA_DEVICE_FORGOTTEN', 'INV_USUARIO', ['username' => $user->username, 'all' => true, 'count' => $removed],
+                $user->id, ClienteHttp::ip($request), ClienteHttp::userAgent($request));
+
+            return $removed;
+        });
 
         return new JsonResponse(['removed' => $removed]);
     }

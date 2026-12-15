@@ -230,7 +230,7 @@ Lo que resta, en orden:
    - Una carga que seguía en curso ya no deshace lo que la persona acaba de guardar: al cerrar el mes recién elegida la sede, la pantalla volvía a mostrarlo abierto (defecto real, hallado por `reportes.spec.ts`). Corregido también al reabrir, al cerrar una toma, en componentes y en alta disponibilidad; `liveRefreshGuard.test.ts` lo exige.
    - Cada corrida aislada empieza con la base vacía (`REUSAR=SI` reutiliza la que quedó).
    - **Bodega por sede**: ningún equipo queda sin área y el de uso general exige responsable (ver [arquitectura](ARQUITECTURA.md#dónde-está-cada-equipo-bodega-persona-o-área)). Migración `Version20261221000000`; prueba `BodegasTest`. Las áreas no tienen jefe registrado, así que el responsable se elige a mano.
-5. **Desplegar** en producción lo de este corte (pedir permiso): trae las migraciones `Version20261219000000` (personas: historial laboral y documento por país), `Version20261219100000` (`FIN_ASSET_TRANSFER`, precio acordado) y `Version20261220000000` (`ROW_VERSION` en tipos de movimiento) `Version20261221000000` (equipos sin área a la bodega de su sede), `Version20261222000000` (renovación de sesión repetible) y `Version20261223000000` (`CAT_DISTINCT_PAIR`, pares marcados como distintos). Se hace en el equipo de producción con Wi-Fi y sin cable (`bash herramientas/desplegar.sh`).
+5. **Desplegar** en producción lo de este corte (pedir permiso): trae las migraciones `Version20261219000000` (personas: historial laboral y documento por país), `Version20261219100000` (`FIN_ASSET_TRANSFER`, precio acordado) y `Version20261220000000` (`ROW_VERSION` en tipos de movimiento), `Version20261221000000` (equipos sin área a la bodega de su sede), `Version20261222000000` (renovación de sesión repetible), `Version20261223000000` (`CAT_DISTINCT_PAIR`, pares marcados como distintos) y `Version20261224000000` (vacía las respuestas de reintento guardadas en claro). Se hace en el equipo de producción con Wi-Fi y sin cable (`bash herramientas/desplegar.sh`).
 6. ~~**Fase D, bloque 4**~~ **Hecho el 2026-12-15, sin desplegar:** pantalla «Calidad de datos» por responsable, «Son distintos» con su lista de apartados y apartado en el resumen semanal. Pruebas: `DataQualityTest`, `DataQualityPage.test.tsx` y `usuario/calidad.spec.ts`.
 7. **GitHub Actions:** confirmar que el flujo del backend pasa con `APP_ENV=test` en `composer install`.
 8. Revisiones menores encontradas en las pruebas:
@@ -314,6 +314,18 @@ El respaldo hecho a partir de ellos y sus claves quedan en `backend/api/var/qa/m
 - La laptop de quien cambió de país a Lima, cobrada a su valor neto (Q2 624.91 de Q10 500).
 - Una reparación cerrada con su costo y una salida de tóner.
 - Un proveedor escrito dos veces, para unirlo en «Calidad de datos».
+
+**Auditoría de producción (2026-12-15, guías de ECC).** Corregido, con sus pruebas:
+
+- **Secretos en las respuestas de reintento:** `SYS_IDEMPOTENCY_KEY` guardaba 24 horas, en claro, la respuesta de cada escritura: también
+  el secreto y los códigos de recuperación del 2FA. Pasaban a los respaldos y los leía la cuenta de consulta. Ahora se cifran
+  (`Http/Idempotencia`). Tras desplegar, quien activó el 2FA desde que existe esa tabla debería regenerarlo.
+- **Código de operador y equipos de confianza:** el cambio y su auditoría iban en dos commits; ahora van en uno.
+- **Asignar y mantenimiento:** una sugerencia que llegaba tarde reemplazaba el área o la persona a medio escribir.
+- El CI revisa vulnerabilidades (`composer audit`, `npm audit` en alto o crítico).
+
+Queda a decisión del dueño: `ARCHIVELOG` en Oracle (hoy un daño del disco pierde hasta una hora de trabajo) y subir i18next (aviso
+moderado; no es explotable aquí porque las traducciones son propias).
 
 Los pendientes menores de la revisión quedaron resueltos el 2026-12-15:
 

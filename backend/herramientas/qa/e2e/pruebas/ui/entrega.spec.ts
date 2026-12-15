@@ -48,7 +48,12 @@ test('entrega con la persona y el área creadas desde sus selectores', async ({ 
   await expect(entrega.getByText(equipo.ACT_Codigo_Interno).first()).toBeVisible();
 
   // --- Área que no existe: se crea con su ubicación dentro del alcance (sede única de la cuenta) ---
-  await entrega.getByRole('combobox', { name: 'Área de destino' }).fill(area);
+  // Al elegir a la persona puede llegar un área sugerida justo mientras se escribe: se escribe hasta que quede lo tecleado.
+  const destino = entrega.getByRole('combobox', { name: 'Área de destino' });
+  await expect(async () => {
+    await destino.fill(area);
+    await expect(destino).toHaveValue(area, { timeout: 1000 });
+  }).toPass();
   await page.getByRole('button', { name: `Crear área «${area}»` }).click();
   const altaArea = page.getByRole('dialog', { name: 'Crear área' });
   await expect(altaArea.getByLabel('Nombre del área')).toHaveValue(area);

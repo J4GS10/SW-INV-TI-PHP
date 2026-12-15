@@ -382,7 +382,7 @@ Ambas leen el mismo predicado de `INV_VPD_PREDICADO`, así que no pueden diferir
 | Contadores (stock, cupos) | Actualización condicional (`… WHERE stock >= :n`) que falla si otro ya lo consumió | `Consumibles`, `Software` |
 | Duplicados (serie, código, hostname, mes cerrado) | Índices únicos en la base | Migraciones |
 | Foto del cierre mensual descuadrada | El cálculo corre en una transacción `READ ONLY` (todas las consultas ven el mismo instante, sin bloquear a nadie). Después, el cierre y su auditoría se guardan en una transacción corta, y la clave única del periodo deja pasar uno solo de dos cierres simultáneos. No se usa `SERIALIZABLE`: Oracle la aborta con ORA-08177 cuando otra sesión confirma un cambio en una fila que luego se escribe | `CierreMensual::cerrar` |
-| Doble clic, reintento tras un corte | El frontend envía una `Idempotency-Key` en cada escritura y comparte las peticiones idénticas en curso. El servidor reserva la clave, marca `APPLIED` **en el mismo commit** de la operación y guarda la respuesta: un reintento recibe esa respuesta y nunca se ejecuta dos veces | `api/axios.ts`, `Http/IdempotencyListener.php` |
+| Doble clic, reintento tras un corte | El frontend envía una `Idempotency-Key` en cada escritura y comparte las peticiones idénticas en curso. El servidor reserva la clave, marca `APPLIED` **en el mismo commit** de la operación y guarda la respuesta: un reintento recibe esa respuesta y nunca se ejecuta dos veces. La respuesta se guarda cifrada y dura 24 horas | `api/axios.ts`, `Http/IdempotencyListener.php` |
 
 ### Borrado lógico
 

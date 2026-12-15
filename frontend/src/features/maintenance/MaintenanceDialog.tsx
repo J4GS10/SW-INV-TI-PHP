@@ -81,7 +81,8 @@ export const MaintenanceDialog = ({ open, onClose, activoInicialId }: Props) => 
     const assetCtx = useEntityContext(selectedAsset?.ACT_Activo ?? null, suggestionService.activo);
     const custodian = assetCtx.data?.custodio;
     const requesterHint = useSuggestion<string | null>({
-        current: selectedPerson?.PER_Persona ?? null,
+        // Un nombre a medio escribir también cuenta: una sugerencia que llega tarde no lo reemplaza.
+        current: selectedPerson?.PER_Persona ?? (personText.trim() !== '' ? personText : null),
         empty: null,
         apply: (id) => setValue('persona', personas.find((p) => p.PER_Persona === id) ?? null, { shouldDirty: true, shouldValidate: id != null }),
         suggestion: assetCtx.loading ? undefined : custodian && personas.some((p) => p.PER_Persona === custodian.PER_Persona)
@@ -113,6 +114,7 @@ export const MaintenanceDialog = ({ open, onClose, activoInicialId }: Props) => 
     useEffect(() => {
         if (open) {
             setLoadingData(true);
+            setPersonText('');
             Promise.all([
                 maintenanceService.getTipos(),
                 userService.getAllPersonas(), // Todos los empleados activos pueden reportar
