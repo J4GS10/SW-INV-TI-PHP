@@ -66,6 +66,7 @@ export const StockDialog = ({ open, modo, consumible, onClose }: Props) => {
     const [motivoReemplazo, setMotivoReemplazo] = useState<MotivoRetiro | ''>('');
     const esCartucho = !!consumible?.CON_Tipo_Cartucho;
     const pideNivel = modo === 'salida' && destino === 'equipo' && !!equipo && consumible?.CON_Tipo_Cartucho === 'RECARGABLE';
+    const conDestino = (destino === 'persona' && !!persona) || (destino === 'equipo' && !!equipo);
     const nivelValido = !pideNivel || (nivelCartucho !== '' && Number(nivelCartucho) >= 0 && Number(nivelCartucho) <= 100);
     useEffect(() => {
         if (!open)
@@ -212,9 +213,12 @@ export const StockDialog = ({ open, modo, consumible, onClose }: Props) => {
                     </Typography>
                   </Stack>
                 </Box>)} renderInput={(params) => (<TextField {...params} margin="dense" label={t('consumables.recipient')}/>)}/>)}
-          <TextField fullWidth margin="dense" label={t('consumables.reason')} required={modo === 'ajuste'}
-            {...register('MOC_Motivo', modo === 'ajuste' ? { validate: (v) => v.trim().length >= 5 } : {})}
-            error={!!errors.MOC_Motivo} helperText={modo === 'ajuste' ? t('consumables.adjust_reason_help') : undefined}/>
+          <TextField fullWidth margin="dense" label={t('consumables.reason')} required={modo === 'ajuste' || (modo === 'salida' && !conDestino)}
+            {...register('MOC_Motivo', modo === 'ajuste' ? { validate: (v) => v.trim().length >= 5 }
+                // Toda salida dice a dónde va (persona o equipo) o, si no, por qué sale.
+                : modo === 'salida' ? { validate: (v) => conDestino || v.trim().length > 0 } : {})}
+            error={!!errors.MOC_Motivo} helperText={modo === 'ajuste' ? t('consumables.adjust_reason_help')
+                : modo === 'salida' && !conDestino ? t('consumables.out_reason_help') : undefined}/>
           </SectionCard>
         </DialogContent>
         <DialogActions>

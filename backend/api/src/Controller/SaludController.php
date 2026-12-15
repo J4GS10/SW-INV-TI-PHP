@@ -12,6 +12,7 @@ use App\Seguridad\CacheAuth;
 use App\Db\SondaBd;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -21,6 +22,21 @@ use Symfony\Component\Routing\Attribute\Route;
  */
 final readonly class SaludController
 {
+    /**
+     * Defensa en profundidad: además del cierre en el borde, solo se responde a quien llama desde el propio
+     * contenedor (desplegar.sh las consulta con `exec … 127.0.0.1`) o desde la red interna de Docker sin pasar por
+     * el proxy. Lo que llega por Caddy trae X-Forwarded-For: si el borde se configurara mal, igual no sale.
+     */
+    private static function interna(Request $request): bool
+    {
+        if ($request->headers->has('x-forwarded-for') || $request->headers->has('x-real-ip')) {
+            return false;
+        }
+        $ip = (string) $request->server->get('REMOTE_ADDR', '');
+
+        return '' !== $ip && \Symfony\Component\HttpFoundation\IpUtils::checkIp($ip, ['127.0.0.0/8', '::1', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16']);
+    }
+
     public function __construct(
         private SondaBd $bd,
         private Ajustes $ajustes,
@@ -59,8 +75,11 @@ final readonly class SaludController
      * fatal (503); Redis, almacenamiento o correo caídos degradan con 200.
      */
     #[Route('/health/full', methods: ['GET'])]
-    public function saludCompleta(): JsonResponse
+    public function saludCompleta(Request $request): JsonResponse
     {
+        if (!self::interna($request)) {
+            return new JsonResponse(['detail' => 'FORBIDDEN'], 403);
+        }
         $bdOk = $this->baseDisponible();
         $redis = $this->redis->disponible();
         if (false === $redis) {
@@ -92,8 +111,11 @@ final readonly class SaludController
 
     /** Métricas en formato de texto de Prometheus (sin librerías). */
     #[Route('/metrics', methods: ['GET'])]
-    public function metricas(): Response
+    public function metricas(Request $request): Response
     {
+        if (!self::interna($request)) {
+            return new JsonResponse(['detail' => 'FORBIDDEN'], 403);
+        }
         try {
             ['activos' => $activos, 'usuarios' => $usuarios, 'revocados' => $revocados, 'cola' => $cola] = $this->bd->conteos();
         } catch (\Throwable $e) {

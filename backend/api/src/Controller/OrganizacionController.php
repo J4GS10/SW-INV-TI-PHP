@@ -10,6 +10,7 @@ use App\Crud\Campo;
 use App\Crud\Esquema;
 use App\Accounting\Application\AssetTransfers;
 use App\Crud\Operaciones;
+use App\Dominio\ErrorDominio;
 use App\Dominio\Ident;
 use App\Dominio\Roles;
 use App\Http\ClienteHttp;
@@ -215,8 +216,15 @@ final readonly class OrganizacionController
         [, $q] = $e->campo(Campo::texto('q', max: 64), true);
         [, $inactivas] = $e->campo(Campo::entero('inactivas', minimo: 0, maximo: 1), true);
         $e->validar();
+        // Buscar a quien ya salió es de quien administra el padrón; los selectores de las operaciones solo ofrecen activas.
+        if (1 === $inactivas && !\in_array($this->actual->usuario()->rol, [Roles::ADMIN_TI, ...Roles::IAM], true)) {
+            throw ErrorDominio::prohibido('INACTIVE_PEOPLE_SEARCH_REQUIRES_ADMIN');
+        }
+        // Es la lista de un selector: nombre, correo, código, sede. El documento y el vínculo con el directorio se ven
+        // en la ficha de la persona (GET /personas/{id}), no en cada búsqueda.
+        $ocultos = ['PER_National_Id_Country' => true, 'PER_National_Id_Hint' => true, 'PER_AD_GUID' => true, 'PER_AD_Sincronizado_En' => true];
 
-        return new JsonResponse($this->padron->buscar((string) $q, 1 !== $inactivas));
+        return new JsonResponse(array_map(static fn (array $p): array => array_diff_key($p, $ocultos), $this->padron->buscar((string) $q, 1 !== $inactivas)));
     }
 
     /** Personas sin usuario asignado. */

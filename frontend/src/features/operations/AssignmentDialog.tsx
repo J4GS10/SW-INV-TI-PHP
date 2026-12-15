@@ -287,7 +287,8 @@ export const AssignmentDialog = ({ open, onClose, activoInicial }: Props) => {
                     ARE_Area: data.area.ARE_Area,
                     TMO_Tipo_Movimiento: data.tipo_movimiento.TMO_Tipo_Movimiento,
                     MOV_Observacion: data.motivo_detalle.trim() || undefined,
-                    ACT_Hostname: data.hostname ?? '',
+                    // Vacío: el equipo conserva su hostname (asignar no lo borra).
+                    ACT_Hostname: data.hostname?.trim() || undefined,
                     MMO_Motivo: data.motivo?.id ?? null,
                     MOV_Motivo_Detalle: data.motivo_detalle.trim() || null,
                     MOV_Fecha_Prevista_Devolucion: esPrestamo ? data.fecha_prevista : null,

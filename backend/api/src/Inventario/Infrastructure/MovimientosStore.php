@@ -244,6 +244,13 @@ final readonly class MovimientosStore
             .'LEFT JOIN "INV_MARCA" ma ON ma."MAR_Marca" = m."MAR_Marca" WHERE a."ACT_Activo" = :a', ['a' => $activo]);
     }
 
+    /** @return list<string> codes of the shared assets installed in an area that this person answers for, in every site */
+    public function equiposACargoDe(string $persona): array
+    {
+        return $this->alcance->elevado(fn (): array => $this->conexion->fetchFirstColumn('SELECT "ACT_Codigo_Interno" FROM "INV_ACTIVO" '
+            .'WHERE "ACT_Responsable" = :p AND "ACT_Instalado" = 1 ORDER BY "ACT_Codigo_Interno"', ['p' => $persona]));
+    }
+
     /** @return array<string, mixed>|false where an asset is installed and who answers for it */
     public function instalacionEnArea(string $activo): array|false
     {

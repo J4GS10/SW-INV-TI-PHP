@@ -1647,7 +1647,8 @@
         "field_cartridge_level": "Nivel con que queda (%)",
         "field_cartridge_level_help": "Es recargable: anote con qué % queda en la impresora.",
         "field_replace_reason": "Si reemplaza a otro igual, el anterior sale por",
-        "field_replace_reason_help": "Solo cuenta si la impresora ya tenía un cartucho de este consumible."
+        "field_replace_reason_help": "Solo cuenta si la impresora ya tenía un cartucho de este consumible.",
+        "out_reason_help": "Escriba por qué sale si no va a una persona ni a un equipo (merma, uso en taller…)."
     },
     "maintenance": {
         "sections": {
@@ -2586,7 +2587,23 @@
         "WAREHOUSE_OF_ANOTHER_SITE": "Esa bodega es de otra sede. Elija una bodega de la sede del equipo.",
         "AREA_INSTALLATION_NEEDS_RESPONSIBLE": "Indique la persona responsable del equipo en esa área.",
         "ASSET_LOCATION_FOLLOWS_INSTALLATION": "El equipo está instalado en un área: para moverlo, reubíquelo desde su ficha.",
-        "WAREHOUSE_AREA_TYPE_MISSING": "Falta el tipo de área «Bodega» en el catálogo. Avise al administrador del sistema."
+        "WAREHOUSE_AREA_TYPE_MISSING": "Falta el tipo de área «Bodega» en el catálogo. Avise al administrador del sistema.",
+        "CANNOT_CHANGE_SEDE_OF_INSTALLED_ASSET": "El equipo está instalado en un área: retírelo del área antes de cambiarlo de sede.",
+        "COMPONENT_FOLLOWS_ITS_ASSET": "Es un componente instalado en otro equipo: se mueve con ese equipo. Retírelo primero si debe ir a otro lugar.",
+        "PERSON_IS_RESPONSIBLE_FOR_SHARED_ASSETS": "La persona es responsable de equipos de uso general ({{p1}}). Nombre otro responsable o retírelos del área antes de su salida.",
+        "DATE_IN_CLOSED_MONTH": "La fecha cae en un mes ya cerrado (hasta {{p1}}). Para registrarla, un administrador de TI debe reabrir ese mes.",
+        "DATE_IN_FUTURE": "La fecha no puede ser futura.",
+        "DECOMMISSION_DATE_IN_FUTURE": "La fecha de la baja no puede ser futura.",
+        "ASSET_LOCATION_REQUIRED": "Todo equipo debe tener una ubicación: elija un área en lugar de dejarla vacía.",
+        "DECOMMISSIONED_ASSET_HAS_NO_LOCATION": "Un equipo dado de baja no tiene ubicación: no se puede mover.",
+        "STOCK_OUT_NEEDS_DESTINATION_OR_REASON": "Indique a quién o a qué equipo va la salida, o escriba el motivo.",
+        "TOKEN_EXPIRED": "El enlace o el código venció. Solicite uno nuevo.",
+        "INVALID_TOKEN_TYPE": "El enlace o el código no sirve para esta operación.",
+        "STORAGE_WRITE_FAILED": "No se pudo guardar el archivo. Intente de nuevo en unos minutos.",
+        "STORAGE_READ_FAILED": "No se pudo leer el archivo. Intente de nuevo en unos minutos.",
+        "STORAGE_DELETE_FAILED": "No se pudo eliminar el archivo. Intente de nuevo en unos minutos.",
+        "PURCHASE_DATE_IN_FUTURE": "La fecha de compra no puede ser futura.",
+        "INACTIVE_PEOPLE_SEARCH_REQUIRES_ADMIN": "Solo un administrador de TI puede buscar personas inactivas."
     },
     "catalog": {
         "states": {
@@ -3702,7 +3719,8 @@
             "NO_DATE_USES_TODAY": "Sin fecha: se usará la de hoy",
             "INVALID_COST": "Costo no válido",
             "INVALID_CURRENCY": "Moneda no válida",
-            "TYPE_FROM_CODE": "Categoría deducida del prefijo del código"
+            "TYPE_FROM_CODE": "Categoría deducida del prefijo del código",
+            "AREA_IS_NOT_A_WAREHOUSE": "La ubicación no es una bodega: lo importado entra en bodega. Después se entrega o se instala."
         },
         "choose_another": "Elegir otro archivo",
         "closed": "La importación es solo para la carga inicial y terminó con el primer cierre mensual. Registre lo nuevo con un ingreso a bodega.",
@@ -4194,7 +4212,8 @@
         "apply_other": "Aplicar a {{count}} activos",
         "done_one": "Se actualizó {{count}} activo.",
         "done_other": "Se actualizaron {{count}} activos.",
-        "undone": "Se restauraron los valores anteriores."
+        "undone": "Se restauraron los valores anteriores.",
+        "incomplete": "Complete cada dato marcado o desmárquelo: en lote solo se asignan valores, no se borran."
     },
     "asset_page": {
         "back_to_list": "Volver a la lista",
@@ -4448,8 +4467,8 @@
         "install_title": "Instalar {{code}} en un área",
         "move_title": "Reubicar {{code}}",
         "remove_title": "Retirar {{code}} de su área",
-        "install_help": "Un equipo compartido no es custodia de una persona: queda en el área y, si lo desea, con un responsable que reporte fallas o reciba el tóner.",
-        "remove_help": "El equipo vuelve a bodega. Si llegó con daño, abra luego un ticket de mantenimiento.",
+        "install_help": "Un equipo compartido no es custodia de una persona: queda en el área, con un responsable que reporta fallas, recibe el tóner y responde por él en las tomas de inventario.",
+        "remove_help": "El equipo vuelve a la bodega de su sede. Si llegó con daño, abra luego un ticket de mantenimiento.",
         "area": "Área donde queda",
         "responsible": "Responsable",
         "responsible_help": "Persona a quien preguntar por el equipo (inventario, faltantes, daños). No cuenta como equipo en su custodia.",

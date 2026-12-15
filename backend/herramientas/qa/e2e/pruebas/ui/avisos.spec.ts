@@ -40,7 +40,7 @@ test('fijar un mínimo y ver el aviso en la campana', async ({ page }) => {
   await expect(aviso).toBeVisible();
 
   // Sigue bajando: no se repite.
-  await tecnico.ctx.post(`/api/v1/consumibles/${consumible.CON_Consumible}/salida`, { data: { MOC_Cantidad: 1 } });
+  await tecnico.ctx.post(`/api/v1/consumibles/${consumible.CON_Consumible}/salida`, { data: { MOC_Cantidad: 1, MOC_Motivo: 'Uso en taller' } });
   const bandeja = (await (await tecnico.ctx.get('/api/v1/me/notificaciones')).json()) as { items: { title: string }[] };
   expect(bandeja.items.filter((n) => n.title.includes(nombre))).toHaveLength(1);
 

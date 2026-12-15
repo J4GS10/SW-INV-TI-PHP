@@ -53,10 +53,11 @@ export const BatchEditDialog = ({ open, activos, onClose }: Props) => {
     setArea(null); setCosto(''); setMoneda(DEFAULT_CURRENCY); setGarantia(''); setProveedor(''); setFactura('');
     setTes(''); setValor('');
     // Solo bodegas: en lote se cambia de bodega lo que está en bodega; lo asignado o instalado se mueve con su operación.
-    movementService.getAreas().then((a) => setAreas((a as Array<AreaRuta & { tipo_area?: string | null }>).filter((x) => x.tipo_area === 'BODEGA'))).catch(() => setAreas([]));
+    movementService.getAreas().then((a) => setAreas((a as Array<AreaRuta & { tipo_area?: string | null }>).filter((x) => x.tipo_area === 'BODEGA')))
+      .catch((err) => { setAreas([]); enqueueSnackbar(getApiErrorMessage(err, t('common.error_loading')), { variant: 'error' }); });
     procurementService.listProveedores(true).then(setProveedores).catch(() => setProveedores([]));
     assetService.getTiposEspecificacion().then(setTiposEsp).catch(() => setTiposEsp([]));
-  }, [open]);
+  }, [open, enqueueSnackbar, t]);
 
   const marcar = (c: Campo, v: boolean) => setMarcados((prev) => {
     const n = new Set(prev);
@@ -66,13 +67,20 @@ export const BatchEditDialog = ({ open, activos, onClose }: Props) => {
 
   const cambios = useMemo(() => {
     const c: Record<string, unknown> = {};
-    if (marcados.has('area')) c.ARE_Area_Ubicacion = area?.ARE_Area ?? null;
-    if (marcados.has('costo')) { c.ACT_Costo = costo === '' ? null : costo; c.ACT_Moneda = moneda; }
-    if (marcados.has('garantia')) c.ACT_Fin_Garantia = garantia || null;
-    if (marcados.has('compra')) { c.PRV_Proveedor = proveedor === '' ? null : proveedor; c.ACT_Factura = factura.trim() || null; }
+    // Un campo marcado y vacío no se envía: en lote solo se asignan valores, nunca se borran los de todos los
+    // elegidos (eso se hace equipo por equipo). El botón queda deshabilitado mientras falte alguno.
+    if (marcados.has('area') && area) c.ARE_Area_Ubicacion = area.ARE_Area;
+    if (marcados.has('costo') && costo !== '') { c.ACT_Costo = costo; c.ACT_Moneda = moneda; }
+    if (marcados.has('garantia') && garantia) c.ACT_Fin_Garantia = garantia;
+    if (marcados.has('compra') && (proveedor !== '' || factura.trim())) {
+      if (proveedor !== '') c.PRV_Proveedor = proveedor;
+      if (factura.trim()) c.ACT_Factura = factura.trim();
+    }
     if (marcados.has('especificacion') && tes !== '') c.especificaciones = [{ TES_Tipo_Especificacion: tes, valor: valor.trim() || null }];
     return c;
   }, [marcados, area, costo, moneda, garantia, proveedor, factura, tes, valor]);
+  const incompletos = (marcados.has('area') && !area) || (marcados.has('costo') && costo === '') || (marcados.has('garantia') && !garantia)
+    || (marcados.has('compra') && proveedor === '' && !factura.trim()) || (marcados.has('especificacion') && tes === '');
 
   const deshacer = async (anteriores: Resultado['anteriores']) => {
     try {
@@ -159,10 +167,11 @@ export const BatchEditDialog = ({ open, activos, onClose }: Props) => {
             </Stack>
           ))}
         </Stack>
+        {incompletos && <Typography variant="body2" color="warning.main" sx={{ mt: 1 }}>{t('batch_edit.incomplete')}</Typography>}
       </DialogContent>
       <DialogActions>
         <Button onClick={() => onClose(false)}>{t('common.cancel')}</Button>
-        <Button variant="contained" disabled={enviando || Object.keys(cambios).length === 0} onClick={() => void guardar()}>
+        <Button variant="contained" disabled={enviando || incompletos || Object.keys(cambios).length === 0} onClick={() => void guardar()}>
           {enviando ? <CircularProgress size={22} /> : t('batch_edit.apply', { count: activos.length })}
         </Button>
       </DialogActions>

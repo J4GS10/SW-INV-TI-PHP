@@ -78,6 +78,19 @@ final readonly class FotoCierreMensual
     }
 
     /**
+     * Último mes con un cierre vigente que abarca la sede (el de la sede o el de todas), como «AAAA-MM»; null si no hay.
+     * Lo leen todos los roles que registran fechas: se consulta sin el filtro por sede.
+     */
+    public function ultimoMesCerrado(?int $sede): ?string
+    {
+        $f = $this->alcance->elevado(fn (): array|false => $this->conexion->fetchAssociative(
+            'SELECT MEC_YEAR "A", MEC_MONTH "M" FROM TRC_MONTH_END_CLOSE WHERE MEC_REOPENED_AT IS NULL AND (MEC_SED_SITE IS NULL OR MEC_SED_SITE = :s) '
+            .'ORDER BY MEC_YEAR DESC, MEC_MONTH DESC FETCH FIRST 1 ROWS ONLY', ['s' => $sede]));
+
+        return false === $f ? null : \sprintf('%04d-%02d', (int) $f['A'], (int) $f['M']);
+    }
+
+    /**
      * Serializa los cierres (son pocos al mes): dos cierres simultáneos de alcances distintos no pasan los dos
      * la comprobación anterior. EXCLUSIVE solo frena a otros escritores de la tabla; las lecturas siguen.
      */

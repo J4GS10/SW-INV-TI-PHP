@@ -31,6 +31,7 @@ final readonly class Tomas
         private GobiernoRepositorio $gobierno,
         private Transaccion $transaccion,
         private \Psr\Log\LoggerInterface $logger,
+        private \App\Ubicacion\Bodegas $bodegas,
     ) {
     }
 
@@ -136,6 +137,16 @@ final readonly class Tomas
             $t = $this->fila($tomaId, true);
             if ('ABIERTA' !== $t['TOM_Estado']) {
                 throw ErrorDominio::conflicto('INVENTORY_COUNT_NOT_OPEN');
+            }
+            // El área donde se leyó es de la sede de la toma: si no, el cierre podría dejar un equipo con sede y área de sedes distintas.
+            if (null !== $area) {
+                $sedeArea = $this->activosDatos->sedeDeArea($area);
+                if (false === $sedeArea && !$this->activosDatos->existeArea($area)) {
+                    throw ErrorDominio::noEncontrado('AREA_NOT_FOUND');
+                }
+                if ((int) $sedeArea !== (int) $t['SED_Sede']) {
+                    throw ErrorDominio::invalido('AREA_NOT_IN_SEDE');
+                }
             }
             $codigo = trim($codigo);
             // Se busca en toda la empresa: un equipo de otra sede también es un hallazgo.
@@ -273,11 +284,17 @@ final readonly class Tomas
                     if (null === $f['activo']) {
                         continue;
                     }
-                    $this->kardex->registrar('INVENTARIO_FISICO', activoId: Ident::aHex($f['activo']), referencia: $f['codigo'], destino: ['sede' => $sede, 'area' => $f['area']],
-                        documento: $documento, usuario: $usuario, detalle: ['resultado' => strtoupper($clave)],
+                    $hex = Ident::aHex($f['activo']);
+                    $ahora = $this->datos->activoPorCodigo((string) $f['codigo'], $sede);
+                    $antes = false === $ahora || null === $ahora['ARE_Area_Ubicacion'] ? null : (int) $ahora['ARE_Area_Ubicacion'];
+                    $this->kardex->registrar('INVENTARIO_FISICO', activoId: $hex, referencia: $f['codigo'], origen: ['sede' => $sede, 'area' => $antes],
+                        destino: ['sede' => $sede, 'area' => $f['area']], documento: $documento, usuario: $usuario, detalle: ['resultado' => strtoupper($clave)],
                         motivo: 'otra_ubicacion' === $clave ? 'Encontrado en otra área' : 'Figura de baja y apareció');
-                    if ('otra_ubicacion' === $clave && $actualizarUbicacion && null !== $f['area']) {
-                        $this->datos->ubicarActivo(Ident::aHex($f['activo']), $f['area']);
+                    if ('otra_ubicacion' === $clave && $actualizarUbicacion && null !== $f['area'] && false !== $ahora
+                        && $this->reubicable($ahora, (int) $f['area'], $sede)) {
+                        $this->datos->ubicarActivo($hex, (int) $f['area']);
+                    } elseif ('otra_ubicacion' === $clave && $actualizarUbicacion) {
+                        $resumen['no_reubicados'][] = $f['codigo'];
                     }
                 }
             }
@@ -289,6 +306,26 @@ final readonly class Tomas
                 'faltantes' => \count($resumen['faltantes']), 'otra_ubicacion' => \count($resumen['otra_ubicacion']), 'no_registrados' => \count($resumen['no_registrados'])],
                 $usuario, $ip, sedeId: $sede);
         }
+    }
+
+    /**
+     * El cierre solo corrige la ubicación de lo que está en bodega y se encontró en otra bodega de la sede. Lo asignado
+     * sigue a su custodia y lo instalado a su instalación (se mueven con su operación); lo de baja no tiene área; y un
+     * equipo en bodega hallado en una oficina se queda como hallazgo, no pasa a «en bodega» en la oficina.
+     *
+     * @param array<string, mixed> $activo fila actual (EOP_Estado_Operativo, SED_Sede, ACT_Activo_Padre…)
+     */
+    private function reubicable(array $activo, int $area, int $sede): bool
+    {
+        if ((int) $activo['SED_Sede'] !== $sede || null !== ($activo['ACT_Activo_Padre'] ?? null)) {
+            return false;
+        }
+        if (EstadosActivo::BODEGA !== $this->estados->canonicoDeId((int) $activo['EOP_Estado_Operativo'])) {
+            return false;
+        }
+        $destino = $this->bodegas->ubicacion($area);
+
+        return null !== $destino && $destino['bodega'] && $destino['sede'] === $sede;
     }
 
     /** @return array<string, mixed> */

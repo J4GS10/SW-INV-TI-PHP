@@ -1647,7 +1647,8 @@
         "field_cartridge_level": "Level it is left at (%)",
         "field_cartridge_level_help": "It is refillable: record the % it is left at in the printer.",
         "field_replace_reason": "If it replaces an identical one, the old one comes out because",
-        "field_replace_reason_help": "Only applies if the printer already had a cartridge of this consumable."
+        "field_replace_reason_help": "Only applies if the printer already had a cartridge of this consumable.",
+        "out_reason_help": "Write why it goes out if it is not for a person or an item (waste, workshop use…)."
     },
     "maintenance": {
         "sections": {
@@ -2586,7 +2587,23 @@
         "WAREHOUSE_OF_ANOTHER_SITE": "That storeroom belongs to another site. Choose a storeroom of the device’s site.",
         "AREA_INSTALLATION_NEEDS_RESPONSIBLE": "Enter the person in charge of the device in that area.",
         "ASSET_LOCATION_FOLLOWS_INSTALLATION": "The device is installed in an area: to move it, relocate it from its record.",
-        "WAREHOUSE_AREA_TYPE_MISSING": "The “Storeroom” area type is missing from the catalogue. Tell the system administrator."
+        "WAREHOUSE_AREA_TYPE_MISSING": "The “Storeroom” area type is missing from the catalogue. Tell the system administrator.",
+        "CANNOT_CHANGE_SEDE_OF_INSTALLED_ASSET": "The item is installed in an area: remove it from the area before moving it to another site.",
+        "COMPONENT_FOLLOWS_ITS_ASSET": "It is a component installed in another item: it moves with that item. Remove it first if it must go elsewhere.",
+        "PERSON_IS_RESPONSIBLE_FOR_SHARED_ASSETS": "This person is responsible for shared items ({{p1}}). Name another person in charge or remove them from the area before the exit.",
+        "DATE_IN_CLOSED_MONTH": "The date falls in a month that is already closed (up to {{p1}}). To record it, an IT administrator must reopen that month.",
+        "DATE_IN_FUTURE": "The date cannot be in the future.",
+        "DECOMMISSION_DATE_IN_FUTURE": "The decommission date cannot be in the future.",
+        "ASSET_LOCATION_REQUIRED": "Every item must have a location: choose an area instead of leaving it empty.",
+        "DECOMMISSIONED_ASSET_HAS_NO_LOCATION": "A decommissioned item has no location: it cannot be moved.",
+        "STOCK_OUT_NEEDS_DESTINATION_OR_REASON": "Say which person or item the stock goes to, or write the reason.",
+        "TOKEN_EXPIRED": "The link or code has expired. Request a new one.",
+        "INVALID_TOKEN_TYPE": "The link or code is not valid for this operation.",
+        "STORAGE_WRITE_FAILED": "The file could not be saved. Try again in a few minutes.",
+        "STORAGE_READ_FAILED": "The file could not be read. Try again in a few minutes.",
+        "STORAGE_DELETE_FAILED": "The file could not be deleted. Try again in a few minutes.",
+        "PURCHASE_DATE_IN_FUTURE": "The purchase date cannot be in the future.",
+        "INACTIVE_PEOPLE_SEARCH_REQUIRES_ADMIN": "Only an IT administrator can search inactive people."
     },
     "catalog": {
         "states": {
@@ -3702,7 +3719,8 @@
             "NO_DATE_USES_TODAY": "No date: today will be used",
             "INVALID_COST": "Invalid cost",
             "INVALID_CURRENCY": "Invalid currency",
-            "TYPE_FROM_CODE": "Category inferred from the code prefix"
+            "TYPE_FROM_CODE": "Category inferred from the code prefix",
+            "AREA_IS_NOT_A_WAREHOUSE": "The location is not a storeroom: imported items go into storage. Hand them over or install them afterwards."
         },
         "choose_another": "Choose another file",
         "closed": "Importing is only for the initial load and ended with the first month-end close. Record new items with a goods receipt.",
@@ -4194,7 +4212,8 @@
         "apply_other": "Apply to {{count}} assets",
         "done_one": "{{count}} asset was updated.",
         "done_other": "{{count}} assets were updated.",
-        "undone": "The previous values were restored."
+        "undone": "The previous values were restored.",
+        "incomplete": "Fill in each ticked field or untick it: a batch edit only sets values, it never clears them."
     },
     "asset_page": {
         "back_to_list": "Back to the list",
@@ -4448,8 +4467,8 @@
         "install_title": "Install {{code}} in an area",
         "move_title": "Relocate {{code}}",
         "remove_title": "Remove {{code}} from its area",
-        "install_help": "A shared device is not in anyone's custody: it stays in the area and, if you wish, with a person in charge who reports faults or receives the toner.",
-        "remove_help": "The device goes back to storage. If it is damaged, open a maintenance ticket afterwards.",
+        "install_help": "A shared device is not in anyone's custody: it stays in the area, with a person in charge who reports faults, receives the toner and answers for it in stock counts.",
+        "remove_help": "The device goes back to its site's storeroom. If it is damaged, open a maintenance ticket afterwards.",
         "area": "Area where it stays",
         "responsible": "Person in charge",
         "responsible_help": "Who to ask about the device (stocktaking, missing items, damage). It does not count as a device in their custody.",

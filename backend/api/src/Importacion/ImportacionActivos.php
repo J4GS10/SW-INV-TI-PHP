@@ -112,12 +112,11 @@ final readonly class ImportacionActivos
                         'ACT_Hostname' => '' === $f->texto('hostname') ? null : $f->texto('hostname'), 'ACT_Fecha_Compra' => $f->fecha,
                         'ACT_Fin_Garantia' => null, 'ACT_Costo' => $f->costo, 'ACT_Moneda' => $f->moneda, 'PRV_Proveedor' => null, 'ACT_Factura' => null,
                         'MOD_Modelo' => $modelo, 'TAC_Tipo_Activo' => $tipo['TAC_Tipo_Activo'], 'EOP_Estado_Operativo' => $disponible,
-                        'ACT_Activo_Padre' => null, 'SED_Sede' => $this->sedeDeArea($area['ARE_Area']),
+                        'ACT_Activo_Padre' => null, 'SED_Sede' => $this->sedeDeArea($area['ARE_Area']), 'ARE_Area_Ubicacion' => (int) $area['ARE_Area'],
                     ], $specs, $usuario);
                 } catch (ErrorDominio $e) {
                     throw new ErrorDominio($e->motivo, "IMPORT_ROW_FAILED:{$f->numero}:{$e->detalle}");
                 }
-                $this->datos->ubicarActivo(\App\Dominio\Ident::aHex((string) $activo['ACT_Activo']), (int) $area['ARE_Area']);
                 $creados[] = $codigo;
             }
             $this->ajustarSecuencias();
@@ -303,7 +302,7 @@ final readonly class ImportacionActivos
         $vistas[$clave] = true;
     }
 
-    /** @param array<string, array{ARE_Area: int, ARE_Nombre: string}> $areas */
+    /** @param array<string, array{ARE_Area: int, ARE_Nombre: string, bodega: bool}> $areas */
     private function validarUbicacion(FilaImportacion $f, array $areas): void
     {
         if ('' === $f->texto('ubicacion')) {
@@ -314,6 +313,10 @@ final readonly class ImportacionActivos
         $f->area = $areas[Texto::normalizar($f->texto('ubicacion'))] ?? null;
         if (null === $f->area) {
             $f->error('AREA_NOT_FOUND');
+        } elseif (!$f->area['bodega']) {
+            // Lo importado entra «En Bodega», como un alta: su ubicación es una bodega de su sede. Después se entrega
+            // a una persona o se instala en un área, y eso deja su rastro.
+            $f->error('AREA_IS_NOT_A_WAREHOUSE');
         }
     }
 
@@ -372,7 +375,7 @@ final readonly class ImportacionActivos
      * Catálogos indexados por nombre normalizado (el último gana, como un dict).
      *
      * @return array{0: array<string, array{TAC_Tipo_Activo: int, TAC_Nombre: string, TAC_Prefijo: ?string}>, 1: array<string, int>,
-     *     2: array<string, int>, 3: array<string, array{ARE_Area: int, ARE_Nombre: string}>}
+     *     2: array<string, int>, 3: array<string, array{ARE_Area: int, ARE_Nombre: string, bodega: bool}>}
      */
     private function catalogos(): array
     {
@@ -389,8 +392,8 @@ final readonly class ImportacionActivos
             $modelos[(int) $marca.'|'.ClaveFlexible::texto($nombre)] = (int) $id;
         }
         $areas = [];
-        foreach ($this->datos->areas() as [$id, $nombre]) {
-            $areas[Texto::normalizar($nombre)] = ['ARE_Area' => (int) $id, 'ARE_Nombre' => $nombre];
+        foreach ($this->datos->areas() as [$id, $nombre, $bodega]) {
+            $areas[Texto::normalizar($nombre)] = ['ARE_Area' => (int) $id, 'ARE_Nombre' => $nombre, 'bodega' => 1 === (int) $bodega];
         }
 
         return [$tipos, $marcas, $modelos, $areas];

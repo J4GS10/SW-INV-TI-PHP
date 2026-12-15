@@ -47,6 +47,13 @@ export async function area(sede: number): Promise<number> {
   return uno('SELECT "ARE_Area" V FROM "INV_AREA" WHERE "ARE_Nombre" = :n', { n: `QA Área ${s}` });
 }
 
+/** Un área nueva de la sede, marcada como bodega (lo importado y lo que vuelve a bodega solo entra en una). */
+export async function bodega(sede: number): Promise<number> {
+  const id = await area(sede);
+  await ejecutar("UPDATE \"INV_AREA\" SET \"TAR_Tipo_Area\" = (SELECT \"TAR_Tipo_Area\" FROM \"INV_TIPO_AREA\" WHERE \"TAR_Codigo\" = 'BODEGA') WHERE \"ARE_Area\" = :a", { a: id });
+  return id;
+}
+
 export async function persona(sede: number, nombre = 'Persona'): Promise<string> {
   const id = (await consulta<{ V: string }>("SELECT LOWER(RAWTOHEX(SYS_GUID())) V FROM DUAL"))[0].V;
   const dep = await uno('SELECT MIN("DEP_Departamento") V FROM "INV_DEPARTAMENTO" WHERE "DEP_Activo" = 1');

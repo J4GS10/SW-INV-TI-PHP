@@ -74,7 +74,7 @@ final class ConcurrenciaTest extends KernelTestCase
     {
         $c = $this->uno('POST', '/api/v1/consumibles', ['CON_Nombre' => 'Carga '.D::sufijo(), 'CON_Stock_Actual' => 10, 'CON_Costo_Unitario' => 5, 'SED_Sede' => $this->sede]);
         $id = $c['CON_Consumible'];
-        $r = $this->rafaga(array_fill(0, 30, ['POST', "/api/v1/consumibles/{$id}/salida", ['MOC_Cantidad' => 1]]));
+        $r = $this->rafaga(array_fill(0, 30, ['POST', "/api/v1/consumibles/{$id}/salida", ['MOC_Cantidad' => 1, 'MOC_Motivo' => 'Uso en taller']]));
         self::assertSame([201 => 10, 409 => 20], self::porEstado($r), 'Exactamente 10 salidas de 30 (stock 10).');
         self::assertSame(0, D::contar('SELECT "CON_Stock_Actual" FROM "INV_CONSUMIBLE" WHERE "CON_Consumible" = :c', ['c' => $id]));
         $saldos = array_map('intval', D::conexion()->fetchFirstColumn("SELECT \"KDX_Saldo\" FROM \"INV_KARDEX\" WHERE \"CON_Consumible\" = :c AND \"KDX_Tipo\" = 'CONSUMIBLE_SALIDA' "

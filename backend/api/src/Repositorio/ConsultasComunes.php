@@ -103,6 +103,14 @@ final readonly class ConsultasComunes
         return false !== $this->conexion->fetchOne('SELECT 1 FROM "INV_PERSONA" WHERE "PER_Persona" = :p', ['p' => $persona]);
     }
 
+    /** @return bool|null whether the person is active; null when there is no such person */
+    public function personaActiva(string $persona): ?bool
+    {
+        $estado = $this->conexion->fetchOne('SELECT "PER_Estado" FROM "INV_PERSONA" WHERE "PER_Persona" = :p', ['p' => $persona]);
+
+        return false === $estado ? null : 1 === (int) $estado;
+    }
+
     /** @return string|false the person's corporate e-mail; false when there is no such person */
     public function correoDePersona(string $persona): string|false
     {

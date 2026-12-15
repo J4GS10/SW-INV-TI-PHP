@@ -58,13 +58,14 @@ final readonly class TomasStore
 
     /**
      * Assets the system places in the site (or the area) of a count, in every site scope: complete ones, not decommissioned.
+     * Components installed in an asset are not counted apart: they are inside it and are not scanned on their own.
      *
      * @return list<array<string, mixed>> ACT_Activo, ACT_Codigo_Interno, ARE_Area_Ubicacion
      */
     public function esperados(int $sede, ?int $area, ?int $estadoBaja): array
     {
         $parametros = ['s' => $sede];
-        $sql = 'SELECT "ACT_Activo", "ACT_Codigo_Interno", "ARE_Area_Ubicacion" FROM "INV_ACTIVO" WHERE "ACT_Pending_Completion" = 0 AND "SED_Sede" = :s';
+        $sql = 'SELECT "ACT_Activo", "ACT_Codigo_Interno", "ARE_Area_Ubicacion" FROM "INV_ACTIVO" WHERE "ACT_Pending_Completion" = 0 AND "ACT_Activo_Padre" IS NULL AND "SED_Sede" = :s';
         if (null !== $estadoBaja) {
             $sql .= ' AND "EOP_Estado_Operativo" <> :b';
             $parametros['b'] = $estadoBaja;
@@ -94,7 +95,7 @@ final readonly class TomasStore
     {
         $parametros = ['s' => $sede, 't' => $toma];
         $sql = 'SELECT COUNT(*) AS "E", NVL(SUM(CASE WHEN EXISTS (SELECT 1 FROM "INV_TOMA_LECTURA" l WHERE l."TOM_Toma" = :t AND l."ACT_Activo" = a."ACT_Activo") '
-            .'THEN 1 ELSE 0 END), 0) AS "L" FROM "INV_ACTIVO" a WHERE a."ACT_Pending_Completion" = 0 AND a."SED_Sede" = :s';
+            .'THEN 1 ELSE 0 END), 0) AS "L" FROM "INV_ACTIVO" a WHERE a."ACT_Pending_Completion" = 0 AND a."ACT_Activo_Padre" IS NULL AND a."SED_Sede" = :s';
         if (null !== $estadoBaja) {
             $sql .= ' AND a."EOP_Estado_Operativo" <> :b';
             $parametros['b'] = $estadoBaja;
@@ -127,7 +128,7 @@ final readonly class TomasStore
     public function activoPorCodigo(string $codigo, int $sede): mixed
     {
         return $this->alcance->elevado(fn (): mixed => $this->conexion->fetchAssociative('SELECT "ACT_Activo", "ACT_Codigo_Interno", "ACT_Hostname", '
-            .'"EOP_Estado_Operativo", "SED_Sede", "ARE_Area_Ubicacion" FROM "INV_ACTIVO" WHERE LOWER("ACT_Codigo_Interno") = :c OR LOWER("ACT_Serie_Fabricante") = :c '
+            .'"EOP_Estado_Operativo", "SED_Sede", "ARE_Area_Ubicacion", "ACT_Activo_Padre" FROM "INV_ACTIVO" WHERE LOWER("ACT_Codigo_Interno") = :c OR LOWER("ACT_Serie_Fabricante") = :c '
             .'ORDER BY CASE WHEN LOWER("ACT_Codigo_Interno") = :c THEN 0 WHEN "SED_Sede" = :s THEN 1 ELSE 2 END, "ACT_Codigo_Interno" FETCH FIRST 1 ROWS ONLY', ['c' => mb_strtolower($codigo), 's' => $sede]));
     }
 
@@ -147,6 +148,7 @@ final readonly class TomasStore
     public function ubicarActivo(string $activo, mixed $area): void
     {
         $this->conexion->executeStatement('UPDATE "INV_ACTIVO" SET "ARE_Area_Ubicacion" = :a WHERE "ACT_Activo" = :id', ['a' => $area, 'id' => $activo]);
+        ActivosStore::componentesSiguenA($this->conexion, $activo);
     }
 
     /** @param array<string, mixed> $resumen */

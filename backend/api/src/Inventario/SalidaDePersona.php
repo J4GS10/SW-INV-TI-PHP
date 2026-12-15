@@ -63,7 +63,13 @@ final readonly class SalidaDePersona
             if ($totales !== $visibles) {
                 throw ErrorDominio::prohibido('OFFBOARDING_REQUIRES_SCOPE_OVER_ALL_ASSETS');
             }
-            $estabaActiva = 1 === (int) $persona['PER_Estado'];
+            // Un equipo de uso general siempre tiene a quién preguntar: antes de su salida se le nombra otro responsable
+            // (reubicándolo) o se retira del área. Si no, quedaría a cargo de alguien que ya no está.
+            $aCargo = $this->datos->equiposACargoDe($personaId);
+            if ([] !== $aCargo) {
+                throw ErrorDominio::conflicto('PERSON_IS_RESPONSIBLE_FOR_SHARED_ASSETS:'.implode(', ', \array_slice($aCargo, 0, 20)));
+            }
+                        $estabaActiva = 1 === (int) $persona['PER_Estado'];
             // La cuenta solo se desactiva si se puede (nunca el último SUPER_ADMIN, ni la propia, ni fuera de la jerarquía).
             $cuenta = !$desactivarUsuario ? false : $this->datos->cuentaDePersona($personaId);
             if (false !== $cuenta && 1 === (int) $cuenta['USU_Estado']) {

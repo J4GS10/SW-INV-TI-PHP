@@ -284,8 +284,15 @@ final readonly class Consumibles
             if (1 !== (int) $c['CON_Activo']) {
                 throw ErrorDominio::invalido('CONSUMABLE_INACTIVE');
             }
-            if (null !== $m['PER_Persona'] && !$this->consultas->existePersona($m['PER_Persona'])) {
-                throw ErrorDominio::noEncontrado('PERSON_NOT_FOUND');
+            if (null !== $m['PER_Persona']) {
+                $activa = $this->consultas->personaActiva($m['PER_Persona']) ?? throw ErrorDominio::noEncontrado('PERSON_NOT_FOUND');
+                if ('SALIDA' === $tipo && !$activa) {
+                    throw ErrorDominio::invalido('PERSON_INACTIVE');
+                }
+            }
+            // Toda salida dice a dónde fue: a una persona, a un equipo o, si no, por qué salió (merma, uso en taller…).
+            if ('SALIDA' === $tipo && null === $m['PER_Persona'] && null === $m['ACT_Activo'] && '' === trim((string) ($m['MOC_Motivo'] ?? ''))) {
+                throw ErrorDominio::noProcesable('STOCK_OUT_NEEDS_DESTINATION_OR_REASON');
             }
             $equipo = null;
             if (null !== $m['ACT_Activo']) {

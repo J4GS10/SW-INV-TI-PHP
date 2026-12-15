@@ -32,7 +32,10 @@ final class ImportacionTest extends PruebaApi
         D::conexion()->executeStatement('DELETE FROM TRC_MONTH_END_CLOSE');
         I::estados();
         $this->sede = D::crearSede('Sede M '.D::sufijo());
+        // Lo importado entra en bodega: la ubicación de la plantilla es una bodega de la sede.
         $area = I::area($this->sede);
+        D::conexion()->executeStatement("UPDATE \"INV_AREA\" SET \"TAR_Tipo_Area\" = (SELECT \"TAR_Tipo_Area\" FROM \"INV_TIPO_AREA\" WHERE \"TAR_Codigo\" = 'BODEGA') "
+            .'WHERE "ARE_Area" = :a', ['a' => $area]);
         $this->areaNombre = (string) D::conexion()->fetchOne('SELECT "ARE_Nombre" FROM "INV_AREA" WHERE "ARE_Area" = :a', ['a' => $area]);
         $this->prefijo = 'M'.strtoupper(substr(bin2hex(random_bytes(3)), 0, 4));
         $tipo = I::tipo('COMPUTO', $this->prefijo);
@@ -205,6 +208,10 @@ final class ImportacionTest extends PruebaApi
         [, $previa] = $this->enviar('previsualizar', self::excel([$fila, [...\array_slice($fila, 0, 0), 'c-0001', ...\array_slice($fila, 1)]]));
         self::assertContains('CODE_PREFIX_MISMATCH', $previa['filas'][0]['avisos']);
         self::assertSame(['CODE_DUPLICATED_IN_FILE', 'SERIAL_DUPLICATED_IN_FILE'], $previa['filas'][1]['errores']);
+        // Una oficina no es una bodega: lo importado no entra «En Bodega» en una oficina.
+        $oficina = (string) D::conexion()->fetchOne('SELECT "ARE_Nombre" FROM "INV_AREA" WHERE "ARE_Area" = :a', ['a' => I::area($this->sede)]);
+        [, $previa] = $this->enviar('previsualizar', self::excel([['', $this->tipoNombre, 'Monitor', 'Dell', 'P24', 'OF-'.D::sufijo(), $oficina, '2026-01-01', '', '', '']]));
+        self::assertSame(['AREA_IS_NOT_A_WAREHOUSE'], $previa['filas'][0]['errores']);
         self::assertSame([400, 'IMPORT_NOTHING_TO_IMPORT'], [$this->enviar('confirmar', self::excel([['', 'X', '', '', '', '', '', '', '', '', '']]), '?omitir_errores=true')[0],
             'IMPORT_NOTHING_TO_IMPORT']);
     }

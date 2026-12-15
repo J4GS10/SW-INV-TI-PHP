@@ -298,6 +298,23 @@ final readonly class ActivosStore
             $p[$c] = \is_bool($v) ? (int) $v : $v;
         }
         $this->conexion->executeStatement('UPDATE "INV_ACTIVO" SET '.implode(', ', $sets).' WHERE "ACT_Activo" = :id', $p);
+        if (\array_key_exists('ARE_Area_Ubicacion', $cambios) || \array_key_exists('SED_Sede', $cambios)) {
+            self::componentesSiguenA($this->conexion, $id);
+        }
+    }
+
+    /**
+     * Los componentes instalados en un equipo están donde está él: al cambiar su área o su sede, lo siguen. Va en
+     * toda escritura de la ubicación de un equipo (aquí y en los demás repositorios que la cambian). Un equipo sin
+     * área (de baja) no arrastra a nadie: la baja retira antes sus componentes a la bodega.
+     */
+    public static function componentesSiguenA(Connection $conexion, mixed $equipo): void
+    {
+        $conexion->executeStatement('UPDATE "INV_ACTIVO" c SET ("ARE_Area_Ubicacion", "SED_Sede") = '
+            .'(SELECT p."ARE_Area_Ubicacion", p."SED_Sede" FROM "INV_ACTIVO" p WHERE p."ACT_Activo" = c."ACT_Activo_Padre") '
+            .'WHERE c."ACT_Activo_Padre" = :id AND EXISTS (SELECT 1 FROM "INV_ACTIVO" p WHERE p."ACT_Activo" = c."ACT_Activo_Padre" '
+            .'AND p."ARE_Area_Ubicacion" IS NOT NULL AND (DECODE(p."ARE_Area_Ubicacion", c."ARE_Area_Ubicacion", 0, 1) = 1 OR DECODE(p."SED_Sede", c."SED_Sede", 0, 1) = 1))',
+            ['id' => $equipo]);
     }
 
     /** Writes both hostnames in one statement: the unique index is checked when it ends, not halfway. */

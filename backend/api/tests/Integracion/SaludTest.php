@@ -42,4 +42,12 @@ final class SaludTest extends PruebaApi
             'inv_storage_available', 'inv_smtp_delivery_errors_total', 'inv_smtp_delivery_sent_total'],
             array_map(static fn (string $l): string => (string) preg_replace('/[{ ].*$/', '', $l), $metricas));
     }
+
+    public function testLoQueLlegaPorElProxyNoVeMetricasNiSaludCompleta(): void
+    {
+        foreach (['/health/full', '/metrics'] as $ruta) {
+            [$estado] = $this->pedir('GET', $ruta, token: '', cabeceras: ['X-Forwarded-For' => '203.0.113.7']);
+            self::assertSame(403, $estado, "{$ruta} por el borde, aunque el borde se configure mal.");
+        }
+    }
 }

@@ -1647,7 +1647,8 @@
         "field_cartridge_level": "Livello con cui resta (%)",
         "field_cartridge_level_help": "È ricaricabile: annoti con quale % resta nella stampante.",
         "field_replace_reason": "Se sostituisce un'altra uguale, la precedente esce per",
-        "field_replace_reason_help": "Vale solo se la stampante aveva già una cartuccia di questo materiale."
+        "field_replace_reason_help": "Vale solo se la stampante aveva già una cartuccia di questo materiale.",
+        "out_reason_help": "Scrivi perché esce se non va a una persona né a un apparecchio (scarto, uso in officina…)."
     },
     "maintenance": {
         "sections": {
@@ -2586,7 +2587,23 @@
         "WAREHOUSE_OF_ANOTHER_SITE": "Quel magazzino è di un’altra sede. Scelga un magazzino della sede dell’apparecchio.",
         "AREA_INSTALLATION_NEEDS_RESPONSIBLE": "Indichi la persona responsabile dell’apparecchio in quell’area.",
         "ASSET_LOCATION_FOLLOWS_INSTALLATION": "L’apparecchio è installato in un’area: per spostarlo, lo ricollochi dalla sua scheda.",
-        "WAREHOUSE_AREA_TYPE_MISSING": "Nel catalogo manca il tipo di area «Magazzino». Avvisi l’amministratore del sistema."
+        "WAREHOUSE_AREA_TYPE_MISSING": "Nel catalogo manca il tipo di area «Magazzino». Avvisi l’amministratore del sistema.",
+        "CANNOT_CHANGE_SEDE_OF_INSTALLED_ASSET": "L’apparecchio è installato in un’area: rimuovilo dall’area prima di cambiarne la sede.",
+        "COMPONENT_FOLLOWS_ITS_ASSET": "È un componente installato in un altro apparecchio: si sposta con esso. Rimuovilo prima se deve andare altrove.",
+        "PERSON_IS_RESPONSIBLE_FOR_SHARED_ASSETS": "La persona è responsabile di apparecchi di uso comune ({{p1}}). Nomina un altro responsabile o rimuovili dall’area prima dell’uscita.",
+        "DATE_IN_CLOSED_MONTH": "La data cade in un mese già chiuso (fino a {{p1}}). Per registrarla, un amministratore IT deve riaprire quel mese.",
+        "DATE_IN_FUTURE": "La data non può essere futura.",
+        "DECOMMISSION_DATE_IN_FUTURE": "La data di dismissione non può essere futura.",
+        "ASSET_LOCATION_REQUIRED": "Ogni apparecchio deve avere un’ubicazione: scegli un’area invece di lasciarla vuota.",
+        "DECOMMISSIONED_ASSET_HAS_NO_LOCATION": "Un apparecchio dismesso non ha ubicazione: non si può spostare.",
+        "STOCK_OUT_NEEDS_DESTINATION_OR_REASON": "Indica a quale persona o apparecchio va l’uscita, oppure scrivi il motivo.",
+        "TOKEN_EXPIRED": "Il link o il codice è scaduto. Richiedine uno nuovo.",
+        "INVALID_TOKEN_TYPE": "Il link o il codice non è valido per questa operazione.",
+        "STORAGE_WRITE_FAILED": "Non è stato possibile salvare il file. Riprova tra qualche minuto.",
+        "STORAGE_READ_FAILED": "Non è stato possibile leggere il file. Riprova tra qualche minuto.",
+        "STORAGE_DELETE_FAILED": "Non è stato possibile eliminare il file. Riprova tra qualche minuto.",
+        "PURCHASE_DATE_IN_FUTURE": "La data di acquisto non può essere futura.",
+        "INACTIVE_PEOPLE_SEARCH_REQUIRES_ADMIN": "Solo un amministratore IT può cercare persone inattive."
     },
     "catalog": {
         "states": {
@@ -3702,7 +3719,8 @@
             "NO_DATE_USES_TODAY": "Senza data: si userà quella di oggi",
             "INVALID_COST": "Costo non valido",
             "INVALID_CURRENCY": "Valuta non valida",
-            "TYPE_FROM_CODE": "Categoria dedotta dal prefisso del codice"
+            "TYPE_FROM_CODE": "Categoria dedotta dal prefisso del codice",
+            "AREA_IS_NOT_A_WAREHOUSE": "L’ubicazione non è un magazzino: ciò che si importa entra in magazzino. Poi si consegna o si installa."
         },
         "choose_another": "Scegli un altro file",
         "closed": "L'importazione serve solo per il caricamento iniziale ed è terminata con la prima chiusura mensile. Registri i nuovi articoli con un'entrata merci.",
@@ -4194,7 +4212,8 @@
         "apply_other": "Applica a {{count}} beni",
         "done_one": "È stato aggiornato {{count}} bene.",
         "done_other": "Sono stati aggiornati {{count}} beni.",
-        "undone": "Sono stati ripristinati i valori precedenti."
+        "undone": "Sono stati ripristinati i valori precedenti.",
+        "incomplete": "Compila ogni dato spuntato o togli la spunta: in blocco si assegnano solo valori, non si cancellano."
     },
     "asset_page": {
         "back_to_list": "Torna all'elenco",
@@ -4448,8 +4467,8 @@
         "install_title": "Installa {{code}} in un'area",
         "move_title": "Sposta {{code}}",
         "remove_title": "Ritira {{code}} dalla sua area",
-        "install_help": "Un apparecchio condiviso non è in custodia di una persona: resta nell'area e, se lo desidera, con un responsabile che segnali i guasti o riceva il toner.",
-        "remove_help": "L'apparecchio torna in magazzino. Se è danneggiato, apra poi un ticket di manutenzione.",
+        "install_help": "Un apparecchio condiviso non è in custodia di una persona: resta nell'area, con un responsabile che segnala i guasti, riceve il toner e ne risponde negli inventari.",
+        "remove_help": "L'apparecchio torna nel magazzino della sua sede. Se è danneggiato, apra poi un ticket di manutenzione.",
         "area": "Area in cui resta",
         "responsible": "Responsabile",
         "responsible_help": "Persona a cui chiedere dell’apparecchio (inventario, mancanti, danni). Non conta come apparecchio in sua custodia.",

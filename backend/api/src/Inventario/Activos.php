@@ -40,6 +40,7 @@ final readonly class Activos
         private Transaccion $transaccion,
         private \App\Catalogo\SpecificationRules $specificationRules,
         private Bodegas $bodegas,
+        private MesesCerrados $meses,
     ) {
     }
 
@@ -435,6 +436,16 @@ final readonly class Activos
             if ($hay('ACT_Fecha_Compra') && null === $cambios['ACT_Fecha_Compra']) {
                 throw ErrorDominio::invalido('PURCHASE_DATE_REQUIRED');
             }
+            // Cambiar la fecha de compra mueve el alta de un mes a otro: ninguno de los dos puede estar cerrado. (Un alta
+            // nueva con fecha de un mes cerrado sí se acepta: es inventario histórico que entra tarde, como en la importación.)
+            $compraAntes = substr((string) $actual['ACT_Fecha_Compra'], 0, 10);
+            if ($hay('ACT_Fecha_Compra') && $compra !== $compraAntes) {
+                $sedeActivo = null === $actual['SED_Sede'] ? null : (int) $actual['SED_Sede'];
+                $this->meses->exigirAbierta($compra, $sedeActivo, 'PURCHASE_DATE_IN_FUTURE');
+                if ('' !== $compraAntes) {
+                    $this->meses->exigirAbierta($compraAntes, $sedeActivo);
+                }
+            }
             if (null !== $garantia && '' !== $compra && $garantia < $compra) {
                 throw ErrorDominio::invalido('WARRANTY_DATE_CANNOT_BE_BEFORE_PURCHASE_DATE');
             }
@@ -449,7 +460,18 @@ final readonly class Activos
                 if (null !== $this->movimientoVigente($id)) {
                     throw ErrorDominio::invalido('CANNOT_CHANGE_SEDE_OF_ASSIGNED_ASSET');
                 }
+                // Instalado en un área: se reinstala en la otra sede (con su responsable). Un componente va con su equipo.
+                if (1 === (int) $actual['ACT_Instalado']) {
+                    throw ErrorDominio::invalido('CANNOT_CHANGE_SEDE_OF_INSTALLED_ASSET');
+                }
+                if (null !== $actual['ACT_Activo_Padre']) {
+                    throw ErrorDominio::invalido('COMPONENT_FOLLOWS_ITS_ASSET');
+                }
                 $sedeFinal = $cambios['SED_Sede'];
+                // Cambia de sede y de lugar: queda en la bodega de la sede nueva (uno de baja sigue sin área).
+                if (null !== $sedeFinal && null !== $actual['ARE_Area_Ubicacion']) {
+                    $cambios['ARE_Area_Ubicacion'] = $this->bodegas->deSede($sedeFinal, $usuario);
+                }
             }
             $codigo = (string) ($cambios['ACT_Codigo_Interno'] ?? '');
             if ('' !== $codigo && $codigo !== $actual['ACT_Codigo_Interno'] && $this->alcance->elevado(fn (): bool => $this->datos->existeCodigo($codigo, $id))) {
@@ -474,10 +496,15 @@ final readonly class Activos
             }
             $this->registrarCambiosEnKardex($actual, $activo, $cambios, $usuario);
             if ($sedeFinal !== $sedeAntes) {
-                $this->kardex->registrar('TRASLADO_SEDE', activo: $activo, usuario: $usuario, origen: ['sede' => $sedeAntes],
-                    destino: ['sede' => $sedeFinal], motivo: 'Cambio de sede');
+                $this->kardex->registrar('TRASLADO_SEDE', activo: $activo, usuario: $usuario,
+                    origen: ['sede' => $sedeAntes, 'area' => null === $actual['ARE_Area_Ubicacion'] ? null : (int) $actual['ARE_Area_Ubicacion']],
+                    destino: ['sede' => $sedeFinal, 'area' => $cambios['ARE_Area_Ubicacion'] ?? null], motivo: 'Cambio de sede');
             }
-            $this->gobierno->registrarAuditoria('UPDATE', 'INV_ACTIVO', ['activo_id' => Ident::aTexto($id), 'cambios' => (object) $cambios],
+            // Los montos no van a la bitácora (la leen roles sin permiso de valores): solo que cambiaron; el kardex los guarda.
+            $auditables = array_diff_key($cambios, array_flip(['ACT_Costo', 'ACT_Moneda', 'ACT_Valor_Contable']));
+            $montos = array_values(array_intersect(['ACT_Costo', 'ACT_Moneda', 'ACT_Valor_Contable'], array_keys($cambios)));
+            $this->gobierno->registrarAuditoria('UPDATE', 'INV_ACTIVO', ['activo_id' => Ident::aTexto($id), 'cambios' => (object) $auditables,
+                ...([] === $montos ? [] : ['montos_cambiados' => $montos])],
                 $usuario, sedeId: $sedeFinal);
 
             return $this->aApi($activo);

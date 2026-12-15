@@ -31,6 +31,8 @@ final readonly class Bodegas
     public function deSede(int $sede, ?string $usuario = null): int
     {
         return $this->alcance->elevado(function () use ($sede, $usuario): int {
+            // Dos altas a la vez en una sede sin bodega crearían dos: la sede se bloquea hasta que termine la transacción.
+            $this->datos->bloquearSede($sede);
             $bodega = $this->datos->primeraDeSede($sede);
             if (null !== $bodega) {
                 return $bodega;
@@ -60,6 +62,16 @@ final readonly class Bodegas
     }
 
     /**
+     * Sede del área y si es una bodega; null si no existe.
+     *
+     * @return array{sede: int, bodega: bool}|null
+     */
+    public function ubicacion(int $area): ?array
+    {
+        return $this->alcance->elevado(fn (): ?array => $this->datos->area($area));
+    }
+
+    /**
      * El área donde queda un equipo que entra a bodega: la elegida, que debe ser una bodega de su sede, o la de la sede.
      */
     public function paraEquipo(int $sede, ?int $elegida, ?string $usuario = null): int
@@ -67,7 +79,11 @@ final readonly class Bodegas
         if (null === $elegida) {
             return $this->deSede($sede, $usuario);
         }
-        $area = $this->alcance->elevado(fn (): ?array => $this->datos->area($elegida)) ?? throw ErrorDominio::noEncontrado('AREA_NOT_FOUND');
+        $area = $this->alcance->elevado(fn (): ?array => $this->datos->area($elegida));
+        // Un área de una sede que el usuario no ve no se distingue de una que no existe (ni si es bodega).
+        if (null === $area || !$this->alcance->permite($area['sede'])) {
+            throw ErrorDominio::noEncontrado('AREA_NOT_FOUND');
+        }
         if (!$area['bodega']) {
             throw ErrorDominio::invalido('AREA_IS_NOT_A_WAREHOUSE');
         }

@@ -137,5 +137,6 @@ final readonly class FaltantesStore
     public function ubicarActivo(mixed $activo, int $area): void
     {
         $this->conexion->executeStatement('UPDATE "INV_ACTIVO" SET "ARE_Area_Ubicacion" = :a WHERE "ACT_Activo" = :id', ['a' => $area, 'id' => $activo]);
+        ActivosStore::componentesSiguenA($this->conexion, $activo);
     }
 }

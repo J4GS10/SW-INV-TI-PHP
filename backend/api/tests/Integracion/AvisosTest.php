@@ -93,7 +93,7 @@ final class AvisosTest extends PruebaApi
         $id = $c['CON_Consumible'];
         $s = $this->ok(201, 'POST', "/api/v1/consumibles/{$id}/salida", ['MOC_Cantidad' => 6, 'MOC_Motivo' => 'Entrega']);
         self::assertSame([4, true, 5], [$s['MOC_Stock_Resultante'], $s['bajo_minimo'], $s['CON_Stock_Minimo']]);
-        $this->ok(201, 'POST', "/api/v1/consumibles/{$id}/salida", ['MOC_Cantidad' => 1]);
+        $this->ok(201, 'POST', "/api/v1/consumibles/{$id}/salida", ['MOC_Cantidad' => 1, 'MOC_Motivo' => 'Uso en taller']);
 
         $abiertos = fn (): int => D::contar('SELECT COUNT(*) FROM ALR_STATE WHERE STA_KIND = \'consumable_low\' AND STA_SUBJECT = :s AND STA_RESOLVED_AT IS NULL',
             ['s' => "CON:{$id}"]);
@@ -114,7 +114,7 @@ final class AvisosTest extends PruebaApi
         // Reponer cierra el aviso; volver a bajar avisa de nuevo.
         $this->ok(201, 'POST', "/api/v1/consumibles/{$id}/entrada", ['MOC_Cantidad' => 10]);
         self::assertSame(0, $abiertos());
-        $this->ok(201, 'POST', "/api/v1/consumibles/{$id}/salida", ['MOC_Cantidad' => 10]);
+        $this->ok(201, 'POST', "/api/v1/consumibles/{$id}/salida", ['MOC_Cantidad' => 10, 'MOC_Motivo' => 'Uso en taller']);
         self::assertSame(2, $para($quiere));
 
         // El técnico de la sede fija el mínimo; para el de otra sede el consumible no existe (no se revela).

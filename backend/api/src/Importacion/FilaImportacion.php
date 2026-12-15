@@ -17,7 +17,7 @@ final class FilaImportacion
 
     /** @var array{TAC_Tipo_Activo: int, TAC_Nombre: string, TAC_Prefijo: ?string}|null */
     public ?array $tipo = null;
-    /** @var array{ARE_Area: int, ARE_Nombre: string}|null */
+    /** @var array{ARE_Area: int, ARE_Nombre: string, bodega: bool}|null */
     public ?array $area = null;
     public string $marca = '';
     public string $modelo = '';

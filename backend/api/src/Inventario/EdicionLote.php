@@ -132,8 +132,15 @@ final readonly class EdicionLote
      */
     private function validar(array $activo, array $campos, array $proveedores): void
     {
+        // Ningún equipo queda sin dónde está: el área no se vacía (solo la baja lo deja sin área).
+        if (\array_key_exists('ARE_Area_Ubicacion', $campos) && null === $campos['ARE_Area_Ubicacion']) {
+            throw ErrorDominio::invalido('ASSET_LOCATION_REQUIRED');
+        }
         if (null !== ($campos['ARE_Area_Ubicacion'] ?? null)) {
             $area = (int) $campos['ARE_Area_Ubicacion'];
+            if (null !== $activo['ACT_Activo_Padre']) {
+                throw ErrorDominio::invalido('COMPONENT_FOLLOWS_ITS_ASSET');
+            }
             $sede = $this->datos->sedeDeArea($area);
             if (false === $sede) {
                 if (!$this->datos->existeArea($area)) {
@@ -149,6 +156,9 @@ final readonly class EdicionLote
                 throw ErrorDominio::invalido('ASSET_LOCATION_FOLLOWS_CUSTODY');
             }
             $estado = $this->estados->canonicoDeId((int) $activo['EOP_Estado_Operativo']);
+            if (EstadosActivo::BAJA === $estado) {
+                throw ErrorDominio::invalido('DECOMMISSIONED_ASSET_HAS_NO_LOCATION');
+            }
             // De uso general: su área se cambia reinstalándolo, con su responsable.
             if (EstadosActivo::INSTALADO === $estado) {
                 throw ErrorDominio::invalido('ASSET_LOCATION_FOLLOWS_INSTALLATION');

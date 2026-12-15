@@ -160,6 +160,7 @@ final readonly class MantenimientosStore
     public function ubicarActivo(mixed $activo, int $area): void
     {
         $this->conexion->executeStatement('UPDATE "INV_ACTIVO" SET "ARE_Area_Ubicacion" = :ar WHERE "ACT_Activo" = :a', ['ar' => $area, 'a' => $activo]);
+        ActivosStore::componentesSiguenA($this->conexion, $activo);
     }
 
     /** @return array<string, mixed>|false PER_Primer_Nombre, PER_Primer_Apellido, PER_Email_Corporativo and PER_Estado */

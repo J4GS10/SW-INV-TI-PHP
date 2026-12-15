@@ -196,7 +196,8 @@ final readonly class Movimientos
                 $this->activos->actualizar($d['ACT_Activo'], ['EOP_Estado_Operativo' => $asignado]);
             }
             // Cambio opcional de hostname al entregar el equipo; sin cambiarlo, uno antiguo fuera de formato no impide la entrega.
-            if (null !== ($d['ACT_Hostname'] ?? null) && trim($d['ACT_Hostname']) !== (string) $activo['ACT_Hostname']) {
+            // Un hostname vacío no borra el que tiene: al entregar solo se cambia por otro.
+            if ('' !== trim((string) ($d['ACT_Hostname'] ?? '')) && trim($d['ACT_Hostname']) !== (string) $activo['ACT_Hostname']) {
                 $this->cambiarHostname($activo, trim($d['ACT_Hostname']), $usuario);
             }
             $this->gobierno->registrarAuditoria('ASSIGN', 'INV_MOVIMIENTO', ['activo' => Ident::aTexto($d['ACT_Activo']), 'persona' => Ident::aTexto($d['PER_Persona']),

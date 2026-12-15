@@ -87,9 +87,10 @@ final class BodegasTest extends PruebaApi
         self::assertSame([400, 'AREA_IS_NOT_A_WAREHOUSE'], $this->detalle('POST', '/api/v1/core/activos', ['ACT_Serie_Fabricante' => 'BO-'.D::sufijo(),
             'ACT_Fecha_Compra' => '2026-01-01', 'MOD_Modelo' => $this->modelo, 'TAC_Tipo_Activo' => $this->tipo, 'EOP_Estado_Operativo' => I::estado('En Bodega'),
             'SED_Sede' => $this->sede, 'ARE_Area_Ubicacion' => $oficina]));
+        // La bodega de una sede que el usuario no ve no se distingue de un área que no existe.
         $ajena = I::area(D::crearSede('Otra '.D::sufijo()));
         $this->hacerBodega($ajena);
-        self::assertSame([400, 'WAREHOUSE_OF_ANOTHER_SITE'], $this->detalle('POST', '/api/v1/core/activos', ['ACT_Serie_Fabricante' => 'BO-'.D::sufijo(),
+        self::assertSame([404, 'AREA_NOT_FOUND'], $this->detalle('POST', '/api/v1/core/activos', ['ACT_Serie_Fabricante' => 'BO-'.D::sufijo(),
             'ACT_Fecha_Compra' => '2026-01-01', 'MOD_Modelo' => $this->modelo, 'TAC_Tipo_Activo' => $this->tipo, 'EOP_Estado_Operativo' => I::estado('En Bodega'),
             'SED_Sede' => $this->sede, 'ARE_Area_Ubicacion' => $ajena]));
     }
@@ -160,5 +161,101 @@ final class BodegasTest extends PruebaApi
             D::conexion()->executeStatement($q->getStatement());
         }
         self::assertSame($antes, D::contar('SELECT COUNT(*) FROM "INV_KARDEX"'));
+    }
+
+    private function personaUuid(string $hex): string
+    {
+        return strtolower(implode('-', [substr($hex, 0, 8), substr($hex, 8, 4), substr($hex, 12, 4), substr($hex, 16, 4), substr($hex, 20)]));
+    }
+
+    private function asignar(string $equipo, int $area): void
+    {
+        $tipoMov = (int) D::conexion()->fetchOne('SELECT MIN("TMO_Tipo_Movimiento") FROM "INV_TIPO_MOVIMIENTO" WHERE "TMO_Nombre" = :n', ['n' => 'Asignación']);
+        $this->ok(201, 'POST', '/api/v1/trazabilidad/movimientos', ['ACT_Activo' => $equipo, 'PER_Persona' => $this->personaUuid($this->persona), 'ARE_Area' => $area,
+            'TMO_Tipo_Movimiento' => $tipoMov, 'MOV_Motivo' => 'Nuevo ingreso']);
+    }
+
+    public function testCambiarDeSedeLlevaALaBodegaNuevaYElComponenteSigueASuEquipo(): void
+    {
+        $otra = D::crearSede('Destino '.D::sufijo());
+        $this->token = $this->tokenDe(D::crearUsuario(['rol' => 'ADMIN_TI', 'sedes' => [$this->sede, $otra]]));
+        $equipo = $this->alta();
+        $componente = $this->alta();
+        D::conexion()->executeStatement('UPDATE "INV_ACTIVO" SET "ACT_Activo_Padre" = :p WHERE "ACT_Activo" = :c', ['p' => Ident::aHex($equipo), 'c' => Ident::aHex($componente)]);
+
+        // El componente no se muda solo: va con su equipo.
+        self::assertSame([400, 'COMPONENT_FOLLOWS_ITS_ASSET'], $this->detalle('PATCH', "/api/v1/core/activos/{$componente}", ['SED_Sede' => $otra]));
+        $this->ok(200, 'PATCH', "/api/v1/core/activos/{$equipo}", ['SED_Sede' => $otra]);
+        $bodegaNueva = (int) D::conexion()->fetchOne('SELECT MIN(a."ARE_Area") FROM "INV_AREA" a JOIN "INV_TIPO_AREA" t ON t."TAR_Tipo_Area" = a."TAR_Tipo_Area" '
+            .'JOIN "INV_NIVEL" n ON n."NIV_Nivel" = a."NIV_Nivel" JOIN "INV_EDIFICIO" e ON e."EDI_Edificio" = n."EDI_Edificio" '
+            ."WHERE t.\"TAR_Codigo\" = 'BODEGA' AND e.\"SED_Sede\" = :s", ['s' => $otra]);
+        self::assertGreaterThan(0, $bodegaNueva);
+        self::assertSame($bodegaNueva, $this->area($equipo), 'Queda en la bodega de la sede nueva, no en la de la anterior.');
+        $fila = D::conexion()->fetchNumeric('SELECT "ARE_Area_Ubicacion", "SED_Sede" FROM "INV_ACTIVO" WHERE "ACT_Activo" = :c', ['c' => Ident::aHex($componente)]) ?: [];
+        self::assertSame([$bodegaNueva, $otra], array_map('intval', $fila), 'El componente va dentro de su equipo.');
+
+        // Ni el lote ni nadie deja un equipo sin dónde está.
+        [$estado, $detalle] = $this->detalle('PATCH', '/api/v1/core/activos/lote', ['activos' => [$equipo], 'cambios' => ['ARE_Area_Ubicacion' => null]]);
+        self::assertSame(400, $estado);
+        self::assertStringContainsString('ASSET_LOCATION_REQUIRED', (string) $detalle);
+        self::assertSame($bodegaNueva, $this->area($equipo));
+    }
+
+    public function testLaTomaSoloReubicaLoQueEstaEnBodegaYSoloEnAreasDeSuSede(): void
+    {
+        $libre = $this->alta();
+        $entregado = $this->alta();
+        $oficina = I::area($this->sede);
+        $this->asignar($entregado, $oficina);
+        $segunda = I::area($this->sede);
+        $this->hacerBodega($segunda);
+        $ajena = I::area(D::crearSede('Ajena '.D::sufijo()));
+        $codigo = static fn (string $a): string => (string) D::conexion()->fetchOne('SELECT "ACT_Codigo_Interno" FROM "INV_ACTIVO" WHERE "ACT_Activo" = :a', ['a' => Ident::aHex($a)]);
+
+        $toma = $this->ok(201, 'POST', '/api/v1/inventario/tomas', ['SED_Sede' => $this->sede])['TOM_Toma'];
+        self::assertSame([400, 'AREA_NOT_IN_SEDE'], $this->detalle('POST', "/api/v1/inventario/tomas/{$toma}/lecturas", ['codigo' => $codigo($libre), 'ARE_Area' => $ajena]));
+        $this->ok(201, 'POST', "/api/v1/inventario/tomas/{$toma}/lecturas", ['codigo' => $codigo($libre), 'ARE_Area' => $segunda]);
+        $this->ok(201, 'POST', "/api/v1/inventario/tomas/{$toma}/lecturas", ['codigo' => $codigo($entregado), 'ARE_Area' => $segunda]);
+        $cierre = $this->ok(200, 'POST', "/api/v1/inventario/tomas/{$toma}/cerrar?actualizar_ubicacion=true");
+        self::assertSame([$codigo($entregado)], $cierre['resumen']['no_reubicados'] ?? null, 'El cierre dice qué no movió.');
+
+        self::assertSame($segunda, $this->area($libre), 'En bodega y hallado en otra bodega de la sede: se corrige.');
+        self::assertSame($oficina, $this->area($entregado), 'Entregado a una persona: sigue donde dice su custodia.');
+        self::assertSame(1, D::contar("SELECT COUNT(*) FROM \"INV_KARDEX\" WHERE \"KDX_Tipo\" = 'INVENTARIO_FISICO' AND \"ACT_Activo\" = :a AND \"KDX_Origen_Area\" = :o",
+            ['a' => Ident::aHex($libre), 'o' => $this->bodegaDeSede()]), 'El kardex dice de dónde venía.');
+    }
+
+    public function testQuienEsResponsableDeEquiposDeUsoGeneralNoSaleSinTraspasarlos(): void
+    {
+        $oficina = I::area($this->sede);
+        $tipoImpresora = I::tipo('IMPRESION');
+        $impresora = $this->ok(201, 'POST', '/api/v1/core/activos', ['ACT_Serie_Fabricante' => 'IM-'.D::sufijo(), 'ACT_Fecha_Compra' => '2026-01-01',
+            'MOD_Modelo' => I::modelo($tipoImpresora), 'TAC_Tipo_Activo' => $tipoImpresora, 'EOP_Estado_Operativo' => I::estado('En Bodega'),
+            'SED_Sede' => $this->sede])['ACT_Activo'];
+        $this->ok(200, 'POST', '/api/v1/trazabilidad/instalar-area', ['ACT_Activo' => $impresora, 'ARE_Area' => $oficina,
+            'PER_Responsable' => $this->personaUuid($this->persona), 'MOV_Motivo' => 'Recepción']);
+
+        [$estado, $detalle] = $this->detalle('POST', '/api/v1/trazabilidad/persona/'.$this->personaUuid($this->persona).'/offboarding?desactivar_usuario=false');
+        self::assertSame(409, $estado);
+        self::assertStringStartsWith('PERSON_IS_RESPONSIBLE_FOR_SHARED_ASSETS:', (string) $detalle);
+        self::assertSame(1, D::contar('SELECT "PER_Estado" FROM "INV_PERSONA" WHERE "PER_Persona" = :p', ['p' => $this->persona]), 'Sigue activa: no se hizo nada a medias.');
+
+        $this->ok(200, 'POST', '/api/v1/trazabilidad/retirar-area', ['ACT_Activo' => $impresora, 'MOV_Motivo' => 'A bodega']);
+        $this->ok(200, 'POST', '/api/v1/trazabilidad/persona/'.$this->personaUuid($this->persona).'/offboarding?desactivar_usuario=false');
+    }
+
+    public function testLaMigracionUbicaLoEntregadoDondeEstaSuCustodia(): void
+    {
+        $oficina = I::area($this->sede);
+        $entregado = $this->alta();
+        $this->asignar($entregado, $oficina);
+        D::conexion()->executeStatement('UPDATE "INV_ACTIVO" SET "ARE_Area_Ubicacion" = NULL WHERE "ACT_Activo" = :a', ['a' => Ident::aHex($entregado)]);
+        $migracion = new Version20261221000000(D::conexion(), new NullLogger());
+        $migracion->up(new Schema());
+        foreach ($migracion->getSql() as $q) {
+            D::conexion()->executeStatement($q->getStatement());
+        }
+        self::assertSame($oficina, $this->area($entregado), 'No va a la bodega: está con la persona.');
+        self::assertTrue(I::cadenaKardexIntegra());
     }
 }

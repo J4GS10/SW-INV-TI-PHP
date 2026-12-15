@@ -36,6 +36,12 @@ final readonly class BodegasStore
         return false === $f ? null : ['sede' => (int) $f['SED_Sede'], 'bodega' => self::TIPO === $f['TAR_Codigo']];
     }
 
+    /** Bloquea la fila de la sede hasta el fin de la transacción: serializa la creación de su bodega. */
+    public function bloquearSede(int $sede): void
+    {
+        $this->conexion->fetchOne('SELECT "SED_Sede" FROM "INV_SEDE" WHERE "SED_Sede" = :s FOR UPDATE', ['s' => $sede]);
+    }
+
     public function tipoBodega(): ?int
     {
         $id = $this->conexion->fetchOne('SELECT "TAR_Tipo_Area" FROM "INV_TIPO_AREA" WHERE "TAR_Codigo" = :c', ['c' => self::TIPO]);

@@ -38,12 +38,6 @@ final readonly class ImportacionStore
         return (int) InsercionOracle::insertar($this->conexion, 'INV_MODELO', ['MOD_Nombre' => $nombre, 'MAR_Marca' => $marca, 'TAC_Tipo_Activo' => $tipo], 'MOD_Modelo');
     }
 
-    /** @param string $activo hex id */
-    public function ubicarActivo(string $activo, int $area): void
-    {
-        $this->conexion->executeStatement('UPDATE "INV_ACTIVO" SET "ARE_Area_Ubicacion" = :a WHERE "ACT_Activo" = :id', ['a' => $area, 'id' => $activo]);
-    }
-
     /** @return list<mixed> */
     public function nombresDeTipos(): array
     {
@@ -53,7 +47,9 @@ final readonly class ImportacionStore
     /** @return list<mixed> */
     public function nombresDeAreas(): array
     {
-        return $this->conexion->fetchFirstColumn('SELECT "ARE_Nombre" FROM "INV_AREA" ORDER BY "ARE_Nombre"');
+        // Solo bodegas: lo importado entra en bodega.
+        return $this->conexion->fetchFirstColumn('SELECT a."ARE_Nombre" FROM "INV_AREA" a JOIN "INV_TIPO_AREA" t ON t."TAR_Tipo_Area" = a."TAR_Tipo_Area" '
+            .'WHERE t."TAR_Codigo" = \'BODEGA\' ORDER BY a."ARE_Nombre"');
     }
 
     /** @return list<mixed> */
@@ -89,7 +85,8 @@ final readonly class ImportacionStore
     /** @return list<list<mixed>> [id, name], by id */
     public function areas(): array
     {
-        return $this->conexion->fetchAllNumeric('SELECT "ARE_Area", "ARE_Nombre" FROM "INV_AREA" ORDER BY "ARE_Area"');
+        return $this->conexion->fetchAllNumeric('SELECT a."ARE_Area", a."ARE_Nombre", CASE WHEN t."TAR_Codigo" = \'BODEGA\' THEN 1 ELSE 0 END '
+            .'FROM "INV_AREA" a LEFT JOIN "INV_TIPO_AREA" t ON t."TAR_Tipo_Area" = a."TAR_Tipo_Area" ORDER BY a."ARE_Area"');
     }
 
     /**

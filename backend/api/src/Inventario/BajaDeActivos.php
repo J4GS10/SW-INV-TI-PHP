@@ -26,6 +26,7 @@ final readonly class BajaDeActivos
 
     public function __construct(
         private \App\Dominio\Calendario $calendario,
+        private MesesCerrados $meses,
         private Activos $activos,
         private ComponentesDeActivo $componentes,
         private ActivosStore $datos,
@@ -57,6 +58,10 @@ final readonly class BajaDeActivos
             throw ErrorDominio::noProcesable('OBSERVATION_REQUIRED_FOR_OTHER');
         }
         $activo = $this->activos->filaO404($id);
+        // La fecha de la baja no cae en el futuro ni en un mes ya cerrado de su sede (se valida también al aprobar).
+        if (null !== ($baja['fecha'] ?? null) && '' !== $baja['fecha']) {
+            $this->meses->exigirAbierta((string) $baja['fecha'], null === $activo['SED_Sede'] ? null : (int) $activo['SED_Sede'], 'DECOMMISSION_DATE_IN_FUTURE');
+        }
         // Lo perdido o robado no puede devolverse: su custodia se cierra al aprobar, sin una devolución falsa.
         $sinDevolucion = \in_array($baja['motivo'], self::MOTIVOS_SIN_DEVOLUCION, true);
         if (null !== $this->activos->movimientoVigente($id) && !$sinDevolucion) {

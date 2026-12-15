@@ -43,14 +43,16 @@ final class ConsumiblesComprasTest extends PruebaApi
         self::assertSame(['ENTRADA', 15], [$m['MOC_Tipo'], $m['MOC_Stock_Resultante']]);
         self::assertSame('11.0000', $this->ok(200, 'GET', "/api/v1/consumibles/{$id}")['CON_Costo_Unitario']);
         self::assertSame([400, 'CURRENCY_DIFFERS_FROM_VALUATION:GTQ'], $this->detalle('POST', "/api/v1/consumibles/{$id}/entrada", ['MOC_Cantidad' => 1, 'precio_unitario' => 1, 'moneda' => 'USD']));
-        self::assertSame([409, 'INSUFFICIENT_STOCK'], $this->detalle('POST', "/api/v1/consumibles/{$id}/salida", ['MOC_Cantidad' => 16]));
+        self::assertSame([409, 'INSUFFICIENT_STOCK'], $this->detalle('POST', "/api/v1/consumibles/{$id}/salida", ['MOC_Cantidad' => 16, 'MOC_Motivo' => 'Uso en taller']));
         self::assertSame(15, $this->ok(200, 'GET', "/api/v1/consumibles/{$id}")['CON_Stock_Actual'], 'Una salida rechazada no toca el stock.');
 
         // Cruzar el mínimo avisa (una sola vez) y la respuesta propone reabastecer.
         $antes = D::contar("SELECT COUNT(*) FROM \"SYS_EMAIL_OUTBOX\" WHERE \"EOB_Plantilla\" = 'stock_bajo'");
         $s = $this->ok(201, 'POST', "/api/v1/consumibles/{$id}/salida", ['MOC_Cantidad' => 11, 'MOC_Motivo' => 'Entrega']);
         self::assertSame([4, true, 5], [$s['MOC_Stock_Resultante'], $s['bajo_minimo'], $s['CON_Stock_Minimo']]);
-        $this->ok(201, 'POST', "/api/v1/consumibles/{$id}/salida", ['MOC_Cantidad' => 1]);
+        // Toda salida dice a dónde va o por qué sale.
+        self::assertSame([422, 'STOCK_OUT_NEEDS_DESTINATION_OR_REASON'], $this->detalle('POST', "/api/v1/consumibles/{$id}/salida", ['MOC_Cantidad' => 1]));
+        $this->ok(201, 'POST', "/api/v1/consumibles/{$id}/salida", ['MOC_Cantidad' => 1, 'MOC_Motivo' => 'Uso en taller']);
         self::assertSame($antes + 1, D::contar("SELECT COUNT(*) FROM \"SYS_EMAIL_OUTBOX\" WHERE \"EOB_Plantilla\" = 'stock_bajo'"));
 
         $kardex = D::conexion()->fetchAllAssociative("SELECT \"KDX_Tipo\", \"KDX_Saldo\", \"KDX_Saldo_Valor\" FROM \"INV_KARDEX\" WHERE \"CON_Consumible\" = :c ORDER BY \"KDX_Secuencia\"", ['c' => $id]);

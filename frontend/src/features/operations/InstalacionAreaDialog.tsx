@@ -53,11 +53,14 @@ export const InstalacionAreaDialog = ({ modo, activo, onClose }: Props) => {
     setMotivo(null);
     setNota('');
     setCondicion('BUENO');
-    movementService.getAreas().then((a) => setAreas(a as AreaRuta[])).catch(() => setAreas([]));
+    movementService.getAreas().then((a) => setAreas(a as AreaRuta[]))
+      .catch((err) => { setAreas([]); enqueueSnackbar(getApiErrorMessage(err, t('common.error_loading')), { variant: 'error' }); });
   }, [modo]);
 
   // Al retirarlo vuelve a una bodega (sin elegir, la de su sede); se instala en cualquier área que no sea una bodega.
-  const lista = modo === 'retirar' ? areas.filter((a) => a.tipo_area === 'BODEGA') : areas.filter((a) => a.tipo_area !== 'BODEGA');
+  // Solo áreas de la sede del equipo: el servidor rechaza las de otra sede.
+  const deSuSede = (a: AreaRuta) => activo?.SED_Sede == null || a.SED_Sede == null || a.SED_Sede === activo.SED_Sede;
+  const lista = (modo === 'retirar' ? areas.filter((a) => a.tipo_area === 'BODEGA') : areas.filter((a) => a.tipo_area !== 'BODEGA')).filter(deSuSede);
   const faltaNota = pideDetalle(motivo) && !nota.trim();
   const reubicar = modo === 'instalar' && !!activo?.ACT_Instalado;
 
