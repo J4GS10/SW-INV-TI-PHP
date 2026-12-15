@@ -3,7 +3,7 @@ import { jwtDecode } from 'jwt-decode';
 
 import { authSync } from '../api/authSync';
 import { liveUpdates } from '../api/liveUpdates';
-import { refreshAccessToken } from '../api/refresh';
+import { refreshAccessToken, RefreshUnavailableError } from '../api/refresh';
 import { sessionEvents } from '../api/sessionEvents';
 import { tokenStorage } from '../api/tokenStorage';
 import { authService } from '../features/auth/authService';
@@ -133,7 +133,13 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         if (generation.current !== since) return applyIfCurrent(since, null);
         tokenStorage.startSession();
       }
-      token = await refreshAccessToken();
+      try {
+        token = await refreshAccessToken();
+      } catch (error: unknown) {
+        // Sin respuesta (mala señal, recarga a mitad): la marca de sesión se conserva y la siguiente carga la recupera.
+        if (error instanceof RefreshUnavailableError) return false;
+        throw error;
+      }
     }
 
     return applyIfCurrent(since, token);
@@ -141,7 +147,13 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
   const renewSession = useCallback(async (): Promise<boolean> => {
     const since = generation.current;
-    const token = await refreshAccessToken();
+    let token: string | null;
+    try {
+      token = await refreshAccessToken();
+    } catch (error: unknown) {
+      if (error instanceof RefreshUnavailableError) return false; // no se renovó, pero la sesión sigue abierta
+      throw error;
+    }
     return applyIfCurrent(since, token);
   }, [applyIfCurrent]);
 

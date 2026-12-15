@@ -5,7 +5,7 @@ import { isSessionRestriction } from '../types/auth';
 import { apiCache, GET_TTL_MS } from './cache';
 import { CLIENT_ID } from './liveUpdates';
 import { resolveDuplicate } from './duplicates';
-import { refreshAccessToken } from './refresh';
+import { refreshAccessToken, RefreshUnavailableError } from './refresh';
 import { moveRowVersionToHeader } from './rowVersion';
 import { sessionEvents } from './sessionEvents';
 import { tokenStorage } from './tokenStorage';
@@ -158,7 +158,14 @@ client.interceptors.response.use(
     // Refresh coordinado (una promesa por pestaña + Web Lock entre pestañas).
     if (!original._retried && tokenStorage.hasActiveSession()) {
       original._retried = true;
-      const newToken = await refreshAccessToken();
+      let newToken: string | null;
+      try {
+        newToken = await refreshAccessToken();
+      } catch (refreshError: unknown) {
+        // No se pudo preguntar al servidor (mala señal): falla esta petición, no la sesión.
+        if (refreshError instanceof RefreshUnavailableError) return Promise.reject(error);
+        throw refreshError;
+      }
       if (newToken) {
         original.headers = { ...(original.headers ?? {}), Authorization: `Bearer ${newToken}` };
         return client.request(original);

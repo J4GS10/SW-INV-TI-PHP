@@ -2,7 +2,7 @@ import { act, render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import { authSync } from '../api/authSync';
-import { refreshAccessToken } from '../api/refresh';
+import { refreshAccessToken, RefreshUnavailableError } from '../api/refresh';
 import { tokenStorage } from '../api/tokenStorage';
 import { AuthProvider } from './AuthContext';
 import { useAuth, type AuthContextType } from './auth-context';
@@ -10,7 +10,7 @@ import { useAuth, type AuthContextType } from './auth-context';
 vi.mock('../api/authSync', () => ({
   authSync: { askPeersForSession: vi.fn(), announceLogout: vi.fn(), subscribe: vi.fn(() => () => undefined) },
 }));
-vi.mock('../api/refresh', () => ({ refreshAccessToken: vi.fn() }));
+vi.mock('../api/refresh', async (original) => ({ ...(await original<typeof import('../api/refresh')>()), refreshAccessToken: vi.fn() }));
 vi.mock('../api/liveUpdates', () => ({ liveUpdates: { start: vi.fn(), stop: vi.fn(), subscribe: vi.fn(() => () => undefined) } }));
 vi.mock('../features/auth/authService', () => ({ authService: { logout: vi.fn(), logoutAll: vi.fn(), me: vi.fn(() => Promise.resolve()) } }));
 
@@ -95,4 +95,22 @@ test('without explicit changes in between, the check on load applies as before',
   mount();
   await waitFor(() => expect(auth.isLoading).toBe(false));
   expect(auth.isAuthenticated).toBe(false);
+});
+
+test('a refresh cut by the network or a reload keeps the tab session, so the next load recovers it', async () => {
+  tokenStorage.startSession();
+  vi.mocked(refreshAccessToken).mockRejectedValue(new RefreshUnavailableError());
+  mount();
+  await waitFor(() => expect(auth.isLoading).toBe(false));
+  expect(tokenStorage.hasActiveSession()).toBe(true);
+});
+
+test('a renewal without signal does not sign the person out', async () => {
+  vi.mocked(authSync.askPeersForSession).mockResolvedValue(false);
+  mount();
+  await waitFor(() => expect(auth.isLoading).toBe(false));
+  act(() => auth.login(token('person-1')));
+  vi.mocked(refreshAccessToken).mockRejectedValue(new RefreshUnavailableError());
+  await act(async () => { expect(await auth.renewSession()).toBe(false); });
+  expect(auth.isAuthenticated).toBe(true);
 });
