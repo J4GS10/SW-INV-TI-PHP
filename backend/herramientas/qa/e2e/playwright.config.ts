@@ -38,6 +38,8 @@ export default defineConfig({
   use: comun,
   projects: [
     // API y base de datos: una sola vez (no dependen del navegador).
+    // Datos de muestra ordenados (5 por entidad) para probar la instalación aislada como si fuera producción.
+    { name: 'muestra', testMatch: /muestra\/.*\.spec\.ts/, use: { ...comun } },
     { name: 'api', testMatch: /api\/.*\.spec\.ts/, use: { ...comun } },
     // Recorrido completo del cliente con cuentas creadas desde la interfaz: una vez, en Chromium.
     { name: 'recorrido', testMatch: /recorrido\/.*\.spec\.ts/, use: { ...devices['Desktop Chrome'], ...comun } },

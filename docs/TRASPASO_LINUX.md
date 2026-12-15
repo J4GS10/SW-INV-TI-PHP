@@ -297,6 +297,21 @@ Revisión de lógica (`ecc:php-reviewer`), seguridad (`ecc:security-reviewer`) y
   con campos vacíos; asignar con hostname vacío no lo borra; el cierre de un ticket y el del mes no se envían dos veces;
   el año del cierre se elige de una lista; las cargas que fallan lo dicen (salida de persona, devoluciones, áreas).
 
+**Datos de muestra** (2026-12-15), para probar sin la copia de producción:
+`AISLADO=SI MANTENER=SI bash herramientas/qa/e2e.sh --project=muestra` deja la instalación aislada con una empresa
+ordenada, creada por la API con su kardex y su auditoría (`pruebas/muestra/muestra.spec.ts`, cuenta `qa_muestra_ti`).
+No repite los datos si ya están (`REUSAR=SI`). Contiene:
+
+- Guatemala · Oficinas Centrales y Lima · Oficina Comercial, con sus áreas.
+- Cinco departamentos, cinco cargos, cinco personas, cinco proveedores (NIT válidos y un RUC de Perú) y cinco consumibles
+  con costo.
+- Cinco equipos con categoría contable de cómputo (se deprecian):
+  - tres laptops asignadas;
+  - una impresora instalada en Contabilidad con responsable;
+  - un monitor regalado a Lima (sin cargo).
+- La laptop de quien cambió de país a Lima, cobrada a su valor neto (Q2 624.91 de Q10 500).
+- Una reparación cerrada con su costo y una salida de tóner.
+
 Los pendientes menores de la revisión quedaron resueltos el 2026-12-15:
 
 - Escáner: relee el mismo código pasados 3 segundos o al cerrar la ficha, y solo ofrece «Asignar» para equipos de uso
