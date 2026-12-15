@@ -3,7 +3,7 @@ import type { TFunction } from 'i18next';
 import type { UserRole } from '../../types/auth';
 import { formatDate } from '../../utils/dates';
 import {
-  FINANCE_EXPORT_ROLES, INVENTORY_ROLES, SOFTWARE_PAGE_ROLES, STOCK_ROLES, WARRANTY_ROLES,
+  DATA_QUALITY_ROLES, FINANCE_EXPORT_ROLES, INVENTORY_ROLES, SOFTWARE_PAGE_ROLES, STOCK_ROLES, WARRANTY_ROLES,
 } from '../../utils/roles';
 import type { AlertNotification } from './alertService';
 import { localeFor } from '../../utils/dates';
@@ -35,6 +35,8 @@ export function alertLink(kind: AlertNotification['kind'], role: UserRole | unde
     case 'model_end_of_support':
     case 'asset_too_old':
       return can(STOCK_ROLES) ? '/activos' : null;
+    case 'data_quality':
+      return can(DATA_QUALITY_ROLES) ? '/calidad-datos' : null;
     default:
       return null;
   }

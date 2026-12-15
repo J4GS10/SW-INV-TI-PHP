@@ -125,7 +125,7 @@ export const NotificationsBell = ({ showPending = true }: { showPending?: boolea
                         <ListItemText
                           primary={alertTitle(n, t, i18n.language)}
                           primaryTypographyProps={{ fontWeight: n.read ? 400 : 700, sx: { whiteSpace: 'normal', textDecoration: n.open ? 'none' : 'line-through' } }}
-                          secondary={[n.kind !== 'digest' ? t(`alerts.kinds.${n.kind}`) : null, fecha ? formatRelativeDate(fecha, i18n.language) : null,
+                          secondary={[n.kind !== 'digest' && n.kind !== 'data_quality' ? t(`alerts.kinds.${n.kind}`) : null, fecha ? formatRelativeDate(fecha, i18n.language) : null,
                             n.open ? null : t('alerts.bell.resolved')].filter(Boolean).join(' · ')}
                         />
                       </ListItemButton>

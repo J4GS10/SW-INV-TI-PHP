@@ -537,7 +537,7 @@ Para pérdida o robo no hace falta devolver antes: la custodia se cierra al apro
 | Toma física | Lee códigos; marca lo encontrado, lo que está en otra sede y lo que no apareció, que queda como faltante | `Inventario/Tomas.php`, `Faltantes.php` |
 | Cierre mensual | Congela valores: saldo, altas, bajas, consumibles, licencias, mantenimiento. No se puede reabrir | `Inventario/CierreMensual.php` |
 | Bandeja de pendientes | Lista lo que requiere atención según el rol | `Inventario/Reportes.php` (`atencion`) |
-| Calidad de datos | Detecta inconsistencias | `Inventario/Productividad.php` |
+| Calidad de datos | Lo que falta o no cuadra y los registros que parecen repetidos, según el rol | `DataQuality/` |
 
 ## 9. Cómo leer el código
 

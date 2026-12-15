@@ -7,7 +7,6 @@ namespace App\Inventario\Infrastructure;
 use App\Alerts\Domain\ThresholdKey;
 use App\Alerts\Infrastructure\AlertStore;
 use App\Alerts\Infrastructure\ThresholdSql;
-use App\Catalogo\ClasesActivo;
 use App\Dominio\Ident;
 use App\Dominio\Reloj;
 use App\Dominio\Roles;
@@ -26,8 +25,6 @@ final readonly class Productividad
 {
     private const string ESTADO_LIBRE = 'En Bodega';
     private const array DEPARTAMENTOS_PROVISIONALES = ['por clasificar', 'sin departamento', 'sin asignar'];
-    private const array DOMINIOS_PROVISIONALES = ['%example.com', '%.example', '%.local', '%.test', '%.invalid'];
-    private const int MAX_ITEMS_VERIFICACION = 50;
 
     public function __construct(private \App\Dominio\Calendario $calendario, private Connection $conexion, private Alcance $alcance, private AlertStore $umbrales)
     {
@@ -248,88 +245,6 @@ final readonly class Productividad
             'jefe' => $jefe, 'PER_Jefe' => null === $p['PER_Jefe'] ? null : Ident::aTexto((string) $p['PER_Jefe']), 'sede' => $p['SED_Nombre'],
             'SED_Sede' => null === $p['SED_Sede'] ? null : (int) $p['SED_Sede'], 'PER_Modalidad' => (string) ($p['PER_Modalidad'] ?? 'PRESENCIAL')],
             'equipos' => $equipos, 'licencias' => $licencias, 'consumibles' => $consumibles, 'historial' => $historial, 'previous_employments' => $empleos];
-    }
-
-    // ------------------------------------------------------------------
-    // Calidad de datos
-    // ------------------------------------------------------------------
-
-    /** @return array{pendientes: int, verificaciones: list<array<string, mixed>>} */
-    public function calidadDatos(): array
-    {
-        [$aAct, $pAct] = $this->alcance->lectura('INV_ACTIVO', 'a');
-        $verificaciones = [];
-        $agregar = function (string $clave, string $severidad, string $sql, array $p, \Closure $item) use (&$verificaciones): void {
-            $total = (int) $this->conexion->fetchOne("SELECT COUNT(*) FROM ({$sql})", $p);
-            $filas = 0 === $total ? [] : $this->conexion->fetchAllAssociative("{$sql} FETCH FIRST ".self::MAX_ITEMS_VERIFICACION.' ROWS ONLY', $p);
-            $verificaciones[] = ['clave' => $clave, 'severidad' => $severidad, 'total' => $total, 'items' => array_map($item, $filas)];
-        };
-        $activo = static fn (array $f): array => ['tipo' => 'activo', 'id' => Ident::aTexto((string) $f['ACT_Activo']), 'codigo' => $f['ACT_Codigo_Interno'],
-            'titulo' => $f['ACT_Codigo_Interno'], 'detalle' => $f['ACT_Serie_Fabricante']];
-        $persona = static fn (array $f): array => ['tipo' => 'persona', 'id' => Ident::aTexto((string) $f['PER_Persona']), 'titulo' => self::nombre($f),
-            'detalle' => $f['PER_Email_Corporativo']];
-        $cols = 'a."ACT_Activo", a."ACT_Codigo_Interno", a."ACT_Serie_Fabricante"';
-        $base = 'FROM "INV_ACTIVO" a JOIN "INV_ESTADO_OPERATIVO" e ON e."EOP_Estado_Operativo" = a."EOP_Estado_Operativo"';
-        $abiertos = 'SELECT "ACT_Activo" FROM "INV_MOVIMIENTO" WHERE "MOV_Fecha_Devolucion" IS NULL';
-        $agregar('custodia_persona_inactiva', 'alta', "SELECT {$cols}, p.\"PER_Primer_Nombre\", p.\"PER_Segundo_Nombre\", p.\"PER_Primer_Apellido\", p.\"PER_Segundo_Apellido\" "
-            .'FROM "INV_ACTIVO" a JOIN "INV_MOVIMIENTO" m ON m."ACT_Activo" = a."ACT_Activo" AND m."MOV_Fecha_Devolucion" IS NULL JOIN "INV_PERSONA" p ON p."PER_Persona" = m."PER_Persona" '
-            ."WHERE p.\"PER_Estado\" = 0 AND {$aAct} ORDER BY a.\"ACT_Codigo_Interno\"", $pAct, static fn (array $f): array => [...$activo($f), 'detalle' => self::nombre($f)]);
-        $agregar('estado_inconsistente', 'alta', "SELECT {$cols} {$base} WHERE ((e.\"EOP_Nombre\" = 'Asignado' AND a.\"ACT_Activo\" NOT IN ({$abiertos})) "
-            ."OR (e.\"EOP_Nombre\" = 'En Bodega' AND a.\"ACT_Activo\" IN ({$abiertos}))) AND {$aAct} ORDER BY a.\"ACT_Codigo_Interno\"", $pAct, $activo);
-        [$aPer, $pPer] = $this->alcance->lectura('INV_PERSONA', 'p');
-        $agregar('personas_por_clasificar', 'media', 'SELECT p."PER_Persona", p."PER_Primer_Nombre", p."PER_Segundo_Nombre", p."PER_Primer_Apellido", p."PER_Segundo_Apellido", '
-            .'p."PER_Email_Corporativo" FROM "INV_PERSONA" p JOIN "INV_DEPARTAMENTO" d ON d."DEP_Departamento" = p."DEP_Departamento" '
-            ."WHERE LOWER(d.\"DEP_Nombre\") IN ('por clasificar', 'sin departamento', 'sin asignar') AND p.\"PER_Estado\" = 1 AND {$aPer} ORDER BY p.\"PER_Primer_Nombre\"", $pPer, $persona);
-        $dominios = implode(' OR ', array_map(static fn (string $d): string => "LOWER(p.\"PER_Email_Corporativo\") LIKE '{$d}'", self::DOMINIOS_PROVISIONALES));
-        $agregar('correos_provisionales', 'media', 'SELECT p."PER_Persona", p."PER_Primer_Nombre", p."PER_Segundo_Nombre", p."PER_Primer_Apellido", p."PER_Segundo_Apellido", '
-            ."p.\"PER_Email_Corporativo\" FROM \"INV_PERSONA\" p WHERE ({$dominios}) AND p.\"PER_Estado\" = 1 AND {$aPer} ORDER BY p.\"PER_Primer_Nombre\"", $pPer, $persona);
-        $agregar('activos_sin_serie', 'media', "SELECT {$cols} {$base} WHERE e.\"EOP_Nombre\" <> 'Baja' AND (a.\"ACT_Serie_Fabricante\" = a.\"ACT_Codigo_Interno\" "
-            ."OR a.\"ACT_Serie_Fabricante\" LIKE '%(' || a.\"ACT_Codigo_Interno\" || ')') AND {$aAct} ORDER BY a.\"ACT_Codigo_Interno\"", $pAct, $activo);
-        $agregar('activos_sin_costo', 'baja', "SELECT {$cols} {$base} WHERE e.\"EOP_Nombre\" <> 'Baja' AND a.\"ACT_Costo\" IS NULL AND {$aAct} ORDER BY a.\"ACT_Codigo_Interno\"",
-            $pAct, $activo);
-        $agregar('modelos_sin_tipo', 'baja', 'SELECT m."MOD_Modelo", m."MOD_Nombre", ma."MAR_Nombre" FROM "INV_MODELO" m JOIN "INV_MARCA" ma ON ma."MAR_Marca" = m."MAR_Marca" '
-            .'WHERE m."TAC_Tipo_Activo" IS NULL ORDER BY m."MOD_Nombre"', [], static fn (array $f): array => ['tipo' => 'modelo', 'id' => (string) (int) $f['MOD_Modelo'],
-                'titulo' => $f['MOD_Nombre'], 'detalle' => $f['MAR_Nombre']]);
-        $agregar('especificaciones_faltantes', 'media', "SELECT {$cols}, f.\"FALTAN\" FROM \"INV_ACTIVO\" a JOIN (SELECT a2.\"ACT_Activo\" AS \"ACTIVO\", "
-            .'LISTAGG(te."TES_Nombre", \', \') WITHIN GROUP (ORDER BY te."TES_Nombre") AS "FALTAN" FROM "INV_ACTIVO" a2 '
-            .'JOIN "INV_ESTADO_OPERATIVO" e2 ON e2."EOP_Estado_Operativo" = a2."EOP_Estado_Operativo" '
-            .'JOIN "INV_ESPECIFICACION_TIPO_ACTIVO" eta ON eta."TAC_Tipo_Activo" = a2."TAC_Tipo_Activo" AND eta."ETA_Obligatoria" = 1 '
-            .'JOIN "INV_TIPO_ESPECIFICACION" te ON te."TES_Tipo_Especificacion" = eta."TES_Tipo_Especificacion" '
-            ."WHERE e2.\"EOP_Nombre\" <> 'Baja' AND NOT EXISTS (SELECT 1 FROM \"INV_ESPECIFICACION\" es WHERE es.\"ACT_Activo\" = a2.\"ACT_Activo\" "
-            .'AND es."TES_Tipo_Especificacion" = eta."TES_Tipo_Especificacion") GROUP BY a2."ACT_Activo") f ON f."ACTIVO" = a."ACT_Activo" '
-            ."WHERE {$aAct} ORDER BY a.\"ACT_Codigo_Interno\"", $pAct, static fn (array $f): array => [...$activo($f), 'detalle' => $f['FALTAN']]);
-        $pares = $this->marcasSimilares();
-        $verificaciones[] = ['clave' => 'marcas_similares', 'severidad' => 'media', 'total' => \count($pares), 'items' => \array_slice($pares, 0, self::MAX_ITEMS_VERIFICACION)];
-        $pendientes = array_sum(array_column(array_filter($verificaciones, static fn (array $v): bool => 'baja' !== $v['severidad']), 'total'));
-
-        return ['pendientes' => $pendientes, 'verificaciones' => $verificaciones];
-    }
-
-    /**
-     * Pares de marcas casi iguales (mayúsculas, acentos, signos o 1–2 letras): candidatas a fusionar.
-     *
-     * @return list<array<string, mixed>>
-     */
-    private function marcasSimilares(): array
-    {
-        $normal = static fn (string $n): string => (string) preg_replace('/[^a-z0-9]/', '', ClasesActivo::normalizar(
-            (string) preg_replace('/[^\x00-\x7F]/', '', \Normalizer::normalize($n, \Normalizer::FORM_KD) ?: $n)));
-        $marcas = array_map(static fn (array $f): array => [(int) $f[0], (string) $f[1], $normal((string) $f[1]), (int) $f[2]],
-            $this->conexion->fetchAllNumeric('SELECT ma."MAR_Marca", ma."MAR_Nombre", COUNT(m."MOD_Modelo") FROM "INV_MARCA" ma LEFT JOIN "INV_MODELO" m ON m."MAR_Marca" = ma."MAR_Marca" '
-                .'WHERE ma."MAR_Activo" = 1 GROUP BY ma."MAR_Marca", ma."MAR_Nombre"'));
-        $pares = [];
-        foreach ($marcas as $i => [$idA, $nomA, $nA, $cA]) {
-            foreach (\array_slice($marcas, $i + 1) as [$idB, $nomB, $nB, $cB]) {
-                $min = min(\strlen($nA), \strlen($nB));
-                $tope = $min >= 6 ? 2 : ($min >= 4 ? 1 : 0);
-                if ($nA === $nB || ($tope > 0 && abs(\strlen($nA) - \strlen($nB)) <= $tope && levenshtein($nA, $nB) <= $tope)) {
-                    [$origen, $destino] = $cA <= $cB ? [[$idA, $nomA], [$idB, $nomB]] : [[$idB, $nomB], [$idA, $nomA]];
-                    $pares[] = ['tipo' => 'marca', 'id' => (string) $origen[0], 'titulo' => "{$origen[1]} → {$destino[1]}", 'detalle' => (string) $destino[0]];
-                }
-            }
-        }
-
-        return $pares;
     }
 
     // ------------------------------------------------------------------

@@ -57,6 +57,8 @@ export interface MergeApi<P extends MergePreview = MergePreview, I extends Merge
 interface Props<P extends MergePreview, I extends MergeId> {
   /** The duplicate that disappears; null keeps the dialog closed. */
   from: MergeOption<I> | null;
+  /** The target, when it is already known (data quality): its preview shows at once. Keep the same object between renders. */
+  into?: MergeOption<I>;
   /** Where it may go, when the list is short (a catalog). */
   options?: MergeOption<I>[];
   /**
@@ -74,7 +76,7 @@ interface Props<P extends MergePreview, I extends MergeId> {
  * Merges a duplicate («Kingstom» into «Kingston»), the same way for every catalog: choose the target, see what
  * moves, what differs and what would stop it, and confirm. It cannot be undone.
  */
-export const MergeDialog = <P extends MergePreview, I extends MergeId = number>({ from, options = [], search, api, help, onClose }: Props<P, I>) => {
+export const MergeDialog = <P extends MergePreview, I extends MergeId = number>({ from, into, options = into ? [into] : [], search, api, help, onClose }: Props<P, I>) => {
   const { t } = useTranslation();
   const { enqueueSnackbar } = useSnackbar();
   const [target, setTarget] = useState<MergeOption<I> | null>(null);
@@ -89,7 +91,7 @@ export const MergeDialog = <P extends MergePreview, I extends MergeId = number>(
   const found = useServerSearch(text, search ?? noSearch, { selected: target, sameAs: sameOption, enabled: !!search && !!from });
   const candidates = (search ? found.options : options).filter((o) => o.id !== fromId);
 
-  useEffect(() => { setTarget(null); setText(''); }, [fromId]);
+  useEffect(() => { setTarget(into ?? null); setText(''); }, [fromId, into]);
 
   useEffect(() => {
     setPreview(null);

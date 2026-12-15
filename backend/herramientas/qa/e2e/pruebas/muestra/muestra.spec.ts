@@ -101,6 +101,10 @@ test('una empresa en Guatemala y Lima, con cinco de cada cosa', async () => {
       ...(paisTel ? { PRV_Telefono_Pais: paisTel } : {}) });
   }
 
+  // El mismo proveedor escrito de otra forma, como pasa al registrarlo dos personas: queda para unirlo en Calidad de datos.
+  const repetido = await api.post('/api/v1/compras/proveedores', { headers: { 'X-Confirm-Similar': '1' }, data: { PRV_Nombre: 'Soluciones Informáticas del Istmo' } });
+  expect(repetido.status(), await repetido.text()).toBe(201);
+
   // --- Qué: tipos, marcas y modelos reales; cinco equipos ---
   // Cada tipo con su categoría contable de Guatemala: así se deprecia y el valor neto de un traslado es el real.
   const categorias = await (await api.get('/api/v1/accounting/categories')).json() as { id: number; code: string; country: string }[];
@@ -166,6 +170,9 @@ test('una empresa en Guatemala y Lima, con cinco de cada cosa', async () => {
     area: peAreas['Comercial Lima'], transfer: [{ asset: thinkpad.ACT_Activo, basis: 'BOOK_VALUE' }], row_version: ficha.row_version } });
   expect(cambio.status(), await cambio.text()).toBe(200);
 
+  // Lo que quedó por ordenar, como lo ve Compras: el proveedor repetido.
+  const calidad = await (await (await sesionApi('qa_contabilidad')).ctx.get('/api/v1/data-quality')).json() as { duplicates: { kind: string; total: number }[] };
+  expect(calidad.duplicates.filter((d) => d.total > 0)).toMatchObject([{ kind: 'supplier', total: 1 }]);
   // Lo que quedó: los dos traslados con su precio y dos equipos en Lima.
   expect(await uno('SELECT COUNT(*) V FROM FIN_ASSET_TRANSFER')).toBe(2);
   expect(await uno("SELECT COUNT(*) V FROM FIN_ASSET_TRANSFER WHERE FAT_PRICE_BASIS = 'BOOK_VALUE' AND FAT_AGREED_PRICE < FAT_ACQUISITION_COST"),

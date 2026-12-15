@@ -111,3 +111,23 @@ test('en el celular los botones de un formulario quedan fijos abajo aunque el co
   });
   expect((await guardar.boundingBox())!.y).toBeCloseTo(antes!.y, 0);
 });
+
+test('tarjetas del teléfono: en cada renglón la etiqueta va a la izquierda y su dato a la derecha', async ({ page }, info) => {
+  test.skip(!info.project.name.startsWith('movil'), 'Las tablas solo se vuelven tarjetas en el teléfono');
+  const cat = await tipoYModelo();
+  await altaApi(await sesionApi('qa_jefe_ti'), cat.modelo, cat.tipo);
+  await iniciarSesionUi(page, 'qa_tecnico_norte');
+  await page.goto('/activos');
+  await expect(page.locator('tbody tr').first()).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  // La etiqueta es el ::before de la celda. Con la fila al revés (row-reverse, lo que MUI pone en las celdas alineadas
+  // a la derecha) quedaba después del dato: se mira la dirección de cada celda que lleva etiqueta.
+  const celdas = await page.locator('tbody td').evaluateAll((tds) => tds.filter((td) => td.getClientRects().length)
+    .map((td) => ({ etiqueta: getComputedStyle(td, '::before').content, direccion: getComputedStyle(td).flexDirection })));
+  const conEtiqueta = celdas.filter((c) => c.etiqueta.length > 2 && c.etiqueta !== 'none' && c.etiqueta !== 'normal');
+  expect(conEtiqueta.length, 'las tarjetas llevan etiquetas').toBeGreaterThan(0);
+  expect(conEtiqueta.filter((c) => c.direccion !== 'row')).toEqual([]);
+  const dir = `${process.env.QA_EVIDENCIA ?? 'evidencia'}/tarjetas`;
+  mkdirSync(dir, { recursive: true });
+  await page.screenshot({ path: `${dir}/${info.project.name}.png` });
+});

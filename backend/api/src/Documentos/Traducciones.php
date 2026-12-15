@@ -78,6 +78,8 @@ final class Traducciones
             ['Cambio de contraseña', 'Password change', 'Modifica della password', 'PASSWORD_CHANGE'],
             ['Restablecimiento de contraseña', 'Password reset', 'Reimpostazione della password', 'PASSWORD_RESET'],
             ['Solicitud de restablecimiento de contraseña', 'Password reset request', 'Richiesta di reimpostazione della password', 'PASSWORD_RESET_REQUEST'],
+            ['Nombres parecidos marcados como distintos', 'Similar names marked as different', 'Nomi simili contrassegnati come diversi', 'DUPLICATE_SET_ASIDE'],
+            ['Nombres parecidos devueltos a revisión', 'Similar names returned for review', 'Nomi simili riportati in revisione', 'DUPLICATE_RESTORED'],
             ['Reutilización de token de renovación', 'Refresh token reuse', 'Riutilizzo del token di rinnovo', 'REFRESH_TOKEN_REUSE'],
             ['Renovación de sesión repetida (respuesta perdida)', 'Session renewal repeated (answer lost)', 'Rinnovo della sessione ripetuto (risposta persa)', 'REFRESH_TOKEN_REISSUED'],
             ['Asignación', 'Assignment', 'Assegnazione', 'ASSIGN'],

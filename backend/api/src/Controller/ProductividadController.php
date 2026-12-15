@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
 
-/** Productividad (búsqueda global, kit sugerido, ficha de persona, calidad de datos) y tablero (/stats). Importación desde Excel: fase 4. */
+/** Productividad (búsqueda global, kit sugerido, ficha de persona) y tablero (/stats). Importación desde Excel: fase 4. */
 final readonly class ProductividadController
 {
     public function __construct(private Productividad $productividad, private UsuarioActual $actual,
@@ -49,14 +49,6 @@ final readonly class ProductividadController
     public function ficha(Request $request): JsonResponse
     {
         return new JsonResponse($this->productividad->ficha(Peticion::uuidDeRuta($request, 'persona')));
-    }
-
-    #[Route('/api/v1/productividad/calidad-datos', methods: ['GET'])]
-    #[Autenticado(roles: Roles::APP)]
-    #[Autenticado(roles: Roles::LECTURA_CONTROL)]
-    public function calidadDatos(): JsonResponse
-    {
-        return new JsonResponse($this->productividad->calidadDatos());
     }
 
     /** KPIs del tablero, solo con las sedes del alcance; los costos los quita el filtro de roles sin valores. */

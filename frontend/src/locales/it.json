@@ -305,7 +305,8 @@
         "accounting_categories": "Categorie contabili",
         "alert_thresholds": "Avvisi e soglie",
         "network": "Rete",
-        "extensions": "Interni telefonici"
+        "extensions": "Interni telefonici",
+        "data_quality": "Qualità dei dati"
     },
     "goods_receipt": {
         "common_data": "Dati comuni",
@@ -595,7 +596,9 @@
             "HOSTNAME_SWAP": "Scambio di hostname",
             "PERSON_MERGE": "Unione di persone duplicate",
             "COUNTRY_CHANGE": "Cambio di paese",
-            "ASSET_TRANSFER_PRICE": "Prezzo concordato di un trasferimento tra paesi"
+            "ASSET_TRANSFER_PRICE": "Prezzo concordato di un trasferimento tra paesi",
+            "DUPLICATE_SET_ASIDE": "Nomi simili contrassegnati come diversi",
+            "DUPLICATE_RESTORED": "Nomi simili riportati in revisione"
         },
         "entities": {
             "INV_ACTIVO": "Asset",
@@ -2614,7 +2617,8 @@
         "INACTIVE_PEOPLE_SEARCH_REQUIRES_ADMIN": "Solo un amministratore IT può cercare persone inattive.",
         "CROSS_COUNTRY_NEEDS_AGREED_PRICE": "Il dispositivo passerebbe a una sede di un altro paese. L'amministrazione IT registra quel trasferimento con il prezzo concordato tra le sedi, nell'assegnazione, nel trasferimento o nel cambio di paese della persona.",
         "MOVEMENT_UNDO_CROSSED_COUNTRY": "Non si può annullare: il dispositivo è passato a un altro paese con un prezzo concordato, che resta nel suo storico. Per riportarlo, trasferirlo di nuovo con il prezzo concordato tra le sedi.",
-        "LOAN_CANNOT_CHANGE_COUNTRY": "Un prestito non cambia il proprietario, quindi non può andare a una sede di un altro paese. Assegnarlo con il prezzo concordato tra le sedi."
+        "LOAN_CANNOT_CHANGE_COUNTRY": "Un prestito non cambia il proprietario, quindi non può andare a una sede di un altro paese. Assegnarlo con il prezzo concordato tra le sedi.",
+        "DUPLICATE_PAIR_NOT_FOUND": "Questa coppia non è più nell’elenco: qualcuno l’ha unita, messa da parte o ha cambiato un nome. Aggiorni la schermata."
     },
     "catalog": {
         "states": {
@@ -3743,50 +3747,83 @@
     },
     "quality": {
         "title": "Qualità dei dati",
-        "subtitle": "Record da completare o incoerenti. Selezioni ogni voce per vedere e aprire i record.",
+        "subtitle": "Record da completare, incoerenti o che sembrano ripetuti.",
         "all_good": "Tutto in ordine: nessun dato in sospeso.",
         "pending_one": "{{count}} in sospeso",
         "pending_other": "{{count}} in sospeso",
         "more_one": "e {{count}} altro",
         "more_other": "e altri {{count}}",
         "checks": {
-            "custodia_persona_inactiva": {
+            "custody_inactive_person": {
                 "title": "Dispositivi in mano a persone non attive",
                 "help": "Li restituisca o li trasferisca: la persona non lavora più qui."
             },
-            "estado_inconsistente": {
+            "status_mismatch": {
                 "title": "Stato non coerente con la custodia",
                 "help": "Controlli il dispositivo: stato e assegnazione non coincidono."
             },
-            "personas_por_clasificar": {
+            "people_unclassified": {
                 "title": "Persone senza reparto definito",
                 "help": "Assegni il reparto effettivo da Dipendenti."
             },
-            "correos_provisionales": {
+            "provisional_emails": {
                 "title": "Indirizzi email provvisori",
                 "help": "Li sostituisca con l'email aziendale effettiva o sincronizzi con Active Directory."
             },
-            "activos_sin_serie": {
+            "assets_without_serial": {
                 "title": "Beni senza numero di serie del produttore",
                 "help": "Usano il codice interno come numero di serie; inserisca quello reale se esiste."
             },
-            "activos_sin_costo": {
+            "assets_without_cost": {
                 "title": "Beni senza costo registrato",
                 "help": "Senza costo non è possibile valorizzare l'inventario."
             },
-            "modelos_sin_tipo": {
+            "models_without_type": {
                 "title": "Modelli senza tipo di bene",
                 "help": "Assegni il tipo affinché la registrazione suggerisca la categoria."
             },
-            "marcas_similares": {
-                "title": "Marche quasi identiche",
-                "help": "Differiscono solo per maiuscole, accenti o una o due lettere: le unisca nel centro cataloghi."
-            },
-            "especificaciones_faltantes": {
+            "missing_specifications": {
                 "title": "Specifiche obbligatorie mancanti",
                 "help": "Il tipo di bene richiede questi dati (Centro cataloghi › Specifiche per tipo di bene)."
+            },
+            "ip_out_of_range": {
+                "title": "Indirizzi IP fuori intervallo",
+                "help": "L’indirizzo non appartiene ad alcun intervallo della sua sede: corregga l’IP o aggiunga l’intervallo in Rete."
+            },
+            "extensions_without_device": {
+                "title": "Interni senza apparecchio",
+                "help": "Colleghi il telefono che risponde, o disattivi l’interno se non si usa più."
             }
-        }
+        },
+        "open": "Rivedere",
+        "tabs": {
+            "checks": "Da completare",
+            "duplicates": "Possibili duplicati",
+            "set_aside": "Messi da parte"
+        },
+        "help": {
+            "duplicates": "Nomi così simili che possono essere lo stesso record. Li unisca se lo sono; altrimenti li segni come diversi e non appariranno più a nessuno.",
+            "set_aside": "Coppie che qualcuno ha segnato come diverse. Tornano da sole nell’elenco se uno dei nomi cambia."
+        },
+        "no_duplicates": "Nessun record sembra ripetuto.",
+        "no_set_aside": "Nessuno ha messo da parte alcuna coppia.",
+        "kinds": {
+            "supplier": "Fornitori",
+            "brand": "Marche",
+            "model": "Modelli",
+            "component": "Catalogo tecnico",
+            "person": "Persone"
+        },
+        "merge": "Unire",
+        "distinct": "Sono diversi",
+        "restore": "Mostrare di nuovo",
+        "swap": "Invertire: resta «{{name}}»",
+        "stays": "resta",
+        "actions_for": "{{action}}: «{{from}}» e «{{into}}»",
+        "inactive": "inattivo",
+        "set_aside_by": "Messi da parte da {{user}} il {{date}}",
+        "distinct_done": "Messi da parte: «{{from}}» e «{{into}}» non appariranno più.",
+        "restored": "«{{from}}» e «{{into}}» tornano nell’elenco."
     },
     "catalog_center": {
         "data_types": {
@@ -4879,7 +4916,9 @@
             "model_end_of_support_past": "{{model}} senza supporto dal {{date}} ({{count}} apparecchi)",
             "asset_too_old": "{{count}} {{type}} con più di {{years}} anni",
             "digest_one": "Riepilogo settimanale: {{count}} avviso ancora aperto",
-            "digest_other": "Riepilogo settimanale: {{count}} avvisi ancora aperti"
+            "digest_other": "Riepilogo settimanale: {{count}} avvisi ancora aperti",
+            "data_quality_one": "Qualità dei dati: {{count}} record da rivedere",
+            "data_quality_other": "Qualità dei dati: {{count}} record da rivedere"
         },
         "prefs": {
             "menu": "Notifiche",

@@ -4,8 +4,8 @@ import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 import { useContext, useState, type ReactNode } from 'react';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useAuth } from '../../context/auth-context';
-import { NAVIGATION_ITEMS, navItemFor } from '../../router/navigation';
+import { navItemFor } from '../../router/navigation';
+import { useNavigationItems } from '../../router/useNavigationItems';
 import { EmbeddedPageContext } from './embeddedPage';
 import { PageHelp, type ModuloAyuda } from './PageHelp';
 
@@ -24,12 +24,12 @@ interface PageHeaderProps {
 const Migas = ({ crumb }: { crumb?: string }) => {
   const { t } = useTranslation();
   const { pathname } = useLocation();
-  const { user } = useAuth();
+  const screens = useNavigationItems();
   const [menu, setMenu] = useState<HTMLElement | null>(null);
   const item = navItemFor(pathname);
   if (!item || item.path === '/') return null;
   const enFicha = !!crumb;
-  const hermanas = NAVIGATION_ITEMS.filter((n) => n.group === item.group && !n.hiddenInMenu && !!user && n.allowedRoles.includes(user.role));
+  const hermanas = screens.filter((n) => n.group === item.group && !n.hiddenInMenu);
   return (
     <>
     <Breadcrumbs separator={<NavigateNextIcon sx={{ fontSize: 14 }} />} aria-label={t('workspace.breadcrumbs')}

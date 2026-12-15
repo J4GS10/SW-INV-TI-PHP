@@ -26,26 +26,6 @@ export interface KitSugerido {
   licencias: number[];
 }
 
-export interface ItemVerificacion {
-  tipo: 'activo' | 'persona' | 'modelo' | 'marca';
-  id: string;
-  codigo?: string;
-  titulo: string;
-  detalle?: string | null;
-}
-
-export interface Verificacion {
-  clave: string;
-  severidad: 'alta' | 'media' | 'baja';
-  total: number;
-  items: ItemVerificacion[];
-}
-
-export interface CalidadDatos {
-  pendientes: number;
-  verificaciones: Verificacion[];
-}
-
 export interface ResultadoLote {
   total: number;
   movimientos: string[];
@@ -111,8 +91,6 @@ export const productividadService = {
     (await client.get<{ resultados: ResultadoBusqueda[] }>('/productividad/buscar', { params: { q }, signal })).data.resultados,
   kitSugerido: async (personaId: string): Promise<KitSugerido> =>
     (await client.get<KitSugerido>(`/productividad/kit-sugerido/${personaId}`)).data,
-  calidadDatos: async (): Promise<CalidadDatos> =>
-    (await client.get<CalidadDatos>('/productividad/calidad-datos')).data,
   entregaLote: async (data: EntregaLote): Promise<ResultadoLote> =>
     (await client.post<ResultadoLote>('/trazabilidad/entrega-lote', data)).data,
   devolucionLote: async (data: DevolucionLote): Promise<ResultadoLote> =>

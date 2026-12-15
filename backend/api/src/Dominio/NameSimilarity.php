@@ -16,8 +16,64 @@ final class NameSimilarity
     /** @param bool $company also «Dell» and «Dell Technologies», and any legal form (S.A., Ltda.) */
     public static function names(string $a, string $b, bool $company = false): bool
     {
-        [$wordsA, $codesA] = self::split($a, $company);
-        [$wordsB, $codesB] = self::split($b, $company);
+        return self::similar(self::split($a, $company), self::split($b, $company), $company);
+    }
+
+    /**
+     * Every pair of a list that names() would find, preparing each name only once.
+     *
+     * @param list<string> $names
+     *
+     * @return list<array{0: int, 1: int}> positions in the list
+     */
+    public static function similarNames(array $names, bool $company = false): array
+    {
+        $split = array_map(static fn (string $n): array => self::split($n, $company), $names);
+
+        return self::pairs($split, static fn (array $a, array $b): bool => self::similar($a, $b, $company));
+    }
+
+    /**
+     * Every pair of a list that people() would find.
+     *
+     * @param list<array{0: string, 1: string, 2: string}> $people
+     *
+     * @return list<array{0: int, 1: int}> positions in the list
+     */
+    public static function similarPeople(array $people): array
+    {
+        return self::pairs(array_map(static fn (array $p): array => array_map(self::plain(...), $p), $people), self::samePerson(...));
+    }
+
+    /**
+     * @template T of array<mixed>
+     *
+     * @param list<T>               $items
+     * @param \Closure(T, T): bool $alike
+     *
+     * @return list<array{0: int, 1: int}>
+     */
+    private static function pairs(array $items, \Closure $alike): array
+    {
+        $pairs = [];
+        for ($i = 0, $n = \count($items); $i < $n; ++$i) {
+            for ($j = $i + 1; $j < $n; ++$j) {
+                if ($alike($items[$i], $items[$j])) {
+                    $pairs[] = [$i, $j];
+                }
+            }
+        }
+
+        return $pairs;
+    }
+
+    /**
+     * @param array{0: list<string>, 1: list<string>} $a
+     * @param array{0: list<string>, 1: list<string>} $b
+     */
+    private static function similar(array $a, array $b, bool $company): bool
+    {
+        [[$wordsA, $codesA], [$wordsB, $codesB]] = [$a, $b];
         if ($codesA !== $codesB || [] === $wordsA || [] === $wordsB) {
             return false;
         }
@@ -41,8 +97,15 @@ final class NameSimilarity
      */
     public static function people(array $a, array $b): bool
     {
-        [$a, $b] = [array_map(self::plain(...), $a), array_map(self::plain(...), $b)];
+        return self::samePerson(array_map(self::plain(...), $a), array_map(self::plain(...), $b));
+    }
 
+    /**
+     * @param array{0: string, 1: string, 2: string} $a already plain
+     * @param array{0: string, 1: string, 2: string} $b
+     */
+    private static function samePerson(array $a, array $b): bool
+    {
         return self::words($a[0], $b[0]) && self::words($a[1], $b[1])
             && ('' === $a[2] || '' === $b[2] || self::words($a[2], $b[2]));
     }
@@ -55,7 +118,7 @@ final class NameSimilarity
         }
         $shortest = min(\strlen($a), \strlen($b));
 
-        return $shortest >= 4 && levenshtein($a, $b) <= ($shortest >= 8 ? 2 : 1);
+        return $shortest >= 4 && abs(\strlen($a) - \strlen($b)) <= 2 && levenshtein($a, $b) <= ($shortest >= 8 ? 2 : 1);
     }
 
     /** @return array{0: list<string>, 1: list<string>} the words and, sorted, the codes (with digits) of a name */

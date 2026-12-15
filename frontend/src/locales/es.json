@@ -305,7 +305,8 @@
         "accounting_categories": "Categorías contables",
         "alert_thresholds": "Avisos y umbrales",
         "network": "Red",
-        "extensions": "Extensiones"
+        "extensions": "Extensiones",
+        "data_quality": "Calidad de datos"
     },
     "goods_receipt": {
         "common_data": "Datos comunes",
@@ -595,7 +596,9 @@
             "HOSTNAME_SWAP": "Intercambio de hostname",
             "PERSON_MERGE": "Unión de personas duplicadas",
             "COUNTRY_CHANGE": "Cambio de país",
-            "ASSET_TRANSFER_PRICE": "Precio acordado de un traslado entre países"
+            "ASSET_TRANSFER_PRICE": "Precio acordado de un traslado entre países",
+            "DUPLICATE_SET_ASIDE": "Nombres parecidos marcados como distintos",
+            "DUPLICATE_RESTORED": "Nombres parecidos devueltos a revisión"
         },
         "entities": {
             "INV_ACTIVO": "Activo",
@@ -2614,7 +2617,8 @@
         "INACTIVE_PEOPLE_SEARCH_REQUIRES_ADMIN": "Solo un administrador de TI puede buscar personas inactivas.",
         "CROSS_COUNTRY_NEEDS_AGREED_PRICE": "El equipo pasaría a una sede de otro país. Ese traslado lo registra administración de TI con el precio que acordaron las sedes, al asignarlo, transferirlo o en el cambio de país de la persona.",
         "MOVEMENT_UNDO_CROSSED_COUNTRY": "No se puede deshacer: el equipo pasó a otro país con un precio acordado, que queda en su historial. Para volverlo, transfiéralo de nuevo con el precio que acuerden las sedes.",
-        "LOAN_CANNOT_CHANGE_COUNTRY": "Un préstamo no cambia el equipo de dueño, así que no puede ir a una sede de otro país. Asígnelo con el precio acordado entre las sedes."
+        "LOAN_CANNOT_CHANGE_COUNTRY": "Un préstamo no cambia el equipo de dueño, así que no puede ir a una sede de otro país. Asígnelo con el precio acordado entre las sedes.",
+        "DUPLICATE_PAIR_NOT_FOUND": "Ese par ya no está en la lista: alguien lo unió, lo apartó o cambió un nombre. Actualice la pantalla."
     },
     "catalog": {
         "states": {
@@ -3743,50 +3747,83 @@
     },
     "quality": {
         "title": "Calidad de datos",
-        "subtitle": "Registros por completar o que no cuadran. Pulse cada punto para ver y abrir los registros.",
+        "subtitle": "Registros por completar, que no cuadran o que parecen repetidos.",
         "all_good": "Todo en orden: no hay datos pendientes.",
         "pending_one": "{{count}} pendiente",
         "pending_other": "{{count}} pendientes",
         "more_one": "y {{count}} más",
         "more_other": "y {{count}} más",
         "checks": {
-            "custodia_persona_inactiva": {
+            "custody_inactive_person": {
                 "title": "Equipos en manos de personas inactivas",
                 "help": "Devuélvalos o transfiéralos: la persona ya no trabaja aquí."
             },
-            "estado_inconsistente": {
+            "status_mismatch": {
                 "title": "Estado que no coincide con la custodia",
                 "help": "Revise el equipo: su estado y su asignación no concuerdan."
             },
-            "personas_por_clasificar": {
+            "people_unclassified": {
                 "title": "Personas sin departamento definido",
                 "help": "Asigne su departamento real desde Empleados."
             },
-            "correos_provisionales": {
+            "provisional_emails": {
                 "title": "Correos provisionales",
                 "help": "Reemplácelos por el correo corporativo real o sincronice con Active Directory."
             },
-            "activos_sin_serie": {
+            "assets_without_serial": {
                 "title": "Activos sin serie del fabricante",
                 "help": "Usan el código interno como serie; complete la serie real si existe."
             },
-            "activos_sin_costo": {
+            "assets_without_cost": {
                 "title": "Activos sin costo registrado",
                 "help": "Sin costo no se puede valorar el inventario."
             },
-            "modelos_sin_tipo": {
+            "models_without_type": {
                 "title": "Modelos sin tipo de activo",
                 "help": "Asigne el tipo para que el alta sugiera la categoría."
             },
-            "marcas_similares": {
-                "title": "Marcas casi iguales",
-                "help": "Difieren solo en mayúsculas, acentos o una o dos letras: fusiónelas en el Centro de catálogos."
-            },
-            "especificaciones_faltantes": {
+            "missing_specifications": {
                 "title": "Especificaciones obligatorias que faltan",
                 "help": "El tipo de activo pide estos datos (Centro de catálogos › Especificaciones por tipo)."
+            },
+            "ip_out_of_range": {
+                "title": "Direcciones IP fuera de rango",
+                "help": "La dirección no pertenece a ningún rango de su sede: corrija la IP o agregue el rango en Red."
+            },
+            "extensions_without_device": {
+                "title": "Extensiones sin aparato",
+                "help": "Enlace el teléfono que contesta, o desactive la extensión si ya no se usa."
             }
-        }
+        },
+        "open": "Revisar",
+        "tabs": {
+            "checks": "Por completar",
+            "duplicates": "Parecen repetidos",
+            "set_aside": "Apartados"
+        },
+        "help": {
+            "duplicates": "Nombres tan parecidos que pueden ser el mismo registro. Únalos si lo son; si no, márquelos como distintos y dejarán de aparecer para todos.",
+            "set_aside": "Pares que alguien marcó como distintos. Vuelven solos a la lista si uno de los nombres cambia."
+        },
+        "no_duplicates": "No hay registros que parezcan repetidos.",
+        "no_set_aside": "Nadie ha apartado ningún par.",
+        "kinds": {
+            "supplier": "Proveedores",
+            "brand": "Marcas",
+            "model": "Modelos",
+            "component": "Catálogo técnico",
+            "person": "Personas"
+        },
+        "merge": "Unir",
+        "distinct": "Son distintos",
+        "restore": "Volver a mostrar",
+        "swap": "Invertir: que quede «{{name}}»",
+        "stays": "queda",
+        "actions_for": "{{action}}: «{{from}}» y «{{into}}»",
+        "inactive": "inactivo",
+        "set_aside_by": "Lo apartó {{user}} el {{date}}",
+        "distinct_done": "Apartados: «{{from}}» y «{{into}}» ya no aparecerán.",
+        "restored": "«{{from}}» y «{{into}}» vuelven a la lista."
     },
     "catalog_center": {
         "data_types": {
@@ -4879,7 +4916,9 @@
             "model_end_of_support_past": "{{model}} sin soporte desde el {{date}} ({{count}} equipos)",
             "asset_too_old": "{{count}} {{type}} con más de {{years}} años",
             "digest_one": "Resumen semanal: {{count}} aviso sigue abierto",
-            "digest_other": "Resumen semanal: {{count}} avisos siguen abiertos"
+            "digest_other": "Resumen semanal: {{count}} avisos siguen abiertos",
+            "data_quality_one": "Calidad de datos: {{count}} registro por revisar",
+            "data_quality_other": "Calidad de datos: {{count}} registros por revisar"
         },
         "prefs": {
             "menu": "Notificaciones",

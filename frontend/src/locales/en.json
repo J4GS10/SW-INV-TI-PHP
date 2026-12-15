@@ -305,7 +305,8 @@
         "accounting_categories": "Accounting categories",
         "alert_thresholds": "Alerts and thresholds",
         "network": "Network",
-        "extensions": "Extensions"
+        "extensions": "Extensions",
+        "data_quality": "Data quality"
     },
     "goods_receipt": {
         "common_data": "Shared data",
@@ -595,7 +596,9 @@
             "HOSTNAME_SWAP": "Hostname swap",
             "PERSON_MERGE": "Duplicate people merged",
             "COUNTRY_CHANGE": "Country change",
-            "ASSET_TRANSFER_PRICE": "Agreed price of a transfer between countries"
+            "ASSET_TRANSFER_PRICE": "Agreed price of a transfer between countries",
+            "DUPLICATE_SET_ASIDE": "Similar names marked as different",
+            "DUPLICATE_RESTORED": "Similar names returned for review"
         },
         "entities": {
             "INV_ACTIVO": "Asset",
@@ -2614,7 +2617,8 @@
         "INACTIVE_PEOPLE_SEARCH_REQUIRES_ADMIN": "Only an IT administrator can search inactive people.",
         "CROSS_COUNTRY_NEEDS_AGREED_PRICE": "The asset would move to a site in another country. IT administration records that transfer with the price the sites agreed, when assigning or transferring it, or in the person's country change.",
         "MOVEMENT_UNDO_CROSSED_COUNTRY": "This cannot be undone: the asset went to another country with an agreed price, which stays in its history. To bring it back, transfer it again with the price the sites agree.",
-        "LOAN_CANNOT_CHANGE_COUNTRY": "A loan does not change the owner, so it cannot go to a site in another country. Assign it with the price agreed between the sites."
+        "LOAN_CANNOT_CHANGE_COUNTRY": "A loan does not change the owner, so it cannot go to a site in another country. Assign it with the price agreed between the sites.",
+        "DUPLICATE_PAIR_NOT_FOUND": "That pair is no longer on the list: somebody merged it, set it aside or changed a name. Refresh the screen."
     },
     "catalog": {
         "states": {
@@ -3743,50 +3747,83 @@
     },
     "quality": {
         "title": "Data quality",
-        "subtitle": "Records to complete or that do not add up. Select each item to see and open the records.",
+        "subtitle": "Records to complete, that do not add up or that look repeated.",
         "all_good": "All in order: no pending data.",
         "pending_one": "{{count}} pending",
         "pending_other": "{{count}} pending",
         "more_one": "and {{count}} more",
         "more_other": "and {{count}} more",
         "checks": {
-            "custodia_persona_inactiva": {
+            "custody_inactive_person": {
                 "title": "Items held by inactive people",
                 "help": "Return or transfer them: the person no longer works here."
             },
-            "estado_inconsistente": {
+            "status_mismatch": {
                 "title": "Status that does not match custody",
                 "help": "Review the item: its status and its assignment do not match."
             },
-            "personas_por_clasificar": {
+            "people_unclassified": {
                 "title": "People without a defined department",
                 "help": "Assign their actual department from Employees."
             },
-            "correos_provisionales": {
+            "provisional_emails": {
                 "title": "Placeholder email addresses",
                 "help": "Replace them with the actual corporate email or synchronize with Active Directory."
             },
-            "activos_sin_serie": {
+            "assets_without_serial": {
                 "title": "Assets without a manufacturer serial number",
                 "help": "They use the internal code as serial number; enter the actual one if it exists."
             },
-            "activos_sin_costo": {
+            "assets_without_cost": {
                 "title": "Assets without a recorded cost",
                 "help": "Without a cost, the inventory cannot be valued."
             },
-            "modelos_sin_tipo": {
+            "models_without_type": {
                 "title": "Models without an asset type",
                 "help": "Assign the type so that new assets suggest the category."
             },
-            "marcas_similares": {
-                "title": "Nearly identical brands",
-                "help": "They differ only in case, accents or one or two letters: merge them in the catalog center."
-            },
-            "especificaciones_faltantes": {
+            "missing_specifications": {
                 "title": "Missing required specifications",
                 "help": "The asset type requires this data (Catalog center › Specifications by asset type)."
+            },
+            "ip_out_of_range": {
+                "title": "IP addresses out of range",
+                "help": "The address is not in any range of its site: correct the IP or add the range in Network."
+            },
+            "extensions_without_device": {
+                "title": "Extensions without a device",
+                "help": "Link the phone that answers it, or deactivate the extension if it is no longer used."
             }
-        }
+        },
+        "open": "Review",
+        "tabs": {
+            "checks": "To complete",
+            "duplicates": "Possible duplicates",
+            "set_aside": "Set aside"
+        },
+        "help": {
+            "duplicates": "Names so similar that they may be the same record. Merge them if they are; if not, mark them as different and nobody will see them again.",
+            "set_aside": "Pairs somebody marked as different. They return to the list by themselves if one of the names changes."
+        },
+        "no_duplicates": "No records look repeated.",
+        "no_set_aside": "Nobody has set aside any pair.",
+        "kinds": {
+            "supplier": "Suppliers",
+            "brand": "Brands",
+            "model": "Models",
+            "component": "Technical catalog",
+            "person": "People"
+        },
+        "merge": "Merge",
+        "distinct": "They are different",
+        "restore": "Show again",
+        "swap": "Swap: keep “{{name}}”",
+        "stays": "stays",
+        "actions_for": "{{action}}: “{{from}}” and “{{into}}”",
+        "inactive": "inactive",
+        "set_aside_by": "Set aside by {{user}} on {{date}}",
+        "distinct_done": "Set aside: “{{from}}” and “{{into}}” will not appear again.",
+        "restored": "“{{from}}” and “{{into}}” are back on the list."
     },
     "catalog_center": {
         "data_types": {
@@ -4879,7 +4916,9 @@
             "model_end_of_support_past": "{{model}} out of support since {{date}} ({{count}} units)",
             "asset_too_old": "{{count}} {{type}} older than {{years}} years",
             "digest_one": "Weekly digest: {{count}} alert is still open",
-            "digest_other": "Weekly digest: {{count}} alerts are still open"
+            "digest_other": "Weekly digest: {{count}} alerts are still open",
+            "data_quality_one": "Data quality: {{count}} record to review",
+            "data_quality_other": "Data quality: {{count}} records to review"
         },
         "prefs": {
             "menu": "Notifications",

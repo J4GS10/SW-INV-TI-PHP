@@ -36,7 +36,7 @@ import { RoleNotificationsBell } from './components/NotificationsBell';
 import { useWorkspace } from './context/workspace-context';
 import {
     ADMIN_READER_ROLES, AUDIT_READER_ROLES, IAM_ROLES, INVENTORY_ADMIN_ROLES, INVENTORY_ROLES, PURCHASE_READ_ROLES,
-    SCANNER_ROLES, SOFTWARE_PAGE_ROLES, STOCK_ROLES, FINANCE_EXPORT_ROLES, WARRANTY_ROLES, DIRECTORY_ROLES, GOODS_RECEIPT_ROLES, OPERATOR_ROLES, PURCHASE_WRITE_ROLES, APP_ROLES,
+    SCANNER_ROLES, SOFTWARE_PAGE_ROLES, STOCK_ROLES, FINANCE_EXPORT_ROLES, WARRANTY_ROLES, DIRECTORY_ROLES, GOODS_RECEIPT_ROLES, OPERATOR_ROLES, PURCHASE_WRITE_ROLES, APP_ROLES, DATA_QUALITY_ROLES,
 } from './utils/roles';
 // Páginas: cada una en su fragmento. Con la sesión abierta se descargan todas en segundo plano,
 // así abrir cualquier pantalla no espera la red.
@@ -54,6 +54,7 @@ const LoginPage = page(() => import('./features/auth/LoginPage').then((m) => ({ 
 const ResetPasswordPage = page(() => import('./features/auth/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage })));
 const SsoCallbackPage = page(() => import('./features/auth/SsoCallbackPage').then((m) => ({ default: m.SsoCallbackPage })));
 const DashboardPage = page(() => import('./features/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })));
+const DataQualityPage = page(() => import('./features/data-quality/DataQualityPage').then((m) => ({ default: m.DataQualityPage })));
 const AssetsPage = page(() => import('./features/assets/AssetsPage').then((m) => ({ default: m.AssetsPage })));
 const ScannerPage = page(() => import('./features/scanner/ScannerPage').then((m) => ({ default: m.ScannerPage })));
 const UsersPage = page(() => import('./features/users/UsersPage').then((m) => ({ default: m.UsersPage })));
@@ -336,6 +337,9 @@ const ThemedApp = () => {
                   <Route element={<ProtectedRoute allowedRoles={OPERATOR_ROLES}/>}>
                     <Route path="/ingresos/por-completar" element={<PendingUnitsPage />}/>
                     <Route path="/config/avisos" element={<AlertThresholdsPage />}/>
+                  </Route>
+                  <Route element={<ProtectedRoute allowedRoles={DATA_QUALITY_ROLES}/>}>
+                    <Route path="/calidad-datos" element={<DataQualityPage />}/>
                   </Route>
                   <Route element={<ProtectedRoute allowedRoles={WARRANTY_ROLES}/>}>
                     <Route path="/compras/garantias" element={<WarrantiesPage />}/>

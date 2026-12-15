@@ -6,7 +6,7 @@ export type AlertKind =
   | 'consumable_low' | 'ink_low' | 'license_seats' | 'license_expiring' | 'warranty_expiring'
   | 'loan_overdue' | 'ticket_stale' | 'depreciation_ending' | 'model_end_of_support' | 'asset_too_old';
 
-export type NotificationKind = AlertKind | 'digest';
+export type NotificationKind = AlertKind | 'digest' | 'data_quality';
 
 export interface AlertNotification {
   id: number;

@@ -25,8 +25,8 @@ Reglas que ya existen y se mantienen: unir mueve registros de todas las sedes, a
 | Modelos | Unir dos de la misma marca y del mismo tipo de activo (`RecordMerge`, `cat/modelos/{id}/merge/{into}`) | Nada |
 | Proveedores | Unir, para Compras (`RecordMerge`, `compras/proveedores/{id}/merge/{into}`) | Nada |
 | Personas | Unir, para ADMIN_TI con todas las sedes (`PersonMerge`, `org/personas/{id}/merge/{into}`), y cambio de país (`CountryChange`, `org/personas/{id}/country-change`) | Nada |
-| Calidad de datos | Tarjeta en el panel (`DataQualityCard.tsx`, `GET /productividad/calidad-datos`), con marcas parecidas calculadas aparte en `Productividad::marcasSimilares` | Pantalla por responsable, con proveedores, modelos, componentes y personas parecidos, y un solo criterio: `NameSimilarity`, el mismo del alta |
-| Resumen semanal | `WeeklyDigest` solo cuenta avisos abiertos | El apartado de calidad de datos, solo para quien puede corregirlos |
+| Calidad de datos | Pantalla por responsable (`GET /data-quality`), con un solo criterio, `NameSimilarity`, el mismo del alta; la tarjeta del panel dice cuántos hay y lleva a ella | Nada |
+| Resumen semanal | Avisos abiertos y, para quien puede corregirlos, lo pendiente de calidad de datos | Nada |
 | Hostname | Único en Oracle (`UIX_ACTIVO_HOSTNAME_VIGENTE`). Al editar el activo o completarlo tras un ingreso, el cambio queda en el kardex | **Al entregar un equipo, el hostname cambia sin dejar rastro en el kardex** (`Movimientos.php`, «Cambio opcional de hostname»). Corregirlo y agregar el intercambio |
 
 ### Qué mueve cada unión
@@ -70,7 +70,7 @@ Las siete preguntas abiertas de esta fase, respondidas por el usuario:
 1. Hostname: rastro en la entrega e intercambio. **Hecho el 2026-12-10.**
 2. Modelos y proveedores: migración, unir y vista previa; vista previa del catálogo técnico y de los choques de marcas. **Hecho el 2026-12-10.** Un solo diálogo para todas las uniones (`components/MergeDialog.tsx`).
 3. Personas: historial laboral, documento por país, unir, cambio de país y traslado de equipos con su reporte. **Programado el 2026-12-11 y validado por la interfaz el 2026-12-14, sin desplegar** (ver [Personas](#personas) y el [traspaso](TRASPASO_LINUX.md)).
-4. Pantalla de calidad de datos y apartado del resumen semanal.
+4. Pantalla de calidad de datos y apartado del resumen semanal. **Hecho el 2026-12-15, sin desplegar** (`/calidad-datos`, `App\DataQuality`, `CAT_DISTINCT_PAIR`; migración `Version20261223000000`). Compras la ve solo con alcance global: unir mueve registros de todas las sedes.
 5. Suite completa una vez, documentación, commit y despliegue.
 
 ## Personas

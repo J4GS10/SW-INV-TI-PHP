@@ -23,7 +23,7 @@ import { useTranslation } from 'react-i18next';
 import { productividadService, type ResultadoBusqueda } from '../api/productividadService';
 import { useAuth } from '../context/auth-context';
 import type { Reciente } from '../context/workspace-context';
-import { NAVIGATION_ITEMS } from '../router/navigation';
+import { useNavigationItems } from '../router/useNavigationItems';
 import { usePermissions } from '../hooks/usePermissions';
 import { stateLabel } from '../utils/catalogLabels';
 
@@ -70,6 +70,7 @@ const PaletteBody = ({ onClose, recientes, favoritos, onEntrega, onAtajos, onAbr
   const theme = useTheme();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const screens = useNavigationItems();
   const { canOperate, canAdminInventory } = usePermissions();
   const [q, setQ] = useState('');
   const [remotos, setRemotos] = useState<ResultadoBusqueda[]>([]);
@@ -137,7 +138,7 @@ const PaletteBody = ({ onClose, recientes, favoritos, onEntrega, onAtajos, onAbr
       ejecutar: () => { onClose(); onAbrirRegistro(r); },
     }));
 
-    const nav = (user ? NAVIGATION_ITEMS.filter((n) => n.allowedRoles.includes(user.role)) : [])
+    const nav = screens
       .map((n) => ({
         clave: `n-${n.path}`, grupo: 'navigation', titulo: t(n.title), icono: n.icon,
         subtitulo: n.group ? t(`menu_groups.${n.group}`) : undefined,
@@ -147,7 +148,7 @@ const PaletteBody = ({ onClose, recientes, favoritos, onEntrega, onAtajos, onAbr
       .sort((a, b) => Number(!!b.etiqueta) - Number(!!a.etiqueta));
 
     return [...acciones, ...resultados, ...recientesItems, ...nav];
-  }, [q, remotosVisibles, recientes, favoritos, user, puedeBuscarDatos, canOperate, canAdminInventory, t, navigate, onClose, onEntrega, onAtajos, onAbrirRegistro]);
+  }, [q, remotosVisibles, recientes, favoritos, user, screens, puedeBuscarDatos, canOperate, canAdminInventory, t, navigate, onClose, onEntrega, onAtajos, onAbrirRegistro]);
 
   useEffect(() => {
     listaRef.current?.querySelector('[data-activo="true"]')?.scrollIntoView({ block: 'nearest' });

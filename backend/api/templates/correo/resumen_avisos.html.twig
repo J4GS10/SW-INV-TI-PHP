@@ -1,12 +1,22 @@
 {{ style }}
 <div class="card">
-  <h1>Resumen semanal de avisos</h1>
-  <p>Estos <strong>{{ total }}</strong> avisos siguen abiertos:</p>
+  <h1>Resumen semanal</h1>
+  {% if total > 0 %}
+  <p>{{ total == 1 ? 'Este aviso sigue abierto:' : 'Estos ' ~ total ~ ' avisos siguen abiertos:' }}</p>
   <table>
     {% for it in items %}
     <tr><td class="v">{{ it }}</td></tr>
     {% endfor %}
   </table>
+  {% endif %}
+  {% if registros > 0 %}
+  <p>Datos por ordenar, en <em>Control → Calidad de datos</em>:</p>
+  <table>
+    {% for c in calidad %}
+    <tr><td class="k">{{ c.nombre }}</td><td class="v">{{ c.total }}</td></tr>
+    {% endfor %}
+  </table>
+  {% endif %}
   <p>Puede cambiar qué avisos recibe en <em>Mi cuenta → Notificaciones</em>.</p>
   <div class="footer">{{ firma_sistema }} · resumen semanal</div>
 </div>

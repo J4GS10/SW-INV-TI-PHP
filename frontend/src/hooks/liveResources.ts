@@ -25,6 +25,8 @@ export const LIVE = {
   compras: ['compras', 'goods-receipts'],
   /** Accounting categories and the monthly close. */
   contabilidad: ['accounting', 'inventario/cierre-mensual'],
+  /** Pairs of similar names that somebody set aside. */
+  calidad: ['data-quality'],
   /** Active Directory and mail integration. */
   directorio: ['directorio', 'org/usuarios'],
   /** System settings. */

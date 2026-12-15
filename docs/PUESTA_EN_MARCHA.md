@@ -2,7 +2,19 @@
 
 Pasos para instalar Inventario TI en un servidor nuevo y dejarlo listo para el uso real. Para entender cada pieza está la [arquitectura](ARQUITECTURA.md); para el día a día, el [manual de operación](MANUAL_OPERACION.md). Para instalar en un cliente sin entregar el código está el [paquete de una versión](PUBLICAR_VERSION.md).
 
-> Hasta hoy el sistema solo ha corrido en Windows con Docker Desktop. En Linux, los pasos marcados con **(Linux)** no se han probado: si algo falla, revise primero los permisos de las carpetas.
+> Producción corre en Windows con Docker Desktop. En Linux con Docker Engine (Ubuntu) se probó el 2026-12-15 la pila completa de producción: base, migraciones, API, worker, avisos en vivo, frontend, Caddy con TLS, respaldo de la base y de los adjuntos, réplica cifrada y restauración. Falta probar ahí `desplegar.sh` de principio a fin y el agente de alta disponibilidad.
+
+### Qué cambia entre Linux y Windows
+
+La aplicación es la misma: corre en los mismos contenedores Linux, con la misma base y la misma zona horaria (UTC). Cambia lo que rodea a los contenedores:
+
+| | Linux (Docker Engine) | Windows (Docker Desktop) |
+|---|---|---|
+| IP de cada usuario en la auditoría y en el límite de intentos | La real | Todos llegan con la IP interna de Docker, y el límite por IP se comparte ([cómo resolverlo](INSTALACION_CLIENTE.md#ip-real-de-los-usuarios)) |
+| Arranque tras un reinicio | Con el equipo (`systemctl enable docker`) | Cuando alguien inicia sesión en Windows |
+| Permisos de la carpeta de respaldos | Se aplican: Oracle necesita ser dueño (`desplegar.sh` lo hace) | No se aplican |
+| Fin de línea | LF | LF en lo que entra a los contenedores (`.gitattributes`), aunque Git use CRLF en el resto |
+| Comandos | `bash` | Git Bash |
 
 ## 1. El servidor
 

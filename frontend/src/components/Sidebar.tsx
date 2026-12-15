@@ -28,7 +28,8 @@ import type { TemaUsuario } from '../theme/theme';
 import { RoleNotificationsBell } from './NotificationsBell';
 import { useConfig } from '../context/config-context';
 import { LOGO_BASE_HEIGHT, logoScale } from '../features/config/logoSource';
-import { NAVIGATION_ITEMS, NavItem, navItemFor } from '../router/navigation';
+import { NavItem, navItemFor } from '../router/navigation';
+import { useNavigationItems } from '../router/useNavigationItems';
 import { useWorkspace } from '../context/workspace-context';
 import { normalizeLanguage } from '../types/language';
 import { ChangePasswordDialog } from '../features/auth/ChangePasswordDialog';
@@ -95,9 +96,7 @@ export const Sidebar = ({ variant, collapsed = false, onToggleCollapse, open = f
 
   const rail = variant === 'permanent' && collapsed;
   const width = rail ? DRAWER_COLLAPSED_WIDTH : DRAWER_WIDTH;
-  const menuItems: NavItem[] = user
-    ? NAVIGATION_ITEMS.filter((item) => !item.hiddenInMenu && item.allowedRoles.includes(user.role))
-    : [];
+  const menuItems = useNavigationItems().filter((item) => !item.hiddenInMenu);
   const currentLanguage = normalizeLanguage(i18n.resolvedLanguage);
   const [photoUrl, setPhotoUrl] = useMyPhoto(user?.sub);
 

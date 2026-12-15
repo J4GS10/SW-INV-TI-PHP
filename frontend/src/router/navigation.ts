@@ -29,13 +29,14 @@ import AccountBalanceIcon from '@mui/icons-material/AccountBalance';
 import PlaylistAddCheckIcon from '@mui/icons-material/PlaylistAddCheck';
 import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive';
 import LanIcon from '@mui/icons-material/Lan';
+import RuleIcon from '@mui/icons-material/Rule';
 import PhoneIcon from '@mui/icons-material/Phone';
 import type { SvgIconComponent } from '@mui/icons-material';
 import { UserRole } from '../types/auth';
 import {
   ADMIN_READER_ROLES, AUDIT_READER_ROLES, IAM_ROLES, INVENTORY_ADMIN_ROLES, INVENTORY_ROLES, PURCHASE_READ_ROLES,
   SCANNER_ROLES, SOFTWARE_PAGE_ROLES, STOCK_ROLES, FINANCE_EXPORT_ROLES, WARRANTY_ROLES, DIRECTORY_ROLES, GOODS_RECEIPT_ROLES, ACCOUNTING_ROLES,
-  OPERATOR_ROLES, PURCHASE_WRITE_ROLES, APP_ROLES,
+  OPERATOR_ROLES, PURCHASE_WRITE_ROLES, APP_ROLES, DATA_QUALITY_ROLES,
 } from '../utils/roles';
 
 export interface NavItem {
@@ -43,6 +44,8 @@ export interface NavItem {
   path: string;
   icon: SvgIconComponent;
   allowedRoles: UserRole[];
+  /** Roles whose only work there is merging records of every site: without global scope the entry is not shown. */
+  globalScopeFor?: UserRole[];
   /** Grupo por tarea: el día a día, el control, compras, personas y la configuración. */
   group: 'DAILY' | 'CONTROL' | 'PROCUREMENT' | 'ORGANIZATION' | 'SETTINGS';
   /** Stays reachable and searchable, without its own menu entry: it is one tab of a bigger task. */
@@ -66,6 +69,7 @@ export const NAVIGATION_ITEMS: NavItem[] = [
   { title: 'menu.traceability', path: '/trazabilidad', icon: TimelineIcon, allowedRoles: INVENTORY_ROLES, group: 'CONTROL' },
   { title: 'menu.inventory_count', path: '/inventario/tomas', icon: FactCheckIcon, allowedRoles: INVENTORY_ROLES, group: 'CONTROL' },
   { title: 'menu.network', path: '/red', icon: LanIcon, allowedRoles: INVENTORY_ROLES, group: 'CONTROL' },
+  { title: 'menu.data_quality', path: '/calidad-datos', icon: RuleIcon, allowedRoles: DATA_QUALITY_ROLES, globalScopeFor: ['COMPRAS'], group: 'CONTROL' },
   { title: 'menu.approvals', path: '/aprobaciones', icon: ApprovalIcon, allowedRoles: ADMIN_READER_ROLES, group: 'CONTROL' },
   { title: 'menu.month_end', path: '/contabilidad/cierre', icon: CalendarMonthIcon, allowedRoles: FINANCE_EXPORT_ROLES, group: 'CONTROL' },
   { title: 'menu.fixed_assets', path: '/contabilidad/activos-fijos', icon: AccountBalanceIcon, allowedRoles: ACCOUNTING_ROLES, group: 'CONTROL' },

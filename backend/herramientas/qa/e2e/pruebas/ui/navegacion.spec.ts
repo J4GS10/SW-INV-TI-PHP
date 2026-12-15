@@ -22,6 +22,8 @@ const PANTALLAS: [string, string, string[]][] = [
   ['/operaciones/movimientos', 'Movimientos', INVENTARIO], ['/operaciones/alta-empleado', 'Alta de empleado', ADMIN_INV],
   ['/mantenimiento', 'Mantenimiento', INVENTARIO], ['/consumibles', 'Consumibles', EXISTENCIAS],
   ['/trazabilidad', 'Trazabilidad', INVENTARIO], ['/inventario/tomas', 'Toma de inventario', INVENTARIO],
+  // Compras solo une proveedores, y eso exige ver todas las sedes: esta cuenta (una sede) no tiene la pantalla en el menú.
+  ['/calidad-datos', 'Calidad de datos', ['ADMIN_TI', 'TECNICO']],
   ['/aprobaciones', 'Aprobaciones', LECTOR_ADMIN], ['/contabilidad/cierre', 'Cierre mensual', FINANZAS],
   ['/auditoria', 'Auditoría', ['SUPER_ADMIN', 'ADMIN_SEGURIDAD', 'AUDITOR']],
   ['/ingresos', 'Ingresos a bodega', [...INVENTARIO, 'COMPRAS']], ['/compras/stock', 'Stock y asignaciones', FINANZAS],

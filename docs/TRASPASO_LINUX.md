@@ -230,8 +230,8 @@ Lo que resta, en orden:
    - Una carga que seguía en curso ya no deshace lo que la persona acaba de guardar: al cerrar el mes recién elegida la sede, la pantalla volvía a mostrarlo abierto (defecto real, hallado por `reportes.spec.ts`). Corregido también al reabrir, al cerrar una toma, en componentes y en alta disponibilidad; `liveRefreshGuard.test.ts` lo exige.
    - Cada corrida aislada empieza con la base vacía (`REUSAR=SI` reutiliza la que quedó).
    - **Bodega por sede**: ningún equipo queda sin área y el de uso general exige responsable (ver [arquitectura](ARQUITECTURA.md#dónde-está-cada-equipo-bodega-persona-o-área)). Migración `Version20261221000000`; prueba `BodegasTest`. Las áreas no tienen jefe registrado, así que el responsable se elige a mano.
-5. **Desplegar** en producción lo de este corte (pedir permiso): trae las migraciones `Version20261219000000` (personas: historial laboral y documento por país), `Version20261219100000` (`FIN_ASSET_TRANSFER`, precio acordado) y `Version20261220000000` (`ROW_VERSION` en tipos de movimiento) y `Version20261221000000` (equipos sin área a la bodega de su sede). Se hace en el equipo de producción con Wi-Fi y sin cable (`bash herramientas/desplegar.sh`).
-6. **Fase D, bloque 4:** pantalla de calidad de datos por responsable (Compras: proveedores; ADMIN_TI: el resto; técnicos: series, características, IP fuera de rango y extensiones sin aparato en sus sedes), botón «Son distintos» con lista de descartados, y apartado en el resumen semanal (`WeeklyDigest`). Criterio único: `NameSimilarity`.
+5. **Desplegar** en producción lo de este corte (pedir permiso): trae las migraciones `Version20261219000000` (personas: historial laboral y documento por país), `Version20261219100000` (`FIN_ASSET_TRANSFER`, precio acordado) y `Version20261220000000` (`ROW_VERSION` en tipos de movimiento) `Version20261221000000` (equipos sin área a la bodega de su sede), `Version20261222000000` (renovación de sesión repetible) y `Version20261223000000` (`CAT_DISTINCT_PAIR`, pares marcados como distintos). Se hace en el equipo de producción con Wi-Fi y sin cable (`bash herramientas/desplegar.sh`).
+6. ~~**Fase D, bloque 4**~~ **Hecho el 2026-12-15, sin desplegar:** pantalla «Calidad de datos» por responsable, «Son distintos» con su lista de apartados y apartado en el resumen semanal. Pruebas: `DataQualityTest`, `DataQualityPage.test.tsx` y `usuario/calidad.spec.ts`.
 7. **GitHub Actions:** confirmar que el flujo del backend pasa con `APP_ENV=test` en `composer install`.
 8. Revisiones menores encontradas en las pruebas:
    - Ubicaciones repetidas ya existentes en producción: la regla nueva (mismo nombre bajo el mismo padre) solo impide las nuevas; revisar si hay y unirlas.
@@ -300,7 +300,9 @@ Revisión de lógica (`ecc:php-reviewer`), seguridad (`ecc:security-reviewer`) y
 **Datos de muestra** (2026-12-15), para probar sin la copia de producción:
 `AISLADO=SI MANTENER=SI bash herramientas/qa/e2e.sh --project=muestra` deja la instalación aislada con una empresa
 ordenada, creada por la API con su kardex y su auditoría (`pruebas/muestra/muestra.spec.ts`, cuenta `qa_muestra_ti`).
-No repite los datos si ya están (`REUSAR=SI`). Contiene:
+No repite los datos si ya están (`REUSAR=SI`).
+El respaldo hecho a partir de ellos y sus claves quedan en `backend/api/var/qa/muestra/` (no versionado) y se restauran con
+`RESPALDO=` y `CLAVES_PRODUCCION=` como una copia de producción. Contiene:
 
 - Guatemala · Oficinas Centrales y Lima · Oficina Comercial, con sus áreas.
 - Cinco departamentos, cinco cargos, cinco personas, cinco proveedores (NIT válidos y un RUC de Perú) y cinco consumibles
@@ -311,6 +313,7 @@ No repite los datos si ya están (`REUSAR=SI`). Contiene:
   - un monitor regalado a Lima (sin cargo).
 - La laptop de quien cambió de país a Lima, cobrada a su valor neto (Q2 624.91 de Q10 500).
 - Una reparación cerrada con su costo y una salida de tóner.
+- Un proveedor escrito dos veces, para unirlo en «Calidad de datos».
 
 Los pendientes menores de la revisión quedaron resueltos el 2026-12-15:
 

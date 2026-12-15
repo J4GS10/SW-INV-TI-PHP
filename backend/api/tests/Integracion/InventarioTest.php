@@ -143,7 +143,7 @@ final class InventarioTest extends PruebaApi
         $uuid = strtolower(substr($persona, 0, 8).'-'.substr($persona, 8, 4).'-'.substr($persona, 12, 4).'-'.substr($persona, 16, 4).'-'.substr($persona, 20));
         self::assertArrayHasKey('tipos', $this->ok(200, 'GET', "/api/v1/productividad/kit-sugerido/{$uuid}"));
         self::assertSame('Kit Prueba', $this->ok(200, 'GET', "/api/v1/productividad/personas/{$uuid}/ficha")['persona']['nombre']);
-        $calidad = $this->ok(200, 'GET', '/api/v1/productividad/calidad-datos');
-        self::assertContains('activos_sin_serie', array_column($calidad['verificaciones'], 'clave'));
+        $calidad = $this->ok(200, 'GET', '/api/v1/data-quality');
+        self::assertContains('assets_without_serial', array_column($calidad['checks'], 'key'));
     }
 }

@@ -59,6 +59,9 @@ export const OPERATOR_ROLES: UserRole[] = ['ADMIN_TI', 'TECNICO'];
 /** Administración del inventario (catálogos, compras, personas, bajas). Espejo de `require_admin`. */
 export const INVENTORY_ADMIN_ROLES: UserRole[] = ['ADMIN_TI'];
 
+/** Calidad de datos: cada quien ve lo que puede corregir (Compras, sus proveedores). Espejo de DataQualityController. */
+export const DATA_QUALITY_ROLES: UserRole[] = ['ADMIN_TI', 'TECNICO', 'COMPRAS'];
+
 /** Directorio y notificaciones: solo el administrador del sistema. */
 export const DIRECTORY_ROLES: UserRole[] = ['SUPER_ADMIN'];
 

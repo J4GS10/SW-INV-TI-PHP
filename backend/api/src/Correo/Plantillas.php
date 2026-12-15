@@ -44,7 +44,7 @@ final class Plantillas
         'depreciacion_completa' => '[Inventario] {titulo}',
         'fin_de_soporte' => '[Inventario] {titulo}',
         'equipo_obsoleto' => '[Inventario] {titulo}',
-        'resumen_avisos' => '[Inventario] Resumen semanal: {total} avisos siguen abiertos',
+        'resumen_avisos' => '[Inventario] Resumen semanal: {resumen}',
         'alerta_operacion' => '[Inventario] Alerta del sistema: {codigo}',
         'ad_sync_pendientes' => '[Inventario] Active Directory: salidas pendientes con activos ({total})',
         'password_reset' => '[Inventario] Restablecimiento de contraseña',
