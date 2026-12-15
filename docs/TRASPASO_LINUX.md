@@ -166,6 +166,26 @@ levantarla. Antes los datos se acumulaban (más de 500 activos en la sede de pru
 una prueba mientras se depura; con ella vuelven los datos acumulados, y por eso las pruebas siguen buscando lo suyo por
 nombre.
 
+**Probar como en producción (copia real, 2026-12-15).** La instalación aislada usa la misma imagen y el mismo
+`docker-compose.yml` que producción; con estas dos variables también sus datos:
+
+```bash
+RESPALDO=~/Descargas/inventario_AAAAMMDD_HHMMSS.dmp CLAVES_PRODUCCION=~/Descargas/claves_produccion.env \
+  AISLADO=SI MANTENER=SI bash herramientas/qa/e2e.sh --project=api --project=recorrido --project=usuario --workers=1
+```
+
+- `RESPALDO`: un respaldo de producción (`BACKUP_DIR/oracle` del equipo Windows). Se restaura con `impdp` en la base
+  aislada y después corren las migraciones nuevas, así se prueban sobre los datos reales (la de bodega incluida).
+- `CLAVES_PRODUCCION`: un archivo con las líneas `FIELD_ENCRYPTION_KEY=` y `HMAC_KEYS=` del `.env` de producción. Sin
+  ellas los datos cifrados de la copia (DPI, credenciales, 2FA) no se leen. Va solo al `.env` aislado, que no se versiona;
+  al terminar, borrar el respaldo y el archivo de claves de `~/Descargas`.
+- Lo único simulado: directorio activo y correo (dobles de prueba).
+- No trae los adjuntos de MinIO (no están en el respaldo de la base): los archivos adjuntos de la copia no se descargan.
+- Para copiar un respaldo hecho en la instalación aislada: `docker exec inventario-aislado-oracle-1 cat
+  /opt/oracle/respaldos/<archivo>.dmp > destino` (el archivo es del usuario de Oracle del contenedor).
+- Probado el 2026-12-15 con un respaldo de la propia instalación aislada: restauración sin errores, migraciones aplicadas y
+  `compartidos.spec.ts` en verde.
+
 ## 7. Reglas de trabajo vigentes
 
 Son decisiones del dueño del proyecto; siguen valiendo en Linux.
@@ -257,6 +277,32 @@ Pruebas corregidas (no eran defectos): el alta no ubica un equipo (se ubica al e
 excepciones; el acta identifica los equipos por host y serie (formato de la empresa); cerrar el mes responde 201; Chromium entrega a
 Playwright el cuerpo de un CSV ya decodificado, sin BOM (se comprueba el archivo descargado); la lista de categorías y la de
 consumibles paginan y la base aislada acumula datos de otras corridas (la prueba busca o desactiva lo suyo).
+
+### Revisión con ECC (2026-12-15)
+
+Revisión de lógica (`ecc:php-reviewer`), seguridad (`ecc:security-reviewer`) y uso (`ecc:react-reviewer`), con
+énfasis en el usuario común. Corregido, con sus pruebas (`BodegasTest` 7, `ImportacionTest`, `SaludTest`, consumibles,
+`liveRefreshGuard.test.ts`):
+
+- Cambio de sede a la bodega de la sede nueva; componentes que siguen a su equipo; la toma solo reubica lo que está
+  en bodega y dice qué no movió; la importación solo acepta bodegas; la salida de una persona se detiene si es
+  responsable de equipos de uso general; la edición en lote no vacía el área ni mueve lo de baja.
+- Meses cerrados: la baja no se fecha en un mes cerrado ni en el futuro, y la fecha de compra no entra ni sale de uno
+  (`MesesCerrados`). Un alta nueva con fecha de un mes cerrado sí se acepta: es inventario histórico que entra tarde.
+- Toda salida de consumible va a una persona activa, a un equipo o lleva motivo.
+- Seguridad: la auditoría de un activo no guarda montos; la búsqueda de personas no devuelve documento ni datos del
+  directorio y buscar inactivas es de administración; un área de otra sede responde como inexistente; `/metrics` y
+  `/health/full` no responden a lo que llega por el proxy.
+- Pantallas: fechas en hora local (después de las 18:00 la compra salía «futura»); la edición en lote no borra datos
+  con campos vacíos; asignar con hostname vacío no lo borra; el cierre de un ticket y el del mes no se envían dos veces;
+  el año del cierre se elige de una lista; las cargas que fallan lo dicen (salida de persona, devoluciones, áreas).
+
+Quedan de la revisión, menores: el escáner con cámara no relee el mismo código seguido; «Asignar» aparece en el
+escáner para equipos de uso general o consumibles; textos accesibles (`aria-label`) sin el nombre del elemento en
+consumibles y mantenimiento; la toma recorta listas largas sin decirlo; la baja en lote no explica cada falla; la
+ficha del activo no se refresca tras sus diálogos; el formulario queda «con cambios» en las pantallas de éxito;
+consumibles que cambian de sede con el mes cerrado; entradas con existencia y sin costo en la valoración; el estado
+final de un mantenimiento de un equipo dado de baja; devolver desde reparación a un área de otra sede.
 
 ### Corregido en este corte (2026-12-11 a 2026-12-14)
 
