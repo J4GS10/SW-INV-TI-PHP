@@ -101,7 +101,8 @@ test('toma de un área: el técnico cuenta, sigue un faltante hasta que aparece;
   await tecnico.getByRole('option', { name: 'QA Sede Norte' }).click();
   await nueva.getByLabel('Área', { exact: false }).click();
   await tecnico.getByRole('option', { name: new RegExp(nombreZona) }).click();
-  const creada = respuestaDe(tecnico, /\/inventario\/tomas$/);
+  // La respuesta de crear la toma (POST), no la recarga de la lista que puede llegar antes.
+  const creada = tecnico.waitForResponse((r) => /\/inventario\/tomas$/.test(r.url()) && r.request().method() === 'POST');
   await nueva.getByRole('button', { name: 'Iniciar toma' }).click();
   const toma = await (await creada).json();
   await expect(tecnico.getByText(`Toma de inventario #${toma.TOM_Toma}`)).toBeVisible();
@@ -255,7 +256,7 @@ test('cierre del mes: TI cierra el mes anterior de su sede, baja el Excel y lo r
   }
 }));
 
-test('documento de identidad: solo TI lo ve completo, queda en la auditoría sin el número y el auditor lo exporta', async ({ browser }) => {
+test('documento de identidad: solo TI lo ve completo, queda en la auditoría sin el número y el auditor lo exporta', async ({ browser }, info) => {
   const numero = String(10_000_000 + Math.floor(Math.random() * 89_999_999));
   const apellido = `Documento${s}`;
   const dep = (await uno('SELECT MIN("DEP_Departamento") V FROM "INV_DEPARTAMENTO" WHERE "DEP_Activo" = 1')).V;
@@ -295,6 +296,9 @@ test('documento de identidad: solo TI lo ve completo, queda en la auditoría sin
   // El auditor la encuentra en Auditoría y la exporta; el archivo tampoco lleva el número.
   const auditor = await abrir(browser, 'qa_auditor');
   await irA(auditor, '/auditoria');
+  // En el celular los filtros empiezan plegados.
+  const filtros = auditor.getByRole('search', { name: 'Filtros' }).getByRole('button', { name: 'Filtros', exact: true });
+  if (info.project.name.startsWith('movil')) await filtros.click();
   await auditor.getByLabel('Acción', { exact: true }).click();
   await auditor.getByRole('option', { name: 'Consulta de documento de identidad' }).click();
   await expect(auditor.getByRole('row').filter({ hasText: 'Consulta de documento de identidad' }).first()).toBeVisible();

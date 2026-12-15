@@ -30,6 +30,7 @@ import { codigoDeQr } from '../../utils/lectorQr';
 import { useFilePreview } from '../../components/file-preview/file-preview-context';
 import { useScannerMode } from '../operator-code/operator-code-context';
 import { MaintenanceDialog } from '../maintenance/MaintenanceDialog';
+import { punteroFino } from '../../utils/puntero';
 /**
  * The camera reports a code in view every few seconds: the same code is a new reading only after it was out of view
  * this long (the person put it away and scanned it again). A photo or a typed code is always a new reading.
@@ -206,7 +207,8 @@ export const ScannerPage = () => {
             <Typography variant="caption" color="text.secondary" sx={{ mt: '-8px !important' }}>
               {modoLote ? t('scanner.batch.help') : t('scanner.usb_help')}
             </Typography>
-            <TextField label={t('scanner.manual_code')} value={manualCode} onChange={(event) => setManualCode(event.target.value)} size="small" fullWidth autoFocus
+            <TextField label={t('scanner.manual_code')} value={manualCode} onChange={(event) => setManualCode(event.target.value)} size="small" fullWidth autoFocus={punteroFino()}
+              inputProps={{ inputMode: 'text', enterKeyHint: 'search', autoCapitalize: 'characters' }}
               onKeyDown={(e) => { if (e.key === 'Enter' && manualCode.trim()) { e.preventDefault(); void handleManualSearch(); } }}/>
             <Button startIcon={loading ? <CircularProgress size={16}/> : <SearchIcon />} variant="contained" disabled={loading || !manualCode.trim()} onClick={handleManualSearch}>
               {t('common.search')}

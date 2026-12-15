@@ -130,12 +130,14 @@ export const ConsumableHistoryDialog = ({ open, consumible, onClose }: Props) =>
             </SectionCard>
 
             <SectionCard noPadding title={t('consumables.sections.movements')}>
+            {/* On a phone the six columns keep a readable width and the table scrolls sideways. */}
             <TableContainer component={Box} sx={{
-                overflow: 'hidden',
+                overflowX: 'auto',
             }}>
               <Table size="small" sx={{
                 width: '100%',
-                tableLayout: 'fixed',
+                minWidth: { xs: 600, sm: 0 },
+                tableLayout: { xs: 'auto', sm: 'fixed' },
                 '& th, & td': {
                     verticalAlign: 'top',
                 },

@@ -16,6 +16,7 @@ import { assetService } from '../assets/assetService';
 import type { Activo } from '../../types/inventory';
 import { Dialog } from '../../components/ui/Dialog';
 import { quantityWithUnit } from '../../utils/catalogLabels';
+import { punteroFino } from '../../utils/puntero';
 export type StockModo = 'entrada' | 'salida' | 'ajuste';
 interface Props {
     open: boolean;
@@ -175,7 +176,7 @@ export const StockDialog = ({ open, modo, consumible, onClose }: Props) => {
         <DialogContent>
           <SectionCard title={t('consumables.sections.movement')} subtitle={consumible ? `${consumible.CON_Nombre} — ${t('consumables.current_stock')}: ${quantityWithUnit(t, consumible.CON_Stock_Actual, consumible.CON_Unidad)}` : undefined}>
           {modo === 'ajuste' && (<Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>{t('consumables.adjust_help')}</Typography>)}
-          <TextField autoFocus fullWidth margin="dense" type="number"
+          <TextField autoFocus={punteroFino()} fullWidth margin="dense" type="number" inputProps={{ inputMode: 'numeric' }}
             label={modo === 'ajuste' ? t('consumables.counted_stock') : t('consumables.quantity')}
             {...register('MOC_Cantidad', { required: true, min: modo === 'ajuste' ? 0 : 1 })}
             error={!!errors.MOC_Cantidad} helperText={errors.MOC_Cantidad ? t('consumables.quantity_invalid') : undefined}/>

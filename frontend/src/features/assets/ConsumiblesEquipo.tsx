@@ -45,7 +45,8 @@ export const ConsumiblesEquipo = ({ activoId }: { activoId: string }) => {
       <Box>
         <Typography variant="subtitle2" gutterBottom>{t('asset_supplies.history')}</Typography>
         {datos.historial.length === 0 ? <EmptyState compact title={t('asset_supplies.no_history')}/> : (
-          <Table size="small">
+          <Box sx={{ overflowX: 'auto' }}>
+          <Table size="small" sx={{ minWidth: 520 }}>
             <TableHead>
               <TableRow>
                 <TableCell>{t('asset_supplies.date')}</TableCell>
@@ -67,6 +68,7 @@ export const ConsumiblesEquipo = ({ activoId }: { activoId: string }) => {
               ))}
             </TableBody>
           </Table>
+          </Box>
         )}
       </Box>
     </Stack>

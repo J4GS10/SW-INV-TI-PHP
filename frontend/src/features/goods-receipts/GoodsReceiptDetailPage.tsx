@@ -225,7 +225,7 @@ export const GoodsReceiptDetailPage = () => {
 
   return (<Box sx={{ maxWidth: 1200, mx: 'auto' }}>
       <PageHeader title={`${t('goods_receipt.code')} ${receipt.code}`} subtitle={[receipt.supplier ?? receipt.donor, receipt.purchase_order, receipt.document_number, formatDate(receipt.received_date, i18n.language), receipt.site].filter(Boolean).join(' · ')}
-        actions={<Stack direction="row" spacing={1} alignItems="center">
+        actions={<Stack direction="row" spacing={1} alignItems="center" useFlexGap flexWrap="wrap">
             <Chip color={statusColor(receipt.status)} label={t(`goods_receipt.states.${receipt.status}`)}/>
             {entered && <Button variant="outlined" onClick={() => { void downloadAct(); }}>{t('goods_receipt.download_act')}</Button>}
             {receipt.status === 'CONFIRMED' && canOperate && <Button component={RouterLink} to="/ingresos/por-completar" variant="contained">{t('goods_receipt.to_complete')}</Button>}

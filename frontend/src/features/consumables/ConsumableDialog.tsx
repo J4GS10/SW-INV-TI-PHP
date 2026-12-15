@@ -234,11 +234,11 @@ export const ConsumableDialog = ({ open, onClose, toEdit }: Props) => {
           <SectionCard title={t('consumables.sections.stock')}>
           <Stack direction="row" spacing={2}>
             <Box sx={{ flex: 1, minWidth: 0 }}>
-            <TextField fullWidth margin="dense" type="number" label={t('consumables.field_min')} slotProps={{ inputLabel: { shrink: true } }} {...register('CON_Stock_Minimo', { required: true, min: 0 })}
+            <TextField fullWidth margin="dense" type="number" label={t('consumables.field_min')} slotProps={{ inputLabel: { shrink: true }, htmlInput: { inputMode: 'numeric' } }} {...register('CON_Stock_Minimo', { required: true, min: 0 })}
               error={!!errors.CON_Stock_Minimo} helperText={issueText(t, errors.CON_Stock_Minimo?.message)}/>
             <SuggestionHint hint={minimumHint}/>
             </Box>
-            {!isEdit && (<TextField fullWidth margin="dense" type="number" label={t('consumables.field_initial')} {...register('CON_Stock_Actual', { required: true, min: 0 })}
+            {!isEdit && (<TextField fullWidth margin="dense" type="number" label={t('consumables.field_initial')} slotProps={{ htmlInput: { inputMode: 'numeric' } }} {...register('CON_Stock_Actual', { required: true, min: 0 })}
               error={!!errors.CON_Stock_Actual} helperText={issueText(t, errors.CON_Stock_Actual?.message)}/>)}
             {!isEdit && (<MoneyField fullWidth margin="dense" label={t('consumables.initial_cost')} helperText={t('consumables.initial_cost_help')}
                 value={costoInicial} onChange={setCostoInicial} currency={moneda} onCurrencyChange={setMoneda}/>)}

@@ -121,13 +121,27 @@ test('centro de catálogos: ninguna pantalla muestra claves sin traducir; los m�
   await irA(page, '/config/catalogos');
   const areas = page.getByRole('tablist', { name: 'Área' }).getByRole('tab');
   const totalAreas = await areas.count();
+  // En la PC los catálogos son una lista al lado; en el celular, un selector «Catálogo» arriba.
+  const lista = page.getByRole('navigation', { name: 'Catálogo' });
+  const selector = page.getByRole('combobox', { name: 'Catálogo' });
+  const nombresDeCatalogos = async (): Promise<string[]> => {
+    if (await lista.count()) return (await lista.getByRole('button').allInnerTexts()).map((n) => n.trim());
+    await selector.click();
+    const nombres = (await page.getByRole('option').allInnerTexts()).map((n) => n.trim());
+    await page.keyboard.press('Escape');
+    return nombres;
+  };
+  const abrirCatalogo = async (nombre: string): Promise<void> => {
+    if (await lista.count()) { await lista.getByRole('button', { name: nombre, exact: true }).click(); return; }
+    await selector.click();
+    await page.getByRole('option', { name: nombre, exact: true }).click();
+  };
   for (let a = 0; a < totalAreas; a++) {
     await areas.nth(a).click();
-    const catalogos = page.getByRole('navigation', { name: 'Catálogo' }).getByRole('button');
-    const total = await catalogos.count();
-    for (let c = 0; c < total; c++) {
-      const nombre = (await catalogos.nth(c).innerText()).trim();
-      await catalogos.nth(c).click();
+    const nombres = await nombresDeCatalogos();
+    expect(nombres.length, 'cada área tiene sus catálogos').toBeGreaterThan(0);
+    for (const nombre of nombres) {
+      await abrirCatalogo(nombre);
       await expect(page.getByRole('heading', { level: 6, name: nombre })).toBeVisible();
       await expect(page.locator('main')).not.toContainText(claveCruda);
     }
@@ -135,7 +149,7 @@ test('centro de catálogos: ninguna pantalla muestra claves sin traducir; los m�
 
   // Métodos de activación: cada fila dice en palabras qué pide; el detalle se configura en un diálogo con vista previa.
   await page.getByRole('tab', { name: 'Licencias' }).click();
-  await page.getByRole('navigation', { name: 'Catálogo' }).getByRole('button', { name: 'Métodos de activación' }).click();
+  await abrirCatalogo('Métodos de activación');
   const cuenta = page.getByRole('row', { name: /Cuenta \(correo \+ clave\)/ });
   await expect(cuenta.getByText('Correo', { exact: true })).toBeVisible();
   await expect(cuenta.getByText('Contraseña', { exact: true })).toBeVisible();

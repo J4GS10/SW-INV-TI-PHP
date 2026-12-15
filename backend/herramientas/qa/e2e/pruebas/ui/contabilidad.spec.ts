@@ -49,7 +49,8 @@ test('el valor de cada equipo, de la estación de una persona y de los libros', 
   await page.goto('/contabilidad/categorias');
   await expect(page.getByRole('heading', { name: 'Categorías contables' })).toBeVisible();
   await expect(page.getByText('Equipo de computación', { exact: true })).toBeVisible();
-  await expect(page.getByRole('cell', { name: '36 meses', exact: true }).first()).toBeVisible();
+  // En el celular la fila es una tarjeta y la celda lleva su etiqueta: «Vida útil 36 meses».
+  await expect(page.getByRole('cell', { name: /^(Vida útil )?36 meses$/ }).first()).toBeVisible();
   await captura(page, info, '1-categorias');
   await page.getByRole('button', { name: 'Nueva categoría' }).click();
   const dialogo = page.getByRole('dialog');

@@ -86,8 +86,14 @@ test('los adjuntos se ven en el visor sin descargarlos', async ({ page }, info) 
     const imagen = foto.getByRole('img', { name: nombres.png });
     await expect(imagen).toBeVisible();
     expect(await imagen.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(1);
-    await foto.getByRole('button', { name: 'Acercar' }).click();
-    await expect(foto.getByText('125 %')).toBeVisible();
+    if (info.project.name.startsWith('movil')) {
+      // En el celular se acerca pellizcando; girar una foto tomada de lado sí tiene botón.
+      await expect(foto.getByRole('button', { name: 'Acercar' })).toHaveCount(0);
+      await expect(foto.getByRole('button', { name: 'Girar' })).toBeVisible();
+    } else {
+      await foto.getByRole('button', { name: 'Acercar' }).click();
+      await expect(foto.getByText('125 %')).toBeVisible();
+    }
     await foto.getByRole('button', { name: 'Cerrar' }).click();
     await expect(foto).toHaveCount(0);
 

@@ -197,9 +197,10 @@ export const FilePreviewDialog = ({ files, index, onIndexChange, onClose }: Prop
             <Typography variant="body2" sx={{ minWidth: 48, textAlign: 'center', color: 'grey.300' }}>{zoom === null ? t('file_preview.fit') : `${Math.round(zoom * 100)} %`}</Typography>
             {boton(t('file_preview.zoom_in'), <ZoomInIcon />, () => acercar(1.25))}
             {boton(t('file_preview.zoom_fit'), <FitScreenIcon />, () => setZoom(null), zoom === null)}
-            {boton(t('file_preview.rotate'), <RotateRightIcon />, () => setGiro((g) => (g + 90) % 360))}
           </>
         )}
+        {/* On the phone zoom is a pinch; turning a photo taken sideways has no gesture, so it stays. */}
+        {kind === 'image' && cargado && boton(t('file_preview.rotate'), <RotateRightIcon />, () => setGiro((g) => (g + 90) % 360))}
         {kind !== 'none' && boton(t('file_preview.open_new_tab'), <OpenInNewIcon />, abrir, !cargado)}
         {boton(t('file_preview.download'), <DownloadIcon />, descargar)}
         {boton(t('common.close'), <CloseIcon />, onClose)}

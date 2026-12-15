@@ -175,6 +175,11 @@ export const createAppTheme = (
             boxShadow: 'none',
             color: textPrimary,
           },
+          // On a phone the fields scroll and the buttons stay at the bottom: a hint that arrives late no longer moves
+          // «Save» under the finger (the tap was lost), and the buttons are always in sight.
+          paperFullScreen: {
+            '& > form': { display: 'flex', flexDirection: 'column', flex: '1 1 auto', minHeight: 0, overflowY: 'auto' },
+          },
         },
       },
       MuiPopover: {
@@ -257,6 +262,8 @@ export const createAppTheme = (
         styleOverrides: {
           root: {
             borderRadius: 8,
+            // On a touch screen every icon is a finger-sized target (WCAG 2.5.8), so a row of actions is not mis-tapped.
+            '@media (pointer: coarse)': { minWidth: 44, minHeight: 44 },
             '&.Mui-focusVisible': {
               outline: `2px solid ${focus}`,
               outlineOffset: 2,
@@ -321,6 +328,8 @@ export const createAppTheme = (
           },
           listbox: {
             maxHeight: 320,
+            // With the phone keyboard open little height is left: the list stays within it.
+            '@media (max-width: 599.95px)': { maxHeight: '35vh' },
             padding: 4,
             '& .MuiAutocomplete-option': {
               alignItems: 'flex-start',

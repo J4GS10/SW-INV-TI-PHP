@@ -38,7 +38,8 @@ export const CollapsibleToolbar = ({ title, summary, search, children, defaultOp
         </Box>
       </Paper>);
     }
-    return (<Paper variant="outlined" sx={{ mb: 2 }}>
+    // Same landmark as on the desktop: a screen reader finds the search and filters on the phone too.
+    return (<Paper variant="outlined" sx={{ mb: 2 }} aria-label={title ?? t('common.filters')} role="search">
       {search && <Box sx={{ px: 1.5, pt: 1.5 }}>{search}</Box>}
       {children && (<Stack direction="row" alignItems="center" spacing={1} useFlexGap flexWrap="wrap" sx={{ px: 1.5, py: 1 }}>
         <Button size="small" startIcon={<FilterListIcon />} endIcon={open ? <ExpandLessIcon /> : <ExpandMoreIcon />} onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls={contentId}>

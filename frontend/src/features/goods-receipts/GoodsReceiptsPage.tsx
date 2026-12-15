@@ -46,7 +46,7 @@ export const GoodsReceiptsPage = () => {
 
   return (<Box>
       <PageHeader title={t('goods_receipt.title')} subtitle={t('goods_receipt.subtitle')} badge={total} help="goods_receipts"
-        actions={<Stack direction="row" spacing={1}>
+        actions={<Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
             {canOperate && <Button variant="outlined" component={RouterLink} to="/ingresos/por-completar" startIcon={<PlaylistAddCheckIcon />}>{t('goods_receipt.to_complete')}</Button>}
             {canPurchase && <Button variant="contained" component={RouterLink} to="/ingresos/nuevo" startIcon={<AddIcon />}>{t('goods_receipt.new')}</Button>}
           </Stack>}/>

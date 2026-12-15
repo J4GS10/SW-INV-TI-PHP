@@ -136,7 +136,7 @@ export const ConsumablesPage = () => {
             </TableCell>
             <TableCell sx={{ color: 'text.secondary' }}>{c.minimo_efectivo ?? c.CON_Stock_Minimo}</TableCell>
             {canSeeCosts && <TableCell align="right" sx={{ color: 'text.secondary' }}>{c.CON_Costo_Unitario != null ? formatMoney(c.CON_Costo_Unitario, c.CON_Moneda ?? 'GTQ', i18n.language) : '—'}</TableCell>}
-            <TableCell align="right">
+            <TableCell align="right" sx={{ '@media (pointer: coarse)': { whiteSpace: 'normal' } }}>
               {canOperate && (<>
               <Tooltip title={t('consumables.entry_title') as string}>
                 <IconButton aria-label={`${t('consumables.entry_title')}: ${c.CON_Nombre}`} size="small" sx={{ color: 'success.main' }} onClick={() => { setStockTarget(c); setStockModo('entrada'); }}>

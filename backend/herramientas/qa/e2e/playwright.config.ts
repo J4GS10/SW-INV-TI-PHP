@@ -48,7 +48,9 @@ export default defineConfig({
     { name: 'chromium', testMatch: /ui\/.*\.spec\.ts/, use: { ...devices['Desktop Chrome'], ...comun } },
     { name: 'firefox', testMatch: /ui\/.*\.spec\.ts/, use: { ...devices['Desktop Firefox'], ...comun } },
     { name: 'webkit', testMatch: /ui\/.*\.spec\.ts/, use: { ...devices['Desktop Safari'], ...comun } },
-    { name: 'movil-android', testMatch: /ui\/(movil|qr|login).*\.spec\.ts/, use: { ...devices['Pixel 7'], ...comun } },
-    { name: 'movil-iphone', testMatch: /ui\/(movil|qr|login).*\.spec\.ts/, use: { ...devices['iPhone 15'], ...comun } },
+    // Web en el celular: todas las pantallas y todo el trabajo diario de cada rol, como en la PC. Los contextos que
+    // abre cada prueba (browser.newContext) heredan el dispositivo: pantalla, toque y agente de usuario.
+    { name: 'movil-android', testMatch: /(ui|usuario)\/.*\.spec\.ts/, use: { ...devices['Pixel 7'], ...comun } },
+    { name: 'movil-iphone', testMatch: /(ui|usuario)\/.*\.spec\.ts/, use: { ...devices['iPhone 15'], ...comun } },
   ],
 });

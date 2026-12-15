@@ -19,6 +19,7 @@ import { Dialog } from '../../components/ui/Dialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
 import { useLatestRequest } from '../../hooks/useLatestRequest';
 import { LIVE } from '../../hooks/liveResources';
+import { punteroFino } from '../../utils/puntero';
 
 const COLOR: Record<ResultadoLectura, 'success' | 'warning' | 'error' | 'info' | 'default'> = {
   ENCONTRADO: 'success',
@@ -155,7 +156,7 @@ export const TomaDialog = ({ tomaId, areas, onClose }: Props) => {
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
                   <TextField
                     inputRef={inputRef}
-                    autoFocus
+                    autoFocus={punteroFino()}
                     fullWidth
                     label={t('inventory_count.scan_label')}
                     helperText={t('inventory_count.scan_help')}

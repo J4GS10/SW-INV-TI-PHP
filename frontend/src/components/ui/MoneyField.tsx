@@ -24,7 +24,7 @@ export const MoneyField = ({ value, onChange, currency, onCurrencyChange, InputP
       type="number"
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      inputProps={{ min: 0, step: '0.01', ...rest.inputProps }}
+      inputProps={{ min: 0, step: '0.01', inputMode: 'decimal', ...rest.inputProps }}
       InputProps={{
         ...InputProps,
         startAdornment: <InputAdornment position="start">{currencySymbol(code, i18n.language)}</InputAdornment>,

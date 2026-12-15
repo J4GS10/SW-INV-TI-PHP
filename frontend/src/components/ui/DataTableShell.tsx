@@ -17,7 +17,7 @@ import {
   TableSortLabel,
   useTheme,
 } from '@mui/material';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmptyState } from './EmptyState';
 import type { SvgIconComponent } from '@mui/icons-material';
@@ -119,6 +119,18 @@ export const DataTableShell = <T,>({
 }: DataTableShellProps<T>) => {
   const { t } = useTranslation();
   const theme = useTheme();
+  // On a phone the table is drawn as cards (display: block), and Chrome and Safari then drop its table semantics:
+  // a screen reader no longer hears rows and cells. Explicit roles keep them, the same as the native ones.
+  const tableRef = useRef<HTMLTableElement>(null);
+  useLayoutEffect(() => {
+    const table = tableRef.current;
+    if (!table) return;
+    table.setAttribute('role', 'table');
+    const roles: [string, string][] = [['thead, tbody', 'rowgroup'], ['tr', 'row'], ['thead th', 'columnheader'], ['tbody th', 'rowheader'], ['td', 'cell']];
+    for (const [selector, role] of roles) {
+      table.querySelectorAll(selector).forEach((el) => { if (!el.hasAttribute('role')) el.setAttribute('role', role); });
+    }
+  });
   const serverPaged = total !== undefined && !!onPageChange;
   const isEmpty = !loading && !error && rows.length === 0;
   // Only the first load shows placeholders. A reload (a live update, a filter, the next page) keeps the rows on screen:
@@ -169,7 +181,7 @@ export const DataTableShell = <T,>({
     }
     // Acciones: botones al final de la tarjeta, sin etiqueta. Un dato alineado a la derecha sí lleva su nombre.
     if (col.align === 'right' && ACTION_KEYS.has(col.key)) {
-      phoneCards[selector] = { justifyContent: 'flex-end' };
+      phoneCards[selector] = { justifyContent: 'flex-end', flexWrap: 'wrap', gap: 0.5 };
       return;
     }
     // Encabezado de la tarjeta: en negrita y sin etiqueta.
@@ -204,6 +216,7 @@ export const DataTableShell = <T,>({
             sx={{ position: 'absolute', top: 0, left: 0, right: 0, height: 2, zIndex: 3 }}/>
         )}
         <Table
+          ref={tableRef}
           size="small"
           stickyHeader={stickyHeader}
           sx={{
@@ -220,6 +233,8 @@ export const DataTableShell = <T,>({
               '& tbody tr': { display: 'block', py: 1, px: 0.5, borderBottom: `1px solid ${theme.palette.divider}` },
               '& tbody td.MuiTableCell-root': {
                 display: 'flex',
+                // MUI sets row-reverse on right-aligned cells: the label ended up after its value.
+                flexDirection: 'row',
                 justifyContent: 'space-between',
                 alignItems: 'center',
                 gap: 2,

@@ -174,7 +174,7 @@ export const CierreMensualPage = () => {
   return (
     <Box>
       <PageHeader title={t('month_end.title')} subtitle={t('month_end.subtitle')}
-        actions={<Stack direction="row" spacing={1} alignItems="center">
+        actions={<Stack direction="row" spacing={1} alignItems="center" useFlexGap flexWrap="wrap">
           {datos?.frozen && <Chip color="success" label={t('month_end.frozen', { user: datos.closed_by ?? '' })}/>}
           <Button variant={mesTerminado && !datos?.frozen && canAdminInventory ? 'outlined' : 'contained'} startIcon={<FileDownloadIcon/>} onClick={exportar} disabled={!datos}>{t('month_end.export')}</Button>
           {datos?.frozen && canAdminInventory && <Button variant="outlined" color="warning" onClick={() => setReabriendo(true)}>{t('month_end.reopen')}</Button>}

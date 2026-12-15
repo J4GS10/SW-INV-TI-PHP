@@ -60,6 +60,8 @@ test('accesibilidad y vista: login, panel, activos, escáner y tomas', async ({ 
 
 test('entrega de puesto: persona y área, equipos agregados con el lector (código + Enter) y movimientos en Oracle', async ({ page }, info) => {
   test.skip(info.project.name !== 'chromium' && !info.project.name.startsWith('movil'), 'Flujo de escritura: escritorio Chromium y móviles');
+  // Dos inicios de sesión de la misma cuenta con TOTP, que además hacen fila con las otras pruebas (un código cada 30 s).
+  test.setTimeout(240_000);
   const jefe = await sesionApi('qa_jefe_ti');
   const cat = await tipoYModelo();
   const [a1, a2] = [await altaApi(jefe, cat.modelo, cat.tipo), await altaApi(jefe, cat.modelo, cat.tipo)];
@@ -88,4 +90,24 @@ test('entrega de puesto: persona y área, equipos agregados con el lector (códi
   expect((await lote).status()).toBe(201);
   const abiertos = await consulta<any>('SELECT COUNT(*) N FROM "INV_MOVIMIENTO" WHERE "PER_Persona" = :p AND "MOV_Fecha_Devolucion" IS NULL', { p: hex(p) });
   expect(Number(abiertos[0].N)).toBe(2);
+});
+
+test('en el celular los botones de un formulario quedan fijos abajo aunque el contenido crezca', async ({ page }, info) => {
+  test.skip(!info.project.name.startsWith('movil'), 'Solo la vista de pantalla completa del celular');
+  await iniciarSesionUi(page, 'qa_tecnico_norte');
+  await page.goto('/mantenimiento');
+  await page.getByRole('button', { name: 'Nuevo ticket' }).click();
+  const dialogo = page.getByRole('dialog', { name: 'Registrar mantenimiento' });
+  await expect(dialogo.getByLabel('Detalle de la falla')).toBeVisible();
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
+  const guardar = dialogo.getByRole('button', { name: 'Guardar' });
+  const antes = await guardar.boundingBox();
+  expect(antes!.y + antes!.height, 'Guardar se ve completo sin desplazarse').toBeLessThanOrEqual(page.viewportSize()!.height);
+  // Una ayuda que llega tarde («Sugerido: custodio actual») alarga el formulario: el botón no se mueve bajo el dedo.
+  await dialogo.getByLabel('Detalle de la falla').evaluate((campo) => {
+    const ayuda = document.createElement('div');
+    ayuda.style.height = '400px';
+    campo.closest('section, .MuiPaper-root, .MuiBox-root')!.append(ayuda);
+  });
+  expect((await guardar.boundingBox())!.y).toBeCloseTo(antes!.y, 0);
 });

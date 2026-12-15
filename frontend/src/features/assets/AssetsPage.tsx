@@ -394,14 +394,14 @@ export const AssetsPage = () => {
                                 onChange={handleToggleVisibleSelection} inputProps={{ 'aria-label': t('assets.labels.select_visible') }} />
                         ),
                     }] : []),
-                    { key: 'code', label: t('assets.table.code'), serverSortable: true },
+                    { key: 'code', label: t('assets.table.code'), serverSortable: true, phone: 'title' },
                     { key: 'type', label: t('assets.table.type') },
                     { key: 'brand', label: t('assets.dialog.brand') },
                     { key: 'model', label: t('assets.dialog.model') },
                     { key: 'serial', label: t('assets.table.serial'), serverSortable: true },
                     { key: 'host', label: t('assets.table.host'), serverSortable: true },
                     ...(verCustodio ? [{ key: 'custodian', label: t('assets.table.custodian') }] : []),
-                    { key: 'status', label: t('assets.table.status') },
+                    { key: 'status', label: t('assets.table.status'), phone: 'emphasis' },
                     { key: 'actions', label: t('assets.table.actions'), align: 'right' },
                 ]}
                 rows={activos}
