@@ -194,6 +194,10 @@ test('consumibles: TI registra uno; el técnico da entradas y salidas; TI ajusta
   await fila.getByRole('button', { name: 'Registrar salida' }).click();
   const x = p.getByRole('dialog', { name: 'Registrar salida' });
   await x.getByLabel(/^Cantidad/).fill('500');
+  // Sin persona ni equipo, la salida pide motivo antes de ir al servidor.
+  await x.getByRole('button', { name: 'Guardar' }).click();
+  await expect(x.getByText(/Escriba por qué sale/)).toBeVisible();
+  await x.getByLabel(/^Motivo/).fill('Uso en taller');
   await x.getByRole('button', { name: 'Guardar' }).click();
   await expect(p.getByText('No hay existencias suficientes para registrar esta salida.').first()).toBeVisible();
   await expect(x).toBeVisible();
