@@ -111,7 +111,7 @@ final class ConcurrenciaTest extends KernelTestCase
         self::assertSame(range(1, 25), $numeros, 'Correlativos sin huecos (1..25).');
 
         // La misma serie enviada a la vez: solo una entra.
-        $serie = 'DUP-'.D::sufijo();
+        $serie = strtoupper('DUP-'.D::sufijo()); // la serie se guarda en mayúsculas
         $dup = $this->rafaga(array_fill(0, 8, ['POST', '/api/v1/core/activos', ['ACT_Serie_Fabricante' => $serie, 'ACT_Fecha_Compra' => '2026-01-01',
             'MOD_Modelo' => $modelo, 'TAC_Tipo_Activo' => $tipo, 'EOP_Estado_Operativo' => I::estado('En Bodega'), 'SED_Sede' => $this->sede]]));
         self::assertSame(1, self::porEstado($dup)[201] ?? 0, 'Una sola alta con la misma serie: '.json_encode(self::porEstado($dup)));
@@ -210,7 +210,10 @@ final class ConcurrenciaTest extends KernelTestCase
         $prefijo = 'R'.strtoupper(substr(bin2hex(random_bytes(3)), 0, 4));
         $tipo = I::tipo('COMPUTO', $prefijo);
         $area = I::area($this->sede);
-        $serie = 'IMP-'.D::sufijo();
+        // Lo importado solo entra en una bodega de la sede.
+        D::conexion()->executeStatement("UPDATE \"INV_AREA\" SET \"TAR_Tipo_Area\" = (SELECT \"TAR_Tipo_Area\" FROM \"INV_TIPO_AREA\" WHERE \"TAR_Codigo\" = 'BODEGA') "
+            .'WHERE "ARE_Area" = :a', ['a' => $area]);
+        $serie = strtoupper('IMP-'.D::sufijo()); // la serie se guarda en mayúsculas
         $libro = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
         $libro->getActiveSheet()->setTitle('INVENTARIO')->fromArray([['Categoría', 'Marca', 'Modelo', 'Serie', 'Ubicación', 'Fecha de compra'],
             [D::conexion()->fetchOne('SELECT "TAC_Nombre" FROM "INV_TIPO_ACTIVO" WHERE "TAC_Tipo_Activo" = :t', ['t' => $tipo]), 'Carga', 'M1', $serie,

@@ -64,7 +64,9 @@ final class IntegracionesResistenciaTest extends KernelTestCase
             '/api/v1/directorio/grupos?q=a', '/api/v1/directorio/notificaciones/vista-previa/stock_bajo', '/health/full', '/metrics'];
         $peticiones = [];
         for ($i = 0; $i < 210; ++$i) {
-            $peticiones[] = ['GET', $rutas[$i % \count($rutas)], null, $super];
+            $ruta = $rutas[$i % \count($rutas)];
+            // /health/full y /metrics solo responden a la red interna, sin cabeceras de proxy (SaludController).
+            $peticiones[] = ['GET', $ruta, null, $super, null, str_starts_with($ruta, '/api/') ? [] : ['X-Real-IP:']];
         }
         $inicio = microtime(true);
         $resultados = [];

@@ -24,10 +24,12 @@ trait PeticionesSimultaneas
         $multi = curl_multi_init();
         $handles = [];
         foreach ($peticiones as $i => $p) {
+            // Una IP por petición, como si llegara por el proxy; «X-Real-IP:» (vacía) en las cabeceras extra la quita.
+            $ip = \in_array('X-Real-IP:', $p[5] ?? [], true) ? [] : ['X-Real-IP: 10.50.'.intdiv($i, 250).'.'.($i % 250)];
             $h = curl_init($this->url.$p[1]);
             curl_setopt_array($h, [\CURLOPT_CUSTOMREQUEST => $p[0], \CURLOPT_RETURNTRANSFER => true, \CURLOPT_TIMEOUT => 120,
                 \CURLOPT_HTTPHEADER => [...(isset($p[4]) ? [] : ['Content-Type: application/json']), 'Authorization: Bearer '.($p[3] ?? $this->token),
-                    'X-Real-IP: 10.50.'.intdiv($i, 250).'.'.($i % 250), ...($p[5] ?? [])]]);
+                    ...$ip, ...($p[5] ?? [])]]);
             if (isset($p[4])) {
                 curl_setopt($h, \CURLOPT_POSTFIELDS, $p[4]);
             } elseif (null !== ($p[2] ?? null)) {
