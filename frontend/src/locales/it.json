@@ -3251,7 +3251,8 @@
             "done_kept_other": "{{count}} licenze restano installate sul dispositivo.",
             "empty": "Software verificato: questo dispositivo non ha licenze installate, non c’è nulla da liberare.",
             "empty_batch": "Software verificato: questi dispositivi non hanno licenze installate, non c’è nulla da liberare."
-        }
+        },
+        "storage_list_failed": "Non è stato possibile caricare l'elenco dei magazzini: se prosegui, l'apparecchio torna al magazzino della sua sede."
     },
     "decommission": {
         "lost_title": "Segnala smarrimento o furto di {{code}}",

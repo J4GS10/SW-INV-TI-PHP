@@ -3251,7 +3251,8 @@
             "done_kept_other": "{{count}} licenses are still installed on the device.",
             "empty": "Software checked: this device has no licenses installed, there is nothing to release.",
             "empty_batch": "Software checked: these devices have no licenses installed, there is nothing to release."
-        }
+        },
+        "storage_list_failed": "The storeroom list could not be loaded: if you go on, the item returns to its site's storeroom."
     },
     "decommission": {
         "lost_title": "Report loss or theft of {{code}}",

@@ -54,8 +54,12 @@ export const DevolucionLoteDialog = ({ open, activos, onClose }: Props) => {
         .filter((x) => x.tipo_area === 'BODEGA' && sedes.size <= 1 && (sedes.size === 0 || (x.SED_Sede != null && sedes.has(x.SED_Sede))));
       setAreas(bodegas);
       if (bodegas.length === 1) setArea(bodegas[0]);
-    }).catch(() => setAreas([]));
-  }, [open, sedesElegidas]);
+    }).catch(() => {
+      // Sin la lista se puede devolver igual: sin elegir, el equipo vuelve a la bodega de su sede.
+      setAreas([]);
+      enqueueSnackbar(t('returns.storage_list_failed'), { variant: 'warning' });
+    });
+  }, [open, sedesElegidas, enqueueSnackbar, t]);
 
   const enviar = async () => {
     setEnviando(true);

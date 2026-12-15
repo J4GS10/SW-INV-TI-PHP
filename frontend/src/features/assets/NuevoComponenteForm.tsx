@@ -17,6 +17,7 @@ import { assetService } from './assetService';
 import { ComponentField } from '../component-catalog/ComponentField';
 import { useCatalogSpecTypes } from '../component-catalog/useComponents';
 import type { Activo, ActivoCreate, Marca, ModeloFlat, TipoActivo } from '../../types/inventory';
+import { hoyLocal } from '../../utils/dates';
 
 interface Props {
   /** Equipo donde queda instalado: de él se heredan sede, área, fecha, proveedor, factura y moneda. */
@@ -116,7 +117,7 @@ export const NuevoComponenteForm = ({ equipo, tipos, onDone, onCancel, onSaved, 
         .filter((e) => e.ESP_Valor !== '');
       const alta: ActivoCreate = {
         ACT_Serie_Fabricante: serie.trim(),
-        ACT_Fecha_Compra: equipo.ACT_Fecha_Compra || new Date().toISOString().slice(0, 10),
+        ACT_Fecha_Compra: equipo.ACT_Fecha_Compra || hoyLocal(),
         ...(equipo.ACT_Fin_Garantia ? { ACT_Fin_Garantia: equipo.ACT_Fin_Garantia } : {}),
         ...(canSeeCosts && costo ? { ACT_Costo: Number(costo), ACT_Moneda: moneda } : {}),
         ...(esNuevo(modelo)

@@ -34,6 +34,7 @@ import { suggestionService } from '../../api/suggestionService';
 import { Dialog } from '../../components/ui/Dialog';
 import { DateField } from '../../components/ui/DateField';
 import { withRowVersion } from '../../api/rowVersion';
+import { hoyLocal, fechaLocal } from '../../utils/dates';
 interface Props {
     open: boolean;
     assetToEdit?: Activo | null;
@@ -173,7 +174,7 @@ export const AssetDialog = ({ open, assetToEdit, onClose }: Props) => {
         }
         else {
             // Alta: la fecha de compra arranca en hoy (lo más común al registrar lo que acaba de llegar).
-            reset({ ...emptyForm, ACT_Fecha_Compra: new Date().toISOString().slice(0, 10) });
+            reset({ ...emptyForm, ACT_Fecha_Compra: hoyLocal() });
         }
     }, [open, assetToEdit, reset]);
     const modeloActual = useMemo(() => modelos.find((m) => m.MOD_Modelo === modeloSeleccionado) ?? null, [modelos, modeloSeleccionado]);
@@ -215,7 +216,7 @@ export const AssetDialog = ({ open, assetToEdit, onClose }: Props) => {
         if (ultimaCompra.garantia_meses && fechaCompra && !watch('ACT_Fin_Garantia')) {
             const fin = new Date(`${fechaCompra}T00:00:00`);
             fin.setMonth(fin.getMonth() + ultimaCompra.garantia_meses);
-            setValue('ACT_Fin_Garantia', fin.toISOString().slice(0, 10), { shouldDirty: true });
+            setValue('ACT_Fin_Garantia', fechaLocal(fin), { shouldDirty: true });
         }
     }, [ultimaCompra, fechaCompra, canSeeCosts, setValue, watch]);
     // Cascada: la marca filtra los modelos; el tipo también, salvo que sea la

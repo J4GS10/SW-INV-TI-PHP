@@ -18,7 +18,7 @@ import { Dialog } from '../../components/ui/Dialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
 import { LIVE } from '../../hooks/liveResources';
 import { DateField } from '../../components/ui/DateField';
-import { formatDateTimeValue, localDayEndIso, localDayStartIso } from '../../utils/dates';
+import { formatDateTimeValue, localDayEndIso, localDayStartIso, hoyLocal } from '../../utils/dates';
 import { useLatestRequest } from '../../hooks/useLatestRequest';
 const ACCIONES = [
     '', 'CREATE', 'UPDATE', 'DELETE', 'DELETE_LOGIC',
@@ -117,7 +117,7 @@ export const AuditPage = () => {
         if (entidad) params.set('entidad', entidad);
         const query = params.toString();
         try {
-            await downloadCsv(`/gov/auditoria.csv${query ? `?${query}` : ''}`, `auditoria_${new Date().toISOString().slice(0, 10)}.csv`, exportLanguage);
+            await downloadCsv(`/gov/auditoria.csv${query ? `?${query}` : ''}`, `auditoria_${hoyLocal()}.csv`, exportLanguage);
         }
         catch {
             enqueueSnackbar(t('common.error_generic'), { variant: 'error' });

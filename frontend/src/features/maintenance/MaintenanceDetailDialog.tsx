@@ -50,6 +50,8 @@ export const MaintenanceDetailDialog = ({ open, ticket, onClose, onChanged }: Pr
     // Form: cerrar ticket
     const [closing, setClosing] = useState(false);
     const [costoTotal, setCostoTotal] = useState('');
+    // Envío del cierre, aparte de `closing` (formulario visible): si falla, el formulario y el costo siguen ahí.
+    const [enviandoCierre, setEnviandoCierre] = useState(false);
     const [moneda, setMoneda] = useState<string>(DEFAULT_CURRENCY);
     const isClosed = !!ticket?.MAN_Fecha_Cierre;
     const latest = useLatestRequest();
@@ -157,13 +159,16 @@ export const MaintenanceDetailDialog = ({ open, ticket, onClose, onChanged }: Pr
             enqueueSnackbar(t('maintenance.errors.bad_cost'), { variant: 'warning' });
             return;
         }
-        setClosing(true);
+        if (enviandoCierre)
+            return;
+        setEnviandoCierre(true);
         try {
             await maintenanceService.close(ticket.MAN_Mantenimiento, canSeeCosts ? {
                 MAN_Costo_Total: Number(costoTotal),
                 MAN_Moneda: moneda,
             } : {});
             enqueueSnackbar(t('maintenance.closed_ok'), { variant: 'success' });
+            setClosing(false);
             onChanged?.();
             onClose();
         }
@@ -171,7 +176,7 @@ export const MaintenanceDetailDialog = ({ open, ticket, onClose, onChanged }: Pr
             enqueueSnackbar(getApiErrorMessage(err, t('common.error_save')), { variant: 'error' });
         }
         finally {
-            setClosing(false);
+            setEnviandoCierre(false);
         }
     };
     return (<Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
@@ -284,8 +289,9 @@ export const MaintenanceDetailDialog = ({ open, ticket, onClose, onChanged }: Pr
                 {t('maintenance.close_button')}
               </Button>) : (<Stack direction="row" spacing={2} alignItems="center">
                 {canSeeCosts && <MoneyField label={t('maintenance.cost_total')} value={costoTotal} onChange={setCostoTotal} currency={moneda} onCurrencyChange={setMoneda} size="small" sx={{ width: 240 }}/>}
-                <Button onClick={() => setClosing(false)}>{t('common.cancel')}</Button>
-                <Button variant="contained" color="success" onClick={handleClose} startIcon={<CheckCircleIcon />}>
+                <Button onClick={() => setClosing(false)} disabled={enviandoCierre}>{t('common.cancel')}</Button>
+                <Button variant="contained" color="success" onClick={handleClose} disabled={enviandoCierre}
+                  startIcon={enviandoCierre ? <CircularProgress size={18} color="inherit"/> : <CheckCircleIcon />}>
                   {t('maintenance.confirm_close')}
                 </Button>
               </Stack>)}

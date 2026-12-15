@@ -16,7 +16,7 @@ import type { Movimiento } from '../../types/traceability';
 import { AssignmentDialog } from './AssignmentDialog';
 import { DevolucionDialog } from './DevolucionDialog';
 import UndoIcon from '@mui/icons-material/Undo';
-import { formatDate } from '../../utils/dates';
+import { formatDate, hoyLocal } from '../../utils/dates';
 import { ExportMenuButton } from '../../components/ExportMenuButton';
 import { usePermissions } from '../../hooks/usePermissions';
 import { SearchInput } from '../../components/SearchInput';
@@ -153,7 +153,7 @@ export const MovementsPage = () => {
     const handleDownloadIndividual = async (id: string, codigo: string, formato: 'docx' | 'pdf' = 'docx', tipo: 'entrega' | 'descargo' = 'entrega') => {
         try {
             const blob = await movementService.downloadActa(id, formato, tipo, undefined, documentLanguage);
-            const fecha = new Date().toISOString().split('T')[0];
+            const fecha = hoyLocal();
             const nombre = tipo === 'descargo' ? 'Descargo' : 'Acta';
             showBlob(blob, `${nombre}_${codigo}_${fecha}.${formato}`);
             enqueueSnackbar(t('operations.messages.doc_generated'), { variant: 'success' });
@@ -169,7 +169,7 @@ export const MovementsPage = () => {
         setDownloading(true);
         try {
             const blob = await movementService.downloadActaLote(selected, formato, 'entrega', documentLanguage);
-            const fecha = new Date().toISOString().split('T')[0];
+            const fecha = hoyLocal();
             showBlob(blob, `Acta_Unificada_${fecha}.${formato}`);
             enqueueSnackbar(t('operations.messages.batch_success'), { variant: 'success' });
             setSelected([]);

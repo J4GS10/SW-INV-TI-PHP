@@ -37,3 +37,15 @@ test('a write never sets directly, from await, the state its guarded loader also
 test('the rule sees the screens (the file list is not empty)', () => {
   expect(Object.keys(sources).filter((p) => p.includes('/features/')).length).toBeGreaterThan(50);
 });
+
+/**
+ * `new Date().toISOString()` gives the UTC day: after 18:00 in Guatemala it is already tomorrow, and the server
+ * rejects a purchase date «in the future». Today's date and dates shown as days come from utils/dates (hoyLocal,
+ * fechaLocal).
+ */
+test('no form takes a calendar day from toISOString (it is the UTC day, not the local one)', () => {
+  const offending = Object.entries(sources)
+    .filter(([path, code]) => !path.endsWith('/utils/dates.ts') && /toISOString\(\)\.(?:slice\(0, 10\)|split\('T'\)\[0\]|substring\(0, 10\))/.test(code))
+    .map(([path]) => path);
+  expect(offending).toEqual([]);
+});

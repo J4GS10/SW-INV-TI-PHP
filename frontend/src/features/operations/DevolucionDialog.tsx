@@ -63,8 +63,12 @@ export const DevolucionDialog = ({ open, activo, custodio, onClose }: Props) => 
       // Si la sede tiene una sola bodega, se propone (el usuario puede cambiarla).
       const bodegas = lista.filter((x) => x.tipo_area === 'BODEGA' && (!activo?.SED_Sede || x.SED_Sede === activo.SED_Sede));
       if (bodegas.length === 1) setArea(bodegas[0]);
-    }).catch(() => setAreas([]));
-  }, [open, activo?.SED_Sede]);
+    }).catch(() => {
+      // Sin la lista se puede devolver igual: sin elegir, el equipo vuelve a la bodega de su sede.
+      setAreas([]);
+      enqueueSnackbar(t('returns.storage_list_failed'), { variant: 'warning' });
+    });
+  }, [open, activo?.SED_Sede, enqueueSnackbar, t]);
 
   // Lo devuelto vuelve a una bodega de su sede: sin elegir, a la de la sede.
   const areasSede = areas.filter((a) => a.tipo_area === 'BODEGA' && (!activo?.SED_Sede || a.SED_Sede === activo.SED_Sede));

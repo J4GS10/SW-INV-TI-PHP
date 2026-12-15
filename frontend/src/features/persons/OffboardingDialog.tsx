@@ -23,6 +23,8 @@ export const OffboardingDialog = ({ open, persona, onClose, onCompleted }: Props
     const { enqueueSnackbar } = useSnackbar();
     const [activos, setActivos] = useState<ActivoVigente[]>([]);
     const [loading, setLoading] = useState(true);
+    // Si la lista no carga, no se dice «no tiene equipos»: se avisa y se puede reintentar.
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [submitting, setSubmitting] = useState(false);
     const [desactivarUsuario, setDesactivarUsuario] = useState(true);
     const [confirmed, setConfirmed] = useState(false);
@@ -33,21 +35,24 @@ export const OffboardingDialog = ({ open, persona, onClose, onCompleted }: Props
             return;
         setConfirmed(false);
         setLoading(true);
+        setLoadError(null);
         try {
             const activos = await personService.asignacionesVigentes(persona.PER_Persona);
             // Al cambiar de persona, la respuesta de la anterior no reemplaza a la nueva.
             if (isLatest())
                 setActivos(activos);
         }
-        catch {
-            if (isLatest())
+        catch (err: unknown) {
+            if (isLatest()) {
                 setActivos([]);
+                setLoadError(getApiErrorMessage(err, t('common.error_loading')));
+            }
         }
         finally {
             if (isLatest())
                 setLoading(false);
         }
-    }, [latest, open, persona]);
+    }, [latest, open, persona, t]);
     useEffect(() => { loadActivos(); }, [loadActivos]);
     useLiveRefresh(loadActivos, { resources: [...LIVE.equipos, ...LIVE.personas] });
     if (!persona)
@@ -103,7 +108,9 @@ export const OffboardingDialog = ({ open, persona, onClose, onCompleted }: Props
           <SectionCard title={t('persons.offboarding.assets_title')}>
             {loading ? (<Box display="flex" justifyContent="center" py={2}>
                 <CircularProgress size={24}/>
-              </Box>) : activos.length === 0 ? (<Alert severity="success">
+              </Box>) : loadError ? (<Alert severity="error" action={<Button color="inherit" size="small" onClick={() => void loadActivos()}>{t('common.retry')}</Button>}>
+                {loadError}
+              </Alert>) : activos.length === 0 ? (<Alert severity="success">
                 {t('persons.offboarding.no_assets')}
               </Alert>) : (<List dense sx={{ bgcolor: 'action.hover', borderRadius: 1 }}>
                 {activos.map((m) => (<ListItem key={m.MOV_Movimiento}>
@@ -123,7 +130,7 @@ export const OffboardingDialog = ({ open, persona, onClose, onCompleted }: Props
         <Button onClick={onClose} disabled={submitting}>
           {t('common.cancel')}
         </Button>
-        <Button onClick={handleOffboarding} color="warning" variant="contained" disabled={!confirmed || submitting || loading} startIcon={submitting ? <CircularProgress size={18} color="inherit"/> : <LogoutIcon />}>
+        <Button onClick={handleOffboarding} color="warning" variant="contained" disabled={!confirmed || submitting || loading || !!loadError} startIcon={submitting ? <CircularProgress size={18} color="inherit"/> : <LogoutIcon />}>
           {t('persons.offboarding.button')}
         </Button>
       </DialogActions>

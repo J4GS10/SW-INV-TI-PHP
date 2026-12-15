@@ -212,7 +212,8 @@ test('cierre del mes: TI cierra el mes anterior de su sede, baja el Excel y lo r
     await irA(p, '/contabilidad/cierre');
     await p.getByLabel('Mes', { exact: true }).click();
     await p.getByRole('option', { name: new RegExp(`^${nombreMes}$`, 'i') }).click();
-    await p.getByLabel('Año', { exact: true }).fill(String(anio));
+    await p.getByLabel('Año', { exact: true }).click();
+    await p.getByRole('option', { name: String(anio), exact: true }).click();
     await p.getByLabel('Sede', { exact: true }).click();
     await p.getByRole('option', { name: 'QA Sede Norte' }).click();
 

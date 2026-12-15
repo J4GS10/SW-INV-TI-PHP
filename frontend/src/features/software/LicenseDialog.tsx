@@ -14,6 +14,7 @@ import { CredentialsEditor } from './CredentialsEditor';
 import { Dialog } from '../../components/ui/Dialog';
 import { DateField } from '../../components/ui/DateField';
 import { withRowVersion } from '../../api/rowVersion';
+import { hoyLocal } from '../../utils/dates';
 
 interface Props {
   open: boolean;
@@ -53,7 +54,7 @@ export const LicenseDialog = ({ open, softwarePreseleccionado, licenciaToEdit, o
     setForma(l?.FCO_Forma_Conteo ?? null);
     setTotal(String(l?.LIC_Cantidad_Total ?? 1));
     // Alta: empieza hoy salvo que se diga otra cosa.
-    setInicio(l ? (l.LIC_Fecha_Inicio ?? '') : new Date().toISOString().slice(0, 10));
+    setInicio(l ? (l.LIC_Fecha_Inicio ?? '') : hoyLocal());
     setVence(l?.LIC_Fecha_Vencimiento ?? '');
     setRenovacion(!!l?.LIC_Renovacion_Automatica);
     setCosto(l?.LIC_Costo != null ? String(l.LIC_Costo) : '');

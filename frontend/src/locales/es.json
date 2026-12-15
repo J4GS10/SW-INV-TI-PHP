@@ -3251,7 +3251,8 @@
             "done_kept_other": "{{count}} licencias siguen instaladas en el equipo.",
             "empty": "Software revisado: este equipo no tiene licencias instaladas, no hay nada que liberar.",
             "empty_batch": "Software revisado: estos equipos no tienen licencias instaladas, no hay nada que liberar."
-        }
+        },
+        "storage_list_failed": "No se pudo cargar la lista de bodegas: si continúa, el equipo vuelve a la bodega de su sede."
     },
     "decommission": {
         "lost_title": "Reportar pérdida o robo de {{code}}",

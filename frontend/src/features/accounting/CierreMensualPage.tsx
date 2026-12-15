@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Box, Button, Chip, MenuItem, Skeleton, Stack, TableCell, TableRow, TextField } from '@mui/material';
+import { Alert, Box, Button, Chip, CircularProgress, MenuItem, Skeleton, Stack, TableCell, TableRow, TextField } from '@mui/material';
 import FileDownloadIcon from '@mui/icons-material/FileDownload';
 import { useTranslation } from 'react-i18next';
 import { useSnackbar } from 'notistack';
@@ -47,6 +47,8 @@ export const CierreMensualPage = () => {
   const hoy = new Date();
   const { canAdminInventory } = usePermissions();
   const [anio, setAnio] = useState(hoy.getFullYear());
+  // Del año en curso hacia atrás, hasta 2000.
+  const anios = Array.from({ length: hoy.getFullYear() - 1999 }, (_, i) => hoy.getFullYear() - i);
   const [mes, setMes] = useState(hoy.getMonth() + 1);
   const [sede, setSede] = useState<number | ''>('');
   const [datos, setDatos] = useState<Cierre | null>(null);
@@ -93,6 +95,7 @@ export const CierreMensualPage = () => {
       destructive: true,
     });
     if (!seguro) return;
+    setGuardando(true);
     try {
       // Lo que devuelve el cierre manda: una carga que seguía en curso (p. ej. la de la sede recién elegida)
       // ya no lo reemplaza con el mes todavía abierto.
@@ -102,6 +105,8 @@ export const CierreMensualPage = () => {
       enqueueSnackbar(t('month_end.closed_ok'), { variant: 'success' });
     } catch (err) {
       enqueueSnackbar(getApiErrorMessage(err, t('common.error_save')), { variant: 'error' });
+    } finally {
+      setGuardando(false);
     }
   };
   const reabrirMes = async (motivo: string) => {
@@ -173,7 +178,8 @@ export const CierreMensualPage = () => {
           {datos?.frozen && <Chip color="success" label={t('month_end.frozen', { user: datos.closed_by ?? '' })}/>}
           <Button variant={mesTerminado && !datos?.frozen && canAdminInventory ? 'outlined' : 'contained'} startIcon={<FileDownloadIcon/>} onClick={exportar} disabled={!datos}>{t('month_end.export')}</Button>
           {datos?.frozen && canAdminInventory && <Button variant="outlined" color="warning" onClick={() => setReabriendo(true)}>{t('month_end.reopen')}</Button>}
-          {mesTerminado && !datos?.frozen && canAdminInventory && <Button variant="contained" onClick={() => { void cerrarMes(); }}>{t('month_end.close')}</Button>}</Stack>}/>
+          {mesTerminado && !datos?.frozen && canAdminInventory && <Button variant="contained" onClick={() => { void cerrarMes(); }} disabled={guardando}
+            startIcon={guardando ? <CircularProgress size={18} color="inherit"/> : undefined}>{t('month_end.close')}</Button>}</Stack>}/>
       {(datos?.reopenings?.length ?? 0) > 0 && (
         <Alert severity="info" sx={{ mb: 2 }}>
           <strong>{t('month_end.reopen_history_title')}</strong>
@@ -189,8 +195,10 @@ export const CierreMensualPage = () => {
         <TextField select size="small" label={t('month_end.month')} value={mes} onChange={(e) => setMes(Number(e.target.value))} sx={{ minWidth: 160 }}>
           {meses.map((m) => <MenuItem key={m} value={m}>{monthName(m, i18n.language)}</MenuItem>)}
         </TextField>
-        <TextField type="number" size="small" label={t('month_end.year')} value={anio} onChange={(e) => setAnio(Number(e.target.value))}
-          inputProps={{ min: 2000, max: 2100 }} sx={{ width: 120 }}/>
+        {/* Lista de años, no un número escrito: cada tecla («2», «20», «202»…) consultaba un año que no existe. */}
+        <TextField select size="small" label={t('month_end.year')} value={anio} onChange={(e) => setAnio(Number(e.target.value))} sx={{ width: 120 }}>
+          {anios.map((a) => <MenuItem key={a} value={a}>{a}</MenuItem>)}
+        </TextField>
         <TextField select size="small" label={t('inventory_count.site')} value={sede}
           onChange={(e) => setSede(e.target.value === '' ? '' : Number(e.target.value))} sx={{ minWidth: 200 }}>
           <MenuItem value="">{t('month_end.all_sites')}</MenuItem>
