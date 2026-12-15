@@ -547,6 +547,7 @@
             "PASSWORD_CHANGE": "Modifica della password",
             "PASSWORD_RESET": "Reimpostazione della password",
             "PASSWORD_RESET_REQUEST": "Richiesta di reimpostazione della password",
+            "REFRESH_TOKEN_REISSUED": "Rinnovo della sessione ripetuto (risposta persa)",
             "REFRESH_TOKEN_REUSE": "Riutilizzo del token di rinnovo",
             "ASSIGN": "Assegnazione",
             "RETURN": "Restituzione",

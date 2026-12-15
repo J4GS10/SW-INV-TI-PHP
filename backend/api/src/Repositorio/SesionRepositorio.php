@@ -131,12 +131,37 @@ final readonly class SesionRepositorio
         return null !== $sesion && null === $sesion['cerrada'] && $sesion['expira'] > Reloj::ahora();
     }
 
-    public function tocar(string $sesionHex, ?string $refreshJti, ?string $ip): void
+    /**
+     * Bloquea la sesión hasta el fin de la transacción y devuelve su refresh vigente, el anterior y el navegador con
+     * que se abrió. Dos renovaciones a la vez de la misma sesión se atienden en fila.
+     *
+     * @return array{vigente: ?string, anterior: ?string, user_agent: ?string}|null null si no existe o ya se cerró
+     */
+    public function bloquearParaRenovar(string $sesionHex): ?array
+    {
+        $fila = $this->conexion->fetchAssociative(
+            'SELECT "SES_Refresh_Jti", "SES_PREVIOUS_REFRESH_JTI", "SES_User_Agent" FROM "SYS_SESION" '
+            .'WHERE "SES_Sesion" = :id AND "SES_Cerrada_En" IS NULL FOR UPDATE',
+            ['id' => $sesionHex],
+        );
+
+        return false === $fila ? null : ['vigente' => $fila['SES_Refresh_Jti'], 'anterior' => $fila['SES_PREVIOUS_REFRESH_JTI'],
+            'user_agent' => $fila['SES_User_Agent']];
+    }
+
+    public static function mismoNavegador(?string $guardado, ?string $actual): bool
+    {
+        return null !== $guardado && $guardado === self::recortar($actual, 255);
+    }
+
+    /** @param ?string $anterior el refresh que se cambió por $refreshJti */
+    public function tocar(string $sesionHex, ?string $refreshJti, ?string $ip, ?string $anterior = null): void
     {
         $this->conexion->executeStatement(
             'UPDATE "SYS_SESION" SET "SES_Ultima_Actividad" = :ahora, "SES_Refresh_Jti" = :jti, '
-            .'"SES_IP" = COALESCE(:ip, "SES_IP") WHERE "SES_Sesion" = :id',
-            ['ahora' => Reloj::aBd(Reloj::ahora()), 'jti' => $refreshJti, 'ip' => self::recortar($ip, 45), 'id' => $sesionHex],
+            .'"SES_PREVIOUS_REFRESH_JTI" = :anterior, "SES_IP" = COALESCE(:ip, "SES_IP") WHERE "SES_Sesion" = :id',
+            ['ahora' => Reloj::aBd(Reloj::ahora()), 'jti' => $refreshJti, 'anterior' => $anterior,
+                'ip' => self::recortar($ip, 45), 'id' => $sesionHex],
         );
     }
 

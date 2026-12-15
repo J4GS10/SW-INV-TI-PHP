@@ -79,6 +79,7 @@ final class Traducciones
             ['Restablecimiento de contraseña', 'Password reset', 'Reimpostazione della password', 'PASSWORD_RESET'],
             ['Solicitud de restablecimiento de contraseña', 'Password reset request', 'Richiesta di reimpostazione della password', 'PASSWORD_RESET_REQUEST'],
             ['Reutilización de token de renovación', 'Refresh token reuse', 'Riutilizzo del token di rinnovo', 'REFRESH_TOKEN_REUSE'],
+            ['Renovación de sesión repetida (respuesta perdida)', 'Session renewal repeated (answer lost)', 'Rinnovo della sessione ripetuto (risposta persa)', 'REFRESH_TOKEN_REISSUED'],
             ['Asignación', 'Assignment', 'Assegnazione', 'ASSIGN'],
             ['Devolución', 'Return', 'Restituzione', 'RETURN'],
             ['Transferencia', 'Transfer', 'Trasferimento', 'TRANSFER'],

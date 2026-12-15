@@ -49,7 +49,9 @@ final class AutenticacionTest extends WebTestCase
         self::assertSame($this->jti($refresh2), D::conexion()->fetchOne('SELECT "SES_Refresh_Jti" FROM "SYS_SESION" WHERE "SES_Sesion" = :s',
             ['s' => Ident::aHex($this->sid($refresh2))]));
 
-        // Reuso dentro de la gracia (pestañas simultáneas): 401 sin castigo.
+        // Ya se usó el que lo reemplazó: dentro de la gracia, 401 sin castigo.
+        self::assertSame(200, $this->post('/api/v1/login/refresh', ['refresh_token' => $refresh2])['estado']);
+        $refresh2 = $this->cookieRefresh();
         $r = $this->post('/api/v1/login/refresh', ['refresh_token' => $refresh1]);
         self::assertSame([401, 'TOKEN_REVOKED'], [$r['estado'], $r['json']['detail']]);
         self::assertSame(0, D::contar('SELECT COUNT(*) FROM "SYS_TOKEN_REVOCADO" WHERE "TRV_Jti" = :j', ['j' => 'USR-ALL-'.Ident::aTexto($u['id'])]));
@@ -64,6 +66,60 @@ final class AutenticacionTest extends WebTestCase
         self::assertSame(1, $this->auditorias($u['id'], 'REFRESH_TOKEN_REUSE'));
         $r = $this->post('/api/v1/login/refresh', ['refresh_token' => $refresh2]);
         self::assertSame(401, $r['estado'], 'El refresh legítimo también deja de valer.');
+    }
+
+    /** La respuesta se perdió (mala señal, recarga): el mismo navegador repite y sigue dentro; el token perdido no vale. */
+    public function testUnaRenovacionCuyaRespuestaSePerdioSeRepite(): void
+    {
+        $u = D::crearUsuario();
+        $this->login($u['username']);
+        $refresh1 = $this->cookieRefresh();
+        self::assertSame(200, $this->post('/api/v1/login/refresh')['estado']);
+        $perdido = $this->cookieRefresh();
+
+        $r = $this->post('/api/v1/login/refresh', ['refresh_token' => $refresh1]);
+        self::assertSame(200, $r['estado']);
+        $refresh3 = $this->cookieRefresh();
+        self::assertNotSame($this->jti($perdido), $this->jti($refresh3));
+        self::assertSame($this->sid($refresh1), $this->sid($refresh3), 'Misma sesión.');
+        self::assertSame(1, $this->auditorias($u['id'], 'REFRESH_TOKEN_REISSUED'));
+        self::assertSame(401, $this->post('/api/v1/login/refresh', ['refresh_token' => $perdido])['estado'], 'Nunca hay dos vigentes.');
+        self::assertSame(200, $this->post('/api/v1/login/refresh', ['refresh_token' => $refresh3])['estado']);
+
+        // Si alguien se quedó con el perdido y lo usa después, es un robo: se cierra todo.
+        $ultimo = $this->cookieRefresh();
+        $this->envejecer($perdido);
+        self::assertSame(401, $this->post('/api/v1/login/refresh', ['refresh_token' => $perdido])['estado']);
+        self::assertSame(1, $this->auditorias($u['id'], 'REFRESH_TOKEN_REUSE'));
+        self::assertSame(401, $this->post('/api/v1/login/refresh', ['refresh_token' => $ultimo])['estado']);
+    }
+
+    public function testOtroNavegadorOPasadaLaGraciaNoRepiteLaRenovacion(): void
+    {
+        $u = D::crearUsuario();
+        $this->login($u['username']);
+        $refresh1 = $this->cookieRefresh();
+        self::assertSame(200, $this->post('/api/v1/login/refresh')['estado']);
+        $refresh2 = $this->cookieRefresh();
+
+        $this->cliente->request('POST', '/api/v1/login/refresh', server: ['CONTENT_TYPE' => 'application/json', 'HTTP_USER_AGENT' => 'Otro/1.0'],
+            content: json_encode(['refresh_token' => $refresh1], \JSON_THROW_ON_ERROR));
+        self::assertResponseStatusCodeSame(401);
+        self::assertSame(0, $this->auditorias($u['id'], 'REFRESH_TOKEN_REISSUED'));
+
+        $this->envejecer($refresh1);
+        self::assertSame(401, $this->post('/api/v1/login/refresh', ['refresh_token' => $refresh1])['estado']);
+        self::assertSame(1, $this->auditorias($u['id'], 'REFRESH_TOKEN_REUSE'));
+        self::assertSame(401, $this->post('/api/v1/login/refresh', ['refresh_token' => $refresh2])['estado']);
+    }
+
+    /** Como si el token se hubiera cambiado hace dos minutos: fuera de la gracia. */
+    private function envejecer(string $refresh): void
+    {
+        D::conexion()->executeStatement(
+            'UPDATE "SYS_TOKEN_REVOCADO" SET "TRV_Fecha_Revocacion" = "TRV_Fecha_Revocacion" - INTERVAL \'2\' MINUTE WHERE "TRV_Jti" = :j',
+            ['j' => $this->jti($refresh)],
+        );
     }
 
     public function testErroresDelRefresh(): void

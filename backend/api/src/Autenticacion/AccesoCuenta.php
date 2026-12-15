@@ -168,6 +168,9 @@ final readonly class AccesoCuenta
     /**
      * A new access token from the refresh, ROTATING the refresh atomically. A refresh reused after it was
      * rotated, beyond the grace margin, means theft: every session of the user is revoked.
+     *
+     * Within the margin, the same browser may repeat the renewal whose answer it never got (no signal, a reload):
+     * see repiteLaRenovacion().
      */
     public function renovar(string $refresh, ?string $ip, ?string $ua): SesionAbierta
     {
@@ -204,7 +207,13 @@ final readonly class AccesoCuenta
 
         $viaSso = 'sso' === ($payload['amr'] ?? null);
         $renovada = $this->transaccion->ejecutar(function () use ($usuario, $payload, $jti, $sesion, $ahora, $authTime, $viaSso, $ip, $ua): ?array {
-            if (!$this->gobierno->revocarJtiUnaVez($jti, 'refresh', Tokens::expira($payload), $usuario->id)) {
+            // Always the session first, then the tokens: two renewals at once wait in line instead of deadlocking.
+            $bloqueada = null === $sesion ? null : $this->sesiones->bloquearParaRenovar($sesion['id']);
+            if (null !== $sesion && null === $bloqueada) {
+                return null; // closed meanwhile
+            }
+            if (!$this->gobierno->revocarJtiUnaVez($jti, 'refresh', Tokens::expira($payload), $usuario->id)
+                && !$this->repiteLaRenovacion($usuario, $jti, $bloqueada, $ahora, $ip, $ua)) {
                 $previa = $this->gobierno->revocadoEn($jti) ?? $ahora;
                 if ($ahora->getTimestamp() - $previa->getTimestamp() > $this->ajustes->graciaReusoRefreshSegundos) {
                     $this->gobierno->revocarTodo($usuario->id, $ahora->modify('+'.($this->ajustes->refreshDias + 1).' days'));
@@ -219,7 +228,7 @@ final readonly class AccesoCuenta
             // With the start of the session: one that began before the second factor was waived still does not ask for it.
             $claims = [...$this->politica->claims($usuario, $viaSso, $sesion['creada'] ?? null), 'sid' => Ident::aTexto($sesionId)];
             $nuevo = $this->tokens->crearRefresh($usuario->username, $usuario->rol, $authTime > 0 ? $authTime : null, $claims);
-            $this->sesiones->tocar($sesionId, Tokens::jtiSinVerificar($nuevo), $ip);
+            $this->sesiones->tocar($sesionId, Tokens::jtiSinVerificar($nuevo), $ip, $jti);
 
             return ['claims' => $claims, 'refresh' => $nuevo];
         });
@@ -229,6 +238,33 @@ final readonly class AccesoCuenta
         }
 
         return new SesionAbierta($usuario->id, $this->inicio->respuestaTokens($usuario, $renovada['claims']), $renovada['refresh']);
+    }
+
+    /**
+     * The answer of the last renewal got lost and the browser asks again with the token it still has. Accepted only for
+     * the token right before the current one of that session, within the grace margin counted from its first use, and
+     * from the browser that opened the session. The lost token is revoked: if someone did receive it, using it later
+     * raises the theft alarm, and so does this one past the margin. At no time are two refresh tokens of a session valid.
+     *
+     * @param array{vigente: ?string, anterior: ?string, user_agent: ?string}|null $sesion the locked session
+     */
+    private function repiteLaRenovacion(Usuario $usuario, string $jti, ?array $sesion, \DateTimeImmutable $ahora, ?string $ip, ?string $ua): bool
+    {
+        if (null === $sesion || null === $sesion['vigente'] || $sesion['anterior'] !== $jti
+            || !SesionRepositorio::mismoNavegador($sesion['user_agent'], $ua)) {
+            return false;
+        }
+        $primera = $this->gobierno->revocadoEn($jti);
+        if (null === $primera || $ahora->getTimestamp() - $primera->getTimestamp() > $this->ajustes->graciaReusoRefreshSegundos) {
+            return false;
+        }
+        if (!$this->gobierno->revocarJtiUnaVez($sesion['vigente'], 'refresh',
+            $ahora->modify('+'.($this->ajustes->refreshDias + 1).' days'), $usuario->id)) {
+            return false;
+        }
+        $this->gobierno->registrarAuditoria('REFRESH_TOKEN_REISSUED', 'INV_USUARIO', ['username' => $usuario->username, 'jti' => $jti], $usuario->id, $ip, $ua);
+
+        return true;
     }
 
     private function desafiar(Usuario $usuario, ?string $ip, ?string $ua): DesafioSegundoFactor

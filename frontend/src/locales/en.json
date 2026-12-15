@@ -547,6 +547,7 @@
             "PASSWORD_CHANGE": "Password change",
             "PASSWORD_RESET": "Password reset",
             "PASSWORD_RESET_REQUEST": "Password reset request",
+            "REFRESH_TOKEN_REISSUED": "Session renewal repeated (answer lost)",
             "REFRESH_TOKEN_REUSE": "Refresh token reuse",
             "ASSIGN": "Assignment",
             "RETURN": "Return",
