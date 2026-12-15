@@ -10,9 +10,18 @@
 # No publica ningún puerto. Cada corrida empieza con la base vacía: borra la instalación aislada que haya quedado
 # (los datos acumulados de corridas anteriores daban fallas falsas). MANTENER=SI la deja en pie al terminar, para
 # revisarla; REUSAR=SI la reutiliza tal como quedó, para repetir rápido mientras se depura una prueba.
+#
+# Como producción (datos reales): RESPALDO=/ruta/inventario_AAAAMMDD_HHMMSS.dmp restaura esa copia de producción en
+# la base aislada y luego corre el migrador, que le aplica las migraciones nuevas (así se prueban sobre datos reales).
+# CLAVES_PRODUCCION=/ruta/archivo con las líneas FIELD_ENCRYPTION_KEY= y HMAC_KEYS= de producción: sin ellas, lo
+# cifrado de la copia (documentos de identidad, credenciales de licencias, 2FA) no se puede leer. El archivo de claves
+# solo se lee; las claves quedan en api/var/qa/aislado/deploy/.env (no versionado), que se borra al cerrar sin MANTENER.
 PROYECTO=inventario-aislado
 AISLADO_DIR="$HERRAMIENTAS/../api/var/qa/aislado"
 mkdir -p "$AISLADO_DIR/deploy" "$AISLADO_DIR/herramientas" "$AISLADO_DIR/respaldos/oracle"
+# Oracle escribe y lee ahí con su propio usuario (uid 54321), no con el de quien corre las pruebas. En Windows,
+# Docker Desktop no aplica permisos a la carpeta montada; en Linux sí.
+chmod 0777 "$AISLADO_DIR/respaldos/oracle"
 AISLADO_DIR="$(cd "$AISLADO_DIR" && (pwd -W 2>/dev/null || pwd))"
 
 leer() { grep -E "^$1=" "$AISLADO_DIR/deploy/.env" | head -1 | cut -d= -f2-; }
@@ -26,6 +35,15 @@ if [ ! -f "$AISLADO_DIR/deploy/.env" ]; then
   fijar COMPOSE_PROFILES ""
   fijar ORACLE_READ_USER ""
   fijar SUPER_ADMIN_PASSWORD "Qa$(head -c 9 /dev/urandom | od -An -tx1 | tr -d ' \n')#7x"
+fi
+if [ -n "${CLAVES_PRODUCCION:-}" ]; then
+  [ -r "$CLAVES_PRODUCCION" ] || { echo "!! No se puede leer CLAVES_PRODUCCION=$CLAVES_PRODUCCION." >&2; exit 1; }
+  for clave in FIELD_ENCRYPTION_KEY HMAC_KEYS; do
+    valor="$(grep -E "^$clave=" "$CLAVES_PRODUCCION" | head -1 | cut -d= -f2-)"
+    [ -n "$valor" ] || { echo "!! Falta $clave en $CLAVES_PRODUCCION." >&2; exit 1; }
+    fijar "$clave" "$valor"
+  done
+  unset valor clave
 fi
 DUENO="$(leer ORACLE_SCHEMA_OWNER)"; DUENO="${DUENO:-INVENTARIO}"
 SERVICIO="$(leer ORACLE_SERVICE_NAME)"; SERVICIO="${SERVICIO:-XEPDB1}"
@@ -63,9 +81,18 @@ abrir_ventana() {
   fase=abierta
   "${stack[@]}" up -d --no-build --wait --wait-timeout 600 oracle mercure frontend >/dev/null 2>&1 \
     || { "${stack[@]}" logs --tail 20 oracle >&2; echo "!! La base aislada no quedó lista." >&2; return 1; }
+  if [ -n "${RESPALDO:-}" ] && [ "${REUSAR:-}" != SI ]; then
+    [[ "$(basename "$RESPALDO")" =~ ^inventario_[0-9_]+\.dmp$ ]] && [ -r "$RESPALDO" ] \
+      || { echo "!! RESPALDO debe ser un inventario_AAAAMMDD_HHMMSS.dmp legible." >&2; return 1; }
+    echo "==> Restaurando la copia de producción $(basename "$RESPALDO")…"
+    install -m 0644 "$RESPALDO" "$AISLADO_DIR/respaldos/oracle/"
+    "${stack[@]}" run --rm --no-deps -T --entrypoint /bin/bash -e CONFIRMAR=SI backup_db /backup/restaurar_db.sh "$(basename "$RESPALDO")" \
+      > "$AISLADO_DIR/restauracion.log" 2>&1 || { tail -20 "$AISLADO_DIR/restauracion.log" >&2; echo "!! La restauración falló." >&2; return 1; }
+    rm -f "$AISLADO_DIR/respaldos/oracle/$(basename "$RESPALDO")"
+  fi
   "${stack[@]}" run --rm --no-deps migrador > "$AISLADO_DIR/migrador.log" 2>&1 \
     || { tail -20 "$AISLADO_DIR/migrador.log" >&2; echo "!! El migrador falló." >&2; return 1; }
-  echo "==> Base migrada${REUSAR:+ (reutilizada)}."
+  echo "==> Base migrada${REUSAR:+ (reutilizada)}${RESPALDO:+ (copia de producción)}."
 }
 
 cerrar_ventana() {
