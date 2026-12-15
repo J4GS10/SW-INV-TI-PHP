@@ -1,5 +1,25 @@
 * text=auto
-# Lo que corre dentro de contenedores Linux: siempre LF.
+# Lo que corre dentro de contenedores Linux: siempre LF. Al clonar en Windows, Git convertiría los demás a CRLF
+# (core.autocrlf), y un mismo archivo daría una imagen distinta según el equipo donde se construye.
 *.sh text eol=lf
 *.conf text eol=lf
-Caddyfile text eol=lf
+*.ini text eol=lf
+*.env text eol=lf
+*.env.* text eol=lf
+*.example text eol=lf
+*.sql text eol=lf
+*.php text eol=lf
+*.twig text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.json text eol=lf
+*.ts text eol=lf
+*.tsx text eol=lf
+*.js text eol=lf
+*.mjs text eol=lf
+*.css text eol=lf
+*.html text eol=lf
+Dockerfile text eol=lf
+.dockerignore text eol=lf
+*Caddyfile text eol=lf
+backend/api/bin/console text eol=lf
