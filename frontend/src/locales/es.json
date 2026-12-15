@@ -593,7 +593,8 @@
             "CONFIRM_SIMILAR": "Alta confirmada pese a un nombre parecido",
             "HOSTNAME_SWAP": "Intercambio de hostname",
             "PERSON_MERGE": "Unión de personas duplicadas",
-            "COUNTRY_CHANGE": "Cambio de país"
+            "COUNTRY_CHANGE": "Cambio de país",
+            "ASSET_TRANSFER_PRICE": "Precio acordado de un traslado entre países"
         },
         "entities": {
             "INV_ACTIVO": "Activo",
@@ -2610,7 +2611,9 @@
         "STORAGE_DELETE_FAILED": "No se pudo eliminar el archivo. Intente de nuevo en unos minutos.",
         "PURCHASE_DATE_IN_FUTURE": "La fecha de compra no puede ser futura.",
         "INACTIVE_PEOPLE_SEARCH_REQUIRES_ADMIN": "Solo un administrador de TI puede buscar personas inactivas.",
-        "CROSS_COUNTRY_NEEDS_AGREED_PRICE": "El equipo pasaría a una sede de otro país. Ese traslado lo registra administración de TI con el precio que acordaron las sedes, al asignarlo, transferirlo o en el cambio de país de la persona."
+        "CROSS_COUNTRY_NEEDS_AGREED_PRICE": "El equipo pasaría a una sede de otro país. Ese traslado lo registra administración de TI con el precio que acordaron las sedes, al asignarlo, transferirlo o en el cambio de país de la persona.",
+        "MOVEMENT_UNDO_CROSSED_COUNTRY": "No se puede deshacer: el equipo pasó a otro país con un precio acordado, que queda en su historial. Para volverlo, transfiéralo de nuevo con el precio que acuerden las sedes.",
+        "LOAN_CANNOT_CHANGE_COUNTRY": "Un préstamo no cambia el equipo de dueño, así que no puede ir a una sede de otro país. Asígnelo con el precio acordado entre las sedes."
     },
     "catalog": {
         "states": {

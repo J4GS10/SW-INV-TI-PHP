@@ -25,6 +25,7 @@ final readonly class CustodiaEntrePaises
         private ReglasCustodia $custodia,
         private AssetTransfers $traspasos,
         private Transaccion $transaccion,
+        private \App\Repositorio\GobiernoRepositorio $gobierno,
     ) {
     }
 
@@ -61,7 +62,9 @@ final readonly class CustodiaEntrePaises
     private function conPrecio(string $activo, int $area, ?array $acuerdo, bool $puedeAcordar, string $hoy, string $usuario, \Closure $operar): array
     {
         return $this->transaccion->ejecutar(function () use ($activo, $area, $acuerdo, $puedeAcordar, $hoy, $usuario, $operar): array {
-            $duena = $this->traspasos->siteOf($activo);
+            // El equipo se bloquea antes de leer su sede: dos traslados a la vez no calculan el precio con una sede vieja.
+            $fila = $this->custodia->activo($activo);
+            $duena = null === $fila || null === $fila['SED_Sede'] ? null : (int) $fila['SED_Sede'];
             // El área se valida en la operación; aquí solo importa a qué país va.
             $destino = $this->custodia->existeArea($area) ? $this->custodia->sedeDeDestino($area) : null;
             if (null === $duena || null === $destino || !$this->custodia->cambiaDePais($duena, $destino)) {
@@ -76,6 +79,10 @@ final readonly class CustodiaEntrePaises
             $precio = $this->traspasos->price($activo, $acuerdo, new \DateTimeImmutable($hoy));
             $movimiento = $operar($precio);
             $this->traspasos->record($activo, Ident::aHex((string) $movimiento['MOV_Movimiento']), $duena, $destino, $hoy, $precio, $usuario);
+            // La auditoría dice qué se acordó y entre qué sedes; los montos quedan en FIN_ASSET_TRANSFER, que no se corrige ni se borra.
+            $this->gobierno->registrarAuditoria('ASSET_TRANSFER_PRICE', 'FIN_ASSET_TRANSFER', ['activo' => Ident::aTexto($activo),
+                'movimiento' => Ident::aTexto((string) $movimiento['MOV_Movimiento']), 'sede_origen' => $duena, 'sede_destino' => $destino,
+                'base' => $precio['basis'], 'moneda' => $precio['currency']], $usuario, null, sedeId: $destino);
 
             return $movimiento;
         });

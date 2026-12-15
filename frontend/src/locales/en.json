@@ -593,7 +593,8 @@
             "CONFIRM_SIMILAR": "Created despite a similar name",
             "HOSTNAME_SWAP": "Hostname swap",
             "PERSON_MERGE": "Duplicate people merged",
-            "COUNTRY_CHANGE": "Country change"
+            "COUNTRY_CHANGE": "Country change",
+            "ASSET_TRANSFER_PRICE": "Agreed price of a transfer between countries"
         },
         "entities": {
             "INV_ACTIVO": "Asset",
@@ -2610,7 +2611,9 @@
         "STORAGE_DELETE_FAILED": "The file could not be deleted. Try again in a few minutes.",
         "PURCHASE_DATE_IN_FUTURE": "The purchase date cannot be in the future.",
         "INACTIVE_PEOPLE_SEARCH_REQUIRES_ADMIN": "Only an IT administrator can search inactive people.",
-        "CROSS_COUNTRY_NEEDS_AGREED_PRICE": "The asset would move to a site in another country. IT administration records that transfer with the price the sites agreed, when assigning or transferring it, or in the person's country change."
+        "CROSS_COUNTRY_NEEDS_AGREED_PRICE": "The asset would move to a site in another country. IT administration records that transfer with the price the sites agreed, when assigning or transferring it, or in the person's country change.",
+        "MOVEMENT_UNDO_CROSSED_COUNTRY": "This cannot be undone: the asset went to another country with an agreed price, which stays in its history. To bring it back, transfer it again with the price the sites agree.",
+        "LOAN_CANNOT_CHANGE_COUNTRY": "A loan does not change the owner, so it cannot go to a site in another country. Assign it with the price agreed between the sites."
     },
     "catalog": {
         "states": {

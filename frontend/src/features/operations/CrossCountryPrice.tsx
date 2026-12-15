@@ -65,7 +65,8 @@ export const CrossCountryPrice = ({ asset, code, from, to, onChange }: Props) =>
       <Alert severity="info" action={<Button size="small" color="inherit" startIcon={<DescriptionIcon/>} onClick={() => void report()}>{t('country_change.report')}</Button>}>
         {t('operations.cross_country.help')}
       </Alert>
-      <TransferPriceField asset={asset} code={code} alreadyThere={() => false} onChange={(price) => onChange({ crosses: true, price })}/>
+      {/* Otro equipo empieza sin precio: lo elegido para el anterior no pasa a este. */}
+      <TransferPriceField key={asset} asset={asset} code={code} alreadyThere={() => false} onChange={(price) => onChange({ crosses: true, price })}/>
     </Stack>
   );
 };

@@ -20,6 +20,12 @@ final readonly class AssetTransferStore
         return false === $site || null === $site ? null : (int) $site;
     }
 
+    /** Whether that custody movement took the asset to another country with an agreed price. */
+    public function forMovement(string $movement): bool
+    {
+        return false !== $this->connection->fetchOne('SELECT 1 FROM FIN_ASSET_TRANSFER WHERE FAT_MOV_MOVEMENT = :m', ['m' => $movement]);
+    }
+
     /** @param array{basis: string, amount: string, currency: string, cost: ?string, book_value: ?string, value_currency: ?string} $price */
     public function add(string $asset, string $movement, int $from, int $to, string $agreedOn, array $price, string $user): void
     {

@@ -57,7 +57,9 @@ final class CountryChangeTest extends PruebaApi
         $transfer = fn (?string $token = null): mixed => array_column($this->ok(200, 'GET', "/api/v1/inventario/kardex?activo={$goes}&tipo=TRANSFERENCIA", token: $token)['items'], 'KDX_Costo')[0] ?? null;
         self::assertEqualsWithDelta(750.5, (float) $transfer(), 0.001);
         self::assertNull($transfer($this->tokenDe(D::crearUsuario(['rol' => 'TECNICO', 'global' => true]))));
-        self::assertSame(1, D::contar('SELECT COUNT(*) FROM "INV_AUDITORIA_SISTEMA" WHERE "AUD_Accion" = \'COUNTRY_CHANGE\' AND JSON_VALUE("AUD_Snapshot_JSON", \'$.precios_acordados[0].precio\') = \'750.50\' '
+        // The audit says what was agreed, without the amount: that stays in FIN_ASSET_TRANSFER, which nobody edits.
+        self::assertSame(1, D::contar('SELECT COUNT(*) FROM "INV_AUDITORIA_SISTEMA" WHERE "AUD_Accion" = \'COUNTRY_CHANGE\' AND JSON_VALUE("AUD_Snapshot_JSON", \'$.precios_acordados[0].base\') = \'OTHER\' '
+            .'AND JSON_VALUE("AUD_Snapshot_JSON", \'$.precios_acordados[0].precio\') IS NULL '
             .'AND JSON_VALUE("AUD_Snapshot_JSON", \'$.id\') = :p', ['p' => Ident::aTexto($person)]));
         foreach (['UPDATE FIN_ASSET_TRANSFER SET FAT_AGREED_PRICE = 1', 'DELETE FROM FIN_ASSET_TRANSFER'] as $sql) {
             try {
@@ -117,7 +119,12 @@ final class CountryChangeTest extends PruebaApi
         self::assertSame([422, 'TRANSFER_PRICE_REQUIRED'], $this->detalle('POST', '/api/v1/trazabilidad/transferencia', $transfer));
         self::assertSame($this->site, $this->siteOf($held), 'Refused, nothing moved.');
 
-        $this->ok(201, 'POST', '/api/v1/trazabilidad/transferencia', [...$transfer, 'transfer_price' => ['basis' => 'NO_CHARGE']]);
+        $moved = $this->ok(201, 'POST', '/api/v1/trazabilidad/transferencia', [...$transfer, 'transfer_price' => ['basis' => 'NO_CHARGE']]);
+        [$status, $error] = $this->detalle('POST', '/api/v1/trazabilidad/movimientos/revertir', ['movimientos' => [$moved['MOV_Movimiento']]]);
+        self::assertSame(409, $status);
+        self::assertStringEndsWith(':MOVEMENT_UNDO_CROSSED_COUNTRY', (string) $error, 'The agreed price is not erased: coming back is another transfer.');
+        self::assertSame(1, D::contar('SELECT COUNT(*) FROM "INV_AUDITORIA_SISTEMA" WHERE "AUD_Accion" = \'ASSET_TRANSFER_PRICE\' '
+            .'AND JSON_VALUE("AUD_Snapshot_JSON", \'$.base\') = \'NO_CHARGE\' AND JSON_VALUE("AUD_Snapshot_JSON", \'$.activo\') = :a', ['a' => Ident::aTexto($held)]));
         $gift = $this->ok(200, 'GET', "/api/v1/accounting/assets/{$held}/valuation")['transfers'][0];
         self::assertSame(['NO_CHARGE', '0.00', 'USD', '1200.00'], [$gift['basis'], $gift['price'], $gift['currency'], $gift['acquisition_cost']]);
         self::assertSame($this->abroad, $this->siteOf($held));
@@ -132,6 +139,8 @@ final class CountryChangeTest extends PruebaApi
         $stock = $new();
         $assign = ['ACT_Activo' => $stock, 'PER_Persona' => Ident::aTexto($there), 'ARE_Area' => $this->area, 'TMO_Tipo_Movimiento' => I::movementType('Asignación'), 'MOV_Motivo' => 'Nuevo ingreso'];
         self::assertSame([422, 'TRANSFER_PRICE_REQUIRED'], $this->detalle('POST', '/api/v1/trazabilidad/movimientos', $assign));
+        self::assertSame([400, 'LOAN_CANNOT_CHANGE_COUNTRY'], $this->detalle('POST', '/api/v1/trazabilidad/movimientos', [...$assign, 'TMO_Tipo_Movimiento' => I::movementType('Préstamo'),
+            'MOV_Fecha_Prevista_Devolucion' => '2099-01-01', 'transfer_price' => ['basis' => 'NO_CHARGE']]), 'A loan comes back: it does not change owner.');
         $this->ok(201, 'POST', '/api/v1/trazabilidad/movimientos', [...$assign, 'transfer_price' => ['basis' => 'BOOK_VALUE']]);
         $valuation = $this->ok(200, 'GET', "/api/v1/accounting/assets/{$stock}/valuation");
         self::assertSame(['BOOK_VALUE', $valuation['totals'][0]['book_value']], [$valuation['transfers'][0]['basis'], $valuation['transfers'][0]['price']]);

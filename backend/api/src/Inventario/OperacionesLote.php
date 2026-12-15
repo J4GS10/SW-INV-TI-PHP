@@ -34,6 +34,7 @@ final readonly class OperacionesLote
         private InstalacionesDeSoftware $software,
         private GobiernoRepositorio $gobierno,
         private Transaccion $transaccion,
+        private \App\Accounting\Application\AssetTransfers $traspasos,
     ) {
     }
 
@@ -188,6 +189,10 @@ final readonly class OperacionesLote
                     }
                     if (!$admin && (string) $mov['MOV_Usuario_Registra'] !== $usuario) {
                         throw ErrorDominio::prohibido('MOVEMENT_UNDO_NOT_OWNER');
+                    }
+                    // Pasó a otro país con un precio acordado, que no se borra: volver es otro traslado, con su propio precio.
+                    if ($this->traspasos->crossedCountry(Ident::aHex((string) $id))) {
+                        throw ErrorDominio::conflicto('MOVEMENT_UNDO_CROSSED_COUNTRY');
                     }
                     // ¿Venía de otra persona? La custodia anterior se cerró al crear esta.
                     $anterior = $this->datos->custodiaAnterior($mov['ACT_Activo'], $id, $asignado->modify('-5 seconds'));

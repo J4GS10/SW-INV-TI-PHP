@@ -112,6 +112,7 @@ final class Traducciones
             ['Consulta de documento de identidad', 'Identity document viewed', 'Consultazione del documento d’identità', 'VIEW_NATIONAL_ID'],
             ['Unión de personas duplicadas', 'Duplicate people merged', 'Unione di persone duplicate', 'PERSON_MERGE'],
             ['Cambio de país', 'Country change', 'Cambio di paese', 'COUNTRY_CHANGE'],
+            ['Precio acordado de un traslado entre países', 'Agreed price of a transfer between countries', 'Prezzo concordato di un trasferimento tra paesi', 'ASSET_TRANSFER_PRICE'],
             ['Consulta de claves de licencia', 'License keys viewed', 'Consultazione delle chiavi di licenza', 'VIEW_KEYS'],
             ['Cambio de sede del activo', 'Asset site change', "Cambio di sede dell'asset", 'ASSET_SEDE_CHANGE'],
             ['Recepción de compra', 'Purchase receipt', "Ricevimento dell'acquisto", 'RECEIVE'],

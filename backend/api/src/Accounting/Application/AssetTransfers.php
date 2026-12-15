@@ -28,6 +28,12 @@ final readonly class AssetTransfers
     {
     }
 
+    /** Whether that custody movement (hex) took the asset to another country: undoing it would need another agreed price. */
+    public function crossedCountry(string $movement): bool
+    {
+        return $this->store->forMovement($movement);
+    }
+
     /** The site that owns the asset. */
     public function siteOf(string $asset): ?int
     {

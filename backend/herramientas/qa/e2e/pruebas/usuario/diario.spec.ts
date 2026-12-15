@@ -107,6 +107,54 @@ test('técnico: asigna un equipo, abre un ticket, anota lo que hizo, lo cierra y
   await p.context().close();
 });
 
+test('TI entrega un equipo de Guatemala a alguien de otro país: elige el precio (sin cargo) y queda en su valor contable', async ({ browser }) => {
+  const ti: Sesion = await sesionApi('qa_jefe_ti');
+  const s = sufijo();
+  const uno = async (sql: string, b: Record<string, unknown> = {}): Promise<number> => Number((await consulta<any>(sql, b))[0]?.V);
+  let pais = await uno('SELECT MIN("PAI_Pais") V FROM "INV_PAIS" WHERE UPPER("PAI_Codigo_ISO") = \'PE\'');
+  if (!pais) {
+    const r = await ti.ctx.post('/api/v1/geo/paises', { data: { PAI_Nombre: 'Perú', PAI_Codigo_ISO: 'PE', PAI_Moneda: 'PEN' } });
+    expect(r.status(), await r.text()).toBe(201);
+    pais = (await r.json()).PAI_Pais;
+  }
+  const est = await (await ti.ctx.post('/api/v1/geo/estados', { data: { EST_Nombre: `Lima ${s}`, PAI_Pais: pais } })).json();
+  const mun = await (await ti.ctx.post('/api/v1/geo/municipios', { data: { MUN_Nombre: `Miraflores ${s}`, EST_Estado: est.EST_Estado } })).json();
+  const lima = (await (await ti.ctx.post('/api/v1/geo/sedes', { data: { SED_Nombre: `QA Lima ${s}`, MUN_Municipio: mun.MUN_Municipio } })).json()).SED_Sede;
+  const nArea = await area(lima);
+  const [{ AN }] = await consulta<any>('SELECT "ARE_Nombre" AN FROM "INV_AREA" WHERE "ARE_Area" = :a', { a: nArea });
+  const quien = await persona(lima, 'Limeña');
+  const [{ AP }] = await consulta<any>('SELECT "PER_Primer_Apellido" AP FROM "INV_PERSONA" WHERE "PER_Persona" = :p', { p: hex(quien) });
+  const cat = await tipoYModelo();
+  const a = await altaApi(ti, cat.modelo, cat.tipo, { ACT_Costo: 1650, ACT_Moneda: 'USD' });
+  const p = await abrir(browser, 'qa_admin_ti');
+
+  await irA(p, '/operaciones/movimientos');
+  await p.getByRole('button', { name: 'Préstamo o transferencia' }).click();
+  const d = p.getByRole('dialog', { name: 'Registrar asignación' });
+  await buscarYElegir(p, d.getByRole('combobox', { name: /^Seleccione un activo/ }), a.ACT_Codigo_Interno);
+  await buscarYElegir(p, d.getByRole('combobox', { name: /^Seleccione una persona/ }), AP);
+  await buscarYElegir(p, d.getByRole('combobox', { name: /^Seleccione un área/ }), AN);
+  const tipo = d.getByRole('combobox', { name: /^Tipo de movimiento/ });
+  if (!(await tipo.inputValue())) { await tipo.click(); await p.getByRole('option', { name: /^Asignación/ }).first().click(); }
+  await primeraOpcion(p, d.getByRole('combobox', { name: /Motivo/ }).first());
+  // El área es de otro país: el equipo cambia de dueño y sin precio no se guarda.
+  await expect(d.getByText(/sede de otro país: el equipo cambia de dueño/)).toBeVisible();
+  await expect(d.getByRole('button', { name: 'Guardar' })).toBeDisabled();
+  await d.getByRole('combobox', { name: new RegExp(`^Precio acordado de ${a.ACT_Codigo_Interno}`) }).click();
+  await expect(p.getByRole('option', { name: /^Costo de compra: .*1,650\.00/ })).toBeVisible();
+  await p.getByRole('option', { name: 'Sin cargo (donación)' }).click();
+  await d.getByRole('button', { name: 'Guardar' }).click();
+  await expect(p.getByText(`${a.ACT_Codigo_Interno} quedó asignado a`, { exact: false })).toBeVisible();
+  await p.getByRole('dialog').last().getByRole('button', { name: 'Cerrar' }).click();
+
+  const [precio] = await consulta<any>('SELECT FAT_PRICE_BASIS B, FAT_AGREED_PRICE P, FAT_SED_TO T FROM FIN_ASSET_TRANSFER WHERE FAT_ACT_ASSET = :a', { a: hex(a.ACT_Activo) });
+  expect([precio.B, Number(precio.P), Number(precio.T)]).toEqual(['NO_CHARGE', 0, lima]);
+  await irA(p, `/activos/${a.ACT_Codigo_Interno}`);
+  await p.getByRole('tab', { name: 'Valor contable' }).click();
+  await expect(p.getByRole('row').filter({ hasText: `QA Lima ${s}` }).filter({ hasText: 'Sin cargo (donación)' })).toBeVisible();
+  await p.context().close();
+});
+
 test('consumibles: TI registra uno; el técnico da entradas y salidas; TI ajusta por conteo; historial', async ({ browser }) => {
   const nombre = `Cable ${letras(sufijo())}`;
   // Dar de alta el artículo y corregir existencias es de TI (ADMIN_TI); el técnico solo mueve stock.

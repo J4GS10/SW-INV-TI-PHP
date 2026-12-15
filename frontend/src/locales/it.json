@@ -593,7 +593,8 @@
             "CONFIRM_SIMILAR": "Creazione confermata nonostante un nome simile",
             "HOSTNAME_SWAP": "Scambio di hostname",
             "PERSON_MERGE": "Unione di persone duplicate",
-            "COUNTRY_CHANGE": "Cambio di paese"
+            "COUNTRY_CHANGE": "Cambio di paese",
+            "ASSET_TRANSFER_PRICE": "Prezzo concordato di un trasferimento tra paesi"
         },
         "entities": {
             "INV_ACTIVO": "Asset",
@@ -2610,7 +2611,9 @@
         "STORAGE_DELETE_FAILED": "Non è stato possibile eliminare il file. Riprova tra qualche minuto.",
         "PURCHASE_DATE_IN_FUTURE": "La data di acquisto non può essere futura.",
         "INACTIVE_PEOPLE_SEARCH_REQUIRES_ADMIN": "Solo un amministratore IT può cercare persone inattive.",
-        "CROSS_COUNTRY_NEEDS_AGREED_PRICE": "Il dispositivo passerebbe a una sede di un altro paese. L'amministrazione IT registra quel trasferimento con il prezzo concordato tra le sedi, nell'assegnazione, nel trasferimento o nel cambio di paese della persona."
+        "CROSS_COUNTRY_NEEDS_AGREED_PRICE": "Il dispositivo passerebbe a una sede di un altro paese. L'amministrazione IT registra quel trasferimento con il prezzo concordato tra le sedi, nell'assegnazione, nel trasferimento o nel cambio di paese della persona.",
+        "MOVEMENT_UNDO_CROSSED_COUNTRY": "Non si può annullare: il dispositivo è passato a un altro paese con un prezzo concordato, che resta nel suo storico. Per riportarlo, trasferirlo di nuovo con il prezzo concordato tra le sedi.",
+        "LOAN_CANNOT_CHANGE_COUNTRY": "Un prestito non cambia il proprietario, quindi non può andare a una sede di un altro paese. Assegnarlo con il prezzo concordato tra le sedi."
     },
     "catalog": {
         "states": {

@@ -30,8 +30,11 @@ import { codigoDeQr } from '../../utils/lectorQr';
 import { useFilePreview } from '../../components/file-preview/file-preview-context';
 import { useScannerMode } from '../operator-code/operator-code-context';
 import { MaintenanceDialog } from '../maintenance/MaintenanceDialog';
-/** Same code again after this long is a new reading (the person scans it again on purpose). */
-const REREAD_AFTER_MS = 3000;
+/**
+ * The camera reports a code in view every few seconds: the same code is a new reading only after it was out of view
+ * this long (the person put it away and scanned it again). A photo or a typed code is always a new reading.
+ */
+const REREAD_AFTER_MS = 4000;
 
 export const ScannerPage = () => {
     const { t, i18n } = useTranslation();
@@ -70,10 +73,12 @@ export const ScannerPage = () => {
     const resolveCode = useCallback(async (rawCode: string) => {
         const code = codigoDeQr(rawCode);
         const now = Date.now();
-        if (!code || (code === lastCodeRef.current && now - lastReadAtRef.current < REREAD_AFTER_MS))
+        const seenRecently = code === lastCodeRef.current && now - lastReadAtRef.current < REREAD_AFTER_MS;
+        // Still in view: it counts as seen now, so it stays ignored while the camera keeps pointing at it.
+        lastReadAtRef.current = now;
+        if (!code || seenRecently)
             return;
         lastCodeRef.current = code;
-        lastReadAtRef.current = now;
         setLoading(true);
         try {
             const found = await assetService.getActivoByCode(code);
@@ -256,7 +261,7 @@ export const ScannerPage = () => {
         </Paper>
       </Stack>
 
-      <AssetDetailDialog open={detailOpen} asset={asset} onClose={() => { setDetailOpen(false); lastCodeRef.current = ''; }} onRepair={() => { setDetailOpen(false); setFalla(true); }}/>
+      <AssetDetailDialog open={detailOpen} asset={asset} onClose={() => setDetailOpen(false)} onRepair={() => { setDetailOpen(false); setFalla(true); }}/>
       <MaintenanceDialog open={falla} activoInicialId={asset?.ACT_Activo ?? null} onClose={() => setFalla(false)}/>
     </Box>);
 };

@@ -88,8 +88,8 @@ final readonly class CountryChange
                     'MOV_Motivo' => 'Cambio de país'], $requester->id, $origin->ip, $price);
                 if (null !== $price) {
                     $this->transfers->record($asset, Ident::aHex((string) $movement['MOV_Movimiento']), $owner, $job['site'], $today, $price, $requester->id);
-                    $prices[] = ['activo' => Ident::aTexto($asset), 'base' => $price['basis'], 'precio' => $price['amount'], 'moneda' => $price['currency'],
-                        'costo' => $price['cost'], 'valor_neto' => $price['book_value']];
+                    // Without amounts, as every audit entry: they stay in FIN_ASSET_TRANSFER.
+                    $prices[] = ['activo' => Ident::aTexto($asset), 'base' => $price['basis'], 'moneda' => $price['currency']];
                 }
             }
             $this->crud->auditar('COUNTRY_CHANGE', 'INV_PERSONA', ['id' => Ident::aTexto($person), 'pais_anterior' => $current['PAI_Nombre'],

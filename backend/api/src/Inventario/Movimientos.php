@@ -170,6 +170,10 @@ final readonly class Movimientos
             $vigente = $this->custodia->vigente($d['ACT_Activo']);
             $hoy = $this->calendario->hoy();
             if (TiposMovimiento::PRESTAMO === $tipo) {
+                // Un préstamo vuelve: no cambia el equipo de dueño. Pasarlo a otro país es una asignación con precio acordado.
+                if ($this->custodia->cambiaDePais(null === $activo['SED_Sede'] ? null : (int) $activo['SED_Sede'], $sede)) {
+                    throw ErrorDominio::invalido('LOAN_CANNOT_CHANGE_COUNTRY');
+                }
                 if (null === ($d['MOV_Fecha_Prevista_Devolucion'] ?? null)) {
                     throw ErrorDominio::invalido('LOAN_RETURN_DATE_REQUIRED');
                 }
