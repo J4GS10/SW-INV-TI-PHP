@@ -19,7 +19,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Composer
-        run: docker run --rm -v "$PWD/backend/api:/app:ro" -w /app composer:2 composer audit --locked --no-interaction
+        run: |
+          # Docker Hub a veces no responde: una descarga fallida no es una vulnerabilidad.
+          reintentar() { "$@" || { sleep 60; "$@"; } || { sleep 180; "$@"; }; }
+          reintentar docker pull -q composer:2
+          docker run --rm -v "$PWD/backend/api:/app:ro" -w /app composer:2 composer audit --locked --no-interaction
       - uses: actions/setup-node@v7
         if: always()
         with:
@@ -41,16 +45,19 @@ jobs:
       - uses: actions/checkout@v7
       - name: Construir como para un cliente
         run: |
+          reintentar() { "$@" || { sleep 60; "$@"; } || { sleep 180; "$@"; }; }
           case "${{ matrix.imagen }}" in
-            php) docker build --pull -f backend/docker/Dockerfile --target prod -t revision backend ;;
-            frontend) docker build --pull --build-arg VITE_API_URL=/api/v1 -t revision frontend ;;
-            oracle) docker build --pull -t revision backend/deploy/oracle ;;
+            php) reintentar docker build --pull -f backend/docker/Dockerfile --target prod -t revision backend ;;
+            frontend) reintentar docker build --pull --build-arg VITE_API_URL=/api/v1 -t revision frontend ;;
+            oracle) reintentar docker build --pull -t revision backend/deploy/oracle ;;
             silo|mc)
               img="$(grep -oE 'pgsty/${{ matrix.imagen }}@sha256:[0-9a-f]+' backend/deploy/docker-compose.yml | head -1)"
-              docker pull "$img" && docker tag "$img" revision ;;
-            *) docker build --pull -f backend/docker/servicios.Dockerfile --target "${{ matrix.imagen }}" -t revision backend/docker ;;
+              reintentar docker pull "$img" && docker tag "$img" revision ;;
+            *) reintentar docker build --pull -f backend/docker/servicios.Dockerfile --target "${{ matrix.imagen }}" -t revision backend/docker ;;
           esac
       - name: Trivy (altas y críticas con corrección publicada)
         run: |
+          reintentar() { "$@" || { sleep 60; "$@"; } || { sleep 180; "$@"; }; }
+          reintentar docker pull -q aquasec/trivy:0.58.1
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy:/root/.cache \
             -v "$PWD/backend/docker/trivyignore.yaml:/trivyignore.yaml:ro" aquasec/trivy:0.58.1 image --timeout 30m --ignorefile /trivyignore.yaml --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 revision

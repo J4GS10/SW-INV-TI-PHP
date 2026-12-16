@@ -23,7 +23,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Imagen de desarrollo
-        run: docker build -f docker/Dockerfile --target dev -t inventario-php-dev .
+        run: |
+          # Docker Hub a veces no responde al bajar las imágenes base.
+          reintentar() { "$@" || { sleep 60; "$@"; } || { sleep 180; "$@"; }; }
+          reintentar docker build -f docker/Dockerfile --target dev -t inventario-php-dev .
       # APP_ENV=test: los scripts de Composer arrancan la aplicación, que sin claves no inicia;
       # las de prueba están en api/.env.test. La carpeta var se crea aquí para que sea del
       # usuario del flujo y no de root (los contenedores escriben dentro).
