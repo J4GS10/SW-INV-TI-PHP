@@ -564,7 +564,7 @@ services:
   # Réplica de BACKUP_DIR fuera del servidor (otro disco, NAS, otro equipo o un
   # remoto rclone). Se activa con COMPOSE_PROFILES=replica en deploy/.env.
   backup_replica:
-    image: rclone/rclone:1.76.0
+    image: rclone/rclone:1.76.1
     profiles: ["replica"]
     restart: unless-stopped
     entrypoint: ["/bin/sh", "/config/replicar.sh"]
