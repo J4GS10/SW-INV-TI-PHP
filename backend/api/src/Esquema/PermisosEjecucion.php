@@ -9,7 +9,7 @@ use Doctrine\DBAL\Connection;
 /**
  * Permisos del usuario de ejecución de la API (mínimo privilegio). Puede:
  * - SELECT / INSERT / UPDATE / DELETE sobre las tablas del negocio;
- * - EXECUTE sobre INV_CTX (fijar su contexto) e INV_KARDEX_PKG (verificar la cadena);
+ * - EXECUTE sobre INV_CTX (fijar su contexto) e INV_KARDEX_PKG (verificar la cadena) e INV_SYSTEM_PKG (cuánto ocupa el esquema);
  * - SELECT (solo lectura) sobre INV_VPD_PREDICADO: la primera capa del alcance
  *   (App\Seguridad\Alcance) y la verificación del VPD (App\Db\ContextoRls) leen
  *   los mismos predicados que aplica la base.
@@ -26,7 +26,7 @@ final readonly class PermisosEjecucion
     public const array TABLAS_PROTEGIDAS = ['INV_KARDEX_SELLO', 'SYS_MIGRACION_ESQUEMA', 'ALEMBIC_VERSION'];
     /** Tablas internas que se leen pero no se modifican. */
     public const array SOLO_LECTURA = ['INV_VPD_PREDICADO'];
-    public const array PAQUETES = ['INV_CTX', 'INV_KARDEX_PKG'];
+    public const array PAQUETES = ['INV_CTX', 'INV_KARDEX_PKG', 'INV_SYSTEM_PKG'];
     private const array DML = ['SELECT', 'INSERT', 'UPDATE', 'DELETE'];
 
     public function __construct(private Connection $conexion)

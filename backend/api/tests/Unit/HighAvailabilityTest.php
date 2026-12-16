@@ -119,6 +119,21 @@ final class HighAvailabilityTest extends TestCase
         self::assertNull((new HaOverview($this->store))->build(time())['host']['client_ip_visible']);
     }
 
+    public function testTheReportCarriesWhatEachContainerUses(): void
+    {
+        $this->agentReport(time(), 16, "oracle\tinventario-oracle-1\trunning\tUp 2 hours (healthy)\n"
+            ."backup_db\tinventario-backup_db-1\trunning\tUp 2 minutes (health: starting)\n"
+            ."uso\tinventario-oracle-1\t120.50%\t1.5GiB\t3GiB\nuso\tinventario-redis-1\t0.30%\t512KiB\t256MiB");
+        $view = (new HaOverview($this->store))->build(time());
+        $byName = array_column($view['services'], null, 'service');
+
+        self::assertSame(['cpu_percent' => 120.5, 'memory_bytes' => 1_610_612_736, 'memory_limit_bytes' => 3_221_225_472], $byName['oracle']['containers'][0]['usage']);
+        self::assertTrue($byName['backup_db']['containers'][0]['starting']);
+        self::assertArrayNotHasKey('backup_replica', $byName, 'Without a replica there is nothing to call down.');
+        // 120.8 % of one processor over the 8 of the server.
+        self::assertSame([15.1, 1_610_612_736 + 524_288], [$view['host']['cpu_used_percent'], $view['host']['memory_used_bytes']]);
+    }
+
     public function testAnUnreadableReportMeansNoAgent(): void
     {
         self::assertNull(HaAgentReport::parse("basura\n"));

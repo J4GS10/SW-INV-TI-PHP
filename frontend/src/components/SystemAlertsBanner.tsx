@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, Stack } from '@mui/material';
+import { Alert, Button, Stack } from '@mui/material';
+import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import client from '../api/axios';
 import { useAuth } from '../context/auth-context';
@@ -9,6 +10,7 @@ interface SystemAlert {
   message: string;
 }
 
+const STATUS_PATH = '/config/estado';
 const REFRESH_MS = 5 * 60 * 1000;
 const WHO_KEEPS_THE_SYSTEM_RUNNING = ['SUPER_ADMIN', 'ADMIN_TI'];
 
@@ -16,6 +18,7 @@ const WHO_KEEPS_THE_SYSTEM_RUNNING = ['SUPER_ADMIN', 'ADMIN_TI'];
 export const SystemAlertsBanner = () => {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const { pathname } = useLocation();
   const [alerts, setAlerts] = useState<SystemAlert[]>([]);
   const visible = !!user && WHO_KEEPS_THE_SYSTEM_RUNNING.includes(user.role);
 
@@ -28,7 +31,10 @@ export const SystemAlertsBanner = () => {
   }, [visible]);
 
   if (!visible || alerts.length === 0) return null;
+  // Los avisos llevan al estado del sistema a quien puede verlo.
+  const canOpenStatus = user?.role === 'SUPER_ADMIN' && pathname !== STATUS_PATH;
   return (<Stack spacing={1} sx={{ mb: 2 }} role="status">
-      {alerts.map((a) => <Alert key={a.code} severity="warning">{t(`system_alerts.${a.code}`, { defaultValue: a.message })}</Alert>)}
+      {alerts.map((a) => <Alert key={a.code} severity="warning"
+        action={canOpenStatus ? <Button color="inherit" size="small" component={RouterLink} to={STATUS_PATH}>{t('system_status.open')}</Button> : undefined}>{t(`system_alerts.${a.code}`, { defaultValue: a.message })}</Alert>)}
     </Stack>);
 };

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Operations;
 
 use App\Correo\Notificador;
+use App\Db\Transaccion;
 use App\Dominio\Reloj;
 use App\Operations\Ports\AlertStore;
 use App\Repositorio\GobiernoRepositorio;
@@ -19,9 +20,11 @@ final readonly class OperationalAlerts
     public const string BACKUP_STALE = 'BACKUP_STALE';
     public const string BACKUP_NO_REPLICA = 'BACKUP_NO_REPLICA';
     public const string DISK_LOW = 'DISK_LOW';
+    public const string DATABASE_NEAR_LIMIT = 'DATABASE_NEAR_LIMIT';
     public const string EMAIL_QUEUE_STUCK = 'EMAIL_QUEUE_STUCK';
     public const string COUNT_CLOSE_STUCK = 'COUNT_CLOSE_STUCK';
     public const string IT_ADMIN_SINGLE = 'IT_ADMIN_SINGLE';
+    public const string TEST_ACCOUNTS_ACTIVE = 'TEST_ACCOUNTS_ACTIVE';
 
     /** Minutes a problem must last before anyone is notified. */
     private const array WAIT_MINUTES = [self::COUNT_CLOSE_STUCK => 30, self::IT_ADMIN_SINGLE => 60];
@@ -31,9 +34,11 @@ final readonly class OperationalAlerts
         self::BACKUP_STALE => 'No hay un respaldo reciente de la base de datos.',
         self::BACKUP_NO_REPLICA => 'Los respaldos están solo en este equipo: si el equipo se daña, se pierden con él.',
         self::DISK_LOW => 'Queda poco espacio en el disco de los respaldos.',
+        self::DATABASE_NEAR_LIMIT => 'La base de datos se acerca al límite de 12 GB de Oracle XE.',
         self::EMAIL_QUEUE_STUCK => 'Hay correos que el sistema no ha logrado enviar.',
         self::COUNT_CLOSE_STUCK => 'Una toma de inventario lleva demasiado tiempo cerrándose.',
         self::IT_ADMIN_SINGLE => 'Hay menos de dos administradores de TI activos: nadie puede aprobar lo que pide el otro.',
+        self::TEST_ACCOUNTS_ACTIVE => 'Las cuentas de prueba siguen activas y comparten contraseña: desactívelas antes del uso real.',
     ];
 
     public function __construct(
@@ -41,6 +46,7 @@ final readonly class OperationalAlerts
         private HealthChecks $checks,
         private Notificador $notifier,
         private GobiernoRepositorio $audit,
+        private Transaccion $transaction,
     ) {
     }
 
@@ -51,13 +57,16 @@ final readonly class OperationalAlerts
         $now = Reloj::ahora();
         $notified = 0;
         foreach ($problems as $code => $detail) {
-            $notified += $this->keepOpen($code, $detail, $now) ? 1 : 0;
+            // The alert, its audit and its e-mail are kept together or not at all.
+            $notified += $this->transaction->ejecutar(fn (): bool => $this->keepOpen($code, $detail, $now)) ? 1 : 0;
         }
         $resolved = 0;
         foreach ($this->store->openCodes() as $code) {
             if (!isset($problems[$code])) {
-                $this->store->resolve($code, $now);
-                $this->audit->registrarAuditoria('ALERT_RESOLVED', 'SYS_OPERATIONAL_ALERT', ['codigo' => $code]);
+                $this->transaction->ejecutar(function () use ($code, $now): void {
+                    $this->store->resolve($code, $now);
+                    $this->audit->registrarAuditoria('ALERT_RESOLVED', 'SYS_OPERATIONAL_ALERT', ['codigo' => $code]);
+                });
                 ++$resolved;
             }
         }

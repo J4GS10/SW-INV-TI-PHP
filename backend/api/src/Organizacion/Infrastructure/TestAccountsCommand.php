@@ -7,6 +7,7 @@ namespace App\Organizacion\Infrastructure;
 use App\Dominio\Ident;
 use App\Dominio\Reloj;
 use App\Dominio\Roles;
+use App\Organizacion\TestAccountsRetirement;
 use App\Seguridad\Contrasenas;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -22,7 +23,7 @@ use Symfony\Component\Console\Output\OutputInterface;
  * The password comes from TEST_ACCOUNTS_PASSWORD (never an argument: it would stay in the
  * shell history). Run as the schema owner, like the migrator:
  *   docker compose … run --rm -e TEST_ACCOUNTS_PASSWORD migrador php bin/console app:test-accounts
- * Before real use these accounts are deactivated.
+ * Before real use they are deactivated with app:test-accounts:retire (TestAccountsRetirement).
  */
 #[AsCommand('app:test-accounts', 'Crea o restablece las cuentas de prueba por rol (clave en TEST_ACCOUNTS_PASSWORD).')]
 final readonly class TestAccountsCommand
@@ -81,7 +82,7 @@ final readonly class TestAccountsCommand
                 $person = Ident::nuevo();
                 $c->executeStatement('INSERT INTO "INV_PERSONA" ("PER_Persona", "PER_Primer_Nombre", "PER_Primer_Apellido", "PER_Email_Corporativo", '
                     .'"PER_Estado", "DEP_Departamento", "CAR_Cargo", "SED_Sede") VALUES (:id, :n, :a, :e, 1, :d, :c, :s)',
-                    ['id' => $person, 'n' => $firstName, 'a' => $lastName, 'e' => "{$username}@pruebas.local", 'd' => $department, 'c' => $position, 's' => $siteId]);
+                    ['id' => $person, 'n' => $firstName, 'a' => $lastName, 'e' => "{$username}@".TestAccountsRetirement::EMAIL_DOMAIN, 'd' => $department, 'c' => $position, 's' => $siteId]);
                 $user = Ident::nuevo();
                 $c->executeStatement(
                     'INSERT INTO "INV_USUARIO" ("USU_Usuario", "USU_Username", "USU_Password_Hash", "USU_Rol", "USU_Estado", "USU_SSO_Habilitado", '

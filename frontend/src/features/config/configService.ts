@@ -60,7 +60,12 @@ export const configService = {
     }
 };
 
-export interface HighAvailabilityContainer { name: string; state: string; detail: string; healthy: boolean }
+export interface HighAvailabilityContainer {
+    name: string; state: string; detail: string; healthy: boolean;
+    /** Arrancando: aún no pasa su primera revisión de salud. */
+    starting?: boolean;
+    usage?: { cpu_percent: number; memory_bytes: number; memory_limit_bytes: number } | null;
+}
 
 export interface HighAvailabilityService {
     service: string;
@@ -73,7 +78,7 @@ export interface HighAvailabilityService {
 
 export interface HighAvailabilityState {
     agent: { alive: boolean; last_seen: number | null };
-    host: { cpus: number | null; memory_bytes: number | null; max_copies: number; engine: string | null; client_ip_visible: boolean | null };
+    host: { cpus: number | null; memory_bytes: number | null; max_copies: number; engine: string | null; client_ip_visible: boolean | null; cpu_used_percent?: number | null; memory_used_bytes?: number | null };
     copies: number;
     limits: { min: number; max: number };
     /** El agente todavía no aplicó la última elección. */

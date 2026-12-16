@@ -33,6 +33,10 @@ Cambios de cada versión publicada con `herramientas/publicar_version.sh` ([PUBL
 - **Hostname:** se intercambia entre dos equipos en servicio, y todo cambio queda en el historial del equipo, también al entregarlo.
 - **Base de datos (uniones):** columnas `PRV_Merged_Into`, `PRV_Merged_At`, `MOD_Merged_Into` y `MOD_Merged_At`.
 - **Base de datos:** dos índices nuevos (toma abierta única por sede y área; lecturas por toma y activo) y la columna `PER_Modalidad` en `INV_PERSONA`, con valor por defecto *PRESENCIAL*. Las migraciones se pueden repetir. Volver a 1.0.0 no exige restaurar: la versión anterior no usa la columna nueva, y su valor por defecto cubre las altas.
+- **Estado del sistema:** el administrador del sistema ve en una sola pantalla servicios con su consumo, respaldos, copia fuera del servidor, disco, tamaño de la base y correo. *Alta disponibilidad* pasó ahí desde Configuración.
+- **Menos clics:** las tareas diarias abren su formulario desde *Mis tareas* o Ctrl+K, y los pendientes llevan al caso concreto y solo a pantallas que el rol puede abrir.
+- **Cuentas de prueba:** el sistema avisa mientras sigan activas, y `desplegar.sh retirar-pruebas "<quién>"` las desactiva todas antes del uso real.
+- **Instalación nueva:** la creación de la base ya no puede quedar trabada por una tarea automática de Oracle.
 
 ## 1.0.0
 

@@ -324,6 +324,16 @@ El respaldo hecho a partir de ellos y sus claves quedan en `backend/api/var/qa/m
 - **Asignar y mantenimiento:** una sugerencia que llegaba tarde reemplazaba el área o la persona a medio escribir.
 - El CI revisa vulnerabilidades (`composer audit`, `npm audit` en alto o crítico).
 
+**Estado del sistema y menos clics (2026-12-15, sin desplegar).** No trae migración: el paquete `INV_SYSTEM_PKG` lo crea el migrador.
+
+- «Estado del sistema» (solo el administrador del sistema): ver [arquitectura](ARQUITECTURA.md#estado-del-sistema). La tarjeta de alta
+  disponibilidad se movió ahí desde Configuración.
+- «Mis tareas» y Ctrl+K abren el formulario de una vez (movimiento, mantenimiento, entrega, activo nuevo), sin pasar por la lista.
+- Cada pendiente lleva al caso: el mantenimiento abierto, o la lista filtrada con su botón «Devolver». `atencion.test.ts` comprueba que
+  ningún rol reciba un pendiente que lleve a una pantalla que no puede abrir (le pasaba a Compras con el stock y al auditor con los insumos).
+- Los filtros de mantenimiento, consumibles y software quedan en la dirección.
+- `verificar.sh` termina con error si algo falla; antes daba 0 siempre.
+
 Queda a decisión del dueño: `ARCHIVELOG` en Oracle (hoy un daño del disco pierde hasta una hora de trabajo) y subir i18next (aviso
 moderado; no es explotable aquí porque las traducciones son propias).
 

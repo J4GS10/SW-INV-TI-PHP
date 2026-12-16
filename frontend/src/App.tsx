@@ -56,6 +56,7 @@ const SsoCallbackPage = page(() => import('./features/auth/SsoCallbackPage').the
 const DashboardPage = page(() => import('./features/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })));
 const DataQualityPage = page(() => import('./features/data-quality/DataQualityPage').then((m) => ({ default: m.DataQualityPage })));
 const AssetsPage = page(() => import('./features/assets/AssetsPage').then((m) => ({ default: m.AssetsPage })));
+const SystemStatusPage = page(() => import('./features/system-status/SystemStatusPage').then((m) => ({ default: m.SystemStatusPage })));
 const ScannerPage = page(() => import('./features/scanner/ScannerPage').then((m) => ({ default: m.ScannerPage })));
 const UsersPage = page(() => import('./features/users/UsersPage').then((m) => ({ default: m.UsersPage })));
 const MovementsPage = page(() => import('./features/operations/MovementsPage').then((m) => ({ default: m.MovementsPage })));
@@ -382,6 +383,7 @@ const ThemedApp = () => {
                   </Route>
 
                   <Route element={<ProtectedRoute allowedRoles={['SUPER_ADMIN']}/>}>
+                    <Route path="/config/estado" element={<SystemStatusPage />}/>
                     <Route path="/config" element={<ConfigPage />}/>
                   </Route>
                 </Route>

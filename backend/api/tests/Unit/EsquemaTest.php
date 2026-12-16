@@ -107,7 +107,7 @@ final class EsquemaTest extends TestCase
             ."'USU_Usuario' VALUE k.\"USU_Usuario\" ABSENT ON NULL RETURNING CLOB)", $cuerpo->ddl);
         self::assertStringNotContainsString("'KDX_Hash'", $cuerpo->ddl);
         self::assertSame('CREATE OR REPLACE CONTEXT INVENTARIO_CTX USING INVENTARIO.INV_CTX', $d->ddlContexto());
-        self::assertCount(13 + \count(\App\Db\LogicalDelete::TABLES) + \count(\App\Db\RowVersions::TABLES), $d->objetos());
+        self::assertCount(15 + \count(\App\Db\LogicalDelete::TABLES) + \count(\App\Db\RowVersions::TABLES), $d->objetos());
     }
 
     public function testCadaCambioGuardadoMueveLaVersionDeLaFila(): void

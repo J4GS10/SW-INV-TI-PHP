@@ -33,6 +33,7 @@ const PANTALLAS: [string, string, string[]][] = [
   ['/usuarios', 'Usuarios y accesos', ['SUPER_ADMIN', 'ADMIN_SEGURIDAD']], ['/config/importar', 'Importar activos', ADMIN_INV],
   // Compras administra ahí solo sus orígenes del ingreso (fase A, 2026-12-10); lo comprueba la prueba más abajo.
   ['/config/catalogos', 'Centro de catálogos', [...ADMIN_INV, 'COMPRAS']], ['/config/directorio', 'Directorio y notificaciones', ['SUPER_ADMIN']],
+  ['/config/estado', 'Estado del sistema', ['SUPER_ADMIN']],
   ['/config', 'Configuración', ['SUPER_ADMIN']],
 ];
 const USUARIOS: [string, string][] = [

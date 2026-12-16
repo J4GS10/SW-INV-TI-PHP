@@ -89,7 +89,7 @@ Se usa cuando nadie puede entrar como SUPER_ADMIN para restablecer un MFA: telé
 
 ## Alertas
 
-El worker revisa cada 5 minutos respaldos, réplica, disco, correos y tomas. Un problema aparece como aviso a los administradores y, si hay SMTP, por correo una vez al día. Queda en la auditoría al abrirse y al cerrarse.
+El worker revisa cada 5 minutos respaldos, réplica, disco, tamaño de la base, correos, tomas, que haya dos administradores de TI y que no queden cuentas de prueba activas. Un problema aparece como aviso a los administradores y, si hay SMTP, por correo una vez al día. Queda en la auditoría al abrirse y al cerrarse.
 
 ## Acceso desde la red local
 

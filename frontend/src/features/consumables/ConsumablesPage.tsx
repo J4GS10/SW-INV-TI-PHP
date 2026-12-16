@@ -10,6 +10,7 @@ import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import HistoryIcon from '@mui/icons-material/History';
 import TuneIcon from '@mui/icons-material/Tune';
 import { formatMoney } from '../../utils/currency';
+import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { emptyStateProps } from '../../utils/emptyState';
 import { useSnackbar } from 'notistack';
@@ -40,8 +41,16 @@ export const ConsumablesPage = () => {
     const { enqueueSnackbar } = useSnackbar();
     const [items, setItems] = useState<Consumible[]>([]);
     const [loading, setLoading] = useState(true);
-    const [search, setSearch] = useState('');
-    const [soloBajo, setSoloBajo] = useState(false);
+    // En la dirección: «Stock bajo» de los pendientes llega a la lista ya filtrada.
+    const [params, setParams] = useSearchParams();
+    const setParam = useCallback((clave: string, valor: string) => setParams((prev) => {
+        const next = new URLSearchParams(prev);
+        if (valor) next.set(clave, valor); else next.delete(clave);
+        return next;
+    }, { replace: true }), [setParams]);
+    const search = params.get('q') ?? '';
+    const setSearch = useCallback((v: string) => setParam('q', v), [setParam]);
+    const soloBajo = params.get('bajo') === '1';
     const [dialogOpen, setDialogOpen] = useState(false);
     const [toEdit, setToEdit] = useState<Consumible | null>(null);
     const [stockModo, setStockModo] = useState<StockModo | null>(null);
@@ -101,7 +110,7 @@ export const ConsumablesPage = () => {
         summary={soloBajo && <Chip size="small" color="warning" variant="outlined" label={t('consumables.only_low')}/>}
       >
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, alignItems: 'center' }}>
-          <FormControlLabel control={<Switch checked={soloBajo} onChange={(e) => setSoloBajo(e.target.checked)} color="warning"/>} label={t('consumables.only_low')} sx={{ color: 'text.secondary' }}/>
+          <FormControlLabel control={<Switch checked={soloBajo} onChange={(e) => setParam('bajo', e.target.checked ? '1' : '')} color="warning"/>} label={t('consumables.only_low')} sx={{ color: 'text.secondary' }}/>
         </Box>
       </CollapsibleToolbar>
 

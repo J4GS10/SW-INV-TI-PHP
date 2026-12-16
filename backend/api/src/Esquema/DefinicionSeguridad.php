@@ -92,6 +92,12 @@ final readonly class DefinicionSeguridad
                     PROCEDURE modo(p_modo IN VARCHAR2);
                 END INV_CTX;
                 SQL),
+            // El usuario de ejecución no ve el espacio del esquema (no es suyo): solo recibe el total.
+            new ObjetoPlsql($p, 'INV_SYSTEM_PKG', <<<'SQL'
+                CREATE OR REPLACE PACKAGE INV_SYSTEM_PKG AUTHID DEFINER AS
+                    FUNCTION used_bytes RETURN NUMBER;
+                END INV_SYSTEM_PKG;
+                SQL),
             new ObjetoPlsql($p, 'INV_VPD', <<<'SQL'
                 CREATE OR REPLACE PACKAGE INV_VPD AUTHID DEFINER AS
                     FUNCTION lectura(p_esquema IN VARCHAR2, p_objeto IN VARCHAR2) RETURN VARCHAR2;
@@ -149,6 +155,16 @@ final readonly class DefinicionSeguridad
                         DBMS_SESSION.SET_CONTEXT(c_ns, 'MODO', p_modo);
                     END;
                 END INV_CTX;
+                SQL),
+            new ObjetoPlsql($c, 'INV_SYSTEM_PKG', <<<'SQL'
+                CREATE OR REPLACE PACKAGE BODY INV_SYSTEM_PKG AS
+                    FUNCTION used_bytes RETURN NUMBER IS
+                        v_bytes NUMBER;
+                    BEGIN
+                        SELECT NVL(SUM(BYTES), 0) INTO v_bytes FROM USER_SEGMENTS;
+                        RETURN v_bytes;
+                    END;
+                END INV_SYSTEM_PKG;
                 SQL),
             new ObjetoPlsql($c, 'INV_VPD', <<<SQL
                 CREATE OR REPLACE PACKAGE BODY INV_VPD AS

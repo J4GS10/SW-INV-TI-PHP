@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
     Alert, Box, Button, Chip, DialogActions, DialogContent, DialogTitle, LinearProgress, Skeleton, Stack, Table, TableBody,
     TableCell, TableHead, TableRow, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography,
@@ -9,59 +9,42 @@ import { useSnackbar } from 'notistack';
 import { getApiErrorMessage } from '../../api/errors';
 import { SectionCard } from '../../components/ui';
 import { Dialog } from '../../components/ui/Dialog';
-import { useLiveRefresh } from '../../hooks/useLiveRefresh';
-import { useLatestRequest } from '../../hooks/useLatestRequest';
-import { configService, type HighAvailabilityService, type HighAvailabilityState } from './configService';
+import { formatBytes } from '../../components/file-preview/filePreview';
+import type { HighAvailabilityService } from '../config/configService';
+import type { HighAvailability } from './useHighAvailability';
 
-/** El agente escribe su estado cada 5 s (no es un cambio de datos, no llega por Mercure): se consulta. */
 // The agent (deploy/ha/agente.sh) reports a refusal for lack of memory as HA_INSUFFICIENT_MEMORY:<max>.
 const haFailure = (message: string, t: (key: string, options?: Record<string, unknown>) => string): string => {
     const memory = /^HA_INSUFFICIENT_MEMORY:(\d)$/.exec(message);
     return memory ? t('config.ha.insufficient_memory', { max: Number(memory[1]) }) : t('config.ha.failed', { message });
 };
 
-const POLL_PENDING_MS = 5000;
-const POLL_IDLE_MS = 15000;
-
 const serviceStatus = (s: HighAvailabilityService): 'success' | 'warning' | 'error' =>
-    s.healthy >= s.expected ? 'success' : s.healthy > 0 ? 'warning' : 'error';
+    s.healthy >= s.expected ? 'success' : s.healthy > 0 || s.containers.some((c) => c.starting) ? 'warning' : 'error';
+
+/** Lo que usan entre todas las copias del servicio; null si el agente todavía no lo midió. */
+const usageOf = (s: HighAvailabilityService): { cpu: number; memory: number; limit: number } | null => {
+    const measured = s.containers.flatMap((c) => (c.usage ? [c.usage] : []));
+    if (measured.length === 0) return null;
+    const total = (pick: (u: (typeof measured)[number]) => number) => measured.reduce((sum, u) => sum + pick(u), 0);
+    return { cpu: total((u) => u.cpu_percent), memory: total((u) => u.memory_bytes), limit: total((u) => u.memory_limit_bytes) };
+};
 
 /**
  * Alta disponibilidad en este servidor: el administrador del sistema elige cuántas copias de la API y del frontend
  * corren (con dos o más, si una cae el sistema sigue respondiendo) y ve el estado de cada contenedor. Lo aplica el
  * agente ha_agente; si no responde, se explica cómo recuperarlo en vez de ofrecer un cambio que no ocurriría.
  */
-export const HighAvailabilityCard = () => {
+export const HighAvailabilityCard = ({ availability }: { availability: HighAvailability }) => {
     const { t } = useTranslation();
     const { enqueueSnackbar } = useSnackbar();
-    const [state, setState] = useState<HighAvailabilityState | null>(null);
+    const { state } = availability;
     const [choice, setChoice] = useState<number | null>(null);
     const [password, setPassword] = useState('');
     const [confirming, setConfirming] = useState(false);
     const [saving, setSaving] = useState(false);
 
-    const latest = useLatestRequest();
-    const load = useCallback(async () => {
-        const isLatest = latest();
-        try {
-            const state = await configService.getHighAvailability();
-            // Una respuesta que llega tarde (recarga en vivo, filtro cambiado) no pisa la más reciente.
-            if (isLatest())
-                setState(state);
-        }
-        catch {
-            if (isLatest())
-                enqueueSnackbar(t('common.error_loading'), { variant: 'error' });
-        }
-    }, [enqueueSnackbar, latest, t]);
-
-    useEffect(() => { void load(); }, [load]);
-    useLiveRefresh(load, { resources: ['gov/ha'] });
     const pending = state?.pending ?? false;
-    useEffect(() => {
-        const id = window.setInterval(() => { void load(); }, pending ? POLL_PENDING_MS : POLL_IDLE_MS);
-        return () => window.clearInterval(id);
-    }, [load, pending]);
 
     const selected = choice ?? state?.copies ?? 1;
     const closeDialog = () => { setConfirming(false); setPassword(''); };
@@ -69,10 +52,7 @@ export const HighAvailabilityCard = () => {
     const apply = async () => {
         setSaving(true);
         try {
-            const vigente = latest();
-            const solicitado = await configService.setHighAvailability(selected, password);
-            if (vigente())
-                setState(solicitado);
+            await availability.change(selected, password);
             setChoice(null);
             closeDialog();
             enqueueSnackbar(t('config.ha.requested'), { variant: 'success' });
@@ -132,27 +112,34 @@ export const HighAvailabilityCard = () => {
                 </Box>
             </Stack>)}
 
-        <Table size="small" sx={{ mt: 2 }} aria-label={t('config.ha.services_title')}>
+        <Box sx={{ overflowX: 'auto' }}><Table size="small" sx={{ mt: 2 }} aria-label={t('config.ha.services_title')}>
             <TableHead>
                 <TableRow>
                     <TableCell>{t('config.ha.col_service')}</TableCell>
                     <TableCell>{t('config.ha.col_copies')}</TableCell>
                     <TableCell>{t('config.ha.col_state')}</TableCell>
+                    <TableCell align="right">{t('system_status.cpu')}</TableCell>
+                    <TableCell align="right">{t('system_status.memory')}</TableCell>
                 </TableRow>
             </TableHead>
             <TableBody>
-                {state.services.map((s) => (<TableRow key={s.service}>
+                {state.services.map((s) => { const usage = state.agent.alive ? usageOf(s) : null; return (<TableRow key={s.service}>
                     <TableCell>
                         <Typography variant="body2">{t(`config.ha.service.${s.service}`)}</Typography>
                         <Typography variant="caption" color="text.secondary">{s.containers.map((c) => c.name).join(', ')}</Typography>
                     </TableCell>
-                    <TableCell>{t('config.ha.healthy_of', { healthy: s.healthy, expected: s.expected })}</TableCell>
+                    {/* Sin agente no se sabe cómo está cada servicio: decir «Caído» sería una falsa alarma. */}
+                    <TableCell>{state.agent.alive ? t('config.ha.healthy_of', { healthy: s.healthy, expected: s.expected }) : '—'}</TableCell>
                     <TableCell>
-                        <Chip size="small" color={serviceStatus(s)} label={t(`config.ha.status_${serviceStatus(s)}`)} />
+                        {state.agent.alive
+                            ? <Chip size="small" color={serviceStatus(s)} label={t(`config.ha.status_${serviceStatus(s)}`)} />
+                            : <Chip size="small" variant="outlined" label={t('config.ha.status_unknown')} />}
                     </TableCell>
-                </TableRow>))}
+                    <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>{usage ? `${usage.cpu.toFixed(1)} %` : '—'}</TableCell>
+                    <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>{usage ? `${formatBytes(usage.memory)} / ${formatBytes(usage.limit)}` : '—'}</TableCell>
+                </TableRow>); })}
             </TableBody>
-        </Table>
+        </Table></Box>
         <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 1 }}>{t('config.ha.single_note')}</Typography>
 
         <Dialog open={confirming} onClose={closeDialog} maxWidth="xs" fullWidth>

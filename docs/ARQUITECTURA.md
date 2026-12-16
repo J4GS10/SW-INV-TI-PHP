@@ -208,11 +208,26 @@ Lo que cambia una persona lo ven las demás al instante, sin recargar la página
 - **Clave:** `MERCURE_JWT_SECRET` en `deploy/.env` (la crea `generar_env.sh`).
 - **Lecturas en memoria:** el navegador guarda hasta 60 s cada lectura de la API (`frontend/src/api/cache.ts`), así volver a una pantalla es instantáneo. Toda escritura propia y todo aviso en vivo la vacían, de modo que nunca se muestra un dato viejo después de un cambio. No se guardan `/me`, `/login` ni las descargas.
 
+### Estado del sistema
+
+**Archivos:** `backend/api/src/Operations/`, `backend/api/src/Controller/SystemStatusController.php`, `frontend/src/features/system-status/`.
+
+Una pantalla solo para el administrador del sistema (`/config/estado`): servicios, procesador y memoria por servicio, respaldos, réplica, disco, base de datos, correo, versión y las copias de la aplicación. No muestra datos del inventario, rutas ni claves.
+
+| Dato | Quién lo mide | Cada cuánto |
+|---|---|---|
+| Servicios, procesador y memoria | `ha_agente` (`docker ps` y `docker stats`), en el volumen `ha_estado` | 5 s y 15 s |
+| Respaldos, disco y tamaño de la base | El worker (`SystemResources`), en `ha_estado/recursos.json` | 5 min |
+| Cola de correo | La API, al abrir la pantalla | 1 min |
+
+- **La API no ve los respaldos:** atiende la red, así que solo lee la medición que dejó el worker.
+- **Tamaño de la base:** `INV_SYSTEM_PKG.used_bytes` devuelve solo el total del esquema; el usuario de ejecución no recibe otro permiso. Al 80 % de los 12 GB de Oracle XE se abre el aviso `DATABASE_NEAR_LIMIT`.
+
 ### Alta disponibilidad (copias de la API)
 
-**Archivos:** `backend/api/src/HighAvailability/`, `backend/api/src/Controller/HighAvailabilityController.php`, `backend/deploy/ha/agente.sh`, `frontend/src/features/config/HighAvailabilityCard.tsx`.
+**Archivos:** `backend/api/src/HighAvailability/`, `backend/api/src/Controller/HighAvailabilityController.php`, `backend/deploy/ha/agente.sh`, `frontend/src/features/system-status/`.
 
-El administrador del sistema elige en **Configuración → Alta disponibilidad** cuántas copias de la API y del frontend corren en el servidor (1 a 4, según la memoria del equipo). Con dos o más, si una falla las demás siguen atendiendo y la caída no se nota.
+El administrador del sistema elige en **Configuración → Estado del sistema** cuántas copias de la API y del frontend corren en el servidor (1 a 4, según la memoria del equipo). Con dos o más, si una falla las demás siguen atendiendo y la caída no se nota.
 
 - **Quién toca Docker:** nunca la API. La API valida la elección, pide de nuevo la contraseña, la audita (`HA_PLAN_CHANGED`) y deja una línea `copias=<n> pedido=<uuid>` en el volumen `ha_estado`. El contenedor `ha_agente` (CLI de Docker, sin red, de solo lectura) la lee y ejecuta un único comando fijo: `docker compose up --no-recreate` de `api_php` y `frontend` con esas copias.
 - **Estado en pantalla:** el agente escribe cada 5 s el estado de cada contenedor y los recursos del equipo. Si deja de escribir, la pantalla avisa y no ofrece cambios.

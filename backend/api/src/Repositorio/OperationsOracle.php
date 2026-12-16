@@ -9,6 +9,7 @@ use App\Dominio\Reloj;
 use App\Dominio\Roles;
 use App\Operations\Ports\AlertStore;
 use App\Operations\Ports\SystemState;
+use App\Organizacion\TestAccountsRetirement;
 use Doctrine\DBAL\Connection;
 
 /** Operational alerts and the state the health checks read, in Oracle: all their SQL lives here. */
@@ -32,9 +33,20 @@ final readonly class OperationsOracle implements SystemState, AlertStore
             ['role' => Roles::ADMIN_TI, 'now' => Reloj::aBd($now)]);
     }
 
+    public function activeTestAccounts(): int
+    {
+        return (int) $this->connection->fetchOne('SELECT COUNT(*) FROM "INV_USUARIO" u JOIN "INV_PERSONA" p ON p."PER_Persona" = u."PER_Persona" '
+            .'WHERE u."USU_Estado" = 1 AND LOWER(p."PER_Email_Corporativo") = LOWER(u."USU_Username") || :domain', ['domain' => '@'.TestAccountsRetirement::EMAIL_DOMAIN]);
+    }
+
     public function countsBeingClosed(): int
     {
         return (int) $this->connection->fetchOne("SELECT COUNT(*) FROM \"INV_TOMA_INVENTARIO\" WHERE \"TOM_Estado\" = 'CERRANDO'");
+    }
+
+    public function databaseBytes(): int
+    {
+        return (int) $this->connection->fetchOne('SELECT INV_SYSTEM_PKG.used_bytes FROM DUAL');
     }
 
     public function find(string $code): ?array

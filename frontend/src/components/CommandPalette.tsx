@@ -111,8 +111,8 @@ const PaletteBody = ({ onClose, recientes, favoritos, onEntrega, onAtajos, onAbr
       canAdminInventory && { clave: 'a-alta', grupo: 'actions', titulo: t('palette.actions.onboarding'), subtitulo: t('palette.actions.onboarding_help'), icono: PersonAddIcon, ejecutar: ir('/operaciones/alta-empleado') },
       puedeBuscarDatos && rol !== 'COMPRAS' && { clave: 'a-scanner', grupo: 'actions', titulo: t('palette.actions.scan'), icono: QrCodeScannerIcon, ejecutar: ir('/scanner') },
       canAdminInventory && { clave: 'a-import', grupo: 'actions', titulo: t('palette.actions.import'), icono: UploadFileIcon, ejecutar: ir('/config/importar') },
-      canOperate && { clave: 'a-movimientos', grupo: 'actions', titulo: t('palette.actions.movements'), subtitulo: t('palette.actions.movements_help'), icono: SwapHorizIcon, ejecutar: ir('/operaciones/movimientos') },
-      canOperate && { clave: 'a-maintenance', grupo: 'actions', titulo: t('palette.actions.maintenance'), icono: BuildIcon, ejecutar: ir('/mantenimiento') },
+      canOperate && { clave: 'a-movimientos', grupo: 'actions', titulo: t('palette.actions.movements'), subtitulo: t('palette.actions.movements_help'), icono: SwapHorizIcon, ejecutar: ir('/operaciones/movimientos?crear=1') },
+      canOperate && { clave: 'a-maintenance', grupo: 'actions', titulo: t('palette.actions.maintenance'), icono: BuildIcon, ejecutar: ir('/mantenimiento?crear=1') },
       canOperate && { clave: 'a-consumables', grupo: 'actions', titulo: t('palette.actions.consumables'), icono: Inventory2Icon, ejecutar: ir('/consumibles') },
       { clave: 'a-atajos', grupo: 'actions', titulo: t('palette.actions.shortcuts'), icono: KeyboardIcon, etiqueta: '?', ejecutar: () => { onClose(); onAtajos(); } },
     ].filter((x): x is Item => !!x && coincide(x.titulo));

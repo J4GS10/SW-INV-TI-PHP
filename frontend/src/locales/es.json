@@ -268,7 +268,9 @@
         "DISK_LOW": "Queda poco espacio en el disco de los respaldos.",
         "EMAIL_QUEUE_STUCK": "Hay correos que el sistema no ha logrado enviar.",
         "COUNT_CLOSE_STUCK": "Una toma de inventario lleva demasiado tiempo cerrándose.",
-        "IT_ADMIN_SINGLE": "Hay menos de dos administradores de TI activos: nadie puede aprobar lo que pide el otro."
+        "TEST_ACCOUNTS_ACTIVE": "Las cuentas de prueba siguen activas y comparten contraseña: desactívelas antes del uso real.",
+        "IT_ADMIN_SINGLE": "Hay menos de dos administradores de TI activos: nadie puede aprobar lo que pide el otro.",
+        "DATABASE_NEAR_LIMIT": "La base de datos se acerca al límite de 12 GB de Oracle XE."
     },
     "menu": {
         "my_tasks": "Mis tareas",
@@ -306,7 +308,8 @@
         "alert_thresholds": "Avisos y umbrales",
         "network": "Red",
         "extensions": "Extensiones",
-        "data_quality": "Calidad de datos"
+        "data_quality": "Calidad de datos",
+        "system_status": "Estado del sistema"
     },
     "goods_receipt": {
         "common_data": "Datos comunes",
@@ -568,6 +571,7 @@
             "2FA_RECOVERY_REGENERATED": "Códigos de recuperación regenerados",
             "2FA_RESET_BY_ADMIN": "Verificación en dos pasos restablecida por un administrador",
             "EMERGENCY_ACCESS_RESET": "Acceso de emergencia desde el servidor",
+            "TEST_ACCOUNTS_RETIRED": "Cuentas de prueba desactivadas",
             "PASSWORD_RESET_BY_ADMIN": "Contraseña restablecida por un administrador",
             "ACCOUNT_LOCKED": "Cuenta bloqueada por intentos fallidos",
             "ACCOUNT_UNLOCKED_BY_ADMIN": "Cuenta desbloqueada por un administrador",
@@ -1537,6 +1541,7 @@
             "status_success": "Bien",
             "status_warning": "Incompleto",
             "status_error": "Caído",
+            "status_unknown": "Sin datos",
             "single_note": "La base de datos, el almacenamiento de archivos y la caché tienen una sola copia en este servidor: se reinician solas si fallan y se respaldan cada día.",
             "confirm_title": "¿Pasar a {{count}} copias?",
             "confirm_text": "El cambio no interrumpe a los usuarios conectados. Escriba su contraseña para confirmarlo.",
@@ -1549,7 +1554,11 @@
                 "caddy": "Entrada segura (HTTPS)",
                 "oracle": "Base de datos",
                 "redis": "Caché",
-                "minio": "Archivos adjuntos"
+                "minio": "Archivos adjuntos",
+                "backup_db": "Respaldo de la base",
+                "backup_minio": "Respaldo de adjuntos",
+                "backup_replica": "Réplica de respaldos",
+                "ha_agente": "Agente del servidor"
             }
         }
     },
@@ -5233,5 +5242,38 @@
         "price_of": "Precio acordado de {{code}}",
         "price_amount": "Monto acordado de {{code}}",
         "price_not_needed": "{{code}} ya pertenece a ese país: no lleva precio."
+    },
+    "system_status": {
+        "subtitle": "Servicios, respaldos y recursos del servidor, en un solo lugar.",
+        "version": "Versión {{version}}",
+        "error": "No se pudo leer el estado. Se intentará de nuevo en unos segundos.",
+        "open": "Ver estado",
+        "measured": "Respaldos, disco y base de datos: medidos {{when}}. Se miden cada 5 minutos.",
+        "not_measured": "Respaldos, disco y base de datos: la primera medición llega a los 5 minutos de arrancar.",
+        "none": "Ninguno",
+        "backup": "Último respaldo",
+        "backup_detail_one": "{{count}} respaldo guardado; el último pesa {{size}}",
+        "backup_detail_other": "{{count}} respaldos guardados; el último pesa {{size}}",
+        "replica": "Copia fuera del servidor",
+        "replica_detail": "Segunda copia de los respaldos",
+        "replica_ok": "Al día",
+        "replica_failing": "Con fallas",
+        "replica_starting": "Arrancando",
+        "replica_missing": "Sin configurar",
+        "replica_unknown": "Sin datos",
+        "disk": "Disco de los respaldos",
+        "database": "Base de datos",
+        "memory": "Memoria",
+        "cpu": "Procesador",
+        "cpu_detail": "Uso del sistema sobre {{count}} procesadores",
+        "free": "{{size}} libres",
+        "used_of": "{{percent}} % de {{total}}",
+        "mail": "Correo",
+        "mail_ok": "Sin fallas",
+        "mail_off": "Sin configurar",
+        "mail_failed_one": "{{count}} sin entregar",
+        "mail_failed_other": "{{count}} sin entregar",
+        "mail_pending_one": "{{count}} en espera",
+        "mail_pending_other": "{{count}} en espera"
     }
 }

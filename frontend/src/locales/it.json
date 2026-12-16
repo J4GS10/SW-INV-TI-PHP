@@ -268,7 +268,9 @@
         "DISK_LOW": "Lo spazio sul disco dei backup sta finendo.",
         "EMAIL_QUEUE_STUCK": "Ci sono e-mail che il sistema non è riuscito a inviare.",
         "COUNT_CLOSE_STUCK": "Un inventario si sta chiudendo da troppo tempo.",
-        "IT_ADMIN_SINGLE": "Ci sono meno di due amministratori IT attivi: nessuno può approvare ciò che chiede l’altro."
+        "TEST_ACCOUNTS_ACTIVE": "Gli account di prova sono ancora attivi e condividono la password: li disattivi prima dell’uso reale.",
+        "IT_ADMIN_SINGLE": "Ci sono meno di due amministratori IT attivi: nessuno può approvare ciò che chiede l’altro.",
+        "DATABASE_NEAR_LIMIT": "Il database si avvicina al limite di 12 GB di Oracle XE."
     },
     "menu": {
         "my_tasks": "Le mie attività",
@@ -306,7 +308,8 @@
         "alert_thresholds": "Avvisi e soglie",
         "network": "Rete",
         "extensions": "Interni telefonici",
-        "data_quality": "Qualità dei dati"
+        "data_quality": "Qualità dei dati",
+        "system_status": "Stato del sistema"
     },
     "goods_receipt": {
         "common_data": "Dati comuni",
@@ -568,6 +571,7 @@
             "2FA_RECOVERY_REGENERATED": "Codici di recupero rigenerati",
             "2FA_RESET_BY_ADMIN": "Verifica in due passaggi reimpostata da un amministratore",
             "EMERGENCY_ACCESS_RESET": "Accesso di emergenza dal server",
+            "TEST_ACCOUNTS_RETIRED": "Account di prova disattivati",
             "PASSWORD_RESET_BY_ADMIN": "Password reimpostata da un amministratore",
             "ACCOUNT_LOCKED": "Account bloccato per tentativi falliti",
             "ACCOUNT_UNLOCKED_BY_ADMIN": "Account sbloccato da un amministratore",
@@ -1537,6 +1541,7 @@
             "status_success": "Buono",
             "status_warning": "Incompleto",
             "status_error": "Fermo",
+            "status_unknown": "Nessun dato",
             "single_note": "Il database, l'archivio dei file e la cache hanno una sola copia su questo server: si riavviano da soli in caso di guasto e vengono salvati ogni giorno.",
             "confirm_title": "Passare a {{count}} copie?",
             "confirm_text": "La modifica non interrompe gli utenti collegati. Inserisca la sua password per confermarla.",
@@ -1549,7 +1554,11 @@
                 "caddy": "Ingresso sicuro (HTTPS)",
                 "oracle": "Database",
                 "redis": "Cache",
-                "minio": "Allegati"
+                "minio": "Allegati",
+                "backup_db": "Backup del database",
+                "backup_minio": "Backup degli allegati",
+                "backup_replica": "Replica dei backup",
+                "ha_agente": "Agente del server"
             }
         }
     },
@@ -5233,5 +5242,38 @@
         "price_of": "Prezzo concordato di {{code}}",
         "price_amount": "Importo concordato di {{code}}",
         "price_not_needed": "{{code}} appartiene già a quel paese: non serve un prezzo."
+    },
+    "system_status": {
+        "subtitle": "Servizi, backup e risorse del server in un unico posto.",
+        "version": "Versione {{version}}",
+        "error": "Impossibile leggere lo stato. Si riproverà tra pochi secondi.",
+        "open": "Vedi stato",
+        "measured": "Backup, disco e database: misurati {{when}}. Si misurano ogni 5 minuti.",
+        "not_measured": "Backup, disco e database: la prima misura arriva 5 minuti dopo l’avvio.",
+        "none": "Nessuno",
+        "backup": "Ultimo backup",
+        "backup_detail_one": "{{count}} backup conservato; l’ultimo è di {{size}}",
+        "backup_detail_other": "{{count}} backup conservati; l’ultimo è di {{size}}",
+        "replica": "Copia fuori dal server",
+        "replica_detail": "Seconda copia dei backup",
+        "replica_ok": "Aggiornata",
+        "replica_failing": "Con errori",
+        "replica_starting": "In avvio",
+        "replica_missing": "Non configurata",
+        "replica_unknown": "Nessun dato",
+        "disk": "Disco dei backup",
+        "database": "Database",
+        "memory": "Memoria",
+        "cpu": "Processore",
+        "cpu_detail": "Uso del sistema su {{count}} processori",
+        "free": "{{size}} liberi",
+        "used_of": "{{percent}} % di {{total}}",
+        "mail": "E-mail",
+        "mail_ok": "Nessun errore",
+        "mail_off": "Non configurata",
+        "mail_failed_one": "{{count}} non consegnata",
+        "mail_failed_other": "{{count}} non consegnate",
+        "mail_pending_one": "{{count}} in attesa",
+        "mail_pending_other": "{{count}} in attesa"
     }
 }

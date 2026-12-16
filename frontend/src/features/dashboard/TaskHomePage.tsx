@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Box, Card, CardActionArea, CardContent, Chip, Grid, Typography } from '@mui/material';
+import { Box, Button, Card, CardActionArea, CardContent, Chip, Grid, Typography } from '@mui/material';
 import type { SvgIconComponent } from '@mui/icons-material';
 import AddBoxIcon from '@mui/icons-material/AddBox';
 import ApprovalIcon from '@mui/icons-material/Approval';
@@ -13,11 +13,14 @@ import Inventory2Icon from '@mui/icons-material/Inventory2';
 import PolicyIcon from '@mui/icons-material/Policy';
 import EditNoteIcon from '@mui/icons-material/EditNote';
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
+import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import TimelineIcon from '@mui/icons-material/Timeline';
 import { Link as RouterLink, Navigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { PageHeader } from '../../components/ui';
 import { useAuth } from '../../context/auth-context';
+import { useWorkspace } from '../../context/workspace-context';
+import { usePermissions } from '../../hooks/usePermissions';
 import type { UserRole } from '../../types/auth';
 import type { ItemAtencion } from '../../types/kardex';
 import { AttentionInbox } from './AttentionInbox';
@@ -65,13 +68,21 @@ export const TaskHomePage = () => {
   const { t } = useTranslation();
   const { user } = useAuth();
   const role = user?.role;
+  const { abrirEntrega } = useWorkspace();
+  const { canOperate, canAdminInventory } = usePermissions();
   const tasks = (role && TASKS_BY_ROLE[role]) || [];
   const [pending, setPending] = useState<ItemAtencion[]>([]);
   // Administran el sistema: su trabajo está en Usuarios y accesos.
   if (role === 'SUPER_ADMIN' || role === 'ADMIN_SEGURIDAD') return <Navigate to="/usuarios" replace/>;
 
   return (<Box>
-      <PageHeader title={t('tasks.title')} subtitle={t('tasks.subtitle')}/>
+      {/* Lo que se registra a diario: el formulario se abre de una vez, sin pasar por su lista. */}
+      <PageHeader title={t('tasks.title')} subtitle={t('tasks.subtitle')} actions={canOperate ? <>
+        <Button variant="contained" startIcon={<AssignmentIndIcon/>} onClick={() => abrirEntrega()}>{t('palette.actions.handover')}</Button>
+        <Button variant="outlined" startIcon={<SwapHorizIcon/>} component={RouterLink} to="/operaciones/movimientos?crear=1">{t('palette.actions.movements')}</Button>
+        <Button variant="outlined" startIcon={<BuildIcon/>} component={RouterLink} to="/mantenimiento?crear=1">{t('palette.actions.maintenance')}</Button>
+        {canAdminInventory && <Button variant="outlined" startIcon={<AddBoxIcon/>} component={RouterLink} to="/activos?nuevo=1">{t('palette.actions.new_asset')}</Button>}
+      </> : undefined}/>
       {role && !WITHOUT_PENDING.includes(role) && <AttentionInbox onLoaded={setPending}/>}
       <Grid container spacing={2}>
         {tasks.map((task) => (<Grid key={task.key} size={{ xs: 12, sm: 6, md: 4 }}>

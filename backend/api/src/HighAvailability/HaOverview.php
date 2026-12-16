@@ -11,7 +11,11 @@ final readonly class HaOverview
     private const array SERVICES = [
         'api_php' => true, 'frontend' => true, 'mercure' => false, 'worker_php' => false,
         'caddy' => false, 'oracle' => false, 'redis' => false, 'minio' => false,
+        'backup_db' => false, 'backup_minio' => false, 'backup_replica' => false, 'ha_agente' => false,
     ];
+
+    /** Only some installations have it: without a container it is not shown as down. */
+    private const string OPTIONAL = 'backup_replica';
 
     public function __construct(private HaStateStore $store)
     {
@@ -29,6 +33,9 @@ final readonly class HaOverview
         $services = [];
         foreach (self::SERVICES as $service => $scaled) {
             $containers = $report?->containersOf($service) ?? [];
+            if (self::OPTIONAL === $service && [] === $containers) {
+                continue;
+            }
             $services[] = [
                 'service' => $service,
                 'scaled' => $scaled,
@@ -36,6 +43,8 @@ final readonly class HaOverview
                 'healthy' => \count(array_filter($containers, [HaAgentReport::class, 'healthy'])),
                 'containers' => array_map(static fn (array $c): array => [
                     'name' => $c['name'], 'state' => $c['state'], 'detail' => $c['detail'], 'healthy' => HaAgentReport::healthy($c),
+                    'starting' => str_contains($c['detail'], '(health: starting)'),
+                    'usage' => $report->usage[$c['name']] ?? null,
                 ], $containers),
             ];
         }
@@ -45,6 +54,10 @@ final readonly class HaOverview
             'host' => [
                 'cpus' => $report?->cpus,
                 'memory_bytes' => $report?->memoryBytes,
+                // What the system itself takes, over the whole server; null until the agent has measured.
+                'cpu_used_percent' => null === $report || [] === $report->usage || 0 === $report->cpus ? null
+                    : round(array_sum(array_column($report->usage, 'cpu_percent')) / $report->cpus, 1),
+                'memory_used_bytes' => null === $report || [] === $report->usage ? null : array_sum(array_column($report->usage, 'memory_bytes')),
                 'max_copies' => ChangeHaPlan::maxCopiesFor($report->memoryBytes ?? 0),
                 'engine' => null === $report || '' === $report->engine ? null : $report->engine,
                 // null while the agent has not said which engine runs the system.

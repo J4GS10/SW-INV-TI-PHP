@@ -6,6 +6,7 @@ namespace App\Organizacion\Infrastructure;
 
 use App\Dominio\Reloj;
 use App\Dominio\Roles;
+use App\Organizacion\TestAccountsRetirement;
 use App\Organizacion\Entidades;
 use Doctrine\DBAL\Connection;
 
@@ -134,6 +135,28 @@ final readonly class CuentasStore
     public function superAdministradoresActivos(): int
     {
         return (int) $this->conexion->fetchOne('SELECT COUNT(*) FROM "INV_USUARIO" WHERE "USU_Rol" = :r AND "USU_Estado" = 1', ['r' => Roles::SUPER_ADMIN]);
+    }
+
+    /** @return list<array{id: string, username: string}> the active accounts that `app:test-accounts` created */
+    public function activeTestAccounts(): array
+    {
+        return array_map(static fn (array $row): array => ['id' => (string) $row['USU_Usuario'], 'username' => (string) $row['USU_Username']],
+            $this->conexion->fetchAllAssociative('SELECT u."USU_Usuario", u."USU_Username" FROM "INV_USUARIO" u JOIN "INV_PERSONA" p ON p."PER_Persona" = u."PER_Persona" '
+                .'WHERE u."USU_Estado" = 1 AND LOWER(p."PER_Email_Corporativo") = LOWER(u."USU_Username") || :domain ORDER BY u."USU_Username"',
+                ['domain' => '@'.TestAccountsRetirement::EMAIL_DOMAIN]));
+    }
+
+    /**
+     * Active, unlocked accounts of a role that no longer use a temporary password.
+     *
+     * @param list<string> $except
+     */
+    public function activeWithOwnPassword(string $role, array $except): int
+    {
+        $ids = $this->conexion->fetchFirstColumn('SELECT "USU_Usuario" FROM "INV_USUARIO" WHERE "USU_Rol" = :role AND "USU_Estado" = 1 '
+            .'AND "USU_Debe_Cambiar_Password" = 0 AND "USU_Bloqueo_Admin_Motivo" IS NULL', ['role' => $role]);
+
+        return \count(array_diff(array_map(strval(...), $ids), $except));
     }
 
     public function exigirCambioDeContrasena(string $usuario): void

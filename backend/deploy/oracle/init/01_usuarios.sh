@@ -21,9 +21,26 @@ for v in ORACLE_OWNER_PASSWORD ORACLE_APP_PASSWORD; do
   fi
 done
 
+# Al abrir una base nueva, Oracle lanza sus tareas automáticas (purga de AWR, limpieza del diccionario). Si una
+# coincide con el «create directory» de abajo, las tres sesiones se esperan entre sí para siempre («cursor: pin S
+# wait on X») y la instalación no termina. En modo restringido Oracle no las lanza; se quita al final, y un
+# reinicio también lo quita.
 if ! sqlplus -s / as sysdba <<SQL
 whenever sqlerror exit failure
+alter system enable restricted session;
 alter session set container = XEPDB1;
+alter system enable restricted session;
+-- Las que ya habían arrancado terminan solas en segundos.
+declare
+  pendientes number;
+begin
+  for i in 1 .. 60 loop
+    select count(*) into pendientes from dba_scheduler_running_jobs;
+    exit when pendientes = 0;
+    dbms_session.sleep(1);
+  end loop;
+end;
+/
 
 -- Cuentas de servicio: sin caducidad de contraseña (la rotación es manual) y
 -- con bloqueo temporal ante intentos fallidos.
@@ -49,6 +66,10 @@ grant create session to ${ORACLE_APP_USER};
 
 create or replace directory RESPALDO as '/opt/oracle/respaldos';
 grant read, write on directory RESPALDO to ${ORACLE_SCHEMA_OWNER};
+
+alter system disable restricted session;
+alter session set container = CDB\$ROOT;
+alter system disable restricted session;
 exit
 SQL
 then

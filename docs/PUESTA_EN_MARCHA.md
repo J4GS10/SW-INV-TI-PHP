@@ -120,6 +120,15 @@ La CA vive en el volumen `inventario_caddy_data`. Si se borra, Caddy crea una ra
 
 Desde ahí, todo equipo nuevo entra por *Ingresos a bodega*.
 
+### Habilitar los accesos
+
+Cuando todo lo anterior esté hecho y [verificado](#9-verificar):
+
+1. Compruebe que `sa` ya tiene su propia contraseña y MFA, y que hay dos ADMIN_TI de personas distintas.
+2. Si se usaron las cuentas de prueba, retírelas todas: `bash herramientas/desplegar.sh retirar-pruebas "<quién lo ejecuta>"`. Comparten contraseña y una es SUPER_ADMIN.
+3. Entre como `sa` a *Estado del sistema*: respaldo reciente, copia fuera del servidor, disco y correo sin avisos.
+4. Entregue a cada persona su usuario y su contraseña temporal por un medio distinto al de la dirección del sistema. El sistema obliga a cambiarla al entrar.
+
 ## 8. Integraciones (cuando corresponda)
 
 | Integración | Dónde | Notas |

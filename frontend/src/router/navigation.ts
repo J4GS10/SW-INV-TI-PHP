@@ -30,6 +30,7 @@ import PlaylistAddCheckIcon from '@mui/icons-material/PlaylistAddCheck';
 import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive';
 import LanIcon from '@mui/icons-material/Lan';
 import RuleIcon from '@mui/icons-material/Rule';
+import MonitorHeartIcon from '@mui/icons-material/MonitorHeart';
 import PhoneIcon from '@mui/icons-material/Phone';
 import type { SvgIconComponent } from '@mui/icons-material';
 import { UserRole } from '../types/auth';
@@ -97,6 +98,7 @@ export const NAVIGATION_ITEMS: NavItem[] = [
   { hiddenInMenu: true, title: 'menu.types', path: '/config/tipos', icon: CategoryIcon, allowedRoles: INVENTORY_ADMIN_ROLES, group: 'SETTINGS' },
   { hiddenInMenu: true, title: 'menu.locations', path: '/config/ubicaciones', icon: PlaceIcon, allowedRoles: INVENTORY_ADMIN_ROLES, group: 'SETTINGS' },
   { title: 'menu.directory', path: '/config/directorio', icon: ContactMailIcon, allowedRoles: DIRECTORY_ROLES, group: 'SETTINGS' },
+  { title: 'menu.system_status', path: '/config/estado', icon: MonitorHeartIcon, allowedRoles: ['SUPER_ADMIN'], group: 'SETTINGS' },
   { title: 'menu.config', path: '/config', icon: SettingsIcon, allowedRoles: ['SUPER_ADMIN'], group: 'SETTINGS' },
 ];
 

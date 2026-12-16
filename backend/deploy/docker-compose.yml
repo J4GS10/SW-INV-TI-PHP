@@ -429,12 +429,16 @@ services:
     image: ${IMAGEN_PHP:-inventario-php:latest}
     restart: unless-stopped
     command: ["php", "bin/console", "messenger:consume", "scheduler_tareas", "--no-interaction", "--memory-limit=256M"]
-    environment: *entorno_php
+    environment:
+      <<: *entorno_php
+      HA_STATE_DIR: /app/var/ha
     depends_on:
       api_php: { condition: service_healthy }
     <<: *endurecido
     volumes:
       - ${BACKUP_DIR}/oracle:/backups/oracle:ro
+      # Deja ahí la última medición (respaldos, disco, base) para «Estado del sistema».
+      - ha_estado:/app/var/ha
     # internal: Oracle y Redis. salida: SMTP/Graph y Active Directory.
     networks: [internal, salida]
     cap_drop: [ALL]

@@ -268,7 +268,9 @@
         "DISK_LOW": "The backup disk is running out of space.",
         "EMAIL_QUEUE_STUCK": "There are emails the system could not send.",
         "COUNT_CLOSE_STUCK": "An inventory count has been closing for too long.",
-        "IT_ADMIN_SINGLE": "Fewer than two IT administrators are active: nobody can approve what the other requests."
+        "TEST_ACCOUNTS_ACTIVE": "The test accounts are still active and share one password: deactivate them before real use.",
+        "IT_ADMIN_SINGLE": "Fewer than two IT administrators are active: nobody can approve what the other requests.",
+        "DATABASE_NEAR_LIMIT": "The database is close to the 12 GB limit of Oracle XE."
     },
     "menu": {
         "my_tasks": "My tasks",
@@ -306,7 +308,8 @@
         "alert_thresholds": "Alerts and thresholds",
         "network": "Network",
         "extensions": "Extensions",
-        "data_quality": "Data quality"
+        "data_quality": "Data quality",
+        "system_status": "System status"
     },
     "goods_receipt": {
         "common_data": "Shared data",
@@ -568,6 +571,7 @@
             "2FA_RECOVERY_REGENERATED": "Recovery codes regenerated",
             "2FA_RESET_BY_ADMIN": "Two-step verification reset by an administrator",
             "EMERGENCY_ACCESS_RESET": "Emergency access from the server",
+            "TEST_ACCOUNTS_RETIRED": "Test accounts deactivated",
             "PASSWORD_RESET_BY_ADMIN": "Password reset by an administrator",
             "ACCOUNT_LOCKED": "Account locked after failed attempts",
             "ACCOUNT_UNLOCKED_BY_ADMIN": "Account unlocked by an administrator",
@@ -1537,6 +1541,7 @@
             "status_success": "Good",
             "status_warning": "Incomplete",
             "status_error": "Down",
+            "status_unknown": "No data",
             "single_note": "The database, file storage and cache have a single copy on this server: they restart on their own if they fail and are backed up daily.",
             "confirm_title": "Switch to {{count}} copies?",
             "confirm_text": "The change does not interrupt connected users. Enter your password to confirm it.",
@@ -1549,7 +1554,11 @@
                 "caddy": "Secure entry (HTTPS)",
                 "oracle": "Database",
                 "redis": "Cache",
-                "minio": "Attachments"
+                "minio": "Attachments",
+                "backup_db": "Database backup",
+                "backup_minio": "Attachment backup",
+                "backup_replica": "Backup replica",
+                "ha_agente": "Server agent"
             }
         }
     },
@@ -5233,5 +5242,38 @@
         "price_of": "Agreed price of {{code}}",
         "price_amount": "Agreed amount for {{code}}",
         "price_not_needed": "{{code}} already belongs to that country: no price is needed."
+    },
+    "system_status": {
+        "subtitle": "Services, backups and server resources in one place.",
+        "version": "Version {{version}}",
+        "error": "The status could not be read. It will be tried again in a few seconds.",
+        "open": "View status",
+        "measured": "Backups, disk and database: measured {{when}}. They are measured every 5 minutes.",
+        "not_measured": "Backups, disk and database: the first measurement arrives 5 minutes after start-up.",
+        "none": "None",
+        "backup": "Last backup",
+        "backup_detail_one": "{{count}} backup kept; the last one is {{size}}",
+        "backup_detail_other": "{{count}} backups kept; the last one is {{size}}",
+        "replica": "Copy outside the server",
+        "replica_detail": "Second copy of the backups",
+        "replica_ok": "Up to date",
+        "replica_failing": "Failing",
+        "replica_starting": "Starting",
+        "replica_missing": "Not set up",
+        "replica_unknown": "No data",
+        "disk": "Backup disk",
+        "database": "Database",
+        "memory": "Memory",
+        "cpu": "Processor",
+        "cpu_detail": "System use over {{count}} processors",
+        "free": "{{size}} free",
+        "used_of": "{{percent}}% of {{total}}",
+        "mail": "E-mail",
+        "mail_ok": "No failures",
+        "mail_off": "Not set up",
+        "mail_failed_one": "{{count}} not delivered",
+        "mail_failed_other": "{{count}} not delivered",
+        "mail_pending_one": "{{count}} waiting",
+        "mail_pending_other": "{{count}} waiting"
     }
 }

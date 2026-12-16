@@ -15,7 +15,7 @@ import type { Activo } from '../../types/inventory';
 import { formatDate } from '../../utils/dates';
 import { approvalSummaryLabel } from '../../utils/catalogLabels';
 import { useAuth } from '../../context/auth-context';
-import { DESTINO, pendientesDeRol, porAtender } from './atencion';
+import { pendientesDeRol, porAtender, rutaDeCaso, rutaDeLista } from './atencion';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
 import { useLatestRequest } from '../../hooks/useLatestRequest';
 import { LIVE } from '../../hooks/liveResources';
@@ -88,13 +88,9 @@ export const AttentionInbox = ({ onLoaded }: { onLoaded?: (items: ItemAtencion[]
   };
 
   const alPulsar = (clave: string, f: Fila) => {
-    if (DESTINO[clave]?.activos) {
-      void abrirActivo(String(f.id));
-    } else if (clave === 'INGRESO_POR_CONFIRMAR') {
-      navigate(`/ingresos/${f.id}`);
-    } else {
-      navigate(DESTINO[clave]?.ruta ?? '/');
-    }
+    const ruta = rutaDeCaso(clave, f, user?.role);
+    if (ruta === null) void abrirActivo(String(f.id));
+    else navigate(ruta);
   };
 
   return (
@@ -116,7 +112,7 @@ export const AttentionInbox = ({ onLoaded }: { onLoaded?: (items: ItemAtencion[]
               {items.map((it) => (
                 <Box key={it.clave}>
                   {/* The whole row opens the list (one large target, as in the task cards); only urgent items carry a tag. */}
-                  <ButtonBase onClick={() => navigate(DESTINO[it.clave]?.ruta ?? '/')}
+                  <ButtonBase onClick={() => navigate(rutaDeLista(it.clave, user?.role))}
                     sx={{ width: '100%', justifyContent: 'flex-start', textAlign: 'left', gap: 1, p: 0.75, mx: -0.75, borderRadius: 1, '&:hover': { bgcolor: 'action.hover' } }}>
                     <Box sx={{ flex: 1, minWidth: 0 }}>
                       <Stack direction="row" spacing={1} alignItems="center" useFlexGap flexWrap="wrap">

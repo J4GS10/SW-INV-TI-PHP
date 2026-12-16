@@ -11,6 +11,7 @@
 #   bash herramientas/desplegar.sh preparar         # paquete: carga las imágenes de la versión sin desplegar
 #   bash herramientas/desplegar.sh revertir         # vuelve a las imágenes de la última versión sana (desde el código)
 #   bash herramientas/desplegar.sh emergencia <usuario> --confirmar=<usuario> --motivo="…" --operador="…"   # acceso de emergencia (auditado)
+#   bash herramientas/desplegar.sh retirar-pruebas "<quién>"   # antes del uso real: desactiva las cuentas de prueba (auditado)
 #
 # Secretos: deploy/.env (stack; ver README) y deploy/.env.php (APP_SECRET), no versionados.
 # Red con inspección TLS: CA_CORPORATIVA=<pem> se pasa al build como secreto (no queda en la imagen).
@@ -379,6 +380,12 @@ case "${1:-subir}" in
     "${stack[@]}" exec -T -e "OPERADOR_SO=${SUDO_USER:-${USER:-${USERNAME:-desconocido}}}@$(hostname)" api_php \
       php bin/console app:acceso-emergencia "$@"
     ;;
+  retirar-pruebas)
+    # Último paso antes de dar los accesos: las cuentas de prueba comparten clave y una es SUPER_ADMIN.
+    [ -n "${2:-}" ] || { echo "Uso: $0 retirar-pruebas \"<quién lo ejecuta>\"" >&2; exit 2; }
+    "${stack[@]}" exec -T -e "OPERADOR_SO=${SUDO_USER:-${USER:-${USERNAME:-desconocido}}}@$(hostname)" api_php \
+      php bin/console app:test-accounts:retire --operador="$2"
+    ;;
   revertir)
     # Vuelve a las imágenes «anterior» (la última versión que estuvo sana). No toca la base: si el migrador
     # ya la cambió, restaure además el respaldo previo (lo indica al terminar).
@@ -403,7 +410,7 @@ case "${1:-subir}" in
     echo "Imágenes listas. Se aplican con: bash herramientas/desplegar.sh"
     ;;
   *)
-    echo "Uso: $0 [subir|revertir|emergencia|preparar|esquema|estado|respaldar|restaurar <archivo>|recargar]" >&2
+    echo "Uso: $0 [subir|revertir|emergencia|retirar-pruebas|preparar|esquema|estado|respaldar|restaurar <archivo>|recargar]" >&2
     exit 2
     ;;
 esac

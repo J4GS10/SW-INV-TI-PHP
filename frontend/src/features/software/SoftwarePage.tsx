@@ -16,6 +16,7 @@ import { LicenseHistoryDialog } from './LicenseHistoryDialog';
 import { ExportMenuButton } from '../../components/ExportMenuButton';
 import { downloadCsv } from '../../api/downloadCsv';
 import { formatMoney } from '../../utils/currency';
+import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { emptyStateProps } from '../../utils/emptyState';
 import { useCatalogLabel, useCatalogo } from '../../hooks/useCatalogo';
@@ -269,7 +270,9 @@ export const SoftwarePage = () => {
     const { canAdminInventory, canExportFinance: canExport } = usePermissions();
     const [historial, setHistorial] = useState<{ lic: Licencia; titulo: string } | null>(null);
     const confirm = useConfirm();
-    const [search, setSearch] = useState('');
+    const [params, setParams] = useSearchParams();
+    const search = params.get('q') ?? '';
+    const setSearch = useCallback((v: string) => setParams(v ? { q: v } : {}, { replace: true }), [setParams]);
     const { enqueueSnackbar } = useSnackbar();
     const [softwareList, setSoftwareList] = useState<Software[]>([]);
     const [openSoftDialog, setOpenSoftDialog] = useState(false);

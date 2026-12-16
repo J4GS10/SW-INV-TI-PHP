@@ -9,6 +9,7 @@
 #   /ha/estado    lo escribe el agente cada pocos segundos (lo lee la pantalla):
 #                   latido<TAB><epoch>
 #                   equipo<TAB><cpus><TAB><memoria en bytes><TAB><motor (docker info: OperatingSystem)>
+#                   uso<TAB><contenedor><TAB><cpu %><TAB><memoria en uso><TAB><tope>   (uno por contenedor, cada 15 s)
 #                   <servicio><TAB><contenedor><TAB><estado><TAB><detalle>   (uno por contenedor)
 #
 # Solo acepta un pedido con esa forma exacta y lo aplica con un único comando fijo
@@ -58,12 +59,27 @@ aplicar() { # aplicar <copias> <pedido>
   echo "[ha_agente] pedido $2: $1 copias -> $resultado"
 }
 
+# Consumo de cada contenedor. Medir tarda un par de segundos: se hace cada 15, con un tope para que el latido no se
+# atrase si Docker no contesta.
+uso=""
+ultima_medicion=0
+medir() {
+  ahora="$(date +%s)"
+  [ $((ahora - ultima_medicion)) -ge 15 ] || return 0
+  ultima_medicion="$ahora"
+  ids="$(docker ps -q --filter "label=com.docker.compose.project=$PROYECTO" 2>/dev/null | tr -d '\r')"
+  [ -n "$ids" ] || { uso=""; return 0; }
+  # Sin comillas: una palabra por contenedor (son identificadores de Docker).
+  # shellcheck disable=SC2086
+  uso="$(timeout 10 docker stats --no-stream --format 'uso	{{.Name}}	{{.CPUPerc}}	{{.MemUsage}}' $ids 2>/dev/null | tr -d '\r' | sed 's| / |	|')"
+}
+
 estado() {
   # El motor dice si Docker conserva la IP de origen: Docker Desktop la cambia por la de su puerta de enlace.
   equipo="$(docker info --format '{{.NCPU}}	{{.MemTotal}}	{{.OperatingSystem}}' 2>/dev/null | tr -d '\r' || printf '0\t0\t')"
   contenedores="$(docker ps -a --filter "label=com.docker.compose.project=$PROYECTO" \
     --format '{{.Label "com.docker.compose.service"}}	{{.Names}}	{{.State}}	{{.Status}}' 2>/dev/null | tr -d '\r')"
-  escribir estado "$(printf 'latido\t%s\nequipo\t%s\n%s' "$(date +%s)" "$equipo" "$contenedores")"
+  escribir estado "$(printf 'latido\t%s\nequipo\t%s\n%s\n%s' "$(date +%s)" "$equipo" "$contenedores" "$uso")"
 }
 
 # Vigilancia: si corren menos copias de las elegidas (alguien detuvo una, o Docker no la reinició),
@@ -119,6 +135,7 @@ while :; do
     echo "[ha_agente] pedido con forma inválida: ignorado" >&2
   fi
   reiniciar_enfermos
+  medir
   estado
   sleep "$INTERVALO"
 done

@@ -107,6 +107,13 @@ export const MovementsPage = () => {
         loadData();
     }, [loadData]);
     useAccionPagina('nuevo', canOperate ? () => setIsDialogOpen(true) : null);
+    // «?crear=1» abre el registro de un movimiento (acciones rápidas).
+    useEffect(() => {
+        if (params.get('crear') && canOperate) {
+            setIsDialogOpen(true);
+            setParam('crear', '');
+        }
+    }, [params, canOperate, setParam]);
     // «?entrega=1» abre la entrega de puesto (enlace desde otras pantallas).
     useEffect(() => {
         if (params.get('entrega') && canOperate) {

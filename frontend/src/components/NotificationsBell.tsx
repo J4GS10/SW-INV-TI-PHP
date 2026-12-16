@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 
 import { inventarioService } from '../api/inventarioService';
 import { useAuth } from '../context/auth-context';
-import { DESTINO, pendientesDeRol, porAtender } from '../features/dashboard/atencion';
+import { rutaDeLista, pendientesDeRol, porAtender } from '../features/dashboard/atencion';
 import { alertService, type Inbox } from '../features/alerts/alertService';
 import { alertLink, alertTitle } from '../features/alerts/alertText';
 import { AlertPreferencesDialog } from '../features/alerts/AlertPreferencesDialog';
@@ -148,7 +148,7 @@ export const NotificationsBell = ({ showPending = true }: { showPending?: boolea
               ) : (
                 <List dense disablePadding>
                   {items.map((i) => (
-                    <ListItemButton key={i.clave} onClick={() => { setAnchor(null); navigate(DESTINO[i.clave]?.ruta ?? '/'); }}>
+                    <ListItemButton key={i.clave} onClick={() => { setAnchor(null); navigate(rutaDeLista(i.clave, user?.role)); }}>
                       <ListItemText primary={t(`attention.items.${i.clave}.title`, { count: i.total })}
                         secondary={i.severidad === 'alta' ? t('attention.severity.alta') : undefined} primaryTypographyProps={{ sx: { whiteSpace: 'normal' } }} />
                     </ListItemButton>

@@ -6,8 +6,15 @@ namespace App\Tests\Integracion;
 
 use App\Correo\CorreoEnCola;
 use App\Correo\Notificador;
+use App\Db\Transaccion;
+use App\Dominio\ErrorDominio;
 use App\Operations\HealthChecks;
 use App\Operations\OperationalAlerts;
+use App\Operations\Infrastructure\FileResourceReadingStore;
+use App\Operations\ResourceReading;
+use App\Operations\SystemResources;
+use App\Organizacion\TestAccountsRetirement;
+use App\Tareas\RevisionOperativa;
 use App\Repositorio\GobiernoRepositorio;
 use App\Tests\Soporte\DatosPrueba as D;
 use App\Tests\Soporte\PruebaApi;
@@ -42,7 +49,7 @@ final class OperationalAlertsTest extends PruebaApi
 
         $data = new \App\Repositorio\OperationsOracle(D::conexion());
 
-        return new OperationalAlerts($data, new HealthChecks($data, $this->backups, $replica), self::servicio(Notificador::class), self::servicio(GobiernoRepositorio::class));
+        return new OperationalAlerts($data, new HealthChecks($data, new SystemResources($data, $this->backups, $replica)), self::servicio(Notificador::class), self::servicio(GobiernoRepositorio::class), self::servicio(Transaccion::class));
     }
 
     private function backupAged(int $hours): void
@@ -116,6 +123,48 @@ final class OperationalAlertsTest extends PruebaApi
         self::assertSame([OperationalAlerts::BACKUP_NO_REPLICA], array_column($alerts->open(), 'code'));
     }
 
+    public function testTestAccountsAreReportedAndRetiredOnlyIfSomeoneElseAdministersTheSystem(): void
+    {
+        $this->backupAged(0);
+        $c = D::conexion();
+        $shared = D::crearUsuario(['rol' => 'SUPER_ADMIN']);
+        $c->executeStatement('UPDATE "INV_PERSONA" SET "PER_Email_Corporativo" = :e WHERE "PER_Persona" = :p', ['e' => $shared['username'].'@pruebas.local', 'p' => $shared['persona']]);
+        $token = $this->tokenDe($shared);
+        $active = static fn (): int => D::contar('SELECT "USU_Estado" FROM "INV_USUARIO" WHERE "USU_Usuario" = :id', ['id' => $shared['id']]);
+        $alerts = $this->alerts();
+        $alerts->evaluate();
+        self::assertSame([OperationalAlerts::TEST_ACCOUNTS_ACTIVE], array_column($alerts->open(), 'code'));
+
+        $retirement = self::servicio(TestAccountsRetirement::class);
+        $others = $c->fetchFirstColumn('SELECT "USU_Usuario" FROM "INV_USUARIO" WHERE "USU_Rol" = \'SUPER_ADMIN\' AND "USU_Estado" = 1 AND "USU_Debe_Cambiar_Password" = 0 AND "USU_Usuario" <> :id', ['id' => $shared['id']]);
+        try {
+            foreach ($others as $id) {
+                $c->executeStatement('UPDATE "INV_USUARIO" SET "USU_Debe_Cambiar_Password" = 1 WHERE "USU_Usuario" = :id', ['id' => $id]);
+            }
+            $refusal = null;
+            try {
+                $retirement->retire('Responsable');
+            } catch (ErrorDominio $e) {
+                $refusal = $e->detalle;
+            }
+            self::assertSame('NO_OTHER_SUPER_ADMIN', $refusal);
+            self::assertSame(1, $active(), 'A root account with its temporary password does not count, and nothing changed.');
+        } finally {
+            foreach ($others as $id) {
+                $c->executeStatement('UPDATE "INV_USUARIO" SET "USU_Debe_Cambiar_Password" = 0 WHERE "USU_Usuario" = :id', ['id' => $id]);
+            }
+        }
+
+        D::crearUsuario(['rol' => 'SUPER_ADMIN']);
+        $audited = $this->audit('TEST_ACCOUNTS_RETIRED');
+        self::assertSame([$shared['username']], $retirement->retire('Responsable')['retired'], 'Only the test accounts: the others keep working.');
+        self::assertSame([0, 1], [$active(), $this->audit('TEST_ACCOUNTS_RETIRED') - $audited]);
+        [$status, $body] = $this->pedir('GET', '/api/v1/me', token: $token);
+        self::assertSame([403, 'INACTIVE_USER'], [$status, $body['detail']], 'Its open session stops working at once.');
+        self::assertSame([], $retirement->retire('Responsable')['retired']);
+        self::assertSame(1, $alerts->evaluate()['resolved']);
+    }
+
     public function testAFailedEmailIsAProblem(): void
     {
         $this->backupAged(0);
@@ -124,6 +173,30 @@ final class OperationalAlertsTest extends PruebaApi
             ."VALUES (LOWER(RAWTOHEX(SYS_GUID())), 'x', 'x', 'x', '[]', 0, 0, :failed, 7, SYSTIMESTAMP)", ['failed' => CorreoEnCola::FALLIDO]);
         $alerts->evaluate();
         self::assertContains(OperationalAlerts::EMAIL_QUEUE_STUCK, array_column($alerts->open(), 'code'));
+    }
+
+    public function testTheReviewLeavesTheReadingThatOnlyTheSystemAdministratorSees(): void
+    {
+        $this->backupAged(1);
+        $data = new \App\Repositorio\OperationsOracle(D::conexion());
+        $file = \dirname(__DIR__, 2).'/var/ha/recursos.json';
+        try {
+            (new RevisionOperativa($this->alerts(), new SystemResources($data, $this->backups, '1'), new FileResourceReadingStore(null, \dirname($file))))->ejecutar();
+
+            [$status, $view] = $this->pedir('GET', '/api/v1/gov/system-status', token: $this->tokenDe(D::crearUsuario(['rol' => 'SUPER_ADMIN'])));
+            self::assertSame(200, $status);
+            self::assertSame([true, 1, true], [$view['reading']['backups_here'], $view['reading']['backups'], $view['reading']['replica_configured']]);
+            self::assertEqualsWithDelta(time() - 3600, $view['reading']['last_backup_at'], 60);
+            self::assertGreaterThan(1_000_000, $view['reading']['database_bytes'], 'The size comes from Oracle, through the package the application may run.');
+            self::assertLessThan(ResourceReading::DATABASE_LIMIT_BYTES, $view['reading']['database_bytes']);
+            self::assertStringNotContainsString($this->backups, (string) json_encode($view), 'No server paths.');
+
+            foreach (['ADMIN_TI', 'ADMIN_SEGURIDAD', 'AUDITOR'] as $role) {
+                self::assertSame(403, $this->pedir('GET', '/api/v1/gov/system-status', token: $this->tokenDe(D::crearUsuario(['rol' => $role, 'global' => true])))[0], $role);
+            }
+        } finally {
+            @unlink($file);
+        }
     }
 
     public function testOnlyWhoKeepsTheSystemRunningSeesThem(): void

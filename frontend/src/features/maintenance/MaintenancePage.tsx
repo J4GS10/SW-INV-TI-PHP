@@ -25,6 +25,7 @@ import { useServerPaging } from '../../hooks/useServerPaging';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { CollapsibleToolbar } from '../../components/CollapsibleToolbar';
 import { SearchInput } from '../../components/SearchInput';
+import { rowLink } from '../../components/ui/rowLink';
 import { useLatestRequest } from '../../hooks/useLatestRequest';
 export const MaintenancePage = () => {
     const { t, i18n } = useTranslation();
@@ -34,15 +35,28 @@ export const MaintenancePage = () => {
     const [tickets, setTickets] = useState<Mantenimiento[]>([]);
     const [total, setTotal] = useState(0);
     const [loading, setLoading] = useState(true);
-    const [texto, setTexto] = useState('');
-    const [estado, setEstado] = useState<'' | 'abierto' | 'cerrado'>('');
+    // Los filtros viven en la dirección: un pendiente, un enlace o «atrás» llegan a la misma lista.
+    const [searchParams, setSearchParams] = useSearchParams();
+    const setParam = useCallback((clave: string, valor: string) => setSearchParams((prev) => {
+        const next = new URLSearchParams(prev);
+        if (valor) next.set(clave, valor); else next.delete(clave);
+        return next;
+    }, { replace: true }), [setSearchParams]);
+    const texto = searchParams.get('q') ?? '';
+    const setTexto = useCallback((v: string) => setParam('q', v), [setParam]);
+    const estado = (['abierto', 'cerrado'].find((e) => e === searchParams.get('estado')) ?? '') as '' | 'abierto' | 'cerrado';
     const busqueda = useDebouncedValue(texto.trim());
     const { pedido, tabla } = useServerPaging(`${busqueda}|${estado}`);
-    const [searchParams, setSearchParams] = useSearchParams();
     // ?nuevo=<activo>: llega desde la ficha del activo o una devolución con daño.
     const activoNuevo = searchParams.get('nuevo');
-    const [createOpen, setCreateOpen] = useState(!!activoNuevo);
-    const [detailOpen, setDetailOpen] = useState(false);
+    // ?crear=1: abre el formulario vacío (acciones rápidas).
+    const createOpen = !!activoNuevo || !!searchParams.get('crear');
+    const setCreateOpen = useCallback((abrir: boolean) => setSearchParams((prev) => {
+        const next = new URLSearchParams(prev);
+        if (abrir) next.set('crear', '1'); else { next.delete('crear'); next.delete('nuevo'); }
+        return next;
+    }, { replace: true }), [setSearchParams]);
+    const ver = searchParams.get('ver');
     const [selected, setSelected] = useState<Mantenimiento | null>(null);
     const latestLoadData = useLatestRequest();
     const loadData = useCallback(() => {
@@ -55,7 +69,16 @@ export const MaintenancePage = () => {
     }, [latestLoadData, pedido, busqueda, estado, enqueueSnackbar, t]);
     useLiveRefresh(loadData, { resources: [...LIVE.equipos, ...LIVE.catalogos] });
     useEffect(() => { void Promise.resolve().then(loadData); }, [loadData]);
-    const handleView = (row: Mantenimiento) => { setSelected(row); setDetailOpen(true); };
+    // ?ver=<ticket>: llega desde un pendiente, directo al caso.
+    useEffect(() => {
+        if (!ver) return undefined;
+        let vivo = true;
+        maintenanceService.getById(ver)
+            .then((ticket) => { if (vivo) setSelected(ticket); })
+            .catch((err: unknown) => { if (vivo) enqueueSnackbar(getApiErrorMessage(err, t('common.error_loading')), { variant: 'error' }); })
+            .finally(() => { if (vivo) setParam('ver', ''); });
+        return () => { vivo = false; };
+    }, [ver, setParam, enqueueSnackbar, t]);
     const handleDelete = async (row: Mantenimiento) => {
         if (!row.MAN_Fecha_Cierre) {
             enqueueSnackbar(t('maintenance.cant_delete_open'), {
@@ -81,14 +104,14 @@ export const MaintenancePage = () => {
         actions={canExport || canOperate ? <>{canExport && <ExportMenuButton onExport={(lang) => downloadCsv('/export/mantenimientos.csv', 'mantenimientos.csv', lang)}/>}{canOperate && <Button variant="contained" startIcon={<AddIcon />} onClick={() => setCreateOpen(true)}>{t('maintenance.new_ticket')}</Button>}</> : undefined}
       />
 
-      <MaintenanceDialog open={createOpen} activoInicialId={activoNuevo} onClose={(refresh) => { setCreateOpen(false); if (activoNuevo) setSearchParams({}); if (refresh)
+      <MaintenanceDialog open={createOpen && canOperate} activoInicialId={activoNuevo} onClose={(refresh) => { setCreateOpen(false); if (refresh)
         loadData(); }}/>
-      <MaintenanceDetailDialog open={detailOpen} ticket={selected} onClose={() => { setDetailOpen(false); setSelected(null); }} onChanged={loadData}/>
+      <MaintenanceDetailDialog open={!!selected} ticket={selected} onClose={() => setSelected(null)} onChanged={loadData}/>
 
       <CollapsibleToolbar storageKey="maintenance-toolbar" search={<SearchInput value={texto} onChange={setTexto}/>}>
         <FormControl size="small" sx={{ minWidth: { xs: '100%', sm: 180 } }}>
           <InputLabel id="man-filtro-estado">{t('operations.table.status')}</InputLabel>
-          <Select labelId="man-filtro-estado" label={t('operations.table.status')} value={estado} onChange={(e) => setEstado(e.target.value as '' | 'abierto' | 'cerrado')}>
+          <Select labelId="man-filtro-estado" label={t('operations.table.status')} value={estado} onChange={(e) => setParam('estado', e.target.value)}>
             <MenuItem value="">{t('common.all')}</MenuItem>
             <MenuItem value="abierto">{t('maintenance.open')}</MenuItem>
             <MenuItem value="cerrado">{t('common.closed')}</MenuItem>
@@ -113,7 +136,7 @@ export const MaintenancePage = () => {
         {...emptyStateProps(t, 'maintenance', { buscando: !!busqueda || !!estado, onCrear: canOperate ? () => setCreateOpen(true) : undefined })}
         renderRow={(row) => {
             const cerrado = !!row.MAN_Fecha_Cierre;
-            return (<TableRow key={row.MAN_Mantenimiento} hover>
+            return (<TableRow key={row.MAN_Mantenimiento} hover sx={{ cursor: 'pointer' }} {...rowLink(() => setSelected(row))}>
                 <TableCell>{formatDate(row.MAN_Fecha_Ingreso, i18n.language)}</TableCell>
                 <TableCell sx={{ fontWeight: 'bold' }}>{row.activo?.ACT_Codigo_Interno ?? '—'}</TableCell>
                 <TableCell>{row.tipo_mantenimiento?.TMA_Nombre ?? '—'}</TableCell>
@@ -124,9 +147,9 @@ export const MaintenancePage = () => {
                 <TableCell>
                   <Chip label={cerrado ? t('common.closed') : t('maintenance.open')} color={cerrado ? 'default' : 'warning'} size="small"/>
                 </TableCell>
-                <TableCell align="right">
+                <TableCell align="right" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
                   <Tooltip title={t('common.view') as string}>
-                    <IconButton aria-label={`${t('common.view')}: ${row.activo?.ACT_Codigo_Interno ?? row.MAN_Descripcion_Falla}`} size="small" onClick={() => handleView(row)}>
+                    <IconButton aria-label={`${t('common.view')}: ${row.activo?.ACT_Codigo_Interno ?? row.MAN_Descripcion_Falla}`} size="small" onClick={() => setSelected(row)}>
                       <VisibilityIcon fontSize="small"/>
                     </IconButton>
                   </Tooltip>

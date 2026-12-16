@@ -6,7 +6,6 @@ namespace App\Operations;
 
 use App\Dominio\Reloj;
 use App\Operations\Ports\SystemState;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Looks at the system's own state and says what is wrong, with no side effects. The thresholds are here;
@@ -17,68 +16,69 @@ final readonly class HealthChecks
     private const float MIN_FREE_DISK_RATIO = 0.10;
     private const int BACKUP_MAX_AGE_HOURS = 3;
     private const string EMAIL_MAX_WAIT = '-30 minutes';
+    /** Time to clean up or to move to a licensed edition before Oracle XE refuses new data. */
+    private const float MAX_DATABASE_RATIO = 0.80;
     /** Nobody approves their own request: fewer than this and requests wait for ever. */
     private const int MIN_IT_ADMINISTRATORS = 2;
 
-    public function __construct(
-        private SystemState $state,
-        #[Autowire('%env(default::BACKUP_ALERT_DIR)%')] private ?string $backupDir = null,
-        #[Autowire('%env(default::BACKUP_REPLICA_CONFIGURED)%')] private ?string $replicaConfigured = null,
-    ) {
+    public function __construct(private SystemState $state, private SystemResources $resources)
+    {
     }
 
     /** @return array<string, array<string, int|string>> problem code => details; a code that is absent is healthy */
     public function run(): array
     {
+        $reading = $this->resources->read();
+
         return array_filter([
-            OperationalAlerts::BACKUP_STALE => $this->staleBackup(),
-            OperationalAlerts::BACKUP_NO_REPLICA => $this->missingReplica(),
-            OperationalAlerts::DISK_LOW => $this->lowDisk(),
+            OperationalAlerts::BACKUP_STALE => self::staleBackup($reading),
+            OperationalAlerts::BACKUP_NO_REPLICA => self::missingReplica($reading),
+            OperationalAlerts::DISK_LOW => self::lowDisk($reading),
+            OperationalAlerts::DATABASE_NEAR_LIMIT => self::databaseNearLimit($reading),
             OperationalAlerts::EMAIL_QUEUE_STUCK => $this->stuckEmail(),
             OperationalAlerts::COUNT_CLOSE_STUCK => $this->stuckCount(),
             OperationalAlerts::IT_ADMIN_SINGLE => $this->tooFewItAdministrators(),
+            OperationalAlerts::TEST_ACCOUNTS_ACTIVE => $this->testAccounts(),
         ], static fn (?array $problem): bool => null !== $problem);
     }
 
     /** @return array<string, int|string>|null */
-    private function staleBackup(): ?array
+    private static function staleBackup(ResourceReading $reading): ?array
     {
-        if (null === $this->backupDir || '' === $this->backupDir) {
+        if (!$reading->backupsHere) {
             return null;
         }
-        $files = glob($this->backupDir.'/inventario_*.dmp') ?: [];
-        if ([] === $files) {
+        if (null === $reading->lastBackupAt) {
             return ['hours' => -1];
         }
-        $newest = max(array_map(static fn (string $file): int => (int) filemtime($file), $files));
-        $hours = (int) floor((time() - $newest) / 3600);
+        $hours = (int) floor(($reading->at - $reading->lastBackupAt) / 3600);
 
         return $hours >= self::BACKUP_MAX_AGE_HOURS ? ['hours' => $hours] : null;
     }
 
     /** @return array<string, int|string>|null */
-    private function missingReplica(): ?array
+    private static function missingReplica(ResourceReading $reading): ?array
     {
-        if (null === $this->backupDir || '' === $this->backupDir || '' !== (string) $this->replicaConfigured) {
-            return null;
-        }
-
-        return ['location' => 'same_machine'];
+        return $reading->backupsHere && !$reading->replicaConfigured ? ['location' => 'same_machine'] : null;
     }
 
     /** @return array<string, int|string>|null */
-    private function lowDisk(): ?array
+    private static function lowDisk(ResourceReading $reading): ?array
     {
-        if (null === $this->backupDir || '' === $this->backupDir || !is_dir($this->backupDir)) {
+        if (null === $reading->diskTotalBytes || null === $reading->diskFreeBytes) {
             return null;
         }
-        $total = @disk_total_space($this->backupDir);
-        $free = @disk_free_space($this->backupDir);
-        if (false === $total || false === $free || $total <= 0.0) {
-            return null;
-        }
+        $ratio = $reading->diskFreeBytes / $reading->diskTotalBytes;
 
-        return $free / $total < self::MIN_FREE_DISK_RATIO ? ['free_percent' => (int) floor(100 * $free / $total)] : null;
+        return $ratio < self::MIN_FREE_DISK_RATIO ? ['free_percent' => (int) floor(100 * $ratio)] : null;
+    }
+
+    /** @return array<string, int|string>|null */
+    private static function databaseNearLimit(ResourceReading $reading): ?array
+    {
+        $ratio = $reading->databaseBytes / ResourceReading::DATABASE_LIMIT_BYTES;
+
+        return $ratio >= self::MAX_DATABASE_RATIO ? ['used_percent' => (int) floor(100 * $ratio)] : null;
     }
 
     /** @return array<string, int|string>|null */
@@ -100,6 +100,14 @@ final readonly class HealthChecks
         $count = $this->state->itAdministratorsAbleToSignIn(Reloj::ahora());
 
         return $count < self::MIN_IT_ADMINISTRATORS ? ['administrators' => $count] : null;
+    }
+
+    /** @return array<string, int|string>|null */
+    private function testAccounts(): ?array
+    {
+        $count = $this->state->activeTestAccounts();
+
+        return $count > 0 ? ['accounts' => $count] : null;
     }
 
     /** @return array<string, int|string>|null */
