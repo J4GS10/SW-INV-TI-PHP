@@ -38,8 +38,9 @@ done
   || { echo "Oracle de pruebas no respondió a tiempo (docker logs $NOMBRE)." >&2; exit 1; }
 
 docker build -q "${ca[@]}" -f "$RAIZ/docker/Dockerfile" --target dev -t inventario-php-dev "$RAIZ" >/dev/null
+# También reinstala cuando cambia composer.lock: si no, se probarían las versiones anteriores.
 docker run --rm --network "$RED" -v "$RAIZ:/repo" -w /repo/api -e APP_ENV=test -e ORACLE_HOST="$NOMBRE" \
   -e ORACLE_APP_USER=INVENTARIO_APP inventario-php-dev sh -c '
-  [ -d vendor ] || composer install --no-interaction --no-progress -q
+  [ vendor/composer/installed.json -nt composer.lock ] || { composer install --no-interaction --no-progress -q && touch vendor/composer/installed.json; }
   php bin/console app:esquema:actualizar --sin-datos --no-ansi' | sed 's/^/  /'
 echo "Oracle de pruebas listo y migrado: $NOMBRE (red $RED)."

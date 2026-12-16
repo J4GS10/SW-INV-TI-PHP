@@ -39,8 +39,9 @@ ca=()
 docker build -q "${ca[@]}" -f "$RAIZ/docker/Dockerfile" --target dev -t inventario-php-dev "$RAIZ" >/dev/null
 # shellcheck source=dobles_pruebas.sh
 source "$AQUI/dobles_pruebas.sh"
+# También reinstala cuando cambia composer.lock: si no, se probarían las versiones anteriores.
 docker run --rm --network "$RED" -v "$RAIZ:/repo" -w /repo/api -e APP_ENV=test inventario-php-dev sh -c \
-  '[ -d vendor ] || composer install --no-interaction --no-progress -q'
+  '[ vendor/composer/installed.json -nt composer.lock ] || { composer install --no-interaction --no-progress -q && touch vendor/composer/installed.json; }'
 # Las pruebas unitarias no arman el contenedor de servicios: un servicio que no se puede inyectar solo
 # aparecería al desplegar (el migrador no arranca). Se valida aquí, en todas las modalidades.
 docker run --rm --network "$RED" -v "$RAIZ:/repo" -w /repo/api -e APP_ENV=test inventario-php-dev \
