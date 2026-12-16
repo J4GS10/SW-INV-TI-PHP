@@ -38,7 +38,8 @@ etiquetas=(--label "org.opencontainers.image.version=$VERSION" --label "org.open
 echo "Versión $VERSION (commit $COMMIT)"
 echo "==> Imagen de la API"
 # --pull: una versión para clientes sale con las imágenes base al día (parches), no con las de la caché.
-docker build -q --pull "${secreto[@]}" "${etiquetas[@]}" -f "$RAIZ/docker/Dockerfile" --target prod \
+# --no-cache-filter prod: los parches de Debian se instalan de nuevo, no los del día en que se guardó la capa.
+docker build -q --pull --no-cache-filter prod "${secreto[@]}" "${etiquetas[@]}" -f "$RAIZ/docker/Dockerfile" --target prod \
   --build-arg "APP_VERSION=$VERSION" \
   -t "inventario-php:$VERSION" "$RAIZ" >/dev/null
 echo "==> Imagen de la interfaz"
@@ -62,8 +63,8 @@ docker run --rm --entrypoint sh "inventario-frontend:$VERSION" -c '
 if [ "${SIN_ESCANEO:-}" != SI ]; then
   echo "==> Vulnerabilidades (Trivy: HIGH y CRITICAL con corrección publicada)"
   for img in inventario-php inventario-frontend; do
-    docker run --rm -v //var/run/docker.sock:/var/run/docker.sock -v inventario-trivy:/root/.cache aquasec/trivy:0.58.1 \
-      image --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$img:$VERSION" \
+    docker run --rm -v //var/run/docker.sock:/var/run/docker.sock -v inventario-trivy:/root/.cache \
+      -v "$RAIZ/docker/trivyignore.yaml:/trivyignore.yaml:ro" aquasec/trivy:0.58.1 image --ignorefile /trivyignore.yaml --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$img:$VERSION" \
       || { echo "La imagen $img:$VERSION tiene vulnerabilidades corregibles: actualice la base o el paquete y use otro número." >&2; exit 1; }
   done
 fi

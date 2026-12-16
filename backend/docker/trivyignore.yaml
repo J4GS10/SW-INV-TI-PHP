@@ -1,0 +1,10 @@
+# Vulnerabilidades aceptadas, cada una con su motivo y su vencimiento: al vencer vuelven a detener la entrega.
+vulnerabilities:
+  - id: CVE-2026-97044
+    paths: [usr/local/bin/frankenphp]
+    expired_at: 2027-01-16
+    statement: golang.org/x/net 0.63.0 dentro de FrankenPHP 1.14.1, la última publicada. Solo lo alcanza Caddy por la red interna.
+  - id: CVE-2026-97047
+    paths: [usr/local/bin/frankenphp]
+    expired_at: 2027-01-16
+    statement: Igual que la anterior; exige un servidor de destino malicioso y FrankenPHP no hace de proxy de terceros.

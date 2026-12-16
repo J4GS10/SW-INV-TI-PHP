@@ -41,6 +41,6 @@ jobs:
       - name: Trivy (altas y críticas con corrección publicada)
         run: |
           for img in inventario-php inventario-frontend; do
-            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy:/root/.cache aquasec/trivy:0.58.1 \
-              image --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$img:revision"
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy:/root/.cache \
+              -v "$PWD/backend/docker/trivyignore.yaml:/trivyignore.yaml:ro" aquasec/trivy:0.58.1 image --ignorefile /trivyignore.yaml --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$img:revision"
           done
