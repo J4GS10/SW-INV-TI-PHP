@@ -402,7 +402,7 @@ services:
   ha_agente:
     # CLI de Docker 29.10.1 con Compose v5.8.0, fijada por digest (Trivy: sin críticas; las altas que
     # quedan son de OpenSSL QUIC y BusyBox de red, y el agente no tiene red).
-    image: docker:29.10.1-cli@sha256:4e60c31615e83523afbb59773b25d055c0da9edcd5f80a4c6a6eebad49de1a25
+    image: docker:29.10.1-cli@sha256:960ff7847fdf81be967b26b92fb38d89a2c887452d9c4e235e82b39737183967
     restart: unless-stopped
     network_mode: none
     command: ["sh", "/deploy/ha/agente.sh"]
