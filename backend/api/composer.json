@@ -7,7 +7,7 @@
         "php": ">=8.4",
         "ext-ctype": "*",
         "ext-iconv": "*",
-        "chillerlan/php-qrcode": "^5",
+        "chillerlan/php-qrcode": "^6",
         "doctrine/dbal": "*",
         "doctrine/doctrine-bundle": "*",
         "doctrine/doctrine-migrations-bundle": "^4.0",
