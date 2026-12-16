@@ -25,7 +25,13 @@ jobs:
       - name: Imagen de desarrollo
         run: |
           # Docker Hub a veces no responde al bajar las imágenes base.
-          reintentar() { "$@" || { sleep 60; "$@"; } || { sleep 180; "$@"; }; }
+          reintentar() {
+            for espera in 60 180 0; do
+              "$@" 2> >(tee /tmp/error >&2) && return 0
+              sleep "$espera"
+            done
+            echo "::error::$(tail -n 4 /tmp/error | tr '\n' ' ' | cut -c1-600)"; return 1
+          }
           reintentar docker build -f docker/Dockerfile --target dev -t inventario-php-dev .
       # APP_ENV=test: los scripts de Composer arrancan la aplicación, que sin claves no inicia;
       # las de prueba están en api/.env.test. La carpeta var se crea aquí para que sea del
