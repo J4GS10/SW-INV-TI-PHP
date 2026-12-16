@@ -71,6 +71,12 @@ final readonly class CapaSeguridad
         return $cambios;
     }
 
+    /** Los permisos y las políticas invalidan disparadores de las migraciones: se compilan ahora y no en el primer uso. */
+    public function compilarPendientes(): void
+    {
+        $this->conexion->executeStatement('BEGIN DBMS_UTILITY.COMPILE_SCHEMA(USER, FALSE); END;');
+    }
+
     /**
      * Diferencias entre lo instalado y lo esperado, sin cambiar nada.
      *

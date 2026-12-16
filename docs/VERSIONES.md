@@ -2,6 +2,12 @@
 
 Cambios de cada versión publicada con `herramientas/publicar_version.sh` ([PUBLICAR_VERSION.md](PUBLICAR_VERSION.md)). Cada entrada dice si cambia la base de datos: si cambia, volver a la versión anterior exige restaurar el respaldo del despliegue.
 
+## 1.1.1
+
+- **Réplica:** una instalación sin copia de los respaldos fuera del servidor decía «Al día» y no avisaba del riesgo. Ahora lo avisa. Quien instaló la 1.1.0 sin réplica debe repetir `instalacion.sh instalar`.
+- El esquema termina sin objetos pendientes de compilar.
+- **Base de datos:** sin cambios.
+
 ## 1.1.0
 
 - Instalación en un solo comando: `instalacion.sh instalar`, con pocas preguntas y respuestas propuestas.

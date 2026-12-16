@@ -84,6 +84,7 @@ final readonly class ActualizarEsquemaComando
             }
         }
 
+        $this->migrador->compilarPendientes();
         $faltas = $this->migrador->verificar();
         if ([] !== $faltas) {
             $salida->writeln('El esquema no quedó completo: '.implode('; ', $faltas));

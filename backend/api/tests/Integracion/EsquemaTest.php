@@ -56,6 +56,16 @@ final class EsquemaTest extends KernelTestCase
         self::assertSame('Migraciones\Version20261029000000', $this->conexion->fetchOne('SELECT version FROM "SYS_MIGRACION_ESQUEMA"'));
     }
 
+    public function testNadaQuedaPendienteDeCompilar(): void
+    {
+        $pendientes = fn (): array => $this->conexion->fetchFirstColumn("SELECT object_name FROM user_objects WHERE status <> 'VALID'");
+        // Cambiar la tabla invalida el disparador que la usa, como los permisos y las políticas al desplegar.
+        $this->conexion->executeStatement('ALTER TABLE CAT_COMPONENT ADD (CMP_PRUEBA NUMBER)');
+        $this->conexion->executeStatement('ALTER TABLE CAT_COMPONENT DROP COLUMN CMP_PRUEBA');
+        self::servicio(MigradorEsquema::class)->compilarPendientes();
+        self::assertSame([], $pendientes());
+    }
+
     public function testUnaPoliticaQuitadaYUnPredicadoAlteradoSeReponen(): void
     {
         $predicado = (string) $this->conexion->fetchOne('SELECT "VPD_Predicado" FROM "INV_VPD_PREDICADO" WHERE "VPD_Tabla" = \'INV_ACTIVO\'');

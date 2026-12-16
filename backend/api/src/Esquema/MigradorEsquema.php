@@ -17,6 +17,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * 3. Permisos del usuario de ejecución de la API (solo DML).
  * 3b. Permisos de la cuenta de consulta, si existe (solo SELECT, sin secretos).
  * 4. Datos mínimos: cuenta raíz, catálogo canónico y huellas de licencias.
+ * 5. Compila lo que los pasos anteriores dejaron pendiente.
  *
  * Todo es idempotente: sobre una base al día no cambia nada.
  */
@@ -60,6 +61,11 @@ final readonly class MigradorEsquema
     public function instalarSeguridad(): array
     {
         return $this->seguridad->instalar();
+    }
+
+    public function compilarPendientes(): void
+    {
+        $this->seguridad->compilarPendientes();
     }
 
     /** @return list<string> */

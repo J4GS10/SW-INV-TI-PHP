@@ -495,7 +495,8 @@ instalar() {
   while :; do
     rep="$(preguntar REPLICA "Carpeta en OTRO disco o en la red para la copia de los respaldos (Enter sin nada: ninguna)" "$rep")"
     if [ -z "$rep" ]; then
-      fijar_env COMPOSE_PROFILES ""
+      # La carpeta también se vacía: con un valor, el sistema creería que hay réplica y no avisaría del riesgo.
+      fijar_env COMPOSE_PROFILES ""; fijar_env BACKUP_REPLICA_DIR ""
       echo "  [!!] Sin réplica: si este disco se daña se pierden también los respaldos. Agréguela luego: REPLICA=<carpeta> bash herramientas/instalacion.sh instalar"
       break
     fi
@@ -658,7 +659,7 @@ recuperar() {
   if [[ ",$(leer_env COMPOSE_PROFILES)," == *",replica,"* ]]; then
     rep="$(nativa "${REPLICA:-$(leer_env BACKUP_REPLICA_DIR)}")"
     if [ -n "$rep" ] && [ -d "$rep" ] && touch "$rep/.prueba" 2>/dev/null; then rm -f "$rep/.prueba"; fijar_env BACKUP_REPLICA_DIR "$rep"
-    else fijar_env COMPOSE_PROFILES ""; echo "  [!!] La carpeta de réplica no está en este servidor: la réplica queda apagada (REPLICA=<carpeta> bash herramientas/instalacion.sh instalar)."
+    else fijar_env COMPOSE_PROFILES ""; fijar_env BACKUP_REPLICA_DIR ""; echo "  [!!] La carpeta de réplica no está en este servidor: la réplica queda apagada (REPLICA=<carpeta> bash herramientas/instalacion.sh instalar)."
     fi
   fi
 
