@@ -2,6 +2,11 @@ import { useEffect, useState } from 'react';
 
 import { scopeService, type SedeAlcance } from '../api/scopeService';
 
+const listeners = new Set<() => void>();
+
+/** Una sede recién creada aparece en todos los selectores abiertos, también en el formulario de abajo. */
+export const announceNewSite = () => listeners.forEach((reload) => reload());
+
 /**
  * Sedes del alcance del usuario (el backend ya filtra: global = todas).
  * `unica` es la sede implícita cuando el usuario tiene exactamente una: los
@@ -14,10 +19,14 @@ export function useSedes(enabled = true) {
   useEffect(() => {
     if (!enabled) return;
     let alive = true;
-    scopeService.getSedes()
-      .then((data) => { if (alive) setSedes(data); })
-      .catch(() => { if (alive) setSedes([]); });
-    return () => { alive = false; };
+    const load = () => {
+      scopeService.getSedes()
+        .then((data) => { if (alive) setSedes(data); })
+        .catch(() => { if (alive) setSedes([]); });
+    };
+    load();
+    listeners.add(load);
+    return () => { alive = false; listeners.delete(load); };
   }, [enabled]);
 
   const list = sedes ?? [];

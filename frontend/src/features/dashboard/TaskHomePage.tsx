@@ -24,6 +24,7 @@ import { usePermissions } from '../../hooks/usePermissions';
 import type { UserRole } from '../../types/auth';
 import type { ItemAtencion } from '../../types/kardex';
 import { AttentionInbox } from './AttentionInbox';
+import { SetupGuide } from './SetupGuide';
 
 interface Task {
   key: string;
@@ -83,6 +84,7 @@ export const TaskHomePage = () => {
         <Button variant="outlined" startIcon={<BuildIcon/>} component={RouterLink} to="/mantenimiento?crear=1">{t('palette.actions.maintenance')}</Button>
         {canAdminInventory && <Button variant="outlined" startIcon={<AddBoxIcon/>} component={RouterLink} to="/activos?nuevo=1">{t('palette.actions.new_asset')}</Button>}
       </> : undefined}/>
+      {canAdminInventory && <SetupGuide/>}
       {role && !WITHOUT_PENDING.includes(role) && <AttentionInbox onLoaded={setPending}/>}
       <Grid container spacing={2}>
         {tasks.map((task) => (<Grid key={task.key} size={{ xs: 12, sm: 6, md: 4 }}>

@@ -174,12 +174,13 @@ export const GoodsReceiptFormPage = () => {
     if (orderProblem) fields.push(t('goods_receipt.purchase_order'));
     if ((needs.invoice && documentNumber.trim() === '') || (show.document && documentTaken)) fields.push(t('goods_receipt.document'));
     if (needs.attachment && !file) fields.push(t('goods_receipt.attachment'));
+    if (site === '') fields.push(t('scope.sede'));
     if (dateError) fields.push(t('goods_receipt.received_date'));
     lines.forEach((line, index) => {
       if (Object.values(lineError(line)).some((e) => e !== null)) fields.push(t('goods_receipt.missing_line', { n: index + 1 }));
     });
     return fields;
-  }, [needs, supplierId, donor, replaced, orderProblem, documentNumber, show.document, documentTaken, file, dateError, lines, lineError, t]);
+  }, [needs, supplierId, donor, replaced, orderProblem, documentNumber, show.document, documentTaken, file, site, dateError, lines, lineError, t]);
   const canSave = originId !== null && missing.length === 0 && lines.length > 0;
 
   const checkDocument = async () => {
@@ -230,7 +231,7 @@ export const GoodsReceiptFormPage = () => {
               onChange={(e) => setOriginId(Number(e.target.value))}>
               {origins.map((o) => <MenuItem key={o.id} value={o.id}>{catalogCodeLabel(t, 'origenes-ingreso', o.code, o.name)}</MenuItem>)}
             </TextField>
-            <Box sx={{ flex: 1 }}><SedeField value={site} onChange={(value) => { touched.current.site = true; setSite(value); }} sedes={sedes} loading={loadingSedes}/></Box>
+            <Box sx={{ flex: 1 }}><SedeField required value={site} onChange={(value) => { touched.current.site = true; setSite(value); }} sedes={sedes} loading={loadingSedes}/></Box>
             {show.order && <TextField sx={{ flex: 1 }} required={needs.purchase_order} label={t('goods_receipt.purchase_order')} value={purchaseOrder} placeholder={`OC${selectedSite?.pais_iso ?? 'GT'}${receivedDate.slice(2, 4)}0001`}
               onChange={(e) => setPurchaseOrder(e.target.value)} onBlur={() => setPurchaseOrder(normalizePurchaseOrder(purchaseOrder))} inputProps={{ maxLength: 30 }}
               error={!!orderProblem && purchaseOrder.trim() !== ''}

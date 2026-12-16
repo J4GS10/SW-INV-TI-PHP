@@ -35,6 +35,9 @@ import { Dialog } from '../../components/ui/Dialog';
 import { DateField } from '../../components/ui/DateField';
 import { withRowVersion } from '../../api/rowVersion';
 import { hoyLocal, fechaLocal } from '../../utils/dates';
+import { InlineCreateButton } from '../../components/ui/InlineCreateButton';
+import { ModelDialog } from '../catalogs/models/ModelDialog';
+import { apiCache } from '../../api/cache';
 interface Props {
     open: boolean;
     assetToEdit?: Activo | null;
@@ -74,7 +77,9 @@ const modelLabel = (m: ModeloFlat) => (m.MAR_Nombre ? `${m.MAR_Nombre} · ${m.MO
 const modelFilter = createFilterOptions<ModeloFlat>({ ignoreAccents: true, ignoreCase: true, trim: true, limit: 50, stringify: modelLabel });
 export const AssetDialog = ({ open, assetToEdit, onClose }: Props) => {
     const { t, i18n } = useTranslation();
-    const { canSeeCosts } = usePermissions();
+    const { canSeeCosts, canAdminInventory } = usePermissions();
+    // El modelo (y con él la marca y el tipo) que aún no existe se crea aquí mismo y queda elegido.
+    const [nuevoModelo, setNuevoModelo] = useState(false);
     const { enqueueSnackbar } = useSnackbar();
     const isEdit = !!assetToEdit;
     // Tras crear: el diálogo propone el siguiente paso (asignar, etiqueta, otro igual).
@@ -242,6 +247,18 @@ export const AssetDialog = ({ open, assetToEdit, onClose }: Props) => {
     const estadosPermitidos = estadoBloqueado && estadoActual
         ? [estadoActual]
         : estados.filter((e) => ALMACEN.includes(catalogSlug(e.EOP_Nombre)));
+    const modeloCreado = async (id: number) => {
+        apiCache.clear();
+        try {
+            const [m, ti, mo] = await Promise.all([assetService.getMarcas(), assetService.getTipos(), assetService.getModelosFlat()]);
+            setMarcas(m);
+            setTipos(ti);
+            setModelos(mo);
+            setValue('MOD_Modelo', id, { shouldDirty: true, shouldValidate: true });
+        } catch {
+            enqueueSnackbar(t('common.error_loading'), { variant: 'error' });
+        }
+    };
     const registrarOtroIgual = () => {
         // Conserva modelo, tipo, sede, fechas y costo; limpia lo que identifica a la unidad.
         setValue('ACT_Serie_Fabricante', '');
@@ -367,6 +384,7 @@ export const AssetDialog = ({ open, assetToEdit, onClose }: Props) => {
                       <Typography variant="caption" color="text.secondary">{m.MAR_Nombre}</Typography>
                     </Box>
                   </Box>)} renderInput={(params) => (<TextField {...params} fullWidth required label={t('assets.dialog.model')} placeholder={t('assets.dialog.model_placeholder')} error={!!errors.MOD_Modelo} helperText={loadingModelos ? t('assets.dialog.loading_models') : undefined}/>)}/>)}/>
+            {canAdminInventory && !isEdit && <InlineCreateButton label={t('inline_create.model_new')} onClick={() => setNuevoModelo(true)}/>}
             </Box>
 
             {/* La marca solo filtra: el modelo la determina. */}
@@ -441,5 +459,6 @@ export const AssetDialog = ({ open, assetToEdit, onClose }: Props) => {
           </Button>
         </DialogActions>
       </form>
+      {nuevoModelo && <ModelDialog open defaultMarcaId={marcaSeleccionada === '' ? undefined : Number(marcaSeleccionada)} onClose={() => setNuevoModelo(false)} onCreated={(m) => { void modeloCreado(m.MOD_Modelo); }}/>}
     </Dialog>);
 };

@@ -13,9 +13,11 @@ import { withRowVersion } from '../../api/rowVersion';
 interface Props {
     open: boolean;
     onClose: (refresh?: boolean) => void;
+    /** Alta desde otro formulario: recibe el software creado para dejarlo elegido. */
+    onCreated?: (software: Software) => void;
     softwareToEdit?: Software;
 }
-export const SoftwareDialog = ({ open, onClose, softwareToEdit }: Props) => {
+export const SoftwareDialog = ({ open, onClose, onCreated, softwareToEdit }: Props) => {
     const { t } = useTranslation();
     const { register, handleSubmit, reset } = useForm<SoftwareCreate>({ mode: 'onChange' });
     // Fabricante = marca del catálogo (las marcas antiguas sin enlace se eligen de nuevo al editar).
@@ -49,7 +51,8 @@ export const SoftwareDialog = ({ open, onClose, softwareToEdit }: Props) => {
                 enqueueSnackbar(t('common.success_update'), { variant: 'success' });
             }
             else {
-                await softwareService.createSoftware(data);
+                const created = await softwareService.createSoftware(data);
+                onCreated?.(created);
                 enqueueSnackbar(t('software.created_ok'), { variant: 'success' });
             }
             onClose(true);

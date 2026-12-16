@@ -31,6 +31,8 @@ import type { ResumenSeguridad, UsuarioSistema } from '../../types/users';
 import { formatDate, formatDateTime, formatRelativeDate, formatTimeOrDateTime, parseApiDate } from '../../utils/dates';
 import { ALL_ROLES, canManageRole, roleChipColor } from '../../utils/roles';
 import { userService } from './userService';
+import { setupService } from '../../api/setupService';
+import { ItLeadForm } from './ItLeadForm';
 import { UserDialog } from './UserDialog';
 import { SecurityOverview, SecurityPolicy } from './SecurityOverview';
 import { ActiveSessionsPanel } from './ActiveSessionsPanel';
@@ -80,6 +82,16 @@ export const UsersPage = () => {
   const [exemptUser, setExemptUser] = useState<{ id: string; name: string } | null>(null);
   const [lockUser, setLockUser] = useState<{ id: string; name: string } | null>(null);
   const [view, setView] = usePageTab(VIEWS);
+
+  // Instalación nueva: antes que nada, el administrador del sistema designa al responsable de TI.
+  const isRoot = currentUser?.role === 'SUPER_ADMIN';
+  const [needsItLead, setNeedsItLead] = useState(false);
+  useEffect(() => {
+    if (!isRoot) return undefined;
+    let alive = true;
+    setupService.needsItLead().then((pending) => { if (alive) setNeedsItLead(pending); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [isRoot]);
 
   const latestLoad = useLatestRequest();
   const load = useCallback(async () => {
@@ -256,6 +268,13 @@ export const UsersPage = () => {
       </IconButton>
     );
   };
+
+  if (needsItLead) return (
+    <Box>
+      <PageHeader title={t('users.title')} subtitle={t('setup.lead.subtitle')}/>
+      <ItLeadForm onAppointed={(value, name) => { setTempPassword({ value, name }); setNeedsItLead(false); void load(); }}/>
+    </Box>
+  );
 
   const menuRow = menu?.row;
   const menuName = menuRow ? fullName(menuRow) : '';

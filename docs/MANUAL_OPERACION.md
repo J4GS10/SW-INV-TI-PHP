@@ -4,7 +4,7 @@
 
 | Rol | Tarea |
 |---|---|
-| Administrador del sistema (`SUPER_ADMIN`) | Usuarios, configuración, logo, directorio, MFA y auditoría. No ve datos de negocio. |
+| Administrador del sistema (`SUPER_ADMIN`) | Usuarios, configuración, logo, directorio, MFA y auditoría. No ve datos de negocio ni crea sedes, departamentos o cargos: eso es de TI. |
 | Administrador de seguridad (`ADMIN_SEGURIDAD`) | Consulta usuarios, sesiones y auditoría, y puede cerrar sesiones. No modifica cuentas. |
 | Administrador de TI (`ADMIN_TI`) | Inventario, catálogos, aprobaciones y cierre mensual. Nadie aprueba lo que pidió. |
 | Técnico (`TECNICO`) | Confirmar ingresos, completar series, movimientos, mantenimiento y tomas. Sin costos. |
@@ -13,6 +13,14 @@
 | Compras y Contabilidad (`COMPRAS`) | Ingresos, proveedores, stock y asignaciones, cierre mensual y exportes. No opera el inventario. |
 
 Para aprobar bajas y diferencias hacen falta **al menos dos** administradores de TI.
+
+## Primeros pasos en una instalación nueva
+
+1. **Administrador del sistema (`sa`):** al entrar ve *Designe al responsable de TI*. Escribe nombre, apellido, correo y usuario. El sistema crea la cuenta de administrador de TI con su departamento y su cargo, y muestra una sola vez la contraseña temporal. El correo debe ser distinto al de la cuenta `sa`.
+2. **Responsable de TI:** cambia la contraseña, activa la verificación en dos pasos y sigue la guía *Puesta en marcha* de *Mis tareas*: sedes, departamentos, modelos, empleados y primer equipo. La guía desaparece al completarse.
+3. **Administrador del sistema:** da cuenta a los empleados que TI ya registró, desde *Usuarios y accesos*.
+
+Los departamentos y cargos se administran en *Departamentos*, o se agregan al registrar a un empleado.
 
 ## Ingreso a bodega
 

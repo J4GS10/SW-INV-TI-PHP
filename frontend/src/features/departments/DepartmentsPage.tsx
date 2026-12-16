@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Box, Card, CardContent, Chip, CircularProgress, Stack, Typography, CardActionArea } from '@mui/material';
-import { PageHeader, EmptyState } from '../../components/ui';
+import { PageHeader, EmptyState, PageTabs } from '../../components/ui';
+import { usePageTab } from '../../hooks/usePageTab';
+import { StructurePanel } from './StructurePanel';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import PersonIcon from '@mui/icons-material/Person';
 import ComputerIcon from '@mui/icons-material/Computer';
@@ -11,7 +13,9 @@ import { DepartamentoResumen, departmentService } from './departmentService';
 import { DepartmentDetailDialog } from './DepartmentDetailDialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
 import { useLatestRequest } from '../../hooks/useLatestRequest';
+const VIEWS = ['resumen', 'departamentos', 'cargos'] as const;
 export const DepartmentsPage = () => {
+    const [view, setView] = usePageTab(VIEWS);
     const { t } = useTranslation();
     const { enqueueSnackbar } = useSnackbar();
     const [data, setData] = useState<DepartamentoResumen[]>([]);
@@ -47,8 +51,15 @@ export const DepartmentsPage = () => {
         subtitle={t('departments.subtitle')}
         badge={data.length}
       />
+      <PageTabs value={view} onChange={setView} tabs={[
+        { value: 'resumen', label: t('departments.sections.summary') },
+        { value: 'departamentos', label: t('departments.title') },
+        { value: 'cargos', label: t('departments.manage.positions.title') },
+      ]}/>
+      {view === 'departamentos' && <StructurePanel key="departments" kind="departments"/>}
+      {view === 'cargos' && <StructurePanel key="positions" kind="positions"/>}
 
-      {loading ? (<Box display="flex" justifyContent="center" py={6}><CircularProgress /></Box>) : data.length === 0 ? (<EmptyState title={t('common.no_records')} compact />) : (<Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
+      {view !== 'resumen' ? null : loading ? (<Box display="flex" justifyContent="center" py={6}><CircularProgress /></Box>) : data.length === 0 ? (<EmptyState title={t('common.no_records')} compact />) : (<Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
           {data.map((d) => (<Card key={d.DEP_Departamento} sx={{
                     flex: '1 1 320px',
                     maxWidth: 420,

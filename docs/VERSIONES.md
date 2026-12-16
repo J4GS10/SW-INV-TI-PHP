@@ -2,6 +2,14 @@
 
 Cambios de cada versión publicada con `herramientas/publicar_version.sh` ([PUBLICAR_VERSION.md](PUBLICAR_VERSION.md)). Cada entrada dice si cambia la base de datos: si cambia, volver a la versión anterior exige restaurar el respaldo del despliegue.
 
+## 1.1.3
+
+- **Instalación nueva:** con solo la cuenta `sa` no se podía registrar a nadie: una persona exige sede, departamento y cargo, y nadie podía crearlos. Ahora el administrador del sistema designa al responsable de TI (nombre, correo y usuario) y TI registra lo demás con la guía *Puesta en marcha*. Cada rol conserva sus permisos.
+- **Departamentos y cargos:** TI los crea, corrige y elimina en *Departamentos*. Hasta ahora ninguna pantalla lo permitía.
+- **Sede en un paso:** país, región, ciudad y nombre en una sola ventana. Los lugares que ya existen se reutilizan. Está en todo formulario que pida una sede cuando aún no hay ninguna.
+- **Altas sin salir del formulario:** departamento y cargo al registrar a una persona; modelo, marca y tipo al registrar un equipo. Una lista vacía dice qué hacer.
+- **Base de datos:** sin cambios.
+
 ## 1.1.2
 
 - **Seguridad:** todas las imágenes que corren en el servidor quedan con las correcciones publicadas: Caddy, rclone y Compose compilados con librerías al día, y Oracle y Redis con los parches de su sistema operativo. La revisión diaria y la de publicación cubren las nueve.

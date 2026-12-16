@@ -114,7 +114,13 @@
         "person": "Create person “{{name}}”",
         "person_new": "Create a new person",
         "area": "Create area “{{name}}”",
-        "area_new": "Create a new area"
+        "area_new": "Create a new area",
+        "type_new": "Create new equipment type",
+        "model_new": "Create new model",
+        "software_new": "Create new software",
+        "site_new": "Create new site",
+        "empty_type_name": "None yet: type the name to add it.",
+        "empty_ask": "None yet. The IT administrator registers them."
     },
     "area_quick": {
         "title": "Create area",
@@ -648,6 +654,23 @@
         "SETTINGS": "Catalogs and system"
     },
     "departments": {
+        "manage": {
+            "cost_center": "Cost center",
+            "cost_center_optional": "Cost center (optional)",
+            "departments": {
+                "new": "New department",
+                "edit": "Edit department",
+                "flag": "Active",
+                "flag_column": "Status"
+            },
+            "positions": {
+                "title": "Job titles",
+                "new": "New job title",
+                "edit": "Edit job title",
+                "flag": "Leads others",
+                "flag_column": "Leadership"
+            }
+        },
         "sections": {
             "summary": "Summary"
         },
@@ -2145,6 +2168,7 @@
         "CANNOT_DISABLE_LAST_SUPER_ADMIN": "You cannot deactivate the last super administrator.",
         "CANNOT_MODIFY_SUPER_ADMIN": "You do not have permission to modify a super administrator.",
         "USERNAME_ALREADY_EXISTS": "A user with that username already exists.",
+        "IT_LEAD_ALREADY_EXISTS": "There is already an IT administrator. Create other accounts with “New user”.",
         "EMAIL_ALREADY_EXISTS": "A record with that email already exists.",
         "PHONE_INVALID": "The phone is not valid: check the country and that the number has that country's digits.",
         "KARDEX_EVENT_NOT_FOUND": "That movement does not exist or belongs to a site outside your scope.",
@@ -2980,7 +3004,8 @@
             "only_sede": "your assigned site",
             "department_area": "usual site of the department",
             "person_sede": "the person's site (least privilege)"
-        }
+        },
+        "none_yet": "There are no sites yet. The IT administrator registers them."
     },
     "sessions": {
         "panel_title": "Active sessions",
@@ -5275,5 +5300,63 @@
         "mail_failed_other": "{{count}} not delivered",
         "mail_pending_one": "{{count}} waiting",
         "mail_pending_other": "{{count}} waiting"
+    },
+    "site_quick": {
+        "title": "New site",
+        "name": "Site name",
+        "name_help": "As the company knows it: “Head office”, “North plant”.",
+        "country": "Country",
+        "region": "State or region",
+        "city": "City",
+        "street": "Address (optional)",
+        "save": "Create site",
+        "created": "Site “{{name}}” created"
+    },
+    "setup": {
+        "lead": {
+            "title": "Appoint the IT lead",
+            "subtitle": "First step of your installation.",
+            "intro": "This person will register the sites, departments, employees and equipment. The account is an IT administrator with access to every site.",
+            "first_name": "First name",
+            "last_name": "Last name",
+            "email": "Email",
+            "email_help": "Use a different email from the one on your own account.",
+            "username": "Username",
+            "username_help": "Used to sign in. At least 4 characters.",
+            "save": "Create account"
+        },
+        "guide": {
+            "title": "Getting started",
+            "intro": "Complete these steps to start handing over equipment. This list goes away when you finish.",
+            "done": "Done",
+            "pending": "Pending",
+            "steps": {
+                "sites": {
+                    "title": "Sites",
+                    "help": "The places where the company works.",
+                    "action": "Create site"
+                },
+                "departments": {
+                    "title": "Departments",
+                    "help": "The areas of the company, with their cost center if you use one.",
+                    "action": "Go to departments"
+                },
+                "models": {
+                    "title": "Equipment models",
+                    "help": "Brand, type and model of what you will track.",
+                    "action": "Go to models"
+                },
+                "people": {
+                    "title": "Employees",
+                    "help": "Who will receive equipment. The system administrator gives them an account if they need one.",
+                    "action": "Go to employees"
+                },
+                "assets": {
+                    "title": "First asset",
+                    "help": "Register it to hand it over or print its label.",
+                    "action": "Register asset"
+                }
+            }
+        }
     }
 }

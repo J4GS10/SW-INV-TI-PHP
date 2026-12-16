@@ -347,7 +347,7 @@ Están en `backend/api/src/Dominio/Roles.php`, con espejo en `frontend/src/utils
 
 | Rol | Hace | No hace |
 |---|---|---|
-| `SUPER_ADMIN` | Usuarios (crear, bloquear con motivo, desbloquear, desactivar), configuración, directorio, MFA | No ve datos de negocio |
+| `SUPER_ADMIN` | Usuarios (crear, bloquear con motivo, desbloquear, desactivar), configuración, directorio, MFA. En una instalación nueva designa al responsable de TI (`InitialSetup`) | No ve datos de negocio |
 | `ADMIN_SEGURIDAD` | Consulta cuentas y auditoría; cierra sesiones | No modifica cuentas ni ve negocio |
 | `ADMIN_TI` | Todo el inventario, catálogos, aprobaciones, cierre | No aprueba lo propio |
 | `TECNICO` | Confirma ingresos, completa series, movimientos, mantenimiento, tomas | No ve costos; no da de alta directa |

@@ -30,6 +30,8 @@ import { specsDuplicatedByComponents } from './specComponentOverlap';
 interface Props {
   open: boolean;
   onClose: (refresh?: boolean) => void;
+  /** Alta desde otro formulario: recibe el tipo creado para dejarlo elegido. */
+  onCreated?: (type: TipoActivo) => void;
   typeToEdit?: TipoActivo;
   /** Todos los tipos: para elegir los componentes internos que admite. */
   tipos?: TipoActivo[];
@@ -56,7 +58,7 @@ const COLOR: Record<ReadinessLevel, 'success' | 'warning' | 'error'> = { ok: 'su
  * Un dato va en un solo paso: lo que es pieza interna no se pide también como dato del equipo.
  * Arriba, la lista de lo que falta para que sea apto para registrar activos.
  */
-export const AssetTypeDialog = ({ open, onClose, typeToEdit, tipos = [] }: Props) => {
+export const AssetTypeDialog = ({ open, onClose, onCreated, typeToEdit, tipos = [] }: Props) => {
   const { t } = useTranslation();
   const { enqueueSnackbar } = useSnackbar();
   const { register, handleSubmit, reset, control, watch, setValue, formState: { isDirty } } = useForm<Formulario>({ mode: 'onChange' });
@@ -178,6 +180,7 @@ export const AssetTypeDialog = ({ open, onClose, typeToEdit, tipos = [] }: Props
         ? await catalogService.updateTipoActivo(actual.TAC_Tipo_Activo, withRowVersion(payload, actual))
         : await catalogService.createTipoActivo(payload);
       const id = guardado.TAC_Tipo_Activo;
+      if (!actual) onCreated?.(guardado);
       draft.clear();
       restored.current = false;
       // Alta sin características elegidas: el servidor le puso las habituales de su clase; se muestran para revisarlas.
@@ -213,7 +216,7 @@ export const AssetTypeDialog = ({ open, onClose, typeToEdit, tipos = [] }: Props
   return (
     <Dialog open={open} onClose={cerrar} onDiscard={draft.discard} maxWidth="md" fullWidth>
       <DialogTitle>{actual ? t('asset_type_setup.title_edit', { name: actual.TAC_Nombre }) : t('asset_type_setup.title_new')}</DialogTitle>
-      <form onSubmit={handleSubmit(onSubmit)}>
+      <form onSubmit={(e) => { e.stopPropagation(); void handleSubmit(onSubmit)(e); }}>
         <DialogContent dividers>
           <DraftNotice draft={draft}/>
           <Stack spacing={2}>

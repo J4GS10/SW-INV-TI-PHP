@@ -21,6 +21,7 @@ import { createSearchFilter } from '../../utils/autocomplete';
 import { findNameDuplicates, splitFullName } from '../../utils/personas';
 import { codeForIso } from '../../utils/phone';
 import { PhoneField } from '../../components/ui/PhoneField';
+import { CreatableField } from '../../components/ui/CreatableField';
 import { Dialog } from '../../components/ui/Dialog';
 import { withRowVersion } from '../../api/rowVersion';
 import { usePermissions } from '../../hooks/usePermissions';
@@ -227,6 +228,16 @@ export const PersonDialog = ({ open, persona, onClose, onCreated, initialName, o
     // Posible duplicado: otra persona activa con el mismo nombre y primer apellido.
     const duplicates = useMemo(() => findNameDuplicates(personas, firstName, firstLastName, persona?.PER_Persona),
         [personas, firstName, firstLastName, persona]);
+    const createDepartment = async (name: string) => {
+        const { data } = await client.post<Depto>('/org/departamentos', { DEP_Nombre: name });
+        setDeptos((all) => [...all.filter((d) => d.DEP_Departamento !== data.DEP_Departamento), data]);
+        return { id: data.DEP_Departamento, label: data.DEP_Nombre };
+    };
+    const createPosition = async (name: string) => {
+        const { data } = await client.post<Cargo>('/org/cargos', { CAR_Nombre: name });
+        setCargos((all) => [...all.filter((c) => c.CAR_Cargo !== data.CAR_Cargo), data]);
+        return { id: data.CAR_Cargo, label: data.CAR_Nombre };
+    };
     const onSubmit = async (data: FormValues) => {
         setSaving(true);
         try {
@@ -328,15 +339,15 @@ export const PersonDialog = ({ open, persona, onClose, onCreated, initialName, o
               <Stack spacing={2}>
               <Stack direction="row" spacing={2} alignItems="flex-start">
                 <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Controller name="DEP_Departamento" control={control} rules={{ required: true }} render={({ field }) => (<TextField {...field} select fullWidth label={t('persons.department')} error={!!errors.DEP_Departamento} helperText={issueText(t, errors.DEP_Departamento?.message)} required>
-                      {departamentos.map((d) => (<MenuItem key={d.DEP_Departamento} value={d.DEP_Departamento}>{d.DEP_Nombre}</MenuItem>))}
-                    </TextField>)}/>
+                <Controller name="DEP_Departamento" control={control} rules={{ required: true }} render={({ field }) => (<CreatableField label={t('persons.department')} required minLength={3} value={field.value} onChange={field.onChange}
+                  options={departamentos.map((x) => ({ id: x.DEP_Departamento, label: x.DEP_Nombre }))} onCreate={canAdminInventory ? createDepartment : undefined}
+                  error={!!errors.DEP_Departamento} helperText={issueText(t, errors.DEP_Departamento?.message)}/>)}/>
                 <SuggestionHint hint={depHint}/>
                 </Box>
                 <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Controller name="CAR_Cargo" control={control} rules={{ required: true }} render={({ field }) => (<TextField {...field} select fullWidth label={t('persons.position')} error={!!errors.CAR_Cargo} helperText={issueText(t, errors.CAR_Cargo?.message)} required>
-                      {cargos.map((c) => (<MenuItem key={c.CAR_Cargo} value={c.CAR_Cargo}>{c.CAR_Nombre}</MenuItem>))}
-                    </TextField>)}/>
+                <Controller name="CAR_Cargo" control={control} rules={{ required: true }} render={({ field }) => (<CreatableField label={t('persons.position')} required minLength={3} value={field.value} onChange={field.onChange}
+                  options={cargos.map((x) => ({ id: x.CAR_Cargo, label: x.CAR_Nombre }))} onCreate={canAdminInventory ? createPosition : undefined}
+                  error={!!errors.CAR_Cargo} helperText={issueText(t, errors.CAR_Cargo?.message)}/>)}/>
                 <SuggestionHint hint={cargoHint}/>
                 </Box>
               </Stack>

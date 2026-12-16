@@ -19,6 +19,8 @@
 #   AISLADO=SI bash herramientas/qa/e2e.sh                            # sin tocar producción: instalación nueva con
 #                                                                     # el código actual (qa/aislado.sh), siempre con la base vacía;
 #                                                                     # MANTENER=SI la deja en pie y REUSAR=SI reutiliza la que quedó
+#   AISLADO=SI SOLO_RAIZ=SI bash herramientas/qa/e2e.sh pruebas/usuario/primeros-pasos.spec.ts --project=usuario
+#                                                                     # instalación recién entregada: sin sedes, cargos ni catálogos
 #   CONFIRMAR=SI QA_LIMITES=produccion bash herramientas/qa/e2e.sh    # con los límites de peticiones reales
 #
 # La imagen de Playwright se construye la primera vez: descarga navegadores y paquetes, así que hágalo
@@ -98,7 +100,7 @@ mkdir -p "$TMP/qa"
 
 echo "==> Sembrando las cuentas de la suite…"
 if ! docker run --rm --name "$SIEMBRA" --network "${PROYECTO}_internal" --user root --env-file "$(nativa "$TMP/siembra.env")" \
-  -e E2E_VENTANA=SI -e QA_SALIDA=/qa/usuarios.json -v "$RAIZ:/repo:ro" -v "$(nativa "$TMP/qa"):/qa" \
+  -e E2E_VENTANA=SI -e SOLO_RAIZ="${SOLO_RAIZ:-}" -e QA_SALIDA=/qa/usuarios.json -v "$RAIZ:/repo:ro" -v "$(nativa "$TMP/qa"):/qa" \
   --entrypoint php inventario-php-dev /repo/herramientas/qa/sembrar.php; then
   rm -f "$TMP/siembra.env" "$TMP/navegador.env"
   echo "!! No se pudo sembrar." >&2

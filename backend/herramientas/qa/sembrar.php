@@ -51,19 +51,22 @@ foreach (SesionOracleMiddleware::sentencias('', '') as $sql) {
 }
 $fernet = new Fernet(explode(',', $e('FIELD_ENCRYPTION_KEY')));
 
+// SOLO_RAIZ=SI: la instalación queda como recién entregada (sin sedes, cargos ni catálogos), para los primeros pasos.
+$soloRaiz = 'SI' === $e('SOLO_RAIZ');
+
 // Sedes de QA (dos, para probar el alcance entre sedes).
 // Base vacía: lo mínimo para que exista una sede y una persona.
-if (0 === (int) $c->fetchOne('SELECT COUNT(*) FROM "INV_MUNICIPIO"')) {
+if (!$soloRaiz && 0 === (int) $c->fetchOne('SELECT COUNT(*) FROM "INV_MUNICIPIO"')) {
     $c->executeStatement("INSERT INTO \"INV_PAIS\" (\"PAI_Nombre\", \"PAI_Codigo_ISO\") VALUES ('Guatemala', 'GT')");
     $c->executeStatement("INSERT INTO \"INV_ESTADO\" (\"EST_Nombre\", \"PAI_Pais\") SELECT 'Guatemala', MAX(\"PAI_Pais\") FROM \"INV_PAIS\"");
     $c->executeStatement("INSERT INTO \"INV_MUNICIPIO\" (\"MUN_Nombre\", \"EST_Estado\") SELECT 'Guatemala', MAX(\"EST_Estado\") FROM \"INV_ESTADO\"");
 }
-if (0 === (int) $c->fetchOne('SELECT COUNT(*) FROM "INV_CARGO" WHERE "CAR_Es_Jefatura" = 0')) {
+if (!$soloRaiz && 0 === (int) $c->fetchOne('SELECT COUNT(*) FROM "INV_CARGO" WHERE "CAR_Es_Jefatura" = 0')) {
     $c->executeStatement("INSERT INTO \"INV_CARGO\" (\"CAR_Nombre\", \"CAR_Es_Jefatura\") VALUES ('Colaborador', 0)");
 }
 $municipio = (int) $c->fetchOne('SELECT MIN("MUN_Municipio") FROM "INV_MUNICIPIO"');
 $sedes = [];
-foreach (['A' => 'QA Sede Norte', 'B' => 'QA Sede Sur'] as $clave => $nombre) {
+foreach ($soloRaiz ? [] : ['A' => 'QA Sede Norte', 'B' => 'QA Sede Sur'] as $clave => $nombre) {
     $id = $c->fetchOne('SELECT MIN("SED_Sede") FROM "INV_SEDE" WHERE "SED_Nombre" = :n', ['n' => $nombre]);
     if (null === $id) {
         $c->executeStatement('INSERT INTO "INV_SEDE" ("SED_Nombre", "MUN_Municipio") VALUES (:n, :m)', ['n' => $nombre, 'm' => $municipio]);
@@ -72,7 +75,7 @@ foreach (['A' => 'QA Sede Norte', 'B' => 'QA Sede Sur'] as $clave => $nombre) {
     $sedes[$clave] = (int) $id;
 }
 $departamento = (int) $c->fetchOne('SELECT MIN("DEP_Departamento") FROM "INV_DEPARTAMENTO" WHERE "DEP_Activo" = 1');
-$cargo = (int) $c->fetchOne('SELECT MIN("CAR_Cargo") FROM "INV_CARGO" WHERE "CAR_Es_Jefatura" = 0');
+$cargo = (int) $c->fetchOne('SELECT MIN("CAR_Cargo") FROM "INV_CARGO"'.($soloRaiz ? '' : ' WHERE "CAR_Es_Jefatura" = 0'));
 
 // username => [rol, global, sedes, 2FA (null|TOTP|EMAIL), debe cambiar]
 $plan = [
@@ -107,6 +110,10 @@ $plan = [
     // Solo para la prueba de logout-all: revocar todas sus sesiones no debe tocar las de otras pruebas paralelas.
     'qa_sesiones' => ['CONSULTA', false, ['A'], null, false],
 ];
+
+if ($soloRaiz) {
+    $plan = array_intersect_key($plan, ['qa_superadmin' => 1]);
+}
 
 // La suite prueba el MFA obligatorio tal como lo enciende el administrador del sistema.
 $c->executeStatement('UPDATE "SYS_CONFIGURACION" SET "SYS_Mfa_Required" = 1 WHERE "SYS_Configuracion" = 1');

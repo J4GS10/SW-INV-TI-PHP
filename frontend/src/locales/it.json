@@ -114,7 +114,13 @@
         "person": "Crea persona «{{name}}»",
         "person_new": "Crea una nuova persona",
         "area": "Crea area «{{name}}»",
-        "area_new": "Crea una nuova area"
+        "area_new": "Crea una nuova area",
+        "type_new": "Crea nuovo tipo di apparecchiatura",
+        "model_new": "Crea nuovo modello",
+        "software_new": "Crea nuovo software",
+        "site_new": "Crea nuova sede",
+        "empty_type_name": "Ancora nessuno: scriva il nome per aggiungerlo.",
+        "empty_ask": "Ancora nessuno. Li registra l'amministratore IT."
     },
     "area_quick": {
         "title": "Crea area",
@@ -648,6 +654,23 @@
         "SETTINGS": "Cataloghi e sistema"
     },
     "departments": {
+        "manage": {
+            "cost_center": "Centro di costo",
+            "cost_center_optional": "Centro di costo (facoltativo)",
+            "departments": {
+                "new": "Nuovo reparto",
+                "edit": "Modifica reparto",
+                "flag": "Attivo",
+                "flag_column": "Stato"
+            },
+            "positions": {
+                "title": "Mansioni",
+                "new": "Nuova mansione",
+                "edit": "Modifica mansione",
+                "flag": "È responsabile",
+                "flag_column": "Responsabile"
+            }
+        },
         "sections": {
             "summary": "Riepilogo"
         },
@@ -2145,6 +2168,7 @@
         "CANNOT_DISABLE_LAST_SUPER_ADMIN": "Non è possibile disattivare l'ultimo super amministratore.",
         "CANNOT_MODIFY_SUPER_ADMIN": "Non dispone dei permessi per modificare un super amministratore.",
         "USERNAME_ALREADY_EXISTS": "Esiste già un utente con questo nome utente.",
+        "IT_LEAD_ALREADY_EXISTS": "Esiste già un amministratore IT. Crei gli altri account con «Nuovo utente».",
         "EMAIL_ALREADY_EXISTS": "Esiste già un record con questa email.",
         "PHONE_INVALID": "Il telefono non è valido: verifichi il paese e che il numero abbia le cifre di quel paese.",
         "KARDEX_EVENT_NOT_FOUND": "Quel movimento non esiste o appartiene a una sede fuori dal suo ambito.",
@@ -2980,7 +3004,8 @@
             "only_sede": "la sua sede assegnata",
             "department_area": "sede abituale del reparto",
             "person_sede": "sede della persona (privilegio minimo)"
-        }
+        },
+        "none_yet": "Non ci sono ancora sedi. Le registra l'amministratore IT."
     },
     "sessions": {
         "panel_title": "Sessioni attive",
@@ -5275,5 +5300,63 @@
         "mail_failed_other": "{{count}} non consegnate",
         "mail_pending_one": "{{count}} in attesa",
         "mail_pending_other": "{{count}} in attesa"
+    },
+    "site_quick": {
+        "title": "Nuova sede",
+        "name": "Nome della sede",
+        "name_help": "Come è conosciuta in azienda: «Sede centrale», «Stabilimento nord».",
+        "country": "Paese",
+        "region": "Regione o provincia",
+        "city": "Comune o città",
+        "street": "Indirizzo (facoltativo)",
+        "save": "Crea sede",
+        "created": "Sede «{{name}}» creata"
+    },
+    "setup": {
+        "lead": {
+            "title": "Nomini il responsabile IT",
+            "subtitle": "Primo passo della sua installazione.",
+            "intro": "Questa persona registrerà le sedi, i reparti, i dipendenti e le apparecchiature. Il suo account è di amministratore IT con accesso a tutte le sedi.",
+            "first_name": "Nome",
+            "last_name": "Cognome",
+            "email": "Email",
+            "email_help": "Usi un indirizzo diverso da quello del suo account.",
+            "username": "Utente",
+            "username_help": "Con questo nome accederà al sistema. Minimo 4 caratteri.",
+            "save": "Crea account"
+        },
+        "guide": {
+            "title": "Primi passi",
+            "intro": "Completi questi passi per iniziare a consegnare le apparecchiature. Questo elenco scompare al termine.",
+            "done": "Fatto",
+            "pending": "In sospeso",
+            "steps": {
+                "sites": {
+                    "title": "Sedi",
+                    "help": "I luoghi in cui lavora l'azienda.",
+                    "action": "Crea sede"
+                },
+                "departments": {
+                    "title": "Reparti",
+                    "help": "Le aree dell'azienda, con il centro di costo se lo usate.",
+                    "action": "Vai ai reparti"
+                },
+                "models": {
+                    "title": "Modelli di apparecchiatura",
+                    "help": "Marca, tipo e modello di ciò che inventarierete.",
+                    "action": "Vai ai modelli"
+                },
+                "people": {
+                    "title": "Dipendenti",
+                    "help": "Chi riceverà le apparecchiature. L'amministratore del sistema dà loro un account se serve.",
+                    "action": "Vai ai dipendenti"
+                },
+                "assets": {
+                    "title": "Prima apparecchiatura",
+                    "help": "La registri per consegnarla o stamparne l'etichetta.",
+                    "action": "Registra apparecchiatura"
+                }
+            }
+        }
     }
 }

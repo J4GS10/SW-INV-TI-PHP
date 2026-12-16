@@ -12,6 +12,9 @@ import { softwareService } from '../software/softwareService';
 import { goodsReceiptService, statusColor } from './goodsReceiptService';
 import type { ClassifiedLine, GoodsReceipt, GoodsReceiptLine, LineType } from './goodsReceiptService';
 import { Dialog } from '../../components/ui/Dialog';
+import { InlineCreateButton } from '../../components/ui/InlineCreateButton';
+import { AssetTypeDialog } from '../catalogs/types/AssetTypeDialog';
+import { SoftwareDialog } from '../software/SoftwareDialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
 import { useLatestRequest } from '../../hooks/useLatestRequest';
 import { LIVE } from '../../hooks/liveResources';
@@ -52,7 +55,7 @@ export const GoodsReceiptDetailPage = () => {
   const { t, i18n } = useTranslation();
   const { enqueueSnackbar } = useSnackbar();
   const { showBlob, preview } = useFilePreview();
-  const { canOperate, canPurchase, canSeeCosts, canOpenPurchaseDocs } = usePermissions();
+  const { canOperate, canPurchase, canSeeCosts, canOpenPurchaseDocs, canAdminInventory } = usePermissions();
   // Lo que adjuntó Compras: todos ven qué es; abrirlo solo quien puede ver precios.
   const [files, setFiles] = useState<Adjunto[]>([]);
   const [filesLoaded, setFilesLoaded] = useState(false);
@@ -85,6 +88,9 @@ export const GoodsReceiptDetailPage = () => {
   const [software, setSoftware] = useState<Option[]>([]);
   const [licenseTypes, setLicenseTypes] = useState<Option[]>([]);
   const [newModel, setNewModel] = useState<{ line: number; typeId: number; brand: string; model: string } | null>(null);
+  /** Línea desde la que se crea el tipo o el software que aún no existe; al guardarlo queda elegido en ella. */
+  const [newType, setNewType] = useState<number | null>(null);
+  const [newSoftware, setNewSoftware] = useState<number | null>(null);
   const [cancelReason, setCancelReason] = useState<string | null>(null);
   const [keys, setKeys] = useState<Record<number, string>>({});
   /** Hay cambios del técnico sin guardar: la recarga en vivo no los pisa. */
@@ -310,18 +316,21 @@ export const GoodsReceiptDetailPage = () => {
                     </TextField>
                     {d.line_type === 'ASSET' && (<>
                         <Autocomplete fullWidth size="small" options={types} value={types.find((o) => o.id === d.asset_type_id) ?? null} onChange={(_, o) => update(line.id, { asset_type_id: o?.id ?? null, model_id: null })}
+                          noOptionsText={types.length ? t('common.no_options') : t('inline_create.empty_ask')}
                           renderInput={(p) => <TextField {...p} label={t('goods_receipt.asset_type')}/>}/>
                         <Autocomplete fullWidth size="small" options={models.filter((m) => !d.asset_type_id || !m.typeId || m.typeId === d.asset_type_id)} value={models.find((o) => o.id === d.model_id) ?? null} onChange={(_, o) => update(line.id, { model_id: o?.id ?? null })}
                           noOptionsText={t('goods_receipt.no_model')} renderInput={(p) => <TextField {...p} label={t('goods_receipt.model')}/>}/>
                         <Button size="small" sx={{ alignSelf: 'center', whiteSpace: 'nowrap' }} disabled={!d.asset_type_id} onClick={() => setNewModel({ line: line.id, typeId: d.asset_type_id as number, brand: '', model: '' })}>{t('goods_receipt.new_model')}</Button>
+                        {canAdminInventory && <InlineCreateButton label={t('inline_create.type_new')} onClick={() => setNewType(line.id)}/>}
                       </>)}
                     {d.line_type === 'CONSUMABLE' && (<Autocomplete fullWidth sx={{ gridColumn: { lg: 'span 2' } }} size="small" freeSolo options={consumables} value={consumables.find((o) => o.id === d.consumable_id)?.label ?? d.consumable_name}
                         getOptionLabel={(o) => (typeof o === 'string' ? o : o.label)} onChange={(_, o) => (typeof o === 'object' && o ? update(line.id, { consumable_id: o.id, consumable_name: '' }) : undefined)}
                         onInputChange={(_, text, why) => { if (why === 'input') update(line.id, { consumable_id: null, consumable_name: text }); }}
                         renderInput={(p) => <TextField {...p} label={t('goods_receipt.consumable')} helperText={t('goods_receipt.consumable_help')}/>}/>)}
                     {d.line_type === 'LICENSE' && (<>
-                        <Autocomplete fullWidth size="small" options={software} value={software.find((o) => o.id === d.software_id) ?? null} onChange={(_, o) => update(line.id, { software_id: o?.id ?? null })} renderInput={(p) => <TextField {...p} label={t('goods_receipt.software')}/>}/>
+                        <Autocomplete fullWidth size="small" options={software} value={software.find((o) => o.id === d.software_id) ?? null} onChange={(_, o) => update(line.id, { software_id: o?.id ?? null })} noOptionsText={software.length ? t('common.no_options') : t('inline_create.empty_ask')} renderInput={(p) => <TextField {...p} label={t('goods_receipt.software')}/>}/>
                         <Autocomplete fullWidth size="small" options={licenseTypes} value={licenseTypes.find((o) => o.id === d.license_type_id) ?? null} onChange={(_, o) => update(line.id, { license_type_id: o?.id ?? null })} renderInput={(p) => <TextField {...p} label={t('goods_receipt.license_type')}/>}/>
+                        {canAdminInventory && <InlineCreateButton label={t('inline_create.software_new')} onClick={() => setNewSoftware(line.id)}/>}
                       </>)}
                   </Box>)}
                 {canConfirm && d.line_type && (receipt.lines?.length ?? 0) > 1 && (<Button size="small" sx={{ mt: 0.5 }} onClick={() => copyClassification(line.id)}>{t('goods_receipt.copy_to_all')}</Button>)}
@@ -356,6 +365,14 @@ export const GoodsReceiptDetailPage = () => {
         </DialogContent>
         <DialogActions><Button onClick={() => setNewModel(null)}>{t('common.cancel')}</Button><Button variant="contained" disabled={!newModel?.brand.trim() || !newModel?.model.trim()} onClick={() => { void saveModel(); }}>{t('common.save')}</Button></DialogActions>
       </Dialog>
+      {newType !== null && <AssetTypeDialog open onClose={() => setNewType(null)} onCreated={(type) => {
+        setTypes((all) => [...all, { id: type.TAC_Tipo_Activo, label: type.TAC_Nombre }]);
+        update(newType, { asset_type_id: type.TAC_Tipo_Activo, model_id: null });
+      }}/>}
+      {newSoftware !== null && <SoftwareDialog open onClose={() => setNewSoftware(null)} onCreated={(item) => {
+        setSoftware((all) => [...all, { id: item.SOF_Software, label: item.SOF_Nombre }]);
+        update(newSoftware, { software_id: item.SOF_Software });
+      }}/>}
       <Dialog open={cancelReason !== null} onClose={() => setCancelReason(null)}>
         <DialogTitle>{t('goods_receipt.cancel')}</DialogTitle>
         <DialogContent><TextField autoFocus required fullWidth multiline minRows={2} sx={{ mt: 1, minWidth: 320 }} label={t('goods_receipt.cancel_reason')} value={cancelReason ?? ''} onChange={(e) => setCancelReason(e.target.value)}/></DialogContent>

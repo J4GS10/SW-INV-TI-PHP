@@ -2,6 +2,7 @@ import { MenuItem, TextField, type TextFieldProps } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 
 import type { SedeAlcance } from '../../api/scopeService';
+import { SiteCreateButton } from '../../features/locations/SiteCreateButton';
 
 interface Props extends Omit<TextFieldProps, 'value' | 'onChange' | 'select' | 'children'> {
   value: number | '';
@@ -17,7 +18,8 @@ interface Props extends Omit<TextFieldProps, 'value' | 'onChange' | 'select' | '
 export const SedeField = ({ value, onChange, sedes, loading, helperText, ...rest }: Props) => {
   const { t } = useTranslation();
   const known = value === '' || sedes.some((s) => s.SED_Sede === value);
-  return (
+  const none = !loading && sedes.length === 0;
+  return (<>
     <TextField
       {...rest}
       select
@@ -25,7 +27,7 @@ export const SedeField = ({ value, onChange, sedes, loading, helperText, ...rest
       value={known ? value : ''}
       onChange={(event) => onChange(event.target.value === '' ? '' : Number(event.target.value))}
       label={rest.label ?? t('scope.sede')}
-      helperText={helperText ?? (loading ? t('common.loading') : undefined)}
+      helperText={none ? t('scope.none_yet') : helperText ?? (loading ? t('common.loading') : undefined)}
     >
       {sedes.map((sede) => (
         <MenuItem key={sede.SED_Sede} value={sede.SED_Sede}>
@@ -33,5 +35,6 @@ export const SedeField = ({ value, onChange, sedes, loading, helperText, ...rest
         </MenuItem>
       ))}
     </TextField>
-  );
+    {!rest.disabled && none && <SiteCreateButton onCreated={onChange}/>}
+  </>);
 };

@@ -114,7 +114,13 @@
         "person": "Crear persona «{{name}}»",
         "person_new": "Crear persona nueva",
         "area": "Crear área «{{name}}»",
-        "area_new": "Crear área nueva"
+        "area_new": "Crear área nueva",
+        "type_new": "Crear tipo de equipo nuevo",
+        "model_new": "Crear modelo nuevo",
+        "software_new": "Crear software nuevo",
+        "site_new": "Crear sede nueva",
+        "empty_type_name": "Aún no hay ninguno: escriba el nombre para agregarlo.",
+        "empty_ask": "Aún no hay ninguno. Lo registra el administrador de TI."
     },
     "area_quick": {
         "title": "Crear área",
@@ -648,6 +654,23 @@
         "SETTINGS": "Catálogos y sistema"
     },
     "departments": {
+        "manage": {
+            "cost_center": "Centro de costos",
+            "cost_center_optional": "Centro de costos (opcional)",
+            "departments": {
+                "new": "Nuevo departamento",
+                "edit": "Editar departamento",
+                "flag": "Activo",
+                "flag_column": "Estado"
+            },
+            "positions": {
+                "title": "Cargos",
+                "new": "Nuevo cargo",
+                "edit": "Editar cargo",
+                "flag": "Es jefatura",
+                "flag_column": "Jefatura"
+            }
+        },
         "sections": {
             "summary": "Resumen"
         },
@@ -2145,6 +2168,7 @@
         "CANNOT_DISABLE_LAST_SUPER_ADMIN": "No es posible desactivar al último super administrador.",
         "CANNOT_MODIFY_SUPER_ADMIN": "No tiene permisos para modificar a un super administrador.",
         "USERNAME_ALREADY_EXISTS": "Ya existe un usuario con ese nombre.",
+        "IT_LEAD_ALREADY_EXISTS": "Ya hay un administrador de TI. Cree las demás cuentas con «Nuevo usuario».",
         "EMAIL_ALREADY_EXISTS": "Ya existe un registro con ese correo.",
         "PHONE_INVALID": "El teléfono no es válido: revise el país y que el número tenga los dígitos de ese país.",
         "KARDEX_EVENT_NOT_FOUND": "Ese movimiento no existe o es de una sede fuera de su alcance.",
@@ -2980,7 +3004,8 @@
             "only_sede": "su sede asignada",
             "department_area": "sede habitual del departamento",
             "person_sede": "sede de la persona (mínimo privilegio)"
-        }
+        },
+        "none_yet": "Aún no hay sedes. Las registra el administrador de TI."
     },
     "sessions": {
         "panel_title": "Sesiones activas",
@@ -5275,5 +5300,63 @@
         "mail_failed_other": "{{count}} sin entregar",
         "mail_pending_one": "{{count}} en espera",
         "mail_pending_other": "{{count}} en espera"
+    },
+    "site_quick": {
+        "title": "Nueva sede",
+        "name": "Nombre de la sede",
+        "name_help": "Como la conocen en la empresa: «Oficinas centrales», «Planta norte».",
+        "country": "País",
+        "region": "Departamento o estado",
+        "city": "Municipio o ciudad",
+        "street": "Dirección (opcional)",
+        "save": "Crear sede",
+        "created": "Sede «{{name}}» creada"
+    },
+    "setup": {
+        "lead": {
+            "title": "Designe al responsable de TI",
+            "subtitle": "Primer paso de su instalación.",
+            "intro": "Esta persona registrará las sedes, los departamentos, los empleados y los equipos. Su cuenta queda como administrador de TI con acceso a todas las sedes.",
+            "first_name": "Nombre",
+            "last_name": "Apellido",
+            "email": "Correo",
+            "email_help": "Use un correo distinto al de su propia cuenta.",
+            "username": "Usuario",
+            "username_help": "Con este nombre entrará al sistema. Mínimo 4 caracteres.",
+            "save": "Crear cuenta"
+        },
+        "guide": {
+            "title": "Puesta en marcha",
+            "intro": "Complete estos pasos para empezar a entregar equipos. Esta lista desaparece al terminar.",
+            "done": "Listo",
+            "pending": "Pendiente",
+            "steps": {
+                "sites": {
+                    "title": "Sedes",
+                    "help": "Los lugares donde trabaja la empresa.",
+                    "action": "Crear sede"
+                },
+                "departments": {
+                    "title": "Departamentos",
+                    "help": "Las áreas de la empresa, con su centro de costos si lo usan.",
+                    "action": "Ir a departamentos"
+                },
+                "models": {
+                    "title": "Modelos de equipo",
+                    "help": "Marca, tipo y modelo de lo que van a inventariar.",
+                    "action": "Ir a modelos"
+                },
+                "people": {
+                    "title": "Empleados",
+                    "help": "Quienes recibirán equipo. El administrador del sistema les da cuenta si la necesitan.",
+                    "action": "Ir a empleados"
+                },
+                "assets": {
+                    "title": "Primer equipo",
+                    "help": "Regístrelo para entregarlo o imprimir su etiqueta.",
+                    "action": "Registrar equipo"
+                }
+            }
+        }
     }
 }

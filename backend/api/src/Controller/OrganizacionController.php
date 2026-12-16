@@ -53,6 +53,9 @@ final readonly class OrganizacionController
         private \App\Organizacion\PersonMerge $uniones,
         private CountryChange $cambioDePais,
         private \App\Documentos\FormatoLocal $formato,
+        private \App\Ubicacion\SiteSetup $altaDeSede,
+        private \App\Ubicacion\Infrastructure\ConsultasUbicacion $lugares,
+        private \App\Organizacion\InitialSetup $puestaEnMarcha,
     ) {
     }
 
@@ -68,6 +71,73 @@ final readonly class OrganizacionController
             'pais_iso' => null === $f['PAI_Codigo_ISO'] ? null : strtoupper((string) $f['PAI_Codigo_ISO']),
             // Moneda local de su país: el ingreso a bodega la propone y admite además USD y CHF.
             'moneda' => $f['PAI_Moneda'] ?? null], $filas));
+    }
+
+    /** Países, regiones y ciudades ya registrados: se eligen al crear una sede en vez de escribirlos otra vez. */
+    #[Route('/lugares', methods: ['GET'])]
+    #[Autenticado(roles: Roles::ADMIN)]
+    public function lugares(): JsonResponse
+    {
+        return new JsonResponse($this->lugares->knownPlaces());
+    }
+
+    /** Alta de una sede en un paso: país, región, ciudad y nombre (App\Ubicacion\SiteSetup). */
+    #[Route('/sedes', methods: ['POST'])]
+    #[Autenticado(roles: Roles::ADMIN)]
+    public function crearSede(Request $r): JsonResponse
+    {
+        $e = Peticion::json($r);
+        [, $country] = $e->campo(Campo::texto('country', true, 2, 2), true);
+        [, $countryName] = $e->campo(Campo::texto('country_name', true, 2, 100), true);
+        [, $currency] = $e->campo(new Campo('currency', opciones: \App\Dominio\Moneda::ADMITIDAS), true);
+        [, $region] = $e->campo(Campo::texto('region', true, 2, 100), true);
+        [, $city] = $e->campo(Campo::texto('city', true, 2, 100), true);
+        [, $name] = $e->campo(Campo::texto('name', true, 3, 150), true);
+        [, $street] = $e->campo(Campo::texto('street', max: 200), true);
+        $e->validar();
+
+        return new JsonResponse($this->altaDeSede->create(['country' => strtoupper((string) $country), 'country_name' => (string) $countryName,
+            'currency' => null === $currency ? null : (string) $currency, 'region' => (string) $region, 'city' => (string) $city, 'name' => (string) $name,
+            'street' => null === $street ? null : (string) $street], ClienteHttp::origen($r)), 201);
+    }
+
+    // ================= PUESTA EN MARCHA =================
+
+    /** ¿Falta designar al responsable de TI? Solo en una instalación que nunca tuvo un ADMIN_TI. */
+    #[Route('/setup/it-lead', methods: ['GET'])]
+    #[Autenticado(roles: [Roles::SUPER_ADMIN])]
+    public function faltaResponsableDeTi(): JsonResponse
+    {
+        return new JsonResponse(['pending' => $this->puestaEnMarcha->needsItLead()]);
+    }
+
+    /** Designa al responsable de TI: persona y cuenta de ADMIN_TI juntas. La contraseña temporal sale una sola vez. */
+    #[Route('/setup/it-lead', methods: ['POST'])]
+    #[Autenticado(roles: [Roles::SUPER_ADMIN])]
+    #[Limite('10/minute')]
+    public function designarResponsableDeTi(Request $r): JsonResponse
+    {
+        $e = Peticion::json($r);
+        [, $first] = $e->campo(Campo::nombrePersona('first_name', true, 2, 50), true);
+        [, $last] = $e->campo(Campo::nombrePersona('last_name', true, 2, 50), true);
+        [, $email] = $e->campo(new Campo('email', Campo::CORREO, true), true);
+        [, $username] = $e->campo(new Campo('username', requerido: true, min: 4, max: 50), true);
+        [, $language] = $e->campo(new Campo('language', opciones: ['es', 'en', 'it']), true);
+        $e->validar();
+        $temporal = $this->puestaEnMarcha->appointItLead(['first_name' => (string) $first, 'last_name' => (string) $last, 'email' => (string) $email,
+            'username' => (string) $username, 'language' => (string) ($language ?? 'es')], $this->actual->usuario(), ClienteHttp::origen($r), $this->auditor($r));
+        $respuesta = new JsonResponse(['username' => $username, 'temporary_password' => $temporal], 201);
+        $respuesta->headers->set('Cache-Control', 'no-store');
+
+        return $respuesta;
+    }
+
+    /** Qué le falta registrar a TI en una instalación nueva; null para quien solo administra algunas sedes. */
+    #[Route('/setup/progress', methods: ['GET'])]
+    #[Autenticado(roles: Roles::ADMIN)]
+    public function avanceDePuestaEnMarcha(): JsonResponse
+    {
+        return new JsonResponse(['steps' => $this->puestaEnMarcha->progress()]);
     }
 
     // ================= DEPARTAMENTOS =================
