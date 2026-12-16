@@ -16,7 +16,7 @@ Todos los comandos se ejecutan desde la carpeta de instalación. En Windows, en 
 
 - **Linux (recomendado):** instale Docker Engine con el plugin de Compose (`docker-ce`, `docker-compose-plugin`) y `openssl`, `sudo systemctl enable --now docker`, y agregue al usuario al grupo `docker`. Docker arranca con el equipo, aunque nadie inicie sesión. No use Docker Desktop para Linux: también oculta la IP de los usuarios. El despliegue le da a Oracle (uid 54321) la carpeta `BACKUP_DIR/oracle`, y la verificación previa corrige solo el fin de línea de Windows en `deploy/.env` si se editó con el Bloc de notas.
 - **Windows:** Docker Desktop arranca solo cuando alguien inicia sesión. Active *Settings › General › Start Docker Desktop when you sign in* y configure el inicio de sesión automático, o tras un reinicio el sistema queda detenido.
-- La primera instalación descarga de Docker Hub las imágenes públicas de Oracle XE, Redis, MinIO y Caddy (unos 3 GB). Las del sistema vienen en `imagenes/`.
+- La primera instalación descarga de Internet Oracle XE con sus parches y el almacén de adjuntos (unos 3 GB). Las demás vienen en `imagenes/`. Cada actualización vuelve a bajar los parches de Oracle (unos minutos).
 
 ### IP real de los usuarios
 

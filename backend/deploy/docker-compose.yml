@@ -81,6 +81,8 @@ x-entorno-php: &entorno_php
   RATE_LIMIT_REFRESH: ${RATE_LIMIT_REFRESH:-30/minute}
   RATE_LIMIT_DEFAULT: ${RATE_LIMIT_DEFAULT:-100/minute}
   PAGINATION_MAX_LIMIT: ${PAGINATION_MAX_LIMIT:-200}
+  # Días que se conserva la auditoría (mínimo 365). 0: no se borra nunca.
+  AUDIT_RETENTION_DAYS: ${AUDIT_RETENTION_DAYS:-0}
   REDIS_URL: redis://:${REDIS_PASSWORD}@${REDIS_HOST:-redis}:6379/0
   # Alertas de operación: el worker lee la carpeta de respaldos (solo lectura).
   # Mientras se prueba, el administrador del sistema puede apagar el MFA obligatorio. Para el uso real: false.
@@ -148,7 +150,7 @@ x-entorno-php: &entorno_php
 
 services:
   oracle:
-    image: gvenzl/oracle-xe:21-slim-faststart
+    image: ${IMAGEN_ORACLE:-inventario-oracle:latest}
     restart: unless-stopped
     environment:
       ORACLE_PASSWORD: ${ORACLE_SYS_PASSWORD:?definir ORACLE_SYS_PASSWORD}
@@ -180,7 +182,7 @@ services:
       start_period: 180s
 
   redis:
-    image: redis:7-alpine
+    image: ${IMAGEN_REDIS:-inventario-redis:latest}
     restart: unless-stopped
     # La clave va en un archivo de configuración dentro del contenedor, no en la línea de comandos (en Linux,
     # `ps` del host muestra los argumentos a cualquier usuario). volatile-lru: con la memoria llena solo se
@@ -216,8 +218,8 @@ services:
       retries: 5
 
   minio:
-    # Fork comunitario de MinIO (AGPLv3): las imágenes minio/minio ya no se publican.
-    image: pgsty/minio@sha256:b6bfe7239bfc83fb90d31612d9704d86039dd714f7904b3f1ad68f211e602372  # RELEASE.2026-08-04T00-00-00Z
+    # SILO: el fork comunitario de MinIO (AGPLv3), con su nombre nuevo; lee los mismos datos y claves.
+    image: pgsty/silo@sha256:e4c99e238f95c277084ff4ea3d1767cda5cd53739d1405d86f5bb6cfa5022d8f  # RELEASE.2026-12-16T00-00-00Z
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
@@ -241,7 +243,7 @@ services:
       retries: 10
 
   minio_init:
-    image: pgsty/mc@sha256:a06865b0188e26e91e710f38ade6025c71de209a90035607822f1518f949e6b9  # RELEASE.2026-12-07T07-00-00Z
+    image: pgsty/mc@sha256:6dbd022bd3c11bad8242646240b8fcd28f6facc1121b3616f6d0a49771f05080  # RELEASE.2026-12-16T00-00-00Z
     restart: "no"
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
@@ -400,9 +402,8 @@ services:
   # Sin red (network_mode: none), sistema de archivos de solo lectura y solo acepta 1 a 4 copias.
   # El socket de Docker equivale a control del servidor: por eso no tiene red ni otra entrada.
   ha_agente:
-    # CLI de Docker 29.10.1 con Compose v5.8.0, fijada por digest (Trivy: sin críticas; las altas que
-    # quedan son de OpenSSL QUIC y BusyBox de red, y el agente no tiene red).
-    image: docker:29.10.1-cli@sha256:4e60c31615e83523afbb59773b25d055c0da9edcd5f80a4c6a6eebad49de1a25
+    # Cliente de Docker con Compose, sin buildx (docker/servicios.Dockerfile).
+    image: ${IMAGEN_AGENTE:-inventario-agente:latest}
     restart: unless-stopped
     network_mode: none
     command: ["sh", "/deploy/ha/agente.sh"]
@@ -479,7 +480,7 @@ services:
       start_period: 5s
 
   caddy:
-    image: caddy:2-alpine
+    image: ${IMAGEN_CADDY:-inventario-caddy:latest}
     restart: unless-stopped
     ports:
       # 80 solo responde 308 hacia https (nada se sirve ni viaja por él: cookies Secure y HSTS).
@@ -513,7 +514,7 @@ services:
   # Data Pump: el cliente expdp de la misma imagen; el servidor escribe el archivo
   # en el directorio RESPALDO (BACKUP_DIR/oracle).
   backup_db:
-    image: gvenzl/oracle-xe:21-slim-faststart
+    image: ${IMAGEN_ORACLE:-inventario-oracle:latest}
     restart: unless-stopped
     entrypoint: ["/bin/bash", "/backup/respaldo_db.sh"]
     environment:
@@ -538,7 +539,7 @@ services:
     mem_limit: 512m
 
   backup_minio:
-    image: pgsty/mc@sha256:a06865b0188e26e91e710f38ade6025c71de209a90035607822f1518f949e6b9  # RELEASE.2026-12-07T07-00-00Z
+    image: pgsty/mc@sha256:6dbd022bd3c11bad8242646240b8fcd28f6facc1121b3616f6d0a49771f05080  # RELEASE.2026-12-16T00-00-00Z
     restart: unless-stopped
     entrypoint: ["/bin/sh", "/backup/respaldo_minio.sh"]
     environment:
@@ -564,7 +565,7 @@ services:
   # Réplica de BACKUP_DIR fuera del servidor (otro disco, NAS, otro equipo o un
   # remoto rclone). Se activa con COMPOSE_PROFILES=replica en deploy/.env.
   backup_replica:
-    image: rclone/rclone:1.76.0
+    image: ${IMAGEN_RCLONE:-inventario-rclone:latest}
     profiles: ["replica"]
     restart: unless-stopped
     entrypoint: ["/bin/sh", "/config/replicar.sh"]

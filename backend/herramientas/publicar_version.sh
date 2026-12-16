@@ -35,6 +35,7 @@ COMMIT="$(git -C "$REPO" rev-parse --short HEAD)"
 etiquetas=(--label "org.opencontainers.image.version=$VERSION" --label "org.opencontainers.image.revision=$COMMIT"
   --label "org.opencontainers.image.title=Inventario TI")
 
+IMAGENES="inventario-php inventario-frontend inventario-caddy inventario-redis inventario-rclone inventario-agente"
 echo "Versión $VERSION (commit $COMMIT)"
 echo "==> Imagen de la API"
 # --pull: una versión para clientes sale con las imágenes base al día (parches), no con las de la caché.
@@ -46,6 +47,14 @@ echo "==> Imagen de la interfaz"
 # El aviso de inactividad de la interfaz queda en 120 minutos (el valor por defecto de la API).
 docker build -q --pull "${etiquetas[@]}" --build-arg VITE_API_URL=/api/v1 --build-arg VITE_SESSION_IDLE_TIMEOUT_MINUTES=120 \
   -t "inventario-frontend:$VERSION" "$REPO/frontend" >/dev/null
+
+echo "==> Imágenes de los servicios (Caddy, Redis, réplica y agente)"
+for img in caddy redis rclone agente; do
+  docker build -q --pull --no-cache-filter "$img" "${etiquetas[@]}" -f "$RAIZ/docker/servicios.Dockerfile" --target "$img" \
+    -t "inventario-$img:$VERSION" "$RAIZ/docker" >/dev/null
+done
+# Oracle no viaja en el paquete (se construye en el cliente); aquí se comprueba que se construye y sale limpia.
+docker build -q --no-cache -t "inventario-oracle:$VERSION" "$RAIZ/deploy/oracle" >/dev/null
 
 echo "==> Revisión de lo que llevan las imágenes"
 docker run --rm --entrypoint sh "inventario-php:$VERSION" -c '
@@ -62,10 +71,10 @@ docker run --rm --entrypoint sh "inventario-frontend:$VERSION" -c '
 # Sin acceso a la base de Trivy (red cerrada): SIN_ESCANEO=SI, y se escanea antes de entregarla.
 if [ "${SIN_ESCANEO:-}" != SI ]; then
   echo "==> Vulnerabilidades (Trivy: HIGH y CRITICAL con corrección publicada)"
-  for img in inventario-php inventario-frontend; do
+  for img in $(printf "%s:$VERSION " $IMAGENES) "inventario-oracle:$VERSION" $(grep -oE 'pgsty/[a-z]+@sha256:[0-9a-f]+' "$RAIZ/deploy/docker-compose.yml" | sort -u); do
     docker run --rm -v //var/run/docker.sock:/var/run/docker.sock -v inventario-trivy:/root/.cache \
-      -v "$RAIZ/docker/trivyignore.yaml:/trivyignore.yaml:ro" aquasec/trivy:0.58.1 image --ignorefile /trivyignore.yaml --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$img:$VERSION" \
-      || { echo "La imagen $img:$VERSION tiene vulnerabilidades corregibles: actualice la base o el paquete y use otro número." >&2; exit 1; }
+      -v "$RAIZ/docker/trivyignore.yaml:/trivyignore.yaml:ro" aquasec/trivy:0.58.1 image --timeout 30m --ignorefile /trivyignore.yaml --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$img" \
+      || { echo "La imagen $img tiene vulnerabilidades corregibles: actualice la base o el paquete y use otro número." >&2; exit 1; }
   done
 fi
 
@@ -83,7 +92,7 @@ printf '%s\n' "$VERSION" > "$PAQ/VERSION"
 if [ "${SIN_IMAGENES:-}" = SI ]; then
   rmdir "$PAQ/imagenes"
 else
-  for img in inventario-php inventario-frontend; do
+  for img in $IMAGENES; do
     docker save -o "$PAQ/imagenes/$img-$VERSION.tar" "$img:$VERSION"
   done
 fi
@@ -92,7 +101,7 @@ fi
 
 if [ "${SUBIR:-}" = SI ]; then
   [ -n "${REGISTRO:-}" ] || { echo "SUBIR=SI necesita REGISTRO." >&2; exit 2; }
-  for img in inventario-php inventario-frontend; do
+  for img in $IMAGENES; do
     docker tag "$img:$VERSION" "$REGISTRO/$img:$VERSION"
     docker push -q "$REGISTRO/$img:$VERSION"
   done

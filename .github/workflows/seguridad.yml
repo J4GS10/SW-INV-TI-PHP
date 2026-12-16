@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/seguridad.yml']
+    paths: ['.github/workflows/seguridad.yml', backend/docker/**, backend/deploy/oracle/Dockerfile, backend/deploy/docker-compose.yml]
 
 permissions:
   contents: read
@@ -32,15 +32,25 @@ jobs:
   imagenes:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    # Todas las que corren en el cliente, cada una en su máquina (la de Oracle ocupa 6 GB).
+    strategy:
+      fail-fast: false
+      matrix:
+        imagen: [php, frontend, caddy, redis, rclone, agente, oracle, silo, mc]
     steps:
       - uses: actions/checkout@v7
       - name: Construir como para un cliente
         run: |
-          docker build --pull -f backend/docker/Dockerfile --target prod -t inventario-php:revision backend
-          docker build --pull --build-arg VITE_API_URL=/api/v1 -t inventario-frontend:revision frontend
+          case "${{ matrix.imagen }}" in
+            php) docker build --pull -f backend/docker/Dockerfile --target prod -t revision backend ;;
+            frontend) docker build --pull --build-arg VITE_API_URL=/api/v1 -t revision frontend ;;
+            oracle) docker build --pull -t revision backend/deploy/oracle ;;
+            silo|mc)
+              img="$(grep -oE 'pgsty/${{ matrix.imagen }}@sha256:[0-9a-f]+' backend/deploy/docker-compose.yml | head -1)"
+              docker pull "$img" && docker tag "$img" revision ;;
+            *) docker build --pull -f backend/docker/servicios.Dockerfile --target "${{ matrix.imagen }}" -t revision backend/docker ;;
+          esac
       - name: Trivy (altas y críticas con corrección publicada)
         run: |
-          for img in inventario-php inventario-frontend; do
-            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy:/root/.cache \
-              -v "$PWD/backend/docker/trivyignore.yaml:/trivyignore.yaml:ro" aquasec/trivy:0.58.1 image --ignorefile /trivyignore.yaml --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$img:revision"
-          done
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy:/root/.cache \
+            -v "$PWD/backend/docker/trivyignore.yaml:/trivyignore.yaml:ro" aquasec/trivy:0.58.1 image --timeout 30m --ignorefile /trivyignore.yaml --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 revision

@@ -23,7 +23,7 @@ arrancar() { # nombre, argumentos de docker run…
 
 arrancar mailpit axllent/mailpit:v1.27
 arrancar minio-pruebas -e MINIO_ROOT_USER=pruebas -e MINIO_ROOT_PASSWORD=pruebas-minio-2026 \
-  pgsty/minio@sha256:b6bfe7239bfc83fb90d31612d9704d86039dd714f7904b3f1ad68f211e602372 server /data
+  pgsty/silo@sha256:e4c99e238f95c277084ff4ea3d1767cda5cd53739d1405d86f5bb6cfa5022d8f server /data
 arrancar redis-pruebas redis:7-alpine
 if [ -z "$(docker ps -q -f name=^samba-ad-pruebas$)" ]; then
   secreto=()

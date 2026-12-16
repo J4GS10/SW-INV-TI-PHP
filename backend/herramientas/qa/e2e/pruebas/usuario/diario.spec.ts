@@ -17,7 +17,11 @@ const abrir = async (browser: any, cuenta: string): Promise<Page> => {
 };
 /** Escribe en un buscador desplegable y elige la primera opción que coincide. */
 const buscarYElegir = async (p: Page, campo: Locator, texto: string): Promise<void> => {
-  await campo.fill(texto);
+  // Una sugerencia que llega justo entre la selección y la escritura de fill() deja los dos textos juntos.
+  await expect(async () => {
+    await campo.fill(texto);
+    await expect(campo).toHaveValue(texto, { timeout: 500 });
+  }).toPass({ timeout: 15_000 });
   await p.getByRole('option').filter({ hasText: texto }).first().click();
 };
 const primeraOpcion = async (p: Page, campo: Locator): Promise<void> => {

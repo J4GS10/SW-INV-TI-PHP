@@ -98,13 +98,31 @@ fijar_env() {
   if grep -q "^$1=" "$DEPLOY/.env"; then sed -i "s|^$1=.*|$1=$2|" "$DEPLOY/.env"; else printf '%s=%s\n' "$1" "$2" >> "$DEPLOY/.env"; fi
 }
 
+SERVICIOS="caddy redis rclone agente"
+# Oracle se construye aquí y no viaja en el paquete: son 6 GB, y así toma los parches del día. Una etiqueta ya
+# construida no se rehace; sin Internet en una actualización, se sigue con la imagen que está en uso.
+imagen_oracle() {
+  local nueva="inventario-oracle:$1" actual
+  if ! docker image inspect "$nueva" >/dev/null 2>&1; then
+    echo "Preparando Oracle con los parches del sistema operativo (unos minutos)…"
+    if ! docker build -q --no-cache -t "$nueva" "$DEPLOY/oracle" >/dev/null; then
+      actual="$(docker inspect -f '{{.Config.Image}}' inventario-oracle-1 2>/dev/null || true)"
+      [ -n "$actual" ] || { echo "No se pudo preparar la imagen de Oracle: hace falta Internet en la primera instalación." >&2; exit 1; }
+      echo "Aviso: no se pudieron bajar los parches de Oracle; sigue con $actual. Repita el despliegue con Internet." >&2
+      nueva="$actual"
+    fi
+  fi
+  fijar_env IMAGEN_ORACLE "$nueva"
+}
+
 # Paquete: imágenes de la versión de VERSION, desde imagenes/ (sin red) o del registro privado.
 usar_version() {
   local version prefijo="" registro img anterior
   version="$(tr -d ' \r\n' < "$RAIZ/VERSION")"
   [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "VERSION no es una versión válida: '$version'." >&2; exit 1; }
   if compgen -G "$RAIZ/imagenes/*-$version.tar*" >/dev/null; then
-    docker image inspect "inventario-php:$version" "inventario-frontend:$version" >/dev/null 2>&1 || {
+    # shellcheck disable=SC2046
+    docker image inspect "inventario-php:$version" "inventario-frontend:$version" $(printf "inventario-%s:$version " $SERVICIOS) >/dev/null 2>&1 || {
       echo "Cargando las imágenes de la versión $version…"
       for t in "$RAIZ"/imagenes/*-"$version".tar*; do docker load -q -i "$t" >/dev/null; done
     }
@@ -112,15 +130,17 @@ usar_version() {
     registro="$(leer_env REGISTRO)"
     [ -n "$registro" ] || { echo "El paquete no trae imagenes/ y deploy/.env no tiene REGISTRO." >&2; exit 1; }
     prefijo="$registro/"
-    for img in inventario-php inventario-frontend; do docker pull -q "$prefijo$img:$version" >/dev/null; done
+    for img in inventario-php inventario-frontend $(printf "inventario-%s " $SERVICIOS); do docker pull -q "$prefijo$img:$version" >/dev/null; done
   fi
-  for img in inventario-php inventario-frontend; do
+  for img in inventario-php inventario-frontend $(printf "inventario-%s " $SERVICIOS); do
     docker image inspect "$prefijo$img:$version" >/dev/null 2>&1 || { echo "Falta la imagen $prefijo$img:$version." >&2; exit 1; }
   done
   anterior="$(leer_env IMAGEN_PHP | sed 's/.*://')"
   echo "Versión $version${anterior:+ (antes: $anterior)}."
   fijar_env IMAGEN_PHP "${prefijo}inventario-php:$version"
   fijar_env IMAGEN_FRONTEND "${prefijo}inventario-frontend:$version"
+  for img in $SERVICIOS; do fijar_env "IMAGEN_${img^^}" "${prefijo}inventario-$img:$version"; done
+  imagen_oracle "$version"
 }
 
 # Tras reiniciar, cada proceso de la API abre su conexión a Oracle en la primera petición (~1 s):
@@ -290,6 +310,10 @@ case "${1:-subir}" in
       docker build -q --build-arg VITE_API_URL=/api/v1 \
         --build-arg VITE_SESSION_IDLE_TIMEOUT_MINUTES="$(leer_env SESSION_IDLE_TIMEOUT_MINUTES | grep . || echo 120)" \
         -t inventario-frontend:latest "${FRONTEND_CONTEXT:-$RAIZ/../frontend}" >/dev/null
+      for img in $SERVICIOS; do
+        docker build -q -f "$RAIZ/docker/servicios.Dockerfile" --target "$img" -t "inventario-$img:latest" "$RAIZ/docker" >/dev/null
+      done
+      imagen_oracle latest
     else
       usar_version
     fi

@@ -67,13 +67,18 @@ docker image inspect inventario-php-dev >/dev/null 2>&1 \
   || docker build -q -f "$RAIZ/docker/Dockerfile" --target dev -t inventario-php-dev "$RAIZ" >/dev/null \
   || { echo "!! No se pudo construir inventario-php-dev." >&2; exit 1; }
 
+for img in caddy redis; do
+  docker build -q -f "$RAIZ/docker/servicios.Dockerfile" --target "$img" -t "inventario-$img:latest" "$RAIZ/docker" >/dev/null \
+    || { echo "!! No se pudo construir inventario-$img." >&2; exit 1; }
+done
+
 abrir_ventana || exit 1
 
 # Dobles (dobles_pruebas.sh usa AQUI = herramientas) y bucket propio en el MinIO de pruebas.
 ( AQUI="$HERRAMIENTAS"; source "$HERRAMIENTAS/dobles_pruebas.sh" )
-docker run --rm --network "$RED" --entrypoint sh pgsty/mc@sha256:a06865b0188e26e91e710f38ade6025c71de209a90035607822f1518f949e6b9 -c \
+docker run --rm --network "$RED" --entrypoint sh pgsty/mc@sha256:6dbd022bd3c11bad8242646240b8fcd28f6facc1121b3616f6d0a49771f05080 -c \
   "mc alias set p http://minio-pruebas:9000 pruebas pruebas-minio-2026 >/dev/null && mc mb --ignore-existing p/$BUCKET >/dev/null"
-docker run -d --name "$REDIS" --network "$RED" redis:7-alpine redis-server --requirepass "$REDIS_CLAVE" >/dev/null
+docker run -d --name "$REDIS" --network "$RED" inventario-redis:latest redis-server --requirepass "$REDIS_CLAVE" >/dev/null
 # Canario de SSRF: anota cada petición y sirve su propio registro en /registro.txt.
 docker run -d --name "$CANARIO" --network "$RED" --network-alias canario.qa nginx:1.30.7-alpine sh -c \
   'printf "server { listen 80; access_log /usr/share/nginx/html/registro.txt; location / { root /usr/share/nginx/html; } }" > /etc/nginx/conf.d/default.conf && touch /usr/share/nginx/html/registro.txt && exec nginx -g "daemon off;"' >/dev/null
@@ -154,7 +159,7 @@ sed -e "s/^\([[:space:]]*name\) api_php$/\1 $API/" -e "s/api_php:8000/$API:8000/
 grep -qE "name $API\$|$API:8000" "$TMP/Caddyfile" || { echo "!! El Caddyfile de prueba no apunta a la API de prueba ($API)." >&2; cerrar_ventana; exit 1; }
 docker run -d --name "$BORDE" --network "${PROYECTO}_salida" --network-alias "$SITIO" \
   -e DOMAIN="$SITIO" -e TLS_DEFAULT_SNI="$SITIO" -e TLS_EMISOR=internal \
-  -v "$(nativa "$TMP/Caddyfile"):/etc/caddy/Caddyfile:ro" caddy:2-alpine >/dev/null
+  -v "$(nativa "$TMP/Caddyfile"):/etc/caddy/Caddyfile:ro" inventario-caddy:latest >/dev/null
 
 # En Linux, Docker aplica los permisos de lo montado (Docker Desktop en Windows no): la carpeta de la siembra
 # (0700, con las claves qa_*) y la evidencia son del usuario del equipo, así que el navegador corre con su uid y

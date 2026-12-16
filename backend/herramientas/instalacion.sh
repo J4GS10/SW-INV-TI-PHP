@@ -366,6 +366,20 @@ asegurar_consulta() {
     "${stack[@]}" run --rm minio_init | tail -1
   fi
 }
+# rclone de esta versión. Al recuperar en un servidor nuevo todavía no está cargada: sale del paquete (o se construye).
+imagen_rclone() {
+  local v img
+  v="$(tr -d ' \r\n' < "$RAIZ/VERSION" 2>/dev/null || true)"
+  if [ -f "$RAIZ/docker/servicios.Dockerfile" ]; then
+    img=inventario-rclone:latest
+    docker image inspect "$img" >/dev/null 2>&1 || docker build -q -f "$RAIZ/docker/servicios.Dockerfile" --target rclone -t "$img" "$RAIZ/docker" >/dev/null
+  elif [ -f "$RAIZ/imagenes/inventario-rclone-$v.tar" ]; then
+    img="inventario-rclone:$v"
+    docker image inspect "$img" >/dev/null 2>&1 || docker load -q -i "$RAIZ/imagenes/inventario-rclone-$v.tar" >/dev/null
+  else
+    img="$(leer_env REGISTRO)/inventario-rclone:$v"; docker pull -q "$img" >/dev/null
+  fi && echo "$img"
+}
 # mc (la misma imagen fijada del compose) con el usuario de consulta, en la red interna.
 mc_consulta() {
   local imagen; imagen="$(grep -oE 'pgsty/mc@sha256:[0-9a-f]+' "$DEPLOY/docker-compose.yml" | head -1)"
@@ -396,7 +410,7 @@ minio() {
       puerto="$(leer_env MINIO_CONSOLA_PUERTO)"; puerto="${puerto:-9001}"
       docker rm -f "$nombre" >/dev/null 2>&1 || true
       docker run -d --rm --name "$nombre" --network inventario_salida -p "127.0.0.1:$puerto:9001" \
-        --security-opt no-new-privileges:true --cap-drop ALL --entrypoint timeout caddy:2-alpine 3600 \
+        --security-opt no-new-privileges:true --cap-drop ALL --entrypoint timeout "$(leer_env IMAGEN_CADDY | grep . || echo inventario-caddy:latest)" 3600 \
         caddy reverse-proxy --from :9001 --to minio:9001 >/dev/null
       docker network connect inventario_internal "$nombre"
       echo "Consola de MinIO por 60 minutos, solo en este servidor: http://localhost:$puerto"
@@ -678,13 +692,14 @@ recuperar() {
   if [ "$cifrada" = 1 ]; then
     # Se descifran en BACKUP_DIR el respaldo elegido y los adjuntos, con la clave de la configuración recién
     # restaurada (la clave entra por el entorno del contenedor, no en la línea de comandos).
+    local img_rclone; img_rclone="$(imagen_rclone)" || { echo "Falta la imagen de rclone para descifrar la réplica." >&2; exit 1; }
     local clave_rep; clave_rep="$(leer_env BACKUP_REPLICA_CRYPT_PASSWORD)"
     [ -n "$clave_rep" ] || { echo "La réplica está cifrada y la configuración restaurada no trae BACKUP_REPLICA_CRYPT_PASSWORD." >&2; exit 1; }
-    RCLONE_CRYPT_PASSWORD="$(printf '%s' "$clave_rep" | docker run --rm -i --network none rclone/rclone:1.76.0 obscure - 2>/dev/null)"
+    RCLONE_CRYPT_PASSWORD="$(printf '%s' "$clave_rep" | docker run --rm -i --network none "$img_rclone" obscure - 2>/dev/null)"
     export RCLONE_CRYPT_PASSWORD
     echo "  Descifrando la réplica ($(basename "$dmp") y adjuntos)…"
     docker run --rm --network none -e RCLONE_CRYPT_PASSWORD -e RCLONE_CRYPT_FILENAME_ENCRYPTION=off \
-      -e RCLONE_CRYPT_DIRECTORY_NAME_ENCRYPTION=false -v "$origen/cifrado:/rep:ro" -v "$dir:/out" rclone/rclone:1.76.0 \
+      -e RCLONE_CRYPT_DIRECTORY_NAME_ENCRYPTION=false -v "$origen/cifrado:/rep:ro" -v "$dir:/out" "$img_rclone" \
       copy ':crypt,remote="/rep":' /out --include "oracle/$(basename "${dmp%.dmp}").*" --include "minio/**" -q \
       || { echo "No se pudo descifrar la réplica (¿clave de otra instalación?)." >&2; exit 1; }
     unset RCLONE_CRYPT_PASSWORD

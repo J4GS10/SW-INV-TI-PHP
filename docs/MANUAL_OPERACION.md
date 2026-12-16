@@ -91,9 +91,33 @@ Se usa cuando nadie puede entrar como SUPER_ADMIN para restablecer un MFA: telé
 
 Siempre aparecen: ningún sistema queda seguro para siempre. Lo que protege es enterarse y corregir rápido.
 
-- **Aviso:** GitHub revisa cada día las dependencias y las imágenes (`.github/workflows/seguridad.yml`) y avisa si algo falla. Dependabot propone las actualizaciones cada semana.
+- **Aviso:** GitHub revisa cada día las dependencias y todas las imágenes, también las de terceros (`.github/workflows/seguridad.yml`) y avisa si algo falla. Dependabot propone las actualizaciones cada semana.
 - **Corrección:** se actualiza la dependencia, pasa la suite, se publica una versión de parche y se despliega. Plazo recomendado: críticas, 2 días; altas, una semana; el resto, en la versión siguiente.
 - **Servidor:** actualizaciones de seguridad del sistema operativo activas y Docker al día.
+
+## Cuando la base se llena
+
+Oracle XE admite 12 GB de datos. Los adjuntos no cuentan: están en el almacén de archivos, que solo depende del disco. El consumo está en *Estado del sistema*, con aviso al 80 %.
+
+**Cuánto dura** (cálculo prudente: 10 KB por operación, cuando lo medido es cerca de la mitad; 250 días de trabajo al año):
+
+| Operaciones al día | Hasta el aviso (80 %) | Hasta el tope |
+| --- | --- | --- |
+| 50 | 75 años | 95 años |
+| 200 | 19 años | 24 años |
+| 1.000 | 4 años | 5 años |
+
+Es una estimación: el dato bueno es el porcentaje de *Estado del sistema*, anotado una vez al mes.
+
+**Al llegar al tope** (comprobado llenando una base): no se pierde nada. Se puede consultar y borrar, pero los registros nuevos empiezan a fallar con `ORA-12954`. Lo borrado deja sitio para registros nuevos de la misma tabla.
+
+1. **Al 80 %: limitar la auditoría**, que es lo que más crece. Es una decisión de la empresa, porque borra historia:
+   1. Haga un respaldo (`bash herramientas/desplegar.sh respaldar`) y guarde ese `.dmp` fuera del servidor: es el archivo histórico.
+   2. Ponga en `deploy/.env` los días que se conservan, por ejemplo `AUDIT_RETENTION_DAYS=1825` (5 años; mínimo 365), y ejecute `bash herramientas/desplegar.sh`.
+   3. El porcentaje no baja enseguida: el espacio liberado se reutiliza, y la base deja de crecer.
+2. **Si aun así no alcanza: pasar a una edición con licencia** (Oracle Standard Edition 2), sin el tope de 12 GB. Se crea la base, se carga el último respaldo con Data Pump y se cambia la conexión (`ORACLE_HOST`) en `deploy/.env`. Los datos y la aplicación son los mismos, pero es un proyecto: se ensaya antes, y los respaldos se adaptan a esa base.
+
+El kardex, los movimientos y los activos no se borran nunca.
 
 ## Alertas
 

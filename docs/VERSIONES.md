@@ -2,6 +2,14 @@
 
 Cambios de cada versión publicada con `herramientas/publicar_version.sh` ([PUBLICAR_VERSION.md](PUBLICAR_VERSION.md)). Cada entrada dice si cambia la base de datos: si cambia, volver a la versión anterior exige restaurar el respaldo del despliegue.
 
+## 1.1.2
+
+- **Seguridad:** todas las imágenes que corren en el servidor quedan con las correcciones publicadas: Caddy, rclone y Compose compilados con librerías al día, y Oracle y Redis con los parches de su sistema operativo. La revisión diaria y la de publicación cubren las nueve.
+- **Adjuntos:** MinIO pasa a SILO, el mismo proyecto con su nombre nuevo. Usa los mismos datos y claves, y se puede volver atrás.
+- **Auditoría:** `AUDIT_RETENTION_DAYS` en `deploy/.env` ya se puede usar en una instalación (antes no llegaba a la aplicación). Sin definirla no se borra nada.
+- **Despliegue:** Oracle se reinicia al actualizar, porque cambia su imagen: cuente uno o dos minutos más de corte.
+- **Base de datos:** sin cambios.
+
 ## 1.1.1
 
 - **Réplica:** una instalación sin copia de los respaldos fuera del servidor decía «Al día» y no avisaba del riesgo. Ahora lo avisa. Quien instaló la 1.1.0 sin réplica debe repetir `instalacion.sh instalar`.

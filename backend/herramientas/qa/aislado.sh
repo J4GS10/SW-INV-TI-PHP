@@ -65,6 +65,10 @@ fi
 unset configuracion
 
 construir_imagenes() {
+  for img in caddy redis rclone agente; do
+    docker build -q -f "$RAIZ/docker/servicios.Dockerfile" --target "$img" -t "inventario-$img:latest" "$RAIZ/docker" >/dev/null || return 1
+  done
+  docker build -q -t inventario-oracle:latest "$DEPLOY/oracle" >/dev/null || return 1
   docker build -q "${secreto[@]}" -f "$RAIZ/docker/Dockerfile" --target prod -t "$IMAGEN_PHP" "$RAIZ" >/dev/null \
     && docker build -q --build-arg VITE_API_URL=/api/v1 --build-arg VITE_SESSION_IDLE_TIMEOUT_MINUTES=120 \
       -t "$IMAGEN_FRONTEND" "${FRONTEND_CONTEXT:-$RAIZ/../frontend}" >/dev/null
