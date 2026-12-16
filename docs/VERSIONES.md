@@ -2,7 +2,7 @@
 
 Cambios de cada versión publicada con `herramientas/publicar_version.sh` ([PUBLICAR_VERSION.md](PUBLICAR_VERSION.md)). Cada entrada dice si cambia la base de datos: si cambia, volver a la versión anterior exige restaurar el respaldo del despliegue.
 
-## 1.0.1 (por publicar)
+## 1.1.0
 
 - Instalación en un solo comando: `instalacion.sh instalar`, con pocas preguntas y respuestas propuestas.
 - Recuperación en un servidor nuevo con la réplica y la clave de recuperación: `instalacion.sh recuperar`. La configuración y la CA privada viajan cifradas con los respaldos, así que los equipos no reinstalan el certificado.
@@ -37,6 +37,8 @@ Cambios de cada versión publicada con `herramientas/publicar_version.sh` ([PUBL
 - **Menos clics:** las tareas diarias abren su formulario desde *Mis tareas* o Ctrl+K, y los pendientes llevan al caso concreto y solo a pantallas que el rol puede abrir.
 - **Cuentas de prueba:** el sistema avisa mientras sigan activas, y `desplegar.sh retirar-pruebas "<quién>"` las desactiva todas antes del uso real.
 - **Instalación nueva:** la creación de la base ya no puede quedar trabada por una tarea automática de Oracle.
+- **Paquete:** incluye el agente del servidor (`deploy/ha`), que faltaba, y la pantalla muestra el número de la versión instalada.
+- **Seguridad:** Symfony 8.1.15 (vulnerabilidades publicadas el 2026-12-16) y revisión diaria automática de vulnerabilidades en GitHub.
 
 ## 1.0.0
 

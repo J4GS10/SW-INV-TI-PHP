@@ -35,7 +35,7 @@ final readonly class SystemStatusController
         $queue = $this->mail->conteosPorEstado();
 
         return new JsonResponse([
-            'version' => Ajustes::VERSION,
+            'version' => Ajustes::version(),
             'reading' => $this->readings->last()?->toArray(),
             'mail' => [
                 'configured' => $this->integration->obtener()->correo->lista(),

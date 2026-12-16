@@ -39,6 +39,7 @@ echo "Versión $VERSION (commit $COMMIT)"
 echo "==> Imagen de la API"
 # --pull: una versión para clientes sale con las imágenes base al día (parches), no con las de la caché.
 docker build -q --pull "${secreto[@]}" "${etiquetas[@]}" -f "$RAIZ/docker/Dockerfile" --target prod \
+  --build-arg "APP_VERSION=$VERSION" \
   -t "inventario-php:$VERSION" "$RAIZ" >/dev/null
 echo "==> Imagen de la interfaz"
 # El aviso de inactividad de la interfaz queda en 120 minutos (el valor por defecto de la API).
@@ -71,7 +72,11 @@ echo "==> Paquete"
 mkdir -p "$PAQ/herramientas" "$PAQ/deploy" "$PAQ/imagenes"
 cp "$AQUI/desplegar.sh" "$AQUI/instalacion.sh" "$AQUI/generar_env.sh" "$AQUI/migrar_bucket.sh" "$PAQ/herramientas/"
 cp "$RAIZ/deploy/docker-compose.yml" "$RAIZ/deploy/Caddyfile" "$RAIZ/deploy/.env.example" "$RAIZ/deploy/.env.php.example" "$PAQ/deploy/"
-cp -R "$RAIZ/deploy/oracle" "$RAIZ/deploy/backup" "$PAQ/deploy/"
+cp -R "$RAIZ/deploy/oracle" "$RAIZ/deploy/backup" "$RAIZ/deploy/ha" "$PAQ/deploy/"
+# Lo que el compose monta de deploy/ tiene que ir en el paquete: si falta, en el cliente el servicio no arranca.
+while IFS= read -r ruta; do
+  [ -e "$PAQ/deploy/$ruta" ] || { echo "El paquete no lleva deploy/$ruta, que el compose usa." >&2; exit 1; }
+done < <(sed -nE 's/^ *- \.\/([^:]+):.*/\1/p; s/.*"\/deploy\/([^"]+)".*/\1/p' "$RAIZ/deploy/docker-compose.yml")
 cp "$REPO/docs/INSTALACION_CLIENTE.md" "$PAQ/LEEME.md"
 printf '%s\n' "$VERSION" > "$PAQ/VERSION"
 if [ "${SIN_IMAGENES:-}" = SI ]; then

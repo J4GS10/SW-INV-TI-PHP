@@ -14,7 +14,6 @@ namespace App\Config;
  */
 final readonly class Ajustes
 {
-    public const string VERSION = '2.0.0-dev';
     /** Tope de inactividad de la sesión en producción (política de sesiones). */
     public const int INACTIVIDAD_MAX_PRODUCCION_MINUTOS = 120;
 
@@ -417,5 +416,13 @@ final readonly class Ajustes
         }
 
         return (int) $valor;
+    }
+
+    /** La versión publicada (la fija herramientas/publicar_version.sh en la imagen); «dev» si se construyó desde el código. */
+    public static function version(): string
+    {
+        $version = getenv('APP_VERSION');
+
+        return \is_string($version) && '' !== $version ? $version : 'dev';
     }
 }

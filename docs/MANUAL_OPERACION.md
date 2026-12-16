@@ -87,6 +87,14 @@ Se usa cuando nadie puede entrar como SUPER_ADMIN para restablecer un MFA: telé
 - Queda en la *Auditoría del sistema* como `EMERGENCY_ACCESS_RESET`, con motivo y operador. Revise ese registro después de cada uso.
 - Solo puede ejecutarlo quien tiene acceso de administrador al equipo donde corre el sistema: proteja ese acceso como el de la propia base de datos.
 
+## Vulnerabilidades nuevas
+
+Siempre aparecen: ningún sistema queda seguro para siempre. Lo que protege es enterarse y corregir rápido.
+
+- **Aviso:** GitHub revisa cada día las dependencias y las imágenes (`.github/workflows/seguridad.yml`) y avisa si algo falla. Dependabot propone las actualizaciones cada semana.
+- **Corrección:** se actualiza la dependencia, pasa la suite, se publica una versión de parche y se despliega. Plazo recomendado: críticas, 2 días; altas, una semana; el resto, en la versión siguiente.
+- **Servidor:** actualizaciones de seguridad del sistema operativo activas y Docker al día.
+
 ## Alertas
 
 El worker revisa cada 5 minutos respaldos, réplica, disco, tamaño de la base, correos, tomas, que haya dos administradores de TI y que no queden cuentas de prueba activas. Un problema aparece como aviso a los administradores y, si hay SMTP, por correo una vez al día. Queda en la auditoría al abrirse y al cerrarse.

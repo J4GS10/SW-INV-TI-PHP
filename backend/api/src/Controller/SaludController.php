@@ -104,7 +104,7 @@ final readonly class SaludController
                 'smtp' => $correo['status'],
                 'smtp_details' => $correo,
             ],
-            'version' => Ajustes::VERSION,
+            'version' => Ajustes::version(),
             'environment' => $this->ajustes->entorno,
         ], $bdOk ? 200 : 503);
     }

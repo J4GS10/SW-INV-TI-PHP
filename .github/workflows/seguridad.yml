@@ -1,0 +1,46 @@
+name: Seguridad
+
+# Las vulnerabilidades se publican aunque el código no cambie: se revisa cada día.
+on:
+  schedule:
+    - cron: '17 11 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/seguridad.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  dependencias:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Composer
+        run: docker run --rm -v "$PWD/backend/api:/app:ro" -w /app composer:2 composer audit --locked --no-interaction
+      - uses: actions/setup-node@v7
+        if: always()
+        with:
+          node-version: 24
+      - name: npm
+        if: always()
+        working-directory: frontend
+        run: npm audit --omit=dev --audit-level=high
+
+  imagenes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Construir como para un cliente
+        run: |
+          docker build --pull -f backend/docker/Dockerfile --target prod -t inventario-php:revision backend
+          docker build --pull --build-arg VITE_API_URL=/api/v1 -t inventario-frontend:revision frontend
+      - name: Trivy (altas y críticas con corrección publicada)
+        run: |
+          for img in inventario-php inventario-frontend; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy:/root/.cache aquasec/trivy:0.58.1 \
+              image --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$img:revision"
+          done

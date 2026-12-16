@@ -145,6 +145,8 @@ COPY docker/php.ini /usr/local/etc/php/conf.d/zz-inventario.ini
 COPY docker/php-prod.ini /usr/local/etc/php/conf.d/zzz-produccion.ini
 # El código queda de root (solo lectura para la aplicación); appuser escribe solo en var/.
 COPY --from=vendor /app /app
+ARG APP_VERSION=
+ENV APP_VERSION=$APP_VERSION
 RUN chown -R appuser:appuser var
 USER appuser
 EXPOSE 8000
