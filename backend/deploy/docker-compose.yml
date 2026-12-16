@@ -180,7 +180,7 @@ services:
       start_period: 180s
 
   redis:
-    image: redis:7-alpine
+    image: redis:8-alpine
     restart: unless-stopped
     # La clave va en un archivo de configuración dentro del contenedor, no en la línea de comandos (en Linux,
     # `ps` del host muestra los argumentos a cualquier usuario). volatile-lru: con la memoria llena solo se
