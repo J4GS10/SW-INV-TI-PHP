@@ -52,14 +52,22 @@ copias_elegidas() {
 API_COPIAS="$(copias_elegidas)"
 export API_COPIAS
 
+# Entra por el borde de este equipo con la dirección configurada (la primera de DOMAIN), no con «localhost»: Caddy
+# solo tiene certificado para los nombres de DOMAIN y por cualquier otro corta la conexión.
+borde() {
+  local puerto nombre
+  puerto="$(sed -n 's/^HTTPS_PORT=//p' "$DEPLOY/.env" | tail -1 | tr -d '"\r')"
+  nombre="$(sed -n 's/^DOMAIN=//p' "$DEPLOY/.env" | tail -1 | tr -d '" \r' | cut -d, -f1)"
+  echo "https://${nombre:-localhost}:${puerto:-443}"
+}
+codigo_borde() { curl -sk --connect-to "::127.0.0.1:" -o /dev/null -w '%{http_code}' "$(borde)$1" || true; }
+
 humo() {
-  local puerto url
-  puerto="$(grep -E '^HTTPS_PORT=' "$DEPLOY/.env" | cut -d= -f2 || true)"
-  url="https://localhost:${puerto:-443}"
-  echo "Prueba de humo por el borde ($url):"
+  local ruta
+  echo "Prueba de humo por el borde ($(borde)):"
   for ruta in / /health /api/v1/login/sso/providers /api/v1/me /api/v1/gov/config /api/v1/core/activos \
               /api/v1/directorio/estado /api/v1/no-existe /health/full /metrics; do
-    printf '  %-32s %s\n' "$ruta" "$(curl -sk -o /dev/null -w '%{http_code}' "$url$ruta")"
+    printf '  %-32s %s\n' "$ruta" "$(codigo_borde "$ruta")"
   done
   printf '  %-32s %s\n' "worker_php" "$("${stack[@]}" ps --format '{{.Health}}' worker_php 2>/dev/null || echo '-')"
   # Dependencias vistas por la API (desde dentro: /health/full está cerrado en el borde).
@@ -72,10 +80,9 @@ humo() {
 
 # Un despliegue con la API caída no termina en éxito (fase 8): /health debe responder 200.
 exigir_salud() {
-  local puerto codigo
-  puerto="$(grep -E '^HTTPS_PORT=' "$DEPLOY/.env" | cut -d= -f2 || true)"
+  local codigo
   for _ in $(seq 1 12); do
-    codigo="$(curl -sk -o /dev/null -w '%{http_code}' "https://localhost:${puerto:-443}/health" || true)"
+    codigo="$(codigo_borde /health)"
     [ "$codigo" = 200 ] && { echo "Salud verificada: /health 200."; return 0; }
     sleep 5
   done
@@ -271,7 +278,7 @@ case "${1:-subir}" in
     if [ "$ORIGEN" = codigo ]; then
       # La imagen en uso queda como inventario-php:anterior (reversión de imagen sin reconstruir), pero solo
       # si está sana: al reintentar tras un despliegue fallido, «anterior» sigue siendo la última buena.
-      if [ "$(curl -sk -o /dev/null -w '%{http_code}' "https://localhost:$(leer_env HTTPS_PORT | grep . || echo 443)/health" || true)" = 200 ]; then
+      if [ "$(codigo_borde /health)" = 200 ]; then
         for img in inventario-php inventario-frontend; do
           docker image inspect "$img:latest" >/dev/null 2>&1 && docker tag "$img:latest" "$img:anterior"
         done

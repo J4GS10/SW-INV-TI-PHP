@@ -37,6 +37,7 @@ Cambios de cada versión publicada con `herramientas/publicar_version.sh` ([PUBL
 - **Menos clics:** las tareas diarias abren su formulario desde *Mis tareas* o Ctrl+K, y los pendientes llevan al caso concreto y solo a pantallas que el rol puede abrir.
 - **Cuentas de prueba:** el sistema avisa mientras sigan activas, y `desplegar.sh retirar-pruebas "<quién>"` las desactiva todas antes del uso real.
 - **Instalación nueva:** la creación de la base ya no puede quedar trabada por una tarea automática de Oracle.
+- **Despliegue:** la comprobación final entra por la dirección configurada. Antes usaba `localhost` y daba por fallida una instalación sana que solo tenía IP o nombre.
 - **Paquete:** incluye el agente del servidor (`deploy/ha`), que faltaba, y la pantalla muestra el número de la versión instalada.
 - **Seguridad:** Symfony 8.1.15 (vulnerabilidades publicadas el 2026-12-16) y revisión diaria automática de vulnerabilidades en GitHub.
 
