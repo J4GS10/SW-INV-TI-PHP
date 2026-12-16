@@ -68,6 +68,8 @@ test('técnico: asigna un equipo, abre un ticket, anota lo que hizo, lo cierra y
   if (!((await servicio.textContent()) ?? '').trim().replace('​', '')) await primeraOpcion(p, servicio);
   await primeraOpcion(p, m.getByRole('combobox', { name: /^Tipo de falla/ }));
   await m.getByLabel('Detalle de la falla').fill('No enciende al presionar el botón');
+  // La sugerencia mueve el botón al aparecer: se espera para no pulsar mientras se desplaza.
+  await expect(m.getByText('Sugerido: custodio actual')).toBeVisible();
   await m.getByRole('button', { name: 'Guardar' }).click();
   await expect(m).toHaveCount(0);
   const ticket = p.getByRole('row').filter({ hasText: a.ACT_Codigo_Interno });
