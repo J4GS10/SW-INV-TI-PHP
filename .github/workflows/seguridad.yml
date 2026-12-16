@@ -18,6 +18,13 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+      # Docker Hub limita las descargas desde las direcciones compartidas de GitHub (429).
+      - name: Espejo de Docker Hub
+        run: |
+          sudo mkdir -p /etc/docker
+          { sudo cat /etc/docker/daemon.json 2>/dev/null || echo '{}'; } | jq '. + {"registry-mirrors": ["https://mirror.gcr.io"]}' > /tmp/daemon.json
+          sudo cp /tmp/daemon.json /etc/docker/daemon.json
+          sudo systemctl restart docker
       - name: Composer
         run: |
           # Docker Hub a veces no responde: una descarga fallida no es una vulnerabilidad.
@@ -49,6 +56,13 @@ jobs:
         imagen: [php, frontend, caddy, redis, rclone, agente, oracle, silo, mc]
     steps:
       - uses: actions/checkout@v7
+      # Docker Hub limita las descargas desde las direcciones compartidas de GitHub (429).
+      - name: Espejo de Docker Hub
+        run: |
+          sudo mkdir -p /etc/docker
+          { sudo cat /etc/docker/daemon.json 2>/dev/null || echo '{}'; } | jq '. + {"registry-mirrors": ["https://mirror.gcr.io"]}' > /tmp/daemon.json
+          sudo cp /tmp/daemon.json /etc/docker/daemon.json
+          sudo systemctl restart docker
       - name: Construir como para un cliente
         run: |
           reintentar() {
