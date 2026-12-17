@@ -80,7 +80,7 @@ final readonly class InitialSetup
         return $password;
     }
 
-    /** @return array{sites: bool, departments: bool, models: bool, people: bool, assets: bool}|null what IT already has; null for whoever only manages some sites */
+    /** @return array{sites: bool, areas: bool, departments: bool, models: bool, people: bool, assets: bool}|null what IT already has; null for whoever only manages some sites */
     public function progress(): ?array
     {
         return null !== $this->scope->sedesVisibles() ? null : $this->store->progress([self::SYSTEM_UNIT, ...array_column(self::LEAD, 0)]);

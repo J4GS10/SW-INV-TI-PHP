@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Inventario;
 
+use App\Dominio\AuditDiff;
 use App\Catalogo\CatalogoGenerico;
 use App\Crud\Esquema;
 use App\Db\LogicalDelete;
@@ -183,6 +184,11 @@ final readonly class Licencias
         if ([] === $keys) {
             return;
         }
+        // Cada clave es un cupo: no más que los comprados (salvo por sitio).
+        $seats = $this->datos->cuposSinClave($license);
+        if (null !== $seats && \count($keys) > $seats) {
+            throw ErrorDominio::conflicto("LICENSE_KEYS_EXCEED_SEATS:{$seats}");
+        }
         $hashes = array_map(fn (string $key): string => $this->cifrado->huella($key), $keys);
         if (\count($hashes) !== \count(array_unique($hashes))) {
             throw ErrorDominio::invalido('DUPLICATE_LICENSE_KEY_IN_REQUEST');
@@ -245,7 +251,7 @@ final readonly class Licencias
                     cantidad: $cambios['LIC_Cantidad_Total'] - $antes, saldo: (int) $l['LIC_Cantidad_Usada'], usuario: $usuario,
                     detalle: ['total_antes' => $antes, 'total_despues' => $cambios['LIC_Cantidad_Total']]);
             }
-            $this->gobierno->registrarAuditoria('UPDATE', 'INV_LICENCIA', ['id' => $id, 'cambios' => (object) $snapshot], $usuario, $ip);
+            $this->gobierno->registrarAuditoria('UPDATE', 'INV_LICENCIA', ['id' => $id, 'cambios' => (object) $snapshot, 'diff' => (object) AuditDiff::between($l, $snapshot)], $usuario, $ip);
 
             return $this->licencia($id);
         });

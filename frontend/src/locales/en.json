@@ -120,7 +120,10 @@
         "software_new": "Create new software",
         "site_new": "Create new site",
         "empty_type_name": "None yet: type the name to add it.",
-        "empty_ask": "None yet. The IT administrator registers them."
+        "empty_ask": "None yet. The IT administrator registers them.",
+        "empty_own": "There are none yet: register one to continue.",
+        "not_listed_ask": "It is not on the list. Ask the IT administrator to register it.",
+        "person_not_found": "Nobody matches “{{name}}”. If the person is new, ask the IT administrator to register them."
     },
     "area_quick": {
         "title": "Create area",
@@ -136,7 +139,6 @@
         "name": "Area name",
         "name_help": "As people know it, e.g. “Accounting” or “IT storeroom”.",
         "access_help": "Restricted: only authorised staff go in (storerooms, server rooms).",
-        "no_sites": "You have no sites in your charge: ask the administrator to assign one.",
         "save": "Create area",
         "created": "Area “{{name}}” created and selected."
     },
@@ -219,7 +221,8 @@
         "loading": "Loading…",
         "more_actions": "More actions",
         "undo": "Undo",
-        "retry": "Retry"
+        "retry": "Retry",
+        "missing_fields": "To save, complete: {{fields}}."
     },
     "tasks": {
         "title": "My tasks",
@@ -275,8 +278,10 @@
         "EMAIL_QUEUE_STUCK": "There are emails the system could not send.",
         "COUNT_CLOSE_STUCK": "An inventory count has been closing for too long.",
         "TEST_ACCOUNTS_ACTIVE": "The test accounts are still active and share one password: deactivate them before real use.",
-        "IT_ADMIN_SINGLE": "Fewer than two IT administrators are active: nobody can approve what the other requests.",
-        "DATABASE_NEAR_LIMIT": "The database is close to the 12 GB limit of Oracle XE."
+        "IT_ADMIN_SINGLE": "Fewer than two people can approve requests: nobody can resolve what one of them asks for. The system administrator fixes it by creating another IT administrator or giving another account the “Approve requests” function.",
+        "DATABASE_NEAR_LIMIT": "The database is close to the 12 GB limit of Oracle XE.",
+        "SITE_APPROVER_SINGLE": "Some sites have a single person who can approve: nobody can resolve what they ask for. The system administrator fixes it by giving another approver access to those sites.",
+        "AUDIT_SEAL_BROKEN": "The audit does not match its seal: someone may have changed or deleted records in the database."
     },
     "menu": {
         "my_tasks": "My tasks",
@@ -325,7 +330,6 @@
         "per_purchasing": "According to Purchasing: {{text}}",
         "optional_data_one": "Optional data ({{count}})",
         "optional_data_other": "Optional data ({{count}})",
-        "missing": "To save, complete: {{fields}}.",
         "unit_details": "Data for this unit only",
         "unit_details_help": "What you change here only affects this unit, for example a different memory.",
         "save_ready_one": "Save {{count}} ready",
@@ -351,13 +355,13 @@
         "currency": "Currency",
         "declared": "Declared",
         "difference": "Differs from what was declared",
-        "difference_help": "Another IT administrator must approve it. Nothing enters inventory until then.",
+        "difference_help": "Another person allowed to approve must approve it. Nothing enters inventory until then.",
         "difference_reason": "Reason for the difference",
         "document": "Invoice or delivery note",
         "document_help": "Exactly as it appears on the document.",
         "document_section": "Document",
         "download_act": "Receipt act",
-        "empty_help": "When a purchase arrives, register it with “New receipt”.",
+        "empty_help": "Purchases arriving at the warehouse appear here, from registration until IT confirms them.",
         "empty_title": "No receipts yet",
         "history": "History",
         "hostname": "Hostname",
@@ -387,7 +391,7 @@
         "notes": "Notes",
         "nothing_to_complete": "Nothing to complete",
         "nothing_to_complete_help": "Assets from each confirmed receipt will appear here.",
-        "other_must_confirm": "Whoever registered the receipt cannot confirm it: another IT person must.",
+        "other_must_confirm": "You registered it: another person from IT with access to this site confirms it. If there is nobody else, ask the system administrator for a technician account.",
         "pending_approval_help": "Pending approval because of a difference",
         "print_labels": "Print {{count}} labels",
         "quantity": "Quantity",
@@ -437,7 +441,8 @@
             "DIFFERENCE_REPORTED": "Difference reported",
             "LICENSE_KEYS_COMPLETED": "Keys registered",
             "REGISTERED": "Registered",
-            "UPDATED": "Changed"
+            "UPDATED": "Changed",
+            "DIFFERENCE_WITHDRAWN": "Difference request cancelled"
         },
         "errors": {
             "cost_invalid": "A number with up to 2 decimals, such as 1250.00.",
@@ -478,14 +483,20 @@
         "replaced_asset": "Replaced asset",
         "replaced_help": "The asset returned to the supplier.",
         "replaced_type": "Type the code or the serial number.",
-        "replaced_notice": "Confirming will request the disposal of {{code}} under warranty. Another IT administrator approves it.",
+        "replaced_notice": "Confirming will request the disposal of {{code}} under warranty. Another person allowed to approve approves it.",
         "attachment": "Attached file",
         "attachment_missing": "This origin requires an attached document: it cannot be confirmed without one.",
         "file_added": "File added.",
         "lines_no_value": "This origin has no book value: the products enter at no cost.",
         "warnings": {
             "PURCHASE_ORDER_YEAR_DIFFERS": "The order is from another year. Check that it is the right one."
-        }
+        },
+        "own_needs_other": "Whoever registers a receipt does not confirm it: another person from IT with access to the site will have to count and confirm it. If there is nobody else, ask the system administrator for a technician account.",
+        "withdraw": "Withdraw and count again",
+        "withdrawn": "Request withdrawn. You can count again.",
+        "unavailable": "This receipt is not available",
+        "unavailable_help": "It does not exist or belongs to a site your account has no access to.",
+        "back_to_list": "Back to receipts"
     },
     "field_names": {
         "SYS_Color_Fondo": "Background color",
@@ -610,7 +621,11 @@
             "DUPLICATE_SET_ASIDE": "Similar names marked as different",
             "DUPLICATE_RESTORED": "Similar names returned for review",
             "ACCOUNT_EMAIL_HANDED_OVER": "Email handed over to the employee who uses it",
-            "NOTIFICATION_EMAIL_CHANGED": "Notification email changed"
+            "NOTIFICATION_EMAIL_CHANGED": "Notification email changed",
+            "INVENTORY_COUNT_REOPEN": "Inventory count reopened",
+            "ACCOUNT_INACTIVITY_NOTICE": "Inactivity deactivation notice",
+            "MONTH_END_CLOSE": "Month-end close",
+            "MONTH_END_REOPEN": "Month-end reopened"
         },
         "entities": {
             "INV_ACTIVO": "Asset",
@@ -855,7 +870,8 @@
             "no_invoice_hint": "Use this only for equipment without an invoice, such as a donation. Purchases come in through a goods receipt.",
             "warehouse": "Storeroom it goes into",
             "warehouse_help": "The site has several storerooms: choose where it stays.",
-            "warehouse_default": "The site’s storeroom"
+            "warehouse_default": "The site’s storeroom",
+            "no_types": "There are no equipment types yet. Create the first one in “Catalogs”."
         },
         "table": {
             "custodian": "Custodian",
@@ -1499,7 +1515,13 @@
             "APPROVE_REQUESTS": {
                 "name": "Approve requests",
                 "help": "Approves or rejects what another person requested. Never its own."
-            }
+            },
+            "purchasing_approves": "Purchasing registers receipts: with this function it will not be able to resolve the difference of those it registered or edited. It is better for someone else to approve."
+        },
+        "last_it_admin": {
+            "title": "Leave no IT administrator?",
+            "message": "This is the last IT administrator able to sign in. Without one nobody confirms receipts, approves requests or manages the catalogs until you appoint another.",
+            "confirm": "Continue anyway"
         }
     },
     "config": {
@@ -1714,7 +1736,7 @@
         "target_asset": "Device (e.g. the printer)",
         "compatible": "compatible",
         "not_compatible": "This device is not listed as compatible with the consumable.",
-        "adjust_requested": "The adjustment is awaiting approval by another IT administrator.",
+        "adjust_requested": "The adjustment is awaiting approval by another authorized person.",
         "compatible_title": "Compatibility",
         "compatible_help": "Device models it is used in (a toner and its printers).",
         "compatible_models": "Compatible models",
@@ -1735,7 +1757,8 @@
         "field_cartridge_level_help": "It is refillable: record the % it is left at in the printer.",
         "field_replace_reason": "If it replaces an identical one, the old one comes out because",
         "field_replace_reason_help": "Only applies if the printer already had a cartridge of this consumable.",
-        "out_reason_help": "Write why it goes out if it is not for a person or an item (waste, workshop use…)."
+        "out_reason_help": "Write why it goes out if it is not for a person or an item (waste, workshop use…).",
+        "in_reason_help": "For example: found stock, return or small purchase. Purchases are recorded in “Goods receipts”."
     },
     "maintenance": {
         "sections": {
@@ -1844,8 +1867,8 @@
             "COMPLETA": "complete delivery"
         },
         "recv_justification_help": "At least 5 characters. It is recorded and notified to the administrators.",
-        "close_requested": "Closing with shortage is awaiting approval by another IT administrator.",
-        "cancel_requested": "The cancellation is awaiting approval by another IT administrator.",
+        "close_requested": "Closing with shortage is awaiting approval by another authorized person.",
+        "cancel_requested": "The cancellation is awaiting approval by another authorized person.",
         "err_provider_has_receipts": "It cannot be deleted because it has goods receipts.",
         "currency_pen": "Peruvian soles (PEN)"
     },
@@ -1896,7 +1919,7 @@
             "simulation": "simulation",
             "go_to_persons": "Go to employees",
             "pending_title": "People disabled in AD who still hold assets",
-            "pending_description": "These people are no longer active in Active Directory but still have assets assigned. Run their offboarding process to recover the equipment.",
+            "pending_description": "Their access to the system is already closed, but they still have assigned assets. Record their departure to recover the equipment.",
             "col_name": "Name",
             "col_email": "Email",
             "col_assets": "Assets",
@@ -2441,7 +2464,7 @@
         "SSO_NOT_ENABLED_FOR_USER": "Your account does not have corporate sign-in enabled.",
         "SSO_PROVIDER_NOT_ALLOWED_FOR_USER": "Your account cannot use this provider.",
         "SSO_USER_NOT_AUTHORIZED": "Your account is not authorized in the system.",
-        "USE_DECOMMISSION_REQUEST": "Decommissioning is done through a formal request (reason and destination) approved by another IT administrator.",
+        "USE_DECOMMISSION_REQUEST": "Decommissioning is done through a formal request (reason and destination) approved by another person allowed to approve.",
         "DECOMMISSION_ALREADY_REQUESTED": "This asset already has a pending decommission request (#{{p1}}).",
         "ASSET_HAS_PENDING_DECOMMISSION": "The asset has a decommission pending approval: it does not allow operations until it is resolved.",
         "CANNOT_APPROVE_OWN_REQUEST": "You cannot approve or reject your own request: another person must do it.",
@@ -2703,7 +2726,18 @@
         "ACCOUNT_HAS_NO_EMPLOYEE": "This account does not belong to an employee: change its notification email.",
         "2FA_APP_REQUIRED_FOR_THIS_ACCOUNT": "This account uses the authentication app: its email may be shared with other accounts.",
         "FUNCTION_NOT_ALLOWED_FOR_ROLE": "That function does not match the role of the account.",
-        "FUNCTION_UNKNOWN": "That additional function does not exist."
+        "FUNCTION_UNKNOWN": "That additional function does not exist.",
+        "CANNOT_APPROVE_OWN_RECEIPT": "You registered or edited this receipt: another person must approve or reject its difference.",
+        "CANNOT_DELETE_SITE_ASSIGNED_TO_ACCOUNTS": "Some accounts have access to this site. Ask the system administrator to remove it from them in “Users and access” and try again.",
+        "MISSING_ITEM_FOUND_IN_ANOTHER_SITE": "That place belongs to another site. Mark it as found without an area and then transfer it to the site where it turned up.",
+        "STOCK_IN_NEEDS_REASON": "Write the reason for the stock-in: it is what explains it when the month is reviewed.",
+        "INVENTORY_COUNT_NOT_CLOSING": "The count is no longer closing: refresh the screen.",
+        "WAREHOUSE_AREA_HAS_ASSETS": "This storeroom has equipment. Move it to another storeroom before changing its type.",
+        "LICENSE_KEYS_ALREADY_COMPLETED": "The keys of this line were already recorded. To add another one, use the license in “Software”.",
+        "LICENSE_KEYS_EXCEED_SEATS": "There are more keys than purchased seats: {{p1}} more fit.",
+        "LAST_IT_ADMIN_NEEDS_CONFIRMATION": "This is the last IT administrator able to sign in. The change was not made because it was not confirmed.",
+        "SYSTEM_RECORD_CANNOT_BE_RENAMED": "The system uses this record by its name: it cannot be changed.",
+        "SYSTEM_RECORD_CANNOT_BE_DELETED": "The system needs this record: it cannot be deleted."
     },
     "catalog": {
         "states": {
@@ -3057,7 +3091,9 @@
             "department_area": "usual site of the department",
             "person_sede": "the person's site (least privilege)"
         },
-        "none_yet": "There are no sites yet. The IT administrator registers them."
+        "none_yet": "There are no sites yet. The IT administrator registers them.",
+        "none_yet_own": "There are no sites yet: create the first one to continue.",
+        "it_admin_by_site": "They will only see, confirm and approve what belongs to these sites. For two IT administrators to approve each other’s requests, both need the same sites or access to all of them."
     },
     "sessions": {
         "panel_title": "Active sessions",
@@ -3251,7 +3287,7 @@
         "subtitle": "Walk through a site or an area scanning the QR codes: the system tells you at once what is missing, what is extra and what is elsewhere.",
         "new": "New count",
         "empty": "No inventory counts yet",
-        "empty_hint": "Start a count to compare what is physically there with what is recorded.",
+        "empty_hint": "A count compares what is physically there with what is registered.",
         "site": "Site",
         "area": "Area",
         "area_help": "Leave empty to count the whole site.",
@@ -3316,7 +3352,10 @@
         "final_summary": "Expected: {{expected}} · Found: {{found}} · Missing: {{missing}} · In another location: {{other}} · Not registered: {{unknown}}",
         "download_report": "Download report",
         "tab_counts": "Counts",
-        "more_in_report": "Showing {{shown}} of {{total}}. The count report has all of them."
+        "more_in_report": "Showing {{shown}} of {{total}}. The count report has all of them.",
+        "reopen": "Reopen",
+        "reopen_confirm": "If the closing does not finish, the count opens again with its readings. Nothing has been applied yet. Continue?",
+        "reopened_ok": "Count open again."
     },
     "returns": {
         "title": "Return {{code}}",
@@ -3375,9 +3414,9 @@
         "has_components_one": "The device has {{count}} installed component.",
         "has_components_other": "The device has {{count}} installed components.",
         "remove_components": "Remove them and keep them in storage",
-        "approval_note": "The decommission is sent as a request: another IT administrator approves it and it is executed at that moment.",
+        "approval_note": "The decommission is sent as a request: another person allowed to approve approves it and it is executed at that moment.",
         "request": "Request decommission",
-        "requested": "Decommission request for {{code}} sent to another IT administrator.",
+        "requested": "Decommission request for {{code}} sent to another person allowed to approve.",
         "title_batch_one": "Request decommission of {{count}} item",
         "title_batch_other": "Request decommission of {{count}} items",
         "requested_batch_one": "Decommission was requested for {{count}} item; it is pending approval.",
@@ -3512,8 +3551,8 @@
                 "hint": "Legacy data: record the return to close the custody."
             },
             "APROBACION_PENDIENTE": {
-                "title_one": "{{count}} request is awaiting approval by another IT administrator",
-                "title_other": "{{count}} requests are awaiting approval by another IT administrator",
+                "title_one": "{{count}} request is awaiting approval by another authorized person",
+                "title_other": "{{count}} requests are awaiting approval by another authorized person",
                 "hint": "Decommissions and purchase surpluses: the inventory does not change until they are approved."
             },
             "CUENTA_POR_CAMBIAR": {
@@ -3551,7 +3590,7 @@
     },
     "approvals": {
         "title": "Approvals",
-        "subtitle": "Decommissions and purchase surpluses that require approval by another IT administrator.",
+        "subtitle": "Decommissions and purchase surpluses that require approval by another authorized person.",
         "tab_pending": "Pending",
         "tab_history": "History",
         "col_type": "Type",
@@ -3575,7 +3614,8 @@
         "types": {
             "BAJA": "Asset decommission",
             "AJUSTE_CONSUMIBLE": "Consumable adjustment",
-            "RECLASIFICACION": "Reclassification to consumable"
+            "RECLASIFICACION": "Reclassification to consumable",
+            "RECEPCION_DIFERENCIA": "Receipt difference"
         },
         "states": {
             "PENDIENTE": "Pending",
@@ -3586,9 +3626,11 @@
         "approve_effect": {
             "BAJA": "On approval, the device leaves the inventory, its licenses are released and the decommission is recorded in the kardex with your name as approver.",
             "AJUSTE_CONSUMIBLE": "On approval, the stock is set to the counted amount and the adjustment is recorded in the ledger. If the stock changed since the request, it is not applied.",
-            "RECLASIFICACION": "On approval, the assets are retired as “Reclassified” and the consumable receives the same quantity."
+            "RECLASIFICACION": "On approval, the assets are retired as “Reclassified” and the consumable receives the same quantity.",
+            "RECEPCION_DIFERENCIA": "On approval, the counted quantity enters the storeroom and the receipt is confirmed with the difference recorded."
         },
-        "summary_decommission": "Decommission of {{asset}}: {{reason}} → {{destination}}"
+        "summary_decommission": "Decommission of {{asset}}: {{reason}} → {{destination}}",
+        "own_receipt": "You registered this receipt: another person resolves it. Whoever confirmed it can also cancel the request."
     },
     "workspace": {
         "search": "Search…",
@@ -3723,7 +3765,8 @@
         "undo": "Undo the handover",
         "undo_confirm_one": "Do you want to undo the handover of {{count}} item? It will go back to where it was and the assigned licenses will be released.",
         "undo_confirm_other": "Do you want to undo the handover of {{count}} items? They will go back to where they were and the assigned licenses will be released.",
-        "undone": "The handover was undone. It was recorded in the history."
+        "undone": "The handover was undone. It was recorded in the history.",
+        "assets": "Equipment"
     },
     "returns_batch": {
         "title_one": "Return {{count}} item to storage",
@@ -3804,7 +3847,7 @@
         "view_assets": "View assets",
         "msg": {
             "MISSING_TYPE": "Category missing",
-            "TYPE_NOT_FOUND": "Unknown category",
+            "TYPE_NOT_FOUND": "The equipment type does not exist: create it in Catalog center → Asset types and upload the file again",
             "MISSING_BRAND": "Brand missing",
             "MISSING_MODEL": "Model or description missing",
             "NEW_BRAND": "New brand",
@@ -3818,7 +3861,7 @@
             "SERIAL_EXISTS": "Serial number already exists",
             "SERIAL_DUPLICATED_IN_FILE": "Serial number repeated in the file",
             "SERIAL_TOO_SHORT": "Serial number too short",
-            "AREA_NOT_FOUND": "Unknown location",
+            "AREA_NOT_FOUND": "The location does not exist: create it in Catalog center → Locations and upload the file again",
             "MISSING_AREA": "Location missing",
             "INVALID_DATE": "Invalid date",
             "NO_DATE_USES_TODAY": "No date: today will be used",
@@ -4438,7 +4481,7 @@
         "users": {
             "title": "Users",
             "step1_title": "Create the account",
-            "step1": "Choose the person, the role and the sites they may see. The account gets a temporary password to change on first sign-in.",
+            "step1": "The system administrator creates the account: chooses the person, the role and the sites they can see. It gets a temporary password that must be changed when signing in.",
             "step2_title": "One role, one job",
             "step2": "Each role sees only what it works on: no menus or buttons for what is not theirs. Technicians do not see costs.",
             "step3_title": "Account security",
@@ -4594,9 +4637,9 @@
         "consumable_name": "Consumable",
         "consumable_help": "If it already exists at the site it receives the stock; otherwise it is created.",
         "reason": "Reason",
-        "approval_note": "Another IT administrator carries it out upon approval (Approvals).",
+        "approval_note": "Another person allowed to approve carries it out upon approval (Approvals).",
         "submit": "Request reclassification",
-        "requested": "Sent to another IT administrator for approval."
+        "requested": "Sent to another person allowed to approve for approval."
     },
     "shared": {
         "install": "Install in an area",
@@ -4663,10 +4706,10 @@
             "localizado": "{{code}} turned up",
             "baja": "Write-off for loss or theft of {{code}}"
         },
-        "write_off_help": "It goes to another IT administrator for approval. If the device was assigned, first record the return with the reason “Loss or theft”.",
+        "write_off_help": "It goes to another person allowed to approve for approval. If the device was assigned, first record the return with the reason “Loss or theft”.",
         "document_help": "Police report or record, if any.",
         "found_area": "Where it turned up",
-        "found_area_help": "Corrects the location of the device.",
+        "found_area_help": "Only the areas of its site. If it turned up in another one, leave it empty and then transfer it.",
         "note": "What was investigated",
         "explanation": "Explanation",
         "submit": {
@@ -4677,7 +4720,7 @@
         "done": {
             "nota": "Note recorded.",
             "localizado": "Missing item resolved: the device turned up.",
-            "baja": "The write-off is awaiting approval by another IT administrator."
+            "baja": "The write-off is awaiting approval by another authorized person."
         }
     },
     "month_end": {
@@ -4731,7 +4774,19 @@
         "tickets": "Tickets",
         "licenses": "Licenses active at month end",
         "quantity": "Quantity",
-        "expiry": "Expiry"
+        "expiry": "Expiry",
+        "prior_qty": "Adjustments and transfers",
+        "prior": "Adjustments and transfers value",
+        "linked_help": "The opening balance is the closing one of {{period}}. “Adjustments and transfers” is what changed afterwards: receipts confirmed later, corrected costs and equipment that changed site.",
+        "manual": "Manual movements",
+        "manual_help": "Stock-ins without a document and stock-outs without a person or equipment. They need no approval: review them before closing.",
+        "date": "Date",
+        "movement": "Movement",
+        "recorded_by": "Recorded by",
+        "movements": {
+            "ENTRADA": "Stock-in",
+            "SALIDA": "Stock-out"
+        }
     },
     "appearance": {
         "title": "Appearance",
@@ -4747,17 +4802,17 @@
         "clear_search": "Clear search",
         "software": {
             "title": "No software registered yet",
-            "description": "Register the programs the company uses, then add their licenses, keys or accounts.",
+            "description": "The programs the company uses appear here, with their licences, keys or accounts.",
             "action": "Register software"
         },
         "consumables": {
             "title": "No consumables yet",
-            "description": "Register toner, cables or spare parts with a minimum stock to get alerts when they run low.",
+            "description": "Toner, cables and spare parts appear here, with a notice when they run low.",
             "action": "Register consumable"
         },
         "maintenance": {
             "title": "No maintenance tickets",
-            "description": "When a device fails or preventive maintenance is due, open a ticket to track it.",
+            "description": "Equipment faults and preventive maintenance are followed here.",
             "action": "Open ticket"
         },
         "persons": {
@@ -4767,7 +4822,7 @@
         },
         "providers": {
             "title": "No suppliers yet",
-            "description": "Register who you buy equipment or services from to use them in orders and warranties.",
+            "description": "Who equipment or services are bought from appears here; it is used in orders and warranties.",
             "action": "Register supplier"
         },
         "brands": {
@@ -4948,7 +5003,8 @@
             "return_batch": "Return the devices to storage",
             "maintenance": "Report the device failure",
             "evidence": "Attach the evidence of the movement"
-        }
+        },
+        "where": "No code yet? Sign in with your account on another device and set it in your menu → Account security → Operator code."
     },
     "alerts": {
         "bell": {
@@ -5351,7 +5407,8 @@
         "mail_failed_one": "{{count}} not delivered",
         "mail_failed_other": "{{count}} not delivered",
         "mail_pending_one": "{{count}} waiting",
-        "mail_pending_other": "{{count}} waiting"
+        "mail_pending_other": "{{count}} waiting",
+        "open_users": "See users"
     },
     "site_quick": {
         "title": "New site",
@@ -5387,6 +5444,11 @@
                     "title": "Sites",
                     "help": "The places where the company works.",
                     "action": "Create site"
+                },
+                "areas": {
+                    "title": "Areas",
+                    "help": "Offices and spaces of each site: every handover says where the equipment stays.",
+                    "action": "Create area"
                 },
                 "departments": {
                     "title": "Departments",

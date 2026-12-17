@@ -37,6 +37,7 @@ export interface Faltante {
   tipo: string;
   modelo: string;
   area: string | null;
+  SED_Sede: number | null;
   FAL_Estado: 'PENDIENTE' | 'EN_INVESTIGACION' | 'LOCALIZADO' | 'BAJA_SOLICITADA' | 'DADO_DE_BAJA';
   FAL_Fecha: string;
   FAL_Seguimiento: { fecha: string; usuario: string | null; accion: string; nota: string }[];
@@ -106,6 +107,7 @@ export const inventarioService = {
     (await client.post<TomaDetalle>(`/inventario/tomas/${id}/cerrar`, null,
       { params: { actualizar_ubicacion: actualizarUbicacion } })).data,
   anularToma: async (id: number) => (await client.post<Toma>(`/inventario/tomas/${id}/anular`)).data,
+  reabrirToma: async (id: number) => (await client.post<Toma>(`/inventario/tomas/${id}/reabrir`)).data,
   reporteToma: (id: number, lang: SupportedLanguage) =>
     downloadCsv(`/inventario/tomas/${id}/reporte.csv`, `toma_${id}.csv`, lang),
 

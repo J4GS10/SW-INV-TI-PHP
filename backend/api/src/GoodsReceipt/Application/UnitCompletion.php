@@ -99,6 +99,9 @@ final readonly class UnitCompletion
             if ('LICENSE' !== $row['GRL_LINE_TYPE'] || null === $row['GRL_LIC_LICENSE']) {
                 throw ErrorDominio::conflicto('GOODS_RECEIPT_LINE_NOT_A_LICENSE');
             }
+            if (null !== $row['GRL_KEYS_COMPLETED_AT']) {
+                throw ErrorDominio::conflicto('LICENSE_KEYS_ALREADY_COMPLETED');
+            }
             $receipt = (int) $row['GRL_GRC_GOODS_RECEIPT'];
             $this->licenses->addKeys((int) $row['GRL_LIC_LICENSE'], $keys, $user, $ip);
             $this->receipts->updateLine($line, ['GRL_KEYS_COMPLETED_AT' => Reloj::aBd(Reloj::ahora())]);

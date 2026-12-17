@@ -51,7 +51,7 @@ const specGroup = (name: string): SpecGroupKey => GROUP_OF[normalizeName(name)] 
 const specValue = (spec: Especificacion) => `${spec.ESP_Valor}${spec.TES_Unidad_Medida ? ` ${spec.TES_Unidad_Medida}` : ''}`;
 
 /** The asset's specifications, grouped (hardware, system, security…), with adding and removing in place. */
-export const AssetSpecsSection = ({ assetId }: { assetId: string }) => {
+export const AssetSpecsSection = ({ assetId, canEdit }: { assetId: string; canEdit: boolean }) => {
     const { t } = useTranslation();
     const catalogTypes = useCatalogSpecTypes();
     const confirm = useConfirm();
@@ -134,11 +134,11 @@ export const AssetSpecsSection = ({ assetId }: { assetId: string }) => {
                 <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>{spec.TES_Nombre}</Typography>
                 <Typography variant="body2" sx={{ mt: 0.25, overflowWrap: 'anywhere', wordBreak: 'break-word', lineHeight: 1.45 }}>{specValue(spec)}</Typography>
               </Box>
-              <Tooltip title={t('common.delete') as string}>
+              {canEdit && <Tooltip title={t('common.delete') as string}>
                 <IconButton size="small" color="error" onClick={() => void remove(spec.ESP_Especificacion)} aria-label={t('assets.specs.delete_item', { name: spec.TES_Nombre })}>
                   <DeleteIcon fontSize="small"/>
                 </IconButton>
-              </Tooltip>
+              </Tooltip>}
             </Box>))}
         </Box>
       </Box>);
@@ -148,7 +148,7 @@ export const AssetSpecsSection = ({ assetId }: { assetId: string }) => {
       {specs.length === 0
         ? <EmptyState compact title={t('assets.specs.empty')}/>
         : <Stack spacing={1.5} sx={{ mb: 2 }}>{SECTIONS.filter((s) => grouped[s.key].length > 0).map(renderSection)}</Stack>}
-      <Stack direction="row" spacing={1.5} alignItems="center" sx={{ flexWrap: 'wrap' }}>
+      {canEdit && <Stack direction="row" spacing={1.5} alignItems="center" sx={{ flexWrap: 'wrap' }}>
         <TextField select size="small" label={t('assets.specs.type')} value={typeSel} onChange={(e) => setTypeSel(e.target.value === '' ? '' : Number(e.target.value))} sx={{ minWidth: 220 }}>
           {specTypes.map((tp) => (<MenuItem key={tp.TES_Tipo_Especificacion} value={tp.TES_Tipo_Especificacion}>
               {tp.TES_Nombre}{tp.TES_Unidad_Medida ? ` (${tp.TES_Unidad_Medida})` : ''}
@@ -161,6 +161,6 @@ export const AssetSpecsSection = ({ assetId }: { assetId: string }) => {
         <Button variant="contained" startIcon={<AddIcon />} onClick={() => void add()} disabled={!typeSel || !value.trim() || saving}>
           {saving ? <CircularProgress size={18}/> : t('common.add')}
         </Button>
-      </Stack>
+      </Stack>}
     </SectionCard>);
 };

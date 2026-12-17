@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Box, Button, Chip, CircularProgress, MenuItem, Skeleton, Stack, TableCell, TableRow, TextField } from '@mui/material';
+import { Alert, Box, Button, Chip, CircularProgress, MenuItem, Skeleton, Stack, TableCell, TableRow, TextField, Typography } from '@mui/material';
 import FileDownloadIcon from '@mui/icons-material/FileDownload';
 import { useTranslation } from 'react-i18next';
 import { useSnackbar } from 'notistack';
@@ -29,9 +29,13 @@ interface Cierre {
   reopenings?: { closed_at: string; closed_by: string | null; reopened_at: string; reopened_by: string | null; reason: string }[];
   activos: Fila[]; altas: Fila[]; bajas: Fila[]; consumibles: Fila[]; licencias: Fila[];
   mantenimiento: Fila[];
+  /** Entradas sin documento y salidas sin destinatario (no está en los meses cerrados antes de la 1.3.1). */
+  manuales?: Fila[];
+  /** Mes cerrado cuyo saldo final es el inicial de este, «AAAA-MM». */
+  periodo_enlazado?: string | null;
 }
 
-const VISTAS = ['activos', 'altas', 'bajas', 'consumibles', 'mantenimiento', 'licencias'] as const;
+const VISTAS = ['activos', 'altas', 'bajas', 'consumibles', 'manuales', 'mantenimiento', 'licencias'] as const;
 type Vista = (typeof VISTAS)[number];
 
 /**
@@ -126,11 +130,12 @@ export const CierreMensualPage = () => {
   const exportar = () => inventarioService.cierreMensualXlsx(anio, mes, sede === '' ? undefined : sede, normalizeLanguage(i18n.language))
     .catch((err) => enqueueSnackbar(getApiErrorMessage(err, t('common.error_generic')), { variant: 'error' }));
 
-  type Columna = { k: string; label: string; dinero?: boolean; derecha?: boolean; fecha?: boolean };
+  type Columna = { k: string; label: string; dinero?: boolean; derecha?: boolean; fecha?: boolean; traducir?: string };
   const tablas: Record<Vista, { columnas: Columna[]; filas: Fila[] }> | null = datos && {
     activos: { filas: datos.activos, columnas: [
       { k: 'sede', label: t('inventory_count.site') }, { k: 'moneda', label: t('month_end.currency') },
       { k: 'inicial_cantidad', label: t('month_end.opening_qty'), derecha: true }, { k: 'inicial_valor', label: t('month_end.opening'), dinero: true },
+      ...(datos.periodo_enlazado ? [{ k: 'ajuste_cantidad', label: t('month_end.prior_qty'), derecha: true }, { k: 'ajuste_valor', label: t('month_end.prior'), dinero: true }] : []),
       { k: 'altas_cantidad', label: t('month_end.additions_qty'), derecha: true }, { k: 'altas_valor', label: t('month_end.additions'), dinero: true },
       { k: 'bajas_cantidad', label: t('month_end.disposals_qty'), derecha: true }, { k: 'bajas_valor', label: t('month_end.disposals'), dinero: true },
       { k: 'final_cantidad', label: t('month_end.closing_qty'), derecha: true }, { k: 'final_valor', label: t('month_end.closing'), dinero: true },
@@ -154,6 +159,11 @@ export const CierreMensualPage = () => {
       { k: 'ajustes_cantidad', label: t('month_end.adjustments'), derecha: true },
       { k: 'final_cantidad', label: t('month_end.closing_qty'), derecha: true }, { k: 'final_valor', label: t('month_end.closing'), dinero: true },
     ] },
+    manuales: { filas: datos.manuales ?? [], columnas: [
+      { k: 'fecha', label: t('month_end.date'), fecha: true }, { k: 'tipo', label: t('month_end.movement'), traducir: 'month_end.movements' },
+      { k: 'nombre', label: t('consumables.field_name') }, { k: 'sede', label: t('inventory_count.site') },
+      { k: 'cantidad', label: t('month_end.quantity'), derecha: true }, { k: 'motivo', label: t('consumables.reason') }, { k: 'usuario', label: t('month_end.recorded_by') },
+    ] },
     mantenimiento: { filas: datos.mantenimiento, columnas: [
       { k: 'sede', label: t('inventory_count.site') }, { k: 'tickets', label: t('month_end.tickets'), derecha: true },
       { k: 'valor', label: t('month_end.value'), dinero: true },
@@ -165,7 +175,7 @@ export const CierreMensualPage = () => {
   };
   const titulos: Record<Vista, string> = {
     activos: t('month_end.assets'), altas: t('month_end.additions_detail'), bajas: t('month_end.disposals_detail'),
-    consumibles: t('month_end.consumables'), mantenimiento: t('month_end.maintenance'), licencias: t('month_end.licenses'),
+    consumibles: t('month_end.consumables'), manuales: t('month_end.manual'), mantenimiento: t('month_end.maintenance'), licencias: t('month_end.licenses'),
   };
   const actual = tablas?.[vista];
   const aLaDerecha = (c: Columna) => !!(c.dinero || c.derecha);
@@ -210,6 +220,8 @@ export const CierreMensualPage = () => {
         onChange={setVista}
         tabs={VISTAS.map((v) => ({ value: v, label: titulos[v], count: tablas?.[v].filas.length }))}
       />
+      {vista === 'manuales' && <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>{t('month_end.manual_help')}</Typography>}
+      {vista === 'activos' && datos?.periodo_enlazado && <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>{t('month_end.linked_help', { period: datos.periodo_enlazado })}</Typography>}
       {cargando || !actual ? <Skeleton variant="rounded" height={240}/> : (
         <DataTableShell
           columns={actual.columnas.map((c) => ({ key: c.k, label: c.label, align: aLaDerecha(c) ? 'right' as const : 'left' as const }))}
@@ -219,7 +231,7 @@ export const CierreMensualPage = () => {
             <TableRow key={i} hover>
               {actual.columnas.map((c) => (
                 <TableCell key={c.k} align={aLaDerecha(c) ? 'right' : 'left'} sx={aLaDerecha(c) ? { fontVariantNumeric: 'tabular-nums' } : undefined}>
-                  {c.dinero ? dinero(f[c.k], f.moneda) : c.fecha ? formatDate(f[c.k] == null ? null : String(f[c.k]), i18n.language) : (f[c.k] ?? '—')}
+                  {c.dinero ? dinero(f[c.k], f.moneda) : c.fecha ? formatDate(f[c.k] == null ? null : String(f[c.k]), i18n.language) : c.traducir && f[c.k] != null ? t(`${c.traducir}.${f[c.k]}`) : (f[c.k] ?? '—')}
                 </TableCell>
               ))}
             </TableRow>

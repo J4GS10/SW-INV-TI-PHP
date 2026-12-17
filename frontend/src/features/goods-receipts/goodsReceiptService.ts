@@ -97,6 +97,8 @@ export interface GoodsReceipt {
   approval_id: number | null;
   confirmed_at: string | null;
   created_by: string | null;
+  /** The account reading it is the one that sent the difference for approval. */
+  difference_mine?: boolean;
   /** Lo registró quien consulta: esa persona no puede confirmarlo. */
   mine: boolean;
   lines?: GoodsReceiptLine[];

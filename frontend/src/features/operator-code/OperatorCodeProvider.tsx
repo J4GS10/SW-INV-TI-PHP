@@ -100,6 +100,7 @@ export const OperatorCodeProvider = ({ children }: { children: ReactNode }) => {
               slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 6, style: { fontSize: 28, letterSpacing: 12, textAlign: 'center' } } }} />
             <Box>
               <Typography variant="body2" color="text.secondary">{t('operator_code.note')}</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{t('operator_code.where')}</Typography>
             </Box>
           </Stack>
         </DialogContent>

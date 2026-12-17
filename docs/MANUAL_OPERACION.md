@@ -158,6 +158,10 @@ El kardex, los movimientos y los activos no se borran nunca.
 
 El worker revisa cada 5 minutos respaldos, réplica, disco, tamaño de la base, correos, tomas, que haya dos administradores de TI y que no queden cuentas de prueba activas. Un problema aparece como aviso a los administradores y, si hay SMTP, por correo una vez al día. Queda en la auditoría al abrirse y al cerrarse.
 
+Dos avisos se resuelven con cuentas, no en el servidor: *menos de dos personas que puedan aprobar* y *sedes con una sola persona que puede aprobar*. El administrador del sistema crea otro ADMIN_TI o da a una cuenta la función *Aprobar solicitudes*, con acceso a esas sedes.
+
+Si aparece *La auditoría no coincide con su sello*, alguien cambió registros por fuera de la aplicación. No borre nada: haga un respaldo, ejecute `docker exec inventario-api_php-1 php bin/console app:audit:verify` para ver el tramo afectado y compárelo con un respaldo anterior.
+
 ## Acceso desde la red local
 
 - Dirección: `https://<IP del equipo>`. El navegador avisa del certificado mientras el equipo no tenga instalada la raíz de la CA privada de Caddy.

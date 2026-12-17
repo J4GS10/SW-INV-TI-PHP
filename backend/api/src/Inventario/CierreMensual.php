@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Inventario;
 
 use App\Dominio\ErrorDominio;
+use App\Dominio\Roles;
+use App\Inventario\Infrastructure\Operador;
 use App\Crud\Esquema;
 use App\Seguridad\Alcance;
 use App\Inventario\Infrastructure\FotoCierreMensual;
@@ -23,6 +25,9 @@ final readonly class CierreMensual
         private Alcance $alcance,
         private \App\Repositorio\GobiernoRepositorio $gobierno,
         private \App\Db\Transaccion $transaccion,
+        private \App\Repositorio\RoleMailboxes $mailboxes,
+        private \App\Correo\Notificador $notificador,
+        private Operador $operador,
     ) {
     }
 
@@ -82,6 +87,11 @@ final readonly class CierreMensual
                 throw ErrorDominio::conflicto('MONTH_NOT_CLOSED');
             }
             $this->gobierno->registrarAuditoria('MONTH_END_REOPEN', 'TRC_MONTH_END_CLOSE', ['anio' => $anio, 'mes' => $mes, 'sede' => $sede, 'motivo' => $motivo], $usuario, $ip, sedeId: $sede);
+            // Reabrir no necesita a otra persona; por eso se enteran el auditor y los demás administradores de TI.
+            $op = $this->operador->de($usuario);
+            $para = $this->mailboxes->of([Roles::AUDITOR, Roles::ADMIN_TI], $sede, $usuario);
+            $contexto = ['periodo' => \sprintf('%02d/%04d', $mes, $anio), 'sede' => null === $sede ? 'Todas las sedes' : $this->foto->nombreDeSede($sede), 'motivo' => $motivo];
+            $this->transaccion->alConfirmar(fn () => $this->notificador->enviar('mes_reabierto', $contexto, $para, copiarAdmins: false, operador: $op['nombre'], rolOperador: $op['rol']));
         });
 
         return $this->cierre($anio, $mes, $sede);

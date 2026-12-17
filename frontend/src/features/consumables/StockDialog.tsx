@@ -214,12 +214,12 @@ export const StockDialog = ({ open, modo, consumible, onClose }: Props) => {
                     </Typography>
                   </Stack>
                 </Box>)} renderInput={(params) => (<TextField {...params} margin="dense" label={t('consumables.recipient')}/>)}/>)}
-          <TextField fullWidth margin="dense" label={t('consumables.reason')} required={modo === 'ajuste' || (modo === 'salida' && !conDestino)}
+          <TextField fullWidth margin="dense" label={t('consumables.reason')} required={modo !== 'salida' || !conDestino}
             {...register('MOC_Motivo', modo === 'ajuste' ? { validate: (v) => v.trim().length >= 5 }
                 // Toda salida dice a dónde va (persona o equipo) o, si no, por qué sale.
-                : modo === 'salida' ? { validate: (v) => conDestino || v.trim().length > 0 } : {})}
+                : { validate: (v) => (modo === 'salida' && conDestino) || v.trim().length > 0 })}
             error={!!errors.MOC_Motivo} helperText={modo === 'ajuste' ? t('consumables.adjust_reason_help')
-                : modo === 'salida' && !conDestino ? t('consumables.out_reason_help') : undefined}/>
+                : modo === 'entrada' ? t('consumables.in_reason_help') : !conDestino ? t('consumables.out_reason_help') : undefined}/>
           </SectionCard>
         </DialogContent>
         <DialogActions>

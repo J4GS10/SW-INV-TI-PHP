@@ -6,6 +6,7 @@ namespace App\GoodsReceipt\Application;
 
 use App\Correo\Notificador;
 use App\Db\Transaccion;
+use App\Dominio\AuditDiff;
 use App\Dominio\ErrorDominio;
 use App\Dominio\Reloj;
 use App\Dominio\Moneda;
@@ -115,13 +116,18 @@ final readonly class GoodsReceiptService
             $changes['GRC_USU_UPDATED_BY'] = $user;
             $changes['GRC_UPDATED_AT'] = Reloj::aBd(Reloj::ahora());
             $this->receipts->updateHeader($id, $changes);
+            $diff = AuditDiff::between($receipt, $changes, 'GRC_USU_UPDATED_BY', 'GRC_UPDATED_AT');
+            $lineChange = [];
             if (\array_key_exists('lines', $input)) {
                 $lines = self::costed(ReceiptInput::lines($input['lines']), $origin);
+                // Lo declarado antes no se conserva en la tabla: queda en la auditoría (sin montos).
+                $lineChange = ['lines_before' => array_map(static fn (array $l): array => ['item_text' => $l['GRL_ITEM_TEXT'], 'quantity' => (int) $l['GRL_QUANTITY_DECLARED']], $this->receipts->lines($id)),
+                    'lines_after' => array_map(static fn (array $l): array => ['item_text' => $l['item'], 'quantity' => $l['quantity']], $lines)];
                 $this->receipts->deleteLines($id);
                 $this->insertLines($id, $lines);
             }
             $this->receipts->addEvent($id, 'UPDATED', $user, ['fields' => array_keys($input)]);
-            $this->audit->registrarAuditoria('UPDATE', 'PUR_GOODS_RECEIPT', ['id' => $id, 'fields' => array_keys($input)], $user, $ip, sedeId: (int) $receipt['GRC_SED_SITE']);
+            $this->audit->registrarAuditoria('UPDATE', 'PUR_GOODS_RECEIPT', ['id' => $id, 'fields' => array_keys($input), 'diff' => (object) $diff, ...$lineChange], $user, $ip, sedeId: (int) $receipt['GRC_SED_SITE']);
 
             return $this->presenter->present($id);
         });
@@ -155,7 +161,7 @@ final readonly class GoodsReceiptService
             if (GoodsReceiptStatus::Registered->value !== $receipt['GRC_STATUS']) {
                 throw ErrorDominio::conflicto('GOODS_RECEIPT_NOT_CONFIRMABLE');
             }
-            if ((string) $receipt['GRC_USU_CREATED_BY'] === $user) {
+            if ($this->receipts->wroteReceipt($id, $user)) {
                 throw ErrorDominio::prohibido('GOODS_RECEIPT_CANNOT_CONFIRM_OWN');
             }
             if ($this->origin((int) $receipt['GRC_OIN_ORIGIN'], true)->requiresAttachment && 0 === $this->inventory->receiptAttachments($id)) {
@@ -181,6 +187,23 @@ final readonly class GoodsReceiptService
         });
     }
 
+    /**
+     * Whoever registered or edited the receipt declared the quantities: the difference is resolved by somebody else.
+     * The confirmer is excluded as the requester of the approval ({@see \App\Inventario\Aprobaciones}).
+     */
+    public function requireIndependentFrom(int $id, string $approver): void
+    {
+        if ($this->receipts->wroteReceipt($id, $approver)) {
+            throw ErrorDominio::prohibido('CANNOT_APPROVE_OWN_RECEIPT');
+        }
+    }
+
+    /** @return list<int> the approvals of receipts this user registered or edited, which they cannot resolve */
+    public function approvalsOfOwnReceipts(string $user): array
+    {
+        return $this->receipts->pendingApprovalsWrittenBy($user);
+    }
+
     /** Called when another administrator approves the difference. */
     public function approveDifference(int $id, string $confirmedBy, ?string $ip, int $approval): void
     {
@@ -191,15 +214,15 @@ final readonly class GoodsReceiptService
         $this->entry->enter($id, $confirmedBy, $ip, $approval);
     }
 
-    /** Called when the difference is rejected: back to the technician, with nothing applied. */
-    public function rejectDifference(int $id, string $user, ?string $comment): void
+    /** Called when the difference is rejected, or withdrawn by whoever confirmed: back to the technician, with nothing applied. */
+    public function rejectDifference(int $id, string $user, ?string $comment, string $event = 'DIFFERENCE_REJECTED'): void
     {
         $receipt = $this->presenter->required($id, true);
         if (GoodsReceiptStatus::PendingApproval->value !== $receipt['GRC_STATUS']) {
             return;
         }
         $this->receipts->updateHeader($id, ['GRC_STATUS' => GoodsReceiptStatus::Registered->value, 'GRC_USU_CONFIRMED_BY' => null, 'GRC_CONFIRMED_AT' => null, 'GRC_APR_APPROVAL' => null]);
-        $this->receipts->addEvent($id, 'DIFFERENCE_REJECTED', $user, ['comment' => $comment]);
+        $this->receipts->addEvent($id, $event, $user, ['comment' => $comment]);
     }
 
     public function documentExists(int $supplier, string $document): bool

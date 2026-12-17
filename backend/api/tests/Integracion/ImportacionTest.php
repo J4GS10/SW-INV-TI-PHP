@@ -168,6 +168,16 @@ final class ImportacionTest extends PruebaApi
      * Fase 7 (hallazgo F-07): una «bomba zip» (hoja de decenas de MB que comprime a unos KB) tumbaba
      * el proceso de la API al descomprimirla. Se rechaza por el tamaño declarado en el ZIP, antes de leerla.
      */
+    public function testAModelAlreadyRegisteredIsNotDuplicatedBecauseOfItsDescription(): void
+    {
+        $modelo = (string) D::conexion()->fetchOne('SELECT "MOD_Nombre" FROM "INV_MODELO" WHERE "MOD_Modelo" = :m', ['m' => $id = \App\Tests\Soporte\Inventario::modelo()]);
+        $marca = (string) D::conexion()->fetchOne('SELECT r."MAR_Nombre" FROM "INV_MODELO" m JOIN "INV_MARCA" r ON r."MAR_Marca" = m."MAR_Marca" WHERE m."MOD_Modelo" = :m', ['m' => $id]);
+        [$e, $previa] = $this->enviar('previsualizar', self::excel([
+            ['', $this->tipoNombre, 'Laptop de contabilidad', $marca, $modelo, 'SER-'.D::sufijo(), $this->areaNombre, '15/03/2026', '', '', ''],
+        ]));
+        self::assertSame([200, 0, $modelo], [$e, $previa['resumen']['modelos_nuevos'], $previa['filas'][0]['modelo']], (string) json_encode($previa));
+    }
+
     public function testBombaZipSeRechazaSinDescomprimir(): void
     {
         $normal = self::excel([['', $this->tipoNombre, 'Laptop', 'Marca', 'X1', 'SER-'.D::sufijo(), $this->areaNombre, '2026-01-01', '', '', '']]);

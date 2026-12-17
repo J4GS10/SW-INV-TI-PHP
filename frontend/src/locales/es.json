@@ -120,7 +120,10 @@
         "software_new": "Crear software nuevo",
         "site_new": "Crear sede nueva",
         "empty_type_name": "Aún no hay ninguno: escriba el nombre para agregarlo.",
-        "empty_ask": "Aún no hay ninguno. Lo registra el administrador de TI."
+        "empty_ask": "Aún no hay ninguno. Lo registra el administrador de TI.",
+        "empty_own": "Aún no hay ninguno: regístrelo para continuar.",
+        "not_listed_ask": "No está en la lista. Pida al administrador de TI que lo registre.",
+        "person_not_found": "Nadie coincide con «{{name}}». Si es una persona nueva, pida al administrador de TI que la registre."
     },
     "area_quick": {
         "title": "Crear área",
@@ -136,7 +139,6 @@
         "name": "Nombre del área",
         "name_help": "Como la conoce la gente, p. ej. «Contabilidad» o «Bodega de TI».",
         "access_help": "Restringido: solo personal autorizado entra (bodegas, cuartos de servidores).",
-        "no_sites": "No tiene sedes a su cargo: pida al administrador que le asigne una.",
         "save": "Crear área",
         "created": "Área «{{name}}» creada y elegida."
     },
@@ -219,7 +221,8 @@
         "loading": "Cargando…",
         "more_actions": "Más acciones",
         "undo": "Deshacer",
-        "retry": "Reintentar"
+        "retry": "Reintentar",
+        "missing_fields": "Para guardar, complete: {{fields}}."
     },
     "tasks": {
         "title": "Mis tareas",
@@ -275,8 +278,10 @@
         "EMAIL_QUEUE_STUCK": "Hay correos que el sistema no ha logrado enviar.",
         "COUNT_CLOSE_STUCK": "Una toma de inventario lleva demasiado tiempo cerrándose.",
         "TEST_ACCOUNTS_ACTIVE": "Las cuentas de prueba siguen activas y comparten contraseña: desactívelas antes del uso real.",
-        "IT_ADMIN_SINGLE": "Hay menos de dos administradores de TI activos: nadie puede aprobar lo que pide el otro.",
-        "DATABASE_NEAR_LIMIT": "La base de datos se acerca al límite de 12 GB de Oracle XE."
+        "IT_ADMIN_SINGLE": "Hay menos de dos personas que puedan aprobar solicitudes: lo que pida una no lo puede resolver nadie. El administrador del sistema lo resuelve creando otro administrador de TI o dando a otra cuenta la función «Aprobar solicitudes».",
+        "DATABASE_NEAR_LIMIT": "La base de datos se acerca al límite de 12 GB de Oracle XE.",
+        "SITE_APPROVER_SINGLE": "Hay sedes con una sola persona que puede aprobar: lo que pida no lo puede resolver nadie. El administrador del sistema lo resuelve dando a otro aprobador acceso a esas sedes.",
+        "AUDIT_SEAL_BROKEN": "La auditoría no coincide con su sello: alguien pudo modificar o borrar registros en la base de datos."
     },
     "menu": {
         "my_tasks": "Mis tareas",
@@ -325,7 +330,6 @@
         "per_purchasing": "Según Compras: {{text}}",
         "optional_data_one": "Dato opcional ({{count}})",
         "optional_data_other": "Datos opcionales ({{count}})",
-        "missing": "Para guardar, complete: {{fields}}.",
         "unit_details": "Datos propios de esta unidad",
         "unit_details_help": "Lo que cambie aquí solo afecta a esta unidad, por ejemplo una memoria distinta.",
         "save_ready_one": "Guardar {{count}} lista",
@@ -357,7 +361,7 @@
         "document_help": "Tal como aparece en el documento.",
         "document_section": "Documento",
         "download_act": "Acta de recibido",
-        "empty_help": "Cuando llegue una compra, regístrela con «Nuevo ingreso».",
+        "empty_help": "Aquí aparecen las compras que llegan a bodega, desde que se registran hasta que TI las confirma.",
         "empty_title": "Aún no hay ingresos",
         "history": "Historia",
         "hostname": "Nombre de host",
@@ -387,7 +391,7 @@
         "notes": "Notas",
         "nothing_to_complete": "Nada por completar",
         "nothing_to_complete_help": "Aparecerán aquí los activos de cada ingreso confirmado.",
-        "other_must_confirm": "Quien registró el ingreso no puede confirmarlo: debe hacerlo otra persona de TI.",
+        "other_must_confirm": "Usted lo registró: lo confirma otra persona de TI con acceso a esta sede. Si no la hay, pida al administrador del sistema la cuenta de un técnico.",
         "pending_approval_help": "Pendiente de aprobación por diferencia",
         "print_labels": "Imprimir {{count}} etiquetas",
         "quantity": "Cantidad",
@@ -437,7 +441,8 @@
             "DIFFERENCE_REPORTED": "Diferencia reportada",
             "LICENSE_KEYS_COMPLETED": "Claves registradas",
             "REGISTERED": "Registrado",
-            "UPDATED": "Modificado"
+            "UPDATED": "Modificado",
+            "DIFFERENCE_WITHDRAWN": "Solicitud de diferencia anulada"
         },
         "errors": {
             "cost_invalid": "Número con hasta 2 decimales, como 1250.00.",
@@ -478,14 +483,20 @@
         "replaced_asset": "Equipo reemplazado",
         "replaced_help": "El equipo que se devuelve al proveedor.",
         "replaced_type": "Escriba el código o la serie.",
-        "replaced_notice": "Al confirmar se pedirá la baja de {{code}} por garantía. La aprueba otro administrador de TI.",
+        "replaced_notice": "Al confirmar se pedirá la baja de {{code}} por garantía. La aprueba otra persona autorizada para aprobar.",
         "attachment": "Archivo adjunto",
         "attachment_missing": "Este origen exige un documento adjunto: sin él no se puede confirmar.",
         "file_added": "Archivo agregado.",
         "lines_no_value": "Este origen no tiene valor contable: los productos entran sin costo.",
         "warnings": {
             "PURCHASE_ORDER_YEAR_DIFFERS": "La orden es de otro año. Revise que sea la correcta."
-        }
+        },
+        "own_needs_other": "Quien registra un ingreso no lo confirma: otra persona de TI con acceso a la sede tendrá que contarlo y confirmarlo. Si en su empresa no la hay, pida al administrador del sistema la cuenta de un técnico.",
+        "withdraw": "Retirar y volver a contar",
+        "withdrawn": "Solicitud retirada. Ya puede contar de nuevo.",
+        "unavailable": "Este ingreso no está disponible",
+        "unavailable_help": "No existe o es de una sede a la que su cuenta no tiene acceso.",
+        "back_to_list": "Volver a ingresos"
     },
     "field_names": {
         "SYS_Color_Fondo": "Color de fondo",
@@ -610,7 +621,11 @@
             "DUPLICATE_SET_ASIDE": "Nombres parecidos marcados como distintos",
             "DUPLICATE_RESTORED": "Nombres parecidos devueltos a revisión",
             "ACCOUNT_EMAIL_HANDED_OVER": "Correo cedido al empleado que lo usa",
-            "NOTIFICATION_EMAIL_CHANGED": "Cambio del correo de avisos"
+            "NOTIFICATION_EMAIL_CHANGED": "Cambio del correo de avisos",
+            "INVENTORY_COUNT_REOPEN": "Toma de inventario abierta de nuevo",
+            "ACCOUNT_INACTIVITY_NOTICE": "Aviso de desactivación por inactividad",
+            "MONTH_END_CLOSE": "Cierre mensual",
+            "MONTH_END_REOPEN": "Cierre mensual reabierto"
         },
         "entities": {
             "INV_ACTIVO": "Activo",
@@ -855,7 +870,8 @@
             "no_invoice_hint": "Use esta opción solo para equipos sin factura, como una donación. Lo comprado entra con un ingreso a bodega.",
             "warehouse": "Bodega donde entra",
             "warehouse_help": "La sede tiene varias bodegas: elija en cuál queda.",
-            "warehouse_default": "La bodega de la sede"
+            "warehouse_default": "La bodega de la sede",
+            "no_types": "Aún no hay tipos de equipo. Cree el primero en «Catálogos»."
         },
         "table": {
             "custodian": "Custodio",
@@ -1499,7 +1515,13 @@
             "APPROVE_REQUESTS": {
                 "name": "Aprobar solicitudes",
                 "help": "Aprueba o rechaza lo que pidió otra persona. Nunca lo propio."
-            }
+            },
+            "purchasing_approves": "Compras registra los ingresos: con esta función no podrá resolver la diferencia de los que registró o modificó. Conviene que apruebe otra persona."
+        },
+        "last_it_admin": {
+            "title": "¿Quedarse sin administrador de TI?",
+            "message": "Es el último administrador de TI que puede entrar. Sin él nadie confirma ingresos, aprueba solicitudes ni gestiona los catálogos hasta que designe a otro.",
+            "confirm": "Continuar de todos modos"
         }
     },
     "config": {
@@ -1714,7 +1736,7 @@
         "target_asset": "Equipo (p. ej., la impresora)",
         "compatible": "compatible",
         "not_compatible": "Este equipo no figura como compatible con el consumible.",
-        "adjust_requested": "El ajuste quedó pendiente de aprobación de otro administrador de TI.",
+        "adjust_requested": "El ajuste quedó pendiente de aprobación de otra persona autorizada.",
         "compatible_title": "Compatibilidad",
         "compatible_help": "Modelos de equipo en que se usa (un tóner y sus impresoras).",
         "compatible_models": "Modelos compatibles",
@@ -1735,7 +1757,8 @@
         "field_cartridge_level_help": "Es recargable: anote con qué % queda en la impresora.",
         "field_replace_reason": "Si reemplaza a otro igual, el anterior sale por",
         "field_replace_reason_help": "Solo cuenta si la impresora ya tenía un cartucho de este consumible.",
-        "out_reason_help": "Escriba por qué sale si no va a una persona ni a un equipo (merma, uso en taller…)."
+        "out_reason_help": "Escriba por qué sale si no va a una persona ni a un equipo (merma, uso en taller…).",
+        "in_reason_help": "Por ejemplo: hallazgo, devolución o compra menor. Lo comprado se registra en «Ingresos a bodega»."
     },
     "maintenance": {
         "sections": {
@@ -1844,8 +1867,8 @@
             "COMPLETA": "entrega completa"
         },
         "recv_justification_help": "Mínimo 5 caracteres. Queda registrada y se notifica a los administradores.",
-        "close_requested": "El cierre con faltante quedó pendiente de aprobación de otro administrador de TI.",
-        "cancel_requested": "La cancelación quedó pendiente de aprobación de otro administrador de TI.",
+        "close_requested": "El cierre con faltante quedó pendiente de aprobación de otra persona autorizada.",
+        "cancel_requested": "La cancelación quedó pendiente de aprobación de otra persona autorizada.",
         "err_provider_has_receipts": "No se puede eliminar porque tiene ingresos a bodega asociados.",
         "currency_pen": "Soles (PEN)"
     },
@@ -1896,7 +1919,7 @@
             "simulation": "simulación",
             "go_to_persons": "Ir a empleados",
             "pending_title": "Personas deshabilitadas en AD que aún tienen activos",
-            "pending_description": "Estas personas ya no están activas en Active Directory, pero conservan activos asignados. Realice su proceso de salida (offboarding) para recuperar los equipos.",
+            "pending_description": "Su acceso al sistema ya se cerró, pero conservan activos asignados. Registre su salida para recuperar los equipos.",
             "col_name": "Nombre",
             "col_email": "Correo",
             "col_assets": "Activos",
@@ -2441,7 +2464,7 @@
         "SSO_NOT_ENABLED_FOR_USER": "Su cuenta no tiene habilitado el inicio de sesión corporativo.",
         "SSO_PROVIDER_NOT_ALLOWED_FOR_USER": "Su cuenta no puede usar este proveedor.",
         "SSO_USER_NOT_AUTHORIZED": "Su cuenta no está autorizada en el sistema.",
-        "USE_DECOMMISSION_REQUEST": "La baja se hace con una solicitud formal (motivo y destino) que aprueba otro administrador de TI.",
+        "USE_DECOMMISSION_REQUEST": "La baja se hace con una solicitud formal (motivo y destino) que aprueba otra persona autorizada para aprobar.",
         "DECOMMISSION_ALREADY_REQUESTED": "Este activo ya tiene una solicitud de baja pendiente (#{{p1}}).",
         "ASSET_HAS_PENDING_DECOMMISSION": "El activo tiene una baja pendiente de aprobación: no admite operaciones hasta que se resuelva.",
         "CANNOT_APPROVE_OWN_REQUEST": "No puede aprobar ni rechazar su propia solicitud: debe hacerlo otra persona.",
@@ -2703,7 +2726,18 @@
         "ACCOUNT_HAS_NO_EMPLOYEE": "Esta cuenta no es de un empleado: cambie su correo de avisos.",
         "2FA_APP_REQUIRED_FOR_THIS_ACCOUNT": "Esta cuenta usa la aplicación de autenticación: su correo puede compartirse con otras cuentas.",
         "FUNCTION_NOT_ALLOWED_FOR_ROLE": "Esa función no corresponde al rol de la cuenta.",
-        "FUNCTION_UNKNOWN": "Esa función adicional no existe."
+        "FUNCTION_UNKNOWN": "Esa función adicional no existe.",
+        "CANNOT_APPROVE_OWN_RECEIPT": "Usted registró o modificó este ingreso: su diferencia la aprueba o rechaza otra persona.",
+        "CANNOT_DELETE_SITE_ASSIGNED_TO_ACCOUNTS": "Hay cuentas con acceso a esta sede. Pida al administrador del sistema que se la quite en «Usuarios y accesos» y vuelva a intentarlo.",
+        "MISSING_ITEM_FOUND_IN_ANOTHER_SITE": "Ese lugar es de otra sede. Márquelo como localizado sin indicar el área y luego trasládelo a la sede donde apareció.",
+        "STOCK_IN_NEEDS_REASON": "Escriba el motivo de la entrada: es lo que la explica al revisar el mes.",
+        "INVENTORY_COUNT_NOT_CLOSING": "La toma ya no se está cerrando: actualice la pantalla.",
+        "WAREHOUSE_AREA_HAS_ASSETS": "Esta bodega tiene equipos. Muévalos a otra bodega antes de cambiar su tipo.",
+        "LICENSE_KEYS_ALREADY_COMPLETED": "Las claves de esta línea ya se registraron. Para agregar otra, use la licencia en «Software».",
+        "LICENSE_KEYS_EXCEED_SEATS": "Hay más claves que cupos comprados: caben {{p1}} más.",
+        "LAST_IT_ADMIN_NEEDS_CONFIRMATION": "Es el último administrador de TI que puede entrar. El cambio no se hizo porque no se confirmó.",
+        "SYSTEM_RECORD_CANNOT_BE_RENAMED": "El sistema usa este registro por su nombre: no se puede cambiar.",
+        "SYSTEM_RECORD_CANNOT_BE_DELETED": "El sistema necesita este registro: no se puede eliminar."
     },
     "catalog": {
         "states": {
@@ -3057,7 +3091,9 @@
             "department_area": "sede habitual del departamento",
             "person_sede": "sede de la persona (mínimo privilegio)"
         },
-        "none_yet": "Aún no hay sedes. Las registra el administrador de TI."
+        "none_yet": "Aún no hay sedes. Las registra el administrador de TI.",
+        "none_yet_own": "Aún no hay sedes: cree la primera para continuar.",
+        "it_admin_by_site": "Solo verá, confirmará y aprobará lo de estas sedes. Para que dos administradores de TI se aprueben entre sí, ambos necesitan las mismas sedes o acceso a todas."
     },
     "sessions": {
         "panel_title": "Sesiones activas",
@@ -3251,7 +3287,7 @@
         "subtitle": "Recorra una sede o un área escaneando los QR: el sistema le dice al instante qué falta, qué sobra y qué está en otro lugar.",
         "new": "Nueva toma",
         "empty": "Todavía no hay tomas de inventario",
-        "empty_hint": "Inicie una toma para comparar lo que hay físicamente con lo registrado.",
+        "empty_hint": "Una toma compara lo que hay físicamente con lo registrado.",
         "site": "Sede",
         "area": "Área",
         "area_help": "Déjela vacía para recorrer toda la sede.",
@@ -3316,7 +3352,10 @@
         "final_summary": "Esperados: {{expected}} · Encontrados: {{found}} · Faltantes: {{missing}} · En otra ubicación: {{other}} · No registrados: {{unknown}}",
         "download_report": "Descargar reporte",
         "tab_counts": "Tomas",
-        "more_in_report": "Se muestran {{shown}} de {{total}}. El reporte de la toma trae todos."
+        "more_in_report": "Se muestran {{shown}} de {{total}}. El reporte de la toma trae todos.",
+        "reopen": "Volver a abrir",
+        "reopen_confirm": "Si el cierre no termina, la toma vuelve a quedar abierta con sus lecturas. Nada se aplicó todavía. ¿Continuar?",
+        "reopened_ok": "Toma abierta de nuevo."
     },
     "returns": {
         "title": "Devolver {{code}}",
@@ -3375,9 +3414,9 @@
         "has_components_one": "El equipo tiene {{count}} componente instalado.",
         "has_components_other": "El equipo tiene {{count}} componentes instalados.",
         "remove_components": "Retirarlos y dejarlos en bodega",
-        "approval_note": "La baja se envía como solicitud: otro administrador de TI la aprueba y en ese momento se ejecuta.",
+        "approval_note": "La baja se envía como solicitud: otra persona autorizada para aprobar la aprueba y en ese momento se ejecuta.",
         "request": "Solicitar baja",
-        "requested": "Solicitud de baja de {{code}} enviada a otro administrador de TI.",
+        "requested": "Solicitud de baja de {{code}} enviada a otra persona autorizada para aprobar.",
         "title_batch_one": "Solicitar baja de {{count}} equipo",
         "title_batch_other": "Solicitar baja de {{count}} equipos",
         "requested_batch_one": "Se solicitó la baja de {{count}} equipo; queda pendiente de aprobación.",
@@ -3512,8 +3551,8 @@
                 "hint": "Datos heredados: registre la devolución para cerrar la custodia."
             },
             "APROBACION_PENDIENTE": {
-                "title_one": "{{count}} solicitud espera la aprobación de otro administrador de TI",
-                "title_other": "{{count}} solicitudes esperan la aprobación de otro administrador de TI",
+                "title_one": "{{count}} solicitud espera la aprobación de otra persona autorizada",
+                "title_other": "{{count}} solicitudes esperan la aprobación de otra persona autorizada",
                 "hint": "Bajas y sobrantes de compras: el inventario no cambia hasta que se aprueben."
             },
             "CUENTA_POR_CAMBIAR": {
@@ -3551,7 +3590,7 @@
     },
     "approvals": {
         "title": "Aprobaciones",
-        "subtitle": "Bajas y sobrantes de compras que requieren la aprobación de otro administrador de TI.",
+        "subtitle": "Bajas y sobrantes de compras que requieren la aprobación de otra persona autorizada.",
         "tab_pending": "Pendientes",
         "tab_history": "Historial",
         "col_type": "Tipo",
@@ -3575,7 +3614,8 @@
         "types": {
             "BAJA": "Baja de activo",
             "AJUSTE_CONSUMIBLE": "Ajuste de consumible",
-            "RECLASIFICACION": "Reclasificación a consumible"
+            "RECLASIFICACION": "Reclasificación a consumible",
+            "RECEPCION_DIFERENCIA": "Diferencia en un ingreso"
         },
         "states": {
             "PENDIENTE": "Pendiente",
@@ -3586,9 +3626,11 @@
         "approve_effect": {
             "BAJA": "Al aprobar, el equipo sale del inventario, se liberan sus licencias y la baja queda en el kardex con su nombre como aprobador.",
             "AJUSTE_CONSUMIBLE": "Al aprobar, la existencia pasa a lo contado y el ajuste queda en el kardex. Si la existencia cambió desde la solicitud, no se aplica.",
-            "RECLASIFICACION": "Al aprobar, los activos quedan de baja «Reclasificado» y el consumible recibe la misma cantidad."
+            "RECLASIFICACION": "Al aprobar, los activos quedan de baja «Reclasificado» y el consumible recibe la misma cantidad.",
+            "RECEPCION_DIFERENCIA": "Al aprobar, entra a bodega la cantidad contada y el ingreso queda confirmado con la diferencia anotada."
         },
-        "summary_decommission": "Baja de {{asset}}: {{reason}} → {{destination}}"
+        "summary_decommission": "Baja de {{asset}}: {{reason}} → {{destination}}",
+        "own_receipt": "Usted registró este ingreso: lo resuelve otra persona. Quien lo confirmó también puede anular la solicitud."
     },
     "workspace": {
         "search": "Buscar…",
@@ -3723,7 +3765,8 @@
         "undo": "Deshacer la entrega",
         "undo_confirm_one": "¿Desea deshacer la entrega de {{count}} equipo? Volverá a donde estaba y se liberarán las licencias asignadas.",
         "undo_confirm_other": "¿Desea deshacer la entrega de {{count}} equipos? Volverán a donde estaban y se liberarán las licencias asignadas.",
-        "undone": "Se deshizo la entrega. Quedó registrado en el historial."
+        "undone": "Se deshizo la entrega. Quedó registrado en el historial.",
+        "assets": "Equipos"
     },
     "returns_batch": {
         "title_one": "Devolver {{count}} equipo a bodega",
@@ -3804,7 +3847,7 @@
         "view_assets": "Ver activos",
         "msg": {
             "MISSING_TYPE": "Falta la categoría",
-            "TYPE_NOT_FOUND": "Categoría inexistente",
+            "TYPE_NOT_FOUND": "El tipo de equipo no existe: créelo en Centro de catálogos → Tipos de activo y vuelva a subir el archivo",
             "MISSING_BRAND": "Falta la marca",
             "MISSING_MODEL": "Falta el modelo o la descripción",
             "NEW_BRAND": "Marca nueva",
@@ -3818,7 +3861,7 @@
             "SERIAL_EXISTS": "La serie ya existe",
             "SERIAL_DUPLICATED_IN_FILE": "Serie repetida en el archivo",
             "SERIAL_TOO_SHORT": "Serie demasiado corta",
-            "AREA_NOT_FOUND": "Ubicación inexistente",
+            "AREA_NOT_FOUND": "La ubicación no existe: créela en Centro de catálogos → Ubicaciones y vuelva a subir el archivo",
             "MISSING_AREA": "Falta la ubicación",
             "INVALID_DATE": "Fecha no válida",
             "NO_DATE_USES_TODAY": "Sin fecha: se usará la de hoy",
@@ -4438,7 +4481,7 @@
         "users": {
             "title": "Usuarios",
             "step1_title": "Cree la cuenta",
-            "step1": "Elija la persona, el rol y las sedes que puede ver. La cuenta recibe una clave temporal y debe cambiarla al entrar.",
+            "step1": "El administrador del sistema crea la cuenta: elige la persona, el rol y las sedes que puede ver. Recibe una clave temporal y debe cambiarla al entrar.",
             "step2_title": "Un rol, un trabajo",
             "step2": "Cada rol ve solo lo que trabaja: sin menús ni botones de lo que no le corresponde. El técnico no ve costos.",
             "step3_title": "Seguridad de la cuenta",
@@ -4594,9 +4637,9 @@
         "consumable_name": "Consumible",
         "consumable_help": "Si ya existe en la sede, recibe la entrada; si no, se crea.",
         "reason": "Motivo",
-        "approval_note": "Lo ejecuta otro administrador de TI al aprobarlo (Aprobaciones).",
+        "approval_note": "Lo ejecuta otra persona autorizada para aprobar al aprobarlo (Aprobaciones).",
         "submit": "Solicitar reclasificación",
-        "requested": "Se envió a aprobación de otro administrador de TI."
+        "requested": "Se envió a aprobación de otra persona autorizada."
     },
     "shared": {
         "install": "Instalar en un área",
@@ -4663,10 +4706,10 @@
             "localizado": "{{code}} apareció",
             "baja": "Baja por pérdida o robo de {{code}}"
         },
-        "write_off_help": "Va a aprobación de otro administrador de TI. Si el equipo estaba asignado, registre antes la devolución con el motivo «Pérdida o robo».",
+        "write_off_help": "Va a aprobación de otra persona autorizada. Si el equipo estaba asignado, registre antes la devolución con el motivo «Pérdida o robo».",
         "document_help": "Denuncia o acta, si la hay.",
         "found_area": "Dónde apareció",
-        "found_area_help": "Corrige la ubicación del equipo.",
+        "found_area_help": "Solo las áreas de su sede. Si apareció en otra, déjelo vacío y luego trasládelo.",
         "note": "Qué se investigó",
         "explanation": "Explicación",
         "submit": {
@@ -4677,7 +4720,7 @@
         "done": {
             "nota": "Nota registrada.",
             "localizado": "Faltante resuelto: el equipo apareció.",
-            "baja": "La baja quedó pendiente de aprobación de otro administrador de TI."
+            "baja": "La baja quedó pendiente de aprobación de otra persona autorizada."
         }
     },
     "month_end": {
@@ -4731,7 +4774,19 @@
         "tickets": "Tickets",
         "licenses": "Licencias vigentes al cierre",
         "quantity": "Cantidad",
-        "expiry": "Vencimiento"
+        "expiry": "Vencimiento",
+        "prior_qty": "Ajustes y traslados",
+        "prior": "Valor de ajustes y traslados",
+        "linked_help": "El saldo inicial es el final del cierre de {{period}}. «Ajustes y traslados» es lo que cambió después: ingresos confirmados más tarde, costos corregidos y equipos que cambiaron de sede.",
+        "manual": "Movimientos manuales",
+        "manual_help": "Entradas sin documento y salidas sin persona ni equipo. No pasan por una aprobación: revíselas antes de cerrar.",
+        "date": "Fecha",
+        "movement": "Movimiento",
+        "recorded_by": "Registrado por",
+        "movements": {
+            "ENTRADA": "Entrada",
+            "SALIDA": "Salida"
+        }
     },
     "appearance": {
         "title": "Apariencia",
@@ -4747,17 +4802,17 @@
         "clear_search": "Limpiar búsqueda",
         "software": {
             "title": "Aún no hay software registrado",
-            "description": "Registre los programas que usa la empresa y luego agregue sus licencias, claves o cuentas.",
+            "description": "Aquí se ven los programas que usa la empresa, con sus licencias, claves o cuentas.",
             "action": "Registrar software"
         },
         "consumables": {
             "title": "Aún no hay consumibles",
-            "description": "Registre tóner, cables o repuestos con su stock mínimo para recibir avisos cuando falten.",
+            "description": "Aquí se ven el tóner, los cables y los repuestos, con aviso cuando falten.",
             "action": "Registrar consumible"
         },
         "maintenance": {
             "title": "No hay tickets de mantenimiento",
-            "description": "Cuando un equipo falle o toque un mantenimiento preventivo, abra un ticket para seguirlo.",
+            "description": "Aquí se siguen las fallas y los mantenimientos preventivos de los equipos.",
             "action": "Abrir ticket"
         },
         "persons": {
@@ -4767,7 +4822,7 @@
         },
         "providers": {
             "title": "Aún no hay proveedores",
-            "description": "Registre a quién le compra equipos o servicios para usarlo en órdenes y garantías.",
+            "description": "Aquí se ve a quién se le compran equipos o servicios; se usa en órdenes y garantías.",
             "action": "Registrar proveedor"
         },
         "brands": {
@@ -4948,7 +5003,8 @@
             "return_batch": "Devolver los equipos a bodega",
             "maintenance": "Reportar la falla del equipo",
             "evidence": "Adjuntar la evidencia del movimiento"
-        }
+        },
+        "where": "¿No tiene código? Entre con su cuenta en otro equipo y defínalo en su menú → Seguridad de la cuenta → Código de operador."
     },
     "alerts": {
         "bell": {
@@ -5351,7 +5407,8 @@
         "mail_failed_one": "{{count}} sin entregar",
         "mail_failed_other": "{{count}} sin entregar",
         "mail_pending_one": "{{count}} en espera",
-        "mail_pending_other": "{{count}} en espera"
+        "mail_pending_other": "{{count}} en espera",
+        "open_users": "Ver usuarios"
     },
     "site_quick": {
         "title": "Nueva sede",
@@ -5387,6 +5444,11 @@
                     "title": "Sedes",
                     "help": "Los lugares donde trabaja la empresa.",
                     "action": "Crear sede"
+                },
+                "areas": {
+                    "title": "Áreas",
+                    "help": "Oficinas y espacios de cada sede: toda entrega dice dónde queda el equipo.",
+                    "action": "Crear área"
                 },
                 "departments": {
                     "title": "Departamentos",

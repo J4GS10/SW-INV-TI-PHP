@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Inventario;
 
+use App\Dominio\AuditDiff;
 use App\Validacion\Entrada;
 use App\Inventario\Infrastructure\DatosMovimientos;
 use App\Inventario\Infrastructure\Kardex;
@@ -43,6 +44,8 @@ final readonly class Mantenimientos
         private Operador $operador,
         private \App\Db\LogicalDelete $borrado,
         private \App\Ubicacion\Bodegas $bodegas,
+        private MesesCerrados $meses,
+        private \App\Config\Ajustes $ajustes,
     ) {
     }
 
@@ -93,11 +96,11 @@ final readonly class Mantenimientos
     public function cambiarTipo(int $id, array $cambios, string $usuario, ?string $ip): array
     {
         return $this->transaccion->ejecutar(function () use ($id, $cambios, $usuario, $ip): array {
-            $this->tipo($id);
+            $antes = $this->tipo($id);
             if (\array_key_exists('TMA_Nombre', $cambios)) {
                 $this->datos->renombrarTipo($id, $cambios['TMA_Nombre']);
             }
-            $this->gobierno->registrarAuditoria('UPDATE', 'INV_TIPO_MANTENIMIENTO', ['id' => $id, 'cambios' => (object) $cambios], $usuario, $ip);
+            $this->gobierno->registrarAuditoria('UPDATE', 'INV_TIPO_MANTENIMIENTO', ['id' => $id, 'cambios' => (object) $cambios, 'diff' => (object) AuditDiff::between($antes, $cambios)], $usuario, $ip);
 
             return $this->tipo($id);
         });
@@ -319,6 +322,8 @@ final readonly class Mantenimientos
                 $this->datos->cambiarEstadoDeActivo($activoId, (int) $nuevo);
             }
             $sede = null === $activo || null === $activo['SED_Sede'] ? null : (int) $activo['SED_Sede'];
+            // El costo entra en el mes del cierre: con fecha de un mes congelado, su foto dejaría de ser cierta.
+            $this->meses->exigirAbierta(\App\Dominio\Calendario::hoyEn($this->ajustes->zonaHoraria, min($fecha, $ahora)), $sede);
             // Reparado y sin custodio ni área de uso general: vuelve a la bodega de su sede (si no estaba ya en una).
             $area = null === $activo || null === $activo['ARE_Area_Ubicacion'] ? null : (int) $activo['ARE_Area_Ubicacion'];
             if ('En Bodega' === $final && null !== $sede) {
@@ -417,7 +422,7 @@ final readonly class Mantenimientos
             $d['DMA_Accion_Realizada'] = $this->textoDeDetalle($d);
             $d['DMA_Costo_Item'] ??= (string) $actual['DMA_Costo_Item'];
             $this->datos->actualizarDetalle($id, $d['DMA_Accion_Realizada'], $d['AMA_Accion'], $d['DMA_Costo_Item']);
-            $this->gobierno->registrarAuditoria('UPDATE', 'INV_DETALLE_MANT', ['detalle_id' => $id, 'cambios' => $d], $usuario, $ip);
+            $this->gobierno->registrarAuditoria('UPDATE', 'INV_DETALLE_MANT', ['detalle_id' => $id, 'cambios' => $d, 'diff' => (object) AuditDiff::between($actual, $d)], $usuario, $ip);
             $r = $this->detalle($id);
             unset($r['_ticket']);
 

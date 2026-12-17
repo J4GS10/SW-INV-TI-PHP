@@ -18,6 +18,7 @@ import { useLatestRequest } from '../../hooks/useLatestRequest';
 import { LIVE } from '../../hooks/liveResources';
 import { withRowVersion } from '../../api/rowVersion';
 import { CURRENCIES, CURRENCY_LABEL_KEY } from '../../utils/currency';
+import { useGlobalScope } from '../../hooks/useGlobalScope';
 import { usePermissions } from '../../hooks/usePermissions';
 type LevelType = 'PAIS' | 'ESTADO' | 'MUNICIPIO' | 'SEDE' | 'EDIFICIO' | 'NIVEL' | 'AREA';
 interface BreadcrumbItem {
@@ -118,7 +119,9 @@ export const LocationsPage = () => {
     const [currency, setCurrency] = useState('');
     const { canAdminInventory, canManageLocations } = usePermissions();
     // La función adicional llega hasta el edificio: la geografía y las sedes definen qué ve cada cuenta y son de TI.
-    const canEdit = canAdminInventory || (canManageLocations && ['EDIFICIO', 'NIVEL', 'AREA'].includes(currentLevel));
+    // Un administrador de TI de algunas sedes no crea geografía ni sedes: se decide con todas a la vista.
+    const globalScope = useGlobalScope(canAdminInventory);
+    const canEdit = ['EDIFICIO', 'NIVEL', 'AREA'].includes(currentLevel) ? canAdminInventory || canManageLocations : globalScope;
     const meta = LEVEL_META[currentLevel];
     const api = apiByLevel[currentLevel];
     const latestItems = useLatestRequest();

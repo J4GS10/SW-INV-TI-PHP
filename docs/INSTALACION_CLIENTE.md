@@ -120,7 +120,8 @@ Los usuarios entran con el navegador a `https://<nombre>`, por ejemplo `https://
 5. **Configuración inicial.**
    - `sa` entra, cambia la contraseña y configura el MFA.
    - En *Configuración* escribe el nombre del sistema, el de la empresa, el logo y la *Dirección del sistema*, que es la que llevan los QR.
-   - Después crea las cuentas, empezando por **dos** administradores de TI.
+   - En *Usuarios y accesos* designa al responsable de TI. Con esa cuenta, la guía *Puesta en marcha* lleva a crear sedes, áreas, departamentos, modelos y empleados.
+   - Cuando ya hay sedes y empleados, `sa` crea las demás cuentas, empezando por un **segundo** administrador de TI con acceso a las mismas sedes: nadie aprueba lo que pidió ni confirma el ingreso que registró.
 
 Instalación sin preguntas (para automatizarla): las mismas respuestas en variables, por ejemplo `IP=10.0.0.50 NOMBRE=inventario.empresa.local EMPRESA="Empresa S.A." REPLICA=/mnt/nas/inventario CLAVE_RECUPERACION=… bash herramientas/instalacion.sh instalar`.
 

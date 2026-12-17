@@ -24,7 +24,7 @@ test.beforeAll(async () => {
 test('consumibles: entrada, salida, stock insuficiente y existencias en Oracle', async () => {
   const c = await (await jefe.ctx.post('/api/v1/consumibles', { data: { CON_Nombre: `Tóner QA ${sufijo()}`, CON_Stock_Minimo: 5, SED_Sede: SEDES.A } })).json();
   const id = c.CON_Consumible;
-  expect((await jefe.ctx.post(`/api/v1/consumibles/${id}/entrada`, { data: { MOC_Cantidad: 10, precio_unitario: 13.5 } })).status()).toBe(201);
+  expect((await jefe.ctx.post(`/api/v1/consumibles/${id}/entrada`, { data: { MOC_Cantidad: 10, MOC_Motivo: 'Compra menor', precio_unitario: 13.5 } })).status()).toBe(201);
   expect((await tecnico.ctx.post(`/api/v1/consumibles/${id}/salida`, { data: { MOC_Cantidad: 4, MOC_Motivo: 'Entrega' } })).status()).toBe(201);
   const sin = await tecnico.ctx.post(`/api/v1/consumibles/${id}/salida`, { data: { MOC_Cantidad: 7, MOC_Motivo: 'Demasiado' } });
   expect([sin.status(), (await sin.json()).detail]).toEqual([409, 'INSUFFICIENT_STOCK']);

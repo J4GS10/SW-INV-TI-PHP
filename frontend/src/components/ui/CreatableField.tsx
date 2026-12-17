@@ -61,7 +61,7 @@ export const CreatableField = ({ label, options, value, onChange, onCreate, minL
         return <li key={key} {...rest}>{'typed' in option ? t('catalog_center.add_named', { name: option.typed }) : option.label}</li>;
       }}
       isOptionEqualToValue={(a, b) => !('typed' in a) && !('typed' in b) && a.id === b.id}
-      noOptionsText={emptyHelp ?? t('common.no_records')}
+      noOptionsText={emptyHelp ?? t(onCreate ? 'common.no_records' : 'inline_create.not_listed_ask')}
       filterOptions={(all, state) => {
         const found = filter(all, state);
         const typed = state.inputValue.trim();

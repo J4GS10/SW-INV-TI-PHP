@@ -85,9 +85,14 @@ final readonly class GoodsReceiptRepository
     /** @return array<string, mixed>|null the line, locking its receipt */
     public function lineForUpdate(int $line): ?array
     {
+        $receipt = $this->connection->fetchOne('SELECT GRL_GRC_GOODS_RECEIPT FROM PUR_GOODS_RECEIPT_LINE WHERE GRL_GOODS_RECEIPT_LINE = :l', ['l' => $line]);
+        if (false === $receipt || null === $this->find((int) $receipt, true)) {
+            return null;
+        }
+        // Read once the receipt is locked: a request that waited sees what the other one wrote.
         $row = $this->connection->fetchAssociative('SELECT * FROM PUR_GOODS_RECEIPT_LINE WHERE GRL_GOODS_RECEIPT_LINE = :l', ['l' => $line]);
 
-        return false === $row || null === $this->find((int) $row['GRL_GRC_GOODS_RECEIPT'], true) ? null : $row;
+        return false === $row ? null : $row;
     }
 
     /** @return list<array<string, mixed>> */
@@ -118,6 +123,30 @@ final readonly class GoodsReceiptRepository
     public function insertLine(array $values): int
     {
         return (int) InsercionOracle::insertar($this->connection, 'PUR_GOODS_RECEIPT_LINE', $values, 'GRL_GOODS_RECEIPT_LINE');
+    }
+
+    /** Whether this user registered the receipt or changed it at any moment. */
+    public function wroteReceipt(int $receipt, string $user): bool
+    {
+        return false !== $this->connection->fetchOne("SELECT 1 FROM PUR_GOODS_RECEIPT_EVENT WHERE GRE_GRC_GOODS_RECEIPT = :r AND GRE_USU_USER = :u AND GRE_EVENT IN ('REGISTERED', 'UPDATED') "
+            .'UNION ALL SELECT 1 FROM PUR_GOODS_RECEIPT WHERE GRC_GOODS_RECEIPT = :r2 AND GRC_USU_CREATED_BY = :u2 FETCH FIRST 1 ROWS ONLY',
+            ['r' => $receipt, 'u' => $user, 'r2' => $receipt, 'u2' => $user]);
+    }
+
+    /** @return list<int> */
+    public function pendingApprovalsWrittenBy(string $user): array
+    {
+        return array_map(intval(...), $this->connection->fetchFirstColumn("SELECT r.GRC_APR_APPROVAL FROM PUR_GOODS_RECEIPT r WHERE r.GRC_STATUS = 'PENDING_APPROVAL' AND r.GRC_APR_APPROVAL IS NOT NULL "
+            .'AND (r.GRC_USU_CREATED_BY = :u OR EXISTS (SELECT 1 FROM PUR_GOODS_RECEIPT_EVENT e WHERE e.GRE_GRC_GOODS_RECEIPT = r.GRC_GOODS_RECEIPT AND e.GRE_USU_USER = :u2 '
+            ."AND e.GRE_EVENT IN ('REGISTERED', 'UPDATED')))", ['u' => $user, 'u2' => $user]));
+    }
+
+    /** Who sent the difference that is waiting for approval. */
+    public function requesterOfDifference(int $receipt): ?string
+    {
+        $user = $this->connection->fetchOne('SELECT a."APR_Solicitante" FROM PUR_GOODS_RECEIPT r JOIN "INV_APROBACION" a ON a."APR_Aprobacion" = r.GRC_APR_APPROVAL WHERE r.GRC_GOODS_RECEIPT = :r', ['r' => $receipt]);
+
+        return false === $user || null === $user ? null : (string) $user;
     }
 
     /** @param array<string, mixed> $detail */

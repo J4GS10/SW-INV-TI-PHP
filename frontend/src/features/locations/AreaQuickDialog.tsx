@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button, CircularProgress, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField } from '@mui/material';
+import { Button, CircularProgress, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useSnackbar } from 'notistack';
 
@@ -176,7 +176,6 @@ export const AreaQuickDialog = ({ open, initialName, defaultSite, onClose, onCre
             <MenuItem value="General">{t('locations.access.General')}</MenuItem>
             <MenuItem value="Restringido">{t('locations.access.Restringido')}</MenuItem>
           </TextField>
-          {sedes.length === 0 && !loadingSedes && <Alert severity="warning">{t('area_quick.no_sites')}</Alert>}
         </Stack>
       </DialogContent>
       <DialogActions>

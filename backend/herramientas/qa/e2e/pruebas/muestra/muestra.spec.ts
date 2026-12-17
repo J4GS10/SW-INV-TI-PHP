@@ -156,7 +156,7 @@ test('una empresa en Guatemala y Lima, con cinco de cada cosa', async () => {
   for (const [nombre, minimo, cantidad, precio] of [['Tóner HP 149A', 2, 6, 520], ['Mouse inalámbrico Logitech M185', 3, 10, 95],
     ['Teclado USB en español', 2, 8, 120], ['Cable HDMI 2 m', 4, 12, 45], ['Pasta térmica 4 g', 2, 5, 60]] as const) {
     const c = await crear<{ CON_Consumible: number }>('/consumibles', { CON_Nombre: nombre, CON_Stock_Minimo: minimo, SED_Sede: central });
-    await crear(`/consumibles/${c.CON_Consumible}/entrada`, { MOC_Cantidad: cantidad, precio_unitario: precio });
+    await crear(`/consumibles/${c.CON_Consumible}/entrada`, { MOC_Cantidad: cantidad, MOC_Motivo: 'Existencia inicial', precio_unitario: precio });
     consumibles[nombre] = c.CON_Consumible;
   }
   await crear(`/consumibles/${consumibles['Tóner HP 149A']}/salida`, { MOC_Cantidad: 1, MOC_Motivo: 'Cambio de tóner de la impresora de Contabilidad' });

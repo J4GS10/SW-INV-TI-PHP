@@ -11,7 +11,13 @@ interface SystemState
     public function stuckEmails(\DateTimeImmutable $waitingSince): int;
 
     /** IT administrators able to sign in at `$now`: active and not locked by the system administrator. */
-    public function itAdministratorsAbleToSignIn(\DateTimeImmutable $now): int;
+    public function approversAbleToSignIn(\DateTimeImmutable $now): int;
+
+    /** @return list<string> sites where fewer than two people able to sign in may approve: a request made there by one of them waits for ever */
+    public function sitesWithoutSecondApprover(\DateTimeImmutable $now): array;
+
+    /** Sealed blocks of the audit that no longer match their seal. */
+    public function brokenAuditSeals(): int;
 
     /** Test accounts, which share one password, still able to sign in. */
     public function activeTestAccounts(): int;

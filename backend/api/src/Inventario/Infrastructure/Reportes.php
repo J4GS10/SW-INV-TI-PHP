@@ -377,7 +377,7 @@ final readonly class Reportes
      *
      * @return array<string, mixed>
      */
-    public function atencion(string $rol, bool $aprueba = false): array
+    public function atencion(string $rol, bool $aprueba = false, ?string $usuario = null): array
     {
         $permitidos = self::ATENCION_POR_ROL[$rol] ?? null;
         if (null !== $permitidos && $aprueba) {
@@ -422,8 +422,12 @@ final readonly class Reportes
         }
         [$aApr, $pApr] = $this->alcance->lectura('INV_APROBACION', 'ap');
         $agregar('APROBACION_PENDIENTE', 'alta', fn (): array => array_map(static fn (array $f): array => ['id' => (int) $f[0], 'tipo' => $f[1], 'resumen' => $f[2]],
-            $this->conexion->fetchAllNumeric("SELECT ap.\"APR_Aprobacion\", ap.\"APR_Tipo\", ap.\"APR_Resumen\" FROM \"INV_APROBACION\" ap WHERE ap.\"APR_Estado\" = 'PENDIENTE' AND "
-                .$aApr.' ORDER BY ap."APR_Fecha_Solicitud"', $pApr)));
+            $this->conexion->fetchAllNumeric("SELECT ap.\"APR_Aprobacion\", ap.\"APR_Tipo\", ap.\"APR_Resumen\" FROM \"INV_APROBACION\" ap WHERE ap.\"APR_Estado\" = 'PENDIENTE' "
+                // Lo propio lo resuelve otra persona: no es un pendiente de quien lo pidió ni de quien registró el ingreso.
+                .(null === $usuario ? '' : 'AND ap."APR_Solicitante" <> :yo AND NOT EXISTS (SELECT 1 FROM PUR_GOODS_RECEIPT r WHERE r.GRC_APR_APPROVAL = ap."APR_Aprobacion" '
+                    ."AND (r.GRC_USU_CREATED_BY = :yo2 OR EXISTS (SELECT 1 FROM PUR_GOODS_RECEIPT_EVENT e WHERE e.GRE_GRC_GOODS_RECEIPT = r.GRC_GOODS_RECEIPT AND e.GRE_EVENT = 'UPDATED' AND e.GRE_USU_USER = :yo3))) ")
+                .'AND '
+                .$aApr.' ORDER BY ap."APR_Fecha_Solicitud"', [...$pApr, ...(null === $usuario ? [] : ['yo' => $usuario, 'yo2' => $usuario, 'yo3' => $usuario])])));
         [$aPer, $pPer] = $this->alcance->lectura('INV_PERSONA', 'p');
         $agregar('PERSONA_INACTIVA_CON_EQUIPOS', 'alta', fn (): array => array_map(static fn (array $f): array => ['id' => Ident::aTexto((string) $f[0]), 'nombre' => $f[1].' '.$f[2], 'cantidad' => (int) $f[3]],
             $this->conexion->fetchAllNumeric('SELECT p."PER_Persona", p."PER_Primer_Nombre", p."PER_Primer_Apellido", COUNT(m."MOV_Movimiento") FROM "INV_PERSONA" p '

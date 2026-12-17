@@ -2,7 +2,7 @@ import client from './axios';
 
 export interface ItLead { first_name: string; last_name: string; email: string; username: string; language: string }
 
-export const SETUP_STEPS = ['sites', 'departments', 'models', 'people', 'assets'] as const;
+export const SETUP_STEPS = ['sites', 'areas', 'departments', 'models', 'people', 'assets'] as const;
 export type SetupStep = (typeof SETUP_STEPS)[number];
 export type SetupProgress = Record<SetupStep, boolean>;
 

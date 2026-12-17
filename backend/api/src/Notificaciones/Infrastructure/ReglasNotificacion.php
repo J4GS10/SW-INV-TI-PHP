@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Notificaciones\Infrastructure;
 
+use App\Dominio\AuditDiff;
 use App\Notificaciones\ReglaNotificacion;
 use App\Notificaciones\EventoNotificacion;
 use App\Dominio\Reloj;
@@ -56,6 +57,7 @@ final readonly class ReglasNotificacion
     public function guardar(EventoNotificacion $evento, array $datos, ?string $usuarioHex, ?string $ip): ReglaNotificacion
     {
         return $this->conexion->transactional(function () use ($evento, $datos, $usuarioHex, $ip): ReglaNotificacion {
+            $antes = $this->cargar($evento);
             $this->conexion->executeStatement(
                 'MERGE INTO "INV_REGLA_NOTIFICACION" r USING (SELECT :evento AS evento FROM DUAL) s ON (r."RNO_Evento" = s.evento) '
                 .'WHEN MATCHED THEN UPDATE SET r."RNO_Activa" = :activa, r."RNO_Notificar_Afectado" = :afectado, '
@@ -75,7 +77,9 @@ final readonly class ReglasNotificacion
                     'ahora' => Reloj::aBd(Reloj::ahora()),
                 ],
             );
-            $this->gobierno->registrarAuditoria('UPDATE', 'INV_REGLA_NOTIFICACION', ['evento' => $evento->value, ...$datos], $usuarioHex, $ip);
+            $this->gobierno->registrarAuditoria('UPDATE', 'INV_REGLA_NOTIFICACION', ['evento' => $evento->value, ...$datos, 'diff' => (object) AuditDiff::between([
+                'activa' => $antes->activa, 'notificar_afectado' => $antes->notificarAfectado, 'notificar_jefe' => $antes->notificarJefe,
+                'copiar_admins' => $antes->copiarAdmins, 'grupos_ad' => $antes->gruposAd, 'correos_extra' => $antes->correosExtra], $datos)], $usuarioHex, $ip);
 
             return $this->cargar($evento);
         });

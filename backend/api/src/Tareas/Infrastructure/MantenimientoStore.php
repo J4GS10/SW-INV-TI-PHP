@@ -34,15 +34,23 @@ final readonly class MantenimientoStore
      *
      * @return list<array<string, mixed>> USU_Usuario, USU_Username, USU_Rol, USU_Ultimo_Login, PER_Primer_Nombre, PER_Primer_Apellido, PER_Email_Corporativo
      */
-    public function cuentasSinIngresoDesde(\DateTimeImmutable $limite): array
+    public function cuentasSinIngresoDesde(\DateTimeImmutable $limite, ?\DateTimeImmutable $desde = null): array
     {
         return $this->conexion->fetchAllAssociative(
-            'SELECT u."USU_Usuario", u."USU_Username", u."USU_Rol", u."USU_Ultimo_Login", p."PER_Primer_Nombre", '
+            'SELECT u."USU_Usuario", u."USU_Username", u."USU_Rol", u."USU_Ultimo_Login", u."USU_Creado_En", p."PER_Primer_Nombre", '
             .'p."PER_Primer_Apellido", COALESCE(u."USU_Notification_Email", p."PER_Email_Corporativo") "PER_Email_Corporativo" FROM "INV_USUARIO" u '
             .'LEFT JOIN "INV_PERSONA" p ON p."PER_Persona" = u."PER_Persona" '
-            .'WHERE u."USU_Estado" = 1 AND COALESCE(u."USU_Ultimo_Login", u."USU_Creado_En") < :limite',
-            ['limite' => Reloj::aBd($limite)],
+            .'WHERE u."USU_Estado" = 1 AND COALESCE(u."USU_Ultimo_Login", u."USU_Creado_En") < :limite'
+                .(null === $desde ? '' : ' AND COALESCE(u."USU_Ultimo_Login", u."USU_Creado_En") >= :desde'),
+            ['limite' => Reloj::aBd($limite), ...(null === $desde ? [] : ['desde' => Reloj::aBd($desde)])],
         );
+    }
+
+    /** Whether its owner was already told, since it last signed in, that the account is about to be disabled. */
+    public function avisadaDesde(string $cuenta, \DateTimeImmutable $desde): bool
+    {
+        return 0 < (int) $this->conexion->fetchOne('SELECT COUNT(*) FROM "INV_AUDITORIA_SISTEMA" WHERE "AUD_Accion" = \'ACCOUNT_INACTIVITY_NOTICE\' AND "AUD_Fecha_Hora" >= :desde '
+            .'AND JSON_VALUE("AUD_Snapshot_JSON", \'$.target_id\') = :cuenta', ['desde' => Reloj::aBd($desde), 'cuenta' => $cuenta]);
     }
 
     public function desactivarCuenta(string $usuario): void

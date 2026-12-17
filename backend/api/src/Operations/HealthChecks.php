@@ -37,7 +37,9 @@ final readonly class HealthChecks
             OperationalAlerts::DATABASE_NEAR_LIMIT => self::databaseNearLimit($reading),
             OperationalAlerts::EMAIL_QUEUE_STUCK => $this->stuckEmail(),
             OperationalAlerts::COUNT_CLOSE_STUCK => $this->stuckCount(),
-            OperationalAlerts::IT_ADMIN_SINGLE => $this->tooFewItAdministrators(),
+            OperationalAlerts::IT_ADMIN_SINGLE => $this->tooFewApprovers(),
+            OperationalAlerts::SITE_APPROVER_SINGLE => $this->sitesWithoutSecondApprover(),
+            OperationalAlerts::AUDIT_SEAL_BROKEN => $this->brokenSeals(),
             OperationalAlerts::TEST_ACCOUNTS_ACTIVE => $this->testAccounts(),
         ], static fn (?array $problem): bool => null !== $problem);
     }
@@ -90,16 +92,35 @@ final readonly class HealthChecks
     }
 
     /**
-     * Nobody approves their own request: with fewer than two IT administrators able to sign in,
+     * Nobody approves their own request: with fewer than two people able to approve (IT administrators or the additional function),
      * disposals, adjustments and reclassifications wait for ever.
      *
      * @return array<string, int|string>|null
      */
-    private function tooFewItAdministrators(): ?array
+    private function tooFewApprovers(): ?array
     {
-        $count = $this->state->itAdministratorsAbleToSignIn(Reloj::ahora());
+        $count = $this->state->approversAbleToSignIn(Reloj::ahora());
 
         return $count < self::MIN_IT_ADMINISTRATORS ? ['administrators' => $count] : null;
+    }
+
+    /** @return array<string, int|string>|null two administrators of different sites do not approve for each other */
+    private function sitesWithoutSecondApprover(): ?array
+    {
+        if (null !== $this->tooFewApprovers()) {
+            return null; // Same cause, already reported.
+        }
+        $sites = $this->state->sitesWithoutSecondApprover(Reloj::ahora());
+
+        return [] === $sites ? null : ['sites' => \count($sites), 'names' => implode(', ', \array_slice($sites, 0, 5))];
+    }
+
+    /** @return array<string, int|string>|null */
+    private function brokenSeals(): ?array
+    {
+        $count = $this->state->brokenAuditSeals();
+
+        return $count > 0 ? ['seals' => $count] : null;
     }
 
     /** @return array<string, int|string>|null */

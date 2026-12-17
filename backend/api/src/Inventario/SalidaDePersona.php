@@ -73,7 +73,7 @@ final readonly class SalidaDePersona
             // La cuenta solo se desactiva si se puede (nunca el último SUPER_ADMIN, ni la propia, ni fuera de la jerarquía).
             $cuenta = !$desactivarUsuario ? false : $this->datos->cuentaDePersona($personaId);
             if (false !== $cuenta && 1 === (int) $cuenta['USU_Estado']) {
-                if (Roles::SUPER_ADMIN === $cuenta['USU_Rol'] && $this->identidades->superAdministradoresActivos() <= 1) {
+                if (Roles::SUPER_ADMIN === $cuenta['USU_Rol'] && $this->identidades->isLastOf(Roles::SUPER_ADMIN, (string) $cuenta['USU_Usuario'])) {
                     throw ErrorDominio::invalido('CANNOT_OFFBOARD_LAST_SUPER_ADMIN');
                 }
                 if ((string) $cuenta['USU_Usuario'] === $usuario) {

@@ -32,8 +32,11 @@ final readonly class ReceiptPresenter
     {
         $receipt = $this->required($id);
 
+        $user = $this->scope->actual()?->usuarioId;
+
         return [...self::headerToApi($receipt),
-            'mine' => (string) $receipt['GRC_USU_CREATED_BY'] === $this->scope->actual()?->usuarioId,
+            'mine' => (string) $receipt['GRC_USU_CREATED_BY'] === $user,
+            'difference_mine' => null !== $user && 'PENDING_APPROVAL' === $receipt['GRC_STATUS'] && $this->receipts->requesterOfDifference($id) === $user,
             'lines' => array_map(self::lineToApi(...), $this->receipts->lines($id)),
             'events' => array_map(static fn (array $e): array => ['event' => $e['GRE_EVENT'], 'at' => Reloj::iso(Reloj::desdeBd((string) $e['GRE_CREATED_AT']) ?? Reloj::ahora()),
                 'user' => $e['USERNAME'], 'detail' => null === $e['GRE_DETAIL'] ? null : json_decode((string) $e['GRE_DETAIL'], true)], $this->receipts->events($id)),

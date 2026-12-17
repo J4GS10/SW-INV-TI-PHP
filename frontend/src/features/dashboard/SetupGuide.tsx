@@ -9,9 +9,10 @@ import { SETUP_STEPS, setupService, type SetupProgress, type SetupStep } from '.
 import { SectionCard } from '../../components/ui';
 import { announceNewSite } from '../../hooks/useSedes';
 import { SiteQuickDialog } from '../locations/SiteQuickDialog';
+import { AreaQuickDialog } from '../locations/AreaQuickDialog';
 
-/** Where each step is done; the first one (a site) is a short form right here. */
-const PATHS: Record<Exclude<SetupStep, 'sites'>, string> = {
+/** Where each step is done; sites and areas are a short form right here. */
+const PATHS: Record<Exclude<SetupStep, 'sites' | 'areas'>, string> = {
   departments: '/departamentos?vista=departamentos', models: '/config/modelos', people: '/empleados', assets: '/activos?nuevo=1',
 };
 
@@ -20,6 +21,7 @@ export const SetupGuide = () => {
   const { t } = useTranslation();
   const [steps, setSteps] = useState<SetupProgress | null>(null);
   const [siteOpen, setSiteOpen] = useState(false);
+  const [areaOpen, setAreaOpen] = useState(false);
   // Es una ayuda: si no carga, la pantalla de tareas sigue igual.
   const load = useCallback(() => { setupService.progress().then(setSteps).catch(() => setSteps(null)); }, []);
   useEffect(() => { load(); }, [load]);
@@ -37,14 +39,16 @@ export const SetupGuide = () => {
                 {steps[step] ? <CheckCircleIcon color="success" titleAccess={t('setup.guide.done')}/> : <RadioButtonUncheckedIcon color="disabled" titleAccess={t('setup.guide.pending')}/>}
               </ListItemIcon>
               <ListItemText sx={{ flex: '1 1 220px' }} primary={t(`setup.guide.steps.${step}.title`)} secondary={t(`setup.guide.steps.${step}.help`)}/>
-              {!steps[step] && (step === 'sites'
-                ? <Button variant={step === next ? 'contained' : 'outlined'} onClick={() => setSiteOpen(true)}>{t('setup.guide.steps.sites.action')}</Button>
+              {!steps[step] && (step === 'sites' || step === 'areas'
+                ? <Button variant={step === next ? 'contained' : 'outlined'} disabled={step === 'areas' && !steps.sites}
+                  onClick={() => (step === 'sites' ? setSiteOpen : setAreaOpen)(true)}>{t(`setup.guide.steps.${step}.action`)}</Button>
                 : <Button variant={step === next ? 'contained' : 'outlined'} component={RouterLink} to={PATHS[step]}>{t(`setup.guide.steps.${step}.action`)}</Button>)}
             </ListItem>
           ))}
         </List>
       </SectionCard>
       <SiteQuickDialog open={siteOpen} onClose={() => setSiteOpen(false)} onCreated={() => { announceNewSite(); load(); }}/>
+      <AreaQuickDialog open={areaOpen} onClose={() => setAreaOpen(false)} onCreated={() => { setAreaOpen(false); load(); }}/>
     </Box>
   );
 };

@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 
 import type { SedeAlcance } from '../../api/scopeService';
 import { SiteCreateButton } from '../../features/locations/SiteCreateButton';
+import { useGlobalScope } from '../../hooks/useGlobalScope';
+import { usePermissions } from '../../hooks/usePermissions';
 
 interface Props extends Omit<TextFieldProps, 'value' | 'onChange' | 'select' | 'children'> {
   value: number | '';
@@ -10,6 +12,13 @@ interface Props extends Omit<TextFieldProps, 'value' | 'onChange' | 'select' | '
   sedes: SedeAlcance[];
   loading?: boolean;
 }
+
+/** Whoever may create the site is not told to ask for it. */
+const NoSitesYet = () => {
+  const { t } = useTranslation();
+  const { canAdminInventory } = usePermissions();
+  return <>{t(useGlobalScope(canAdminInventory) ? 'scope.none_yet_own' : 'scope.none_yet')}</>;
+};
 
 /**
  * Selector de sede (alcance de datos). Solo lista las sedes del alcance del
@@ -27,7 +36,7 @@ export const SedeField = ({ value, onChange, sedes, loading, helperText, ...rest
       value={known ? value : ''}
       onChange={(event) => onChange(event.target.value === '' ? '' : Number(event.target.value))}
       label={rest.label ?? t('scope.sede')}
-      helperText={none ? t('scope.none_yet') : helperText ?? (loading ? t('common.loading') : undefined)}
+      helperText={none ? <NoSitesYet/> : helperText ?? (loading ? t('common.loading') : undefined)}
     >
       {sedes.map((sede) => (
         <MenuItem key={sede.SED_Sede} value={sede.SED_Sede}>

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link as RouterLink, useParams } from 'react-router-dom';
+import { Link as RouterLink, useParams, useNavigate } from 'react-router-dom';
 import { Alert, Autocomplete, Box, Button, Chip, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useSnackbar } from 'notistack';
-import { PageHeader, SectionCard } from '../../components/ui';
+import { EmptyState, PageHeader, SectionCard } from '../../components/ui';
 import { getApiErrorMessage } from '../../api/errors';
 import { usePermissions } from '../../hooks/usePermissions';
 import { assetService } from '../assets/assetService';
@@ -27,6 +27,9 @@ import UploadFileIcon from '@mui/icons-material/UploadFile';
 import VisibilityIcon from '@mui/icons-material/VisibilityOutlined';
 import { useFilePreview } from '../../components/file-preview/file-preview-context';
 import { formatDate, formatDateTimeValue } from '../../utils/dates';
+import { useEmptyListText } from '../../hooks/useEmptyListText';
+import { MissingFields } from '../../components/ui/MissingFields';
+import { aprobacionService } from '../../api/aprobacionService';
 
 /** Clasificar una línea: los campos se acomodan al ancho en vez de quedar en una sola fila que no cabe. */
 const CLASSIFY_GRID = {
@@ -91,6 +94,9 @@ export const GoodsReceiptDetailPage = () => {
   /** Línea desde la que se crea el tipo o el software que aún no existe; al guardarlo queda elegido en ella. */
   const [newType, setNewType] = useState<number | null>(null);
   const [newSoftware, setNewSoftware] = useState<number | null>(null);
+  const navigate = useNavigate();
+  const [loadFailed, setLoadFailed] = useState(false);
+  const emptyList = useEmptyListText();
   const [cancelReason, setCancelReason] = useState<string | null>(null);
   const [keys, setKeys] = useState<Record<number, string>>({});
   /** Hay cambios del técnico sin guardar: la recarga en vivo no los pisa. */
@@ -127,7 +133,10 @@ export const GoodsReceiptDetailPage = () => {
             consumable_name: hint.consumable_name ?? '', unit: hint.unit ?? 'unidad', software_id: hint.software_id, license_type_id: hint.license_type_id } }));
         }
       }
-    }).catch((error: unknown) => enqueueSnackbar(getApiErrorMessage(error, t('common.error_loading')), { variant: 'error' }));
+    }).catch((error: unknown) => {
+      setLoadFailed(true);
+      enqueueSnackbar(getApiErrorMessage(error, t('common.error_loading')), { variant: 'error' });
+    });
   }, [load, canOperate, enqueueSnackbar, t]);
 
   useEffect(() => {
@@ -167,6 +176,23 @@ export const GoodsReceiptDetailPage = () => {
   const lines = receipt?.lines ?? [];
   const hasDifference = lines.some((line) => Number(drafts[line.id]?.received) !== line.quantity);
   const ready = lines.length > 0 && lines.every((line) => lineComplete(drafts[line.id])) && (!hasDifference || reason.trim() !== '');
+
+  const pendingFields = [
+    ...lines.filter((line) => !lineComplete(drafts[line.id])).map((line) => t('goods_receipt.missing_line', { n: line.number })),
+    ...(hasDifference && reason.trim() === '' ? [t('goods_receipt.difference_reason')] : []),
+  ];
+
+  /** Who sent the difference takes it back and counts again, without waiting for an answer. */
+  const withdraw = async () => {
+    if (!receipt?.approval_id) return;
+    try {
+      await aprobacionService.anular(receipt.approval_id);
+      await load();
+      enqueueSnackbar(t('goods_receipt.withdrawn'), { variant: 'success' });
+    } catch (error: unknown) {
+      enqueueSnackbar(getApiErrorMessage(error, t('common.error_save')), { variant: 'error' });
+    }
+  };
 
   const confirm = async () => {
     setSaving(true);
@@ -224,7 +250,9 @@ export const GoodsReceiptDetailPage = () => {
     }
   };
 
-  if (!receipt) return null;
+  if (!receipt) return loadFailed ? (<Box sx={{ maxWidth: 1200, mx: 'auto' }}>
+      <EmptyState title={t('goods_receipt.unavailable')} description={t('goods_receipt.unavailable_help')} action={{ label: t('goods_receipt.back_to_list'), onClick: () => { void navigate('/ingresos'); } }}/>
+    </Box>) : null;
   const entered = receipt.status === 'CONFIRMED' || receipt.status === 'COMPLETED';
   const missingAttachment = receipt.status === 'REGISTERED' && receipt.requirements.attachment && filesLoaded && files.length === 0;
   const registeredBy = (receipt.events ?? []).find((e) => e.event === 'REGISTERED') ?? null;
@@ -242,7 +270,8 @@ export const GoodsReceiptDetailPage = () => {
       {missingAttachment && <Alert severity="warning" sx={{ mb: 2 }}>{t('goods_receipt.attachment_missing')}</Alert>}
       {receipt.warnings.map((code) => <Alert key={code} severity="info" sx={{ mb: 2 }}>{t(`goods_receipt.warnings.${code}`)}</Alert>)}
       {receipt.replaced_asset_code && receipt.status === 'REGISTERED' && canOperate && <Alert severity="info" sx={{ mb: 2 }}>{t('goods_receipt.replaced_notice', { code: receipt.replaced_asset_code })}</Alert>}
-      {receipt.status === 'PENDING_APPROVAL' && <Alert severity="warning" sx={{ mb: 2 }}>{t('goods_receipt.pending_approval_help')}: {receipt.difference_reason}</Alert>}
+      {receipt.status === 'PENDING_APPROVAL' && <Alert severity="warning" sx={{ mb: 2 }}
+        action={receipt.difference_mine ? <Button color="inherit" size="small" onClick={() => { void withdraw(); }}>{t('goods_receipt.withdraw')}</Button> : undefined}>{t('goods_receipt.pending_approval_help')}: {receipt.difference_reason}</Alert>}
 
       {/* Lo que registró Compras, para que TI confirme sabiendo qué llegó y con qué documento. */}
       <SectionCard title={t('goods_receipt.purchase_section')} subtitle={t('goods_receipt.purchase_section_help')}>
@@ -316,11 +345,11 @@ export const GoodsReceiptDetailPage = () => {
                     </TextField>
                     {d.line_type === 'ASSET' && (<>
                         <Autocomplete fullWidth size="small" options={types} value={types.find((o) => o.id === d.asset_type_id) ?? null} onChange={(_, o) => update(line.id, { asset_type_id: o?.id ?? null, model_id: null })}
-                          noOptionsText={types.length ? t('common.no_options') : t('inline_create.empty_ask')}
+                          noOptionsText={emptyList(types.length === 0, canAdminInventory)}
                           renderInput={(p) => <TextField {...p} label={t('goods_receipt.asset_type')}/>}/>
                         <Autocomplete fullWidth size="small" options={models.filter((m) => !d.asset_type_id || !m.typeId || m.typeId === d.asset_type_id)} value={models.find((o) => o.id === d.model_id) ?? null} onChange={(_, o) => update(line.id, { model_id: o?.id ?? null })}
                           noOptionsText={t('goods_receipt.no_model')} renderInput={(p) => <TextField {...p} label={t('goods_receipt.model')}/>}/>
-                        <Button size="small" sx={{ alignSelf: 'center', whiteSpace: 'nowrap' }} disabled={!d.asset_type_id} onClick={() => setNewModel({ line: line.id, typeId: d.asset_type_id as number, brand: '', model: '' })}>{t('goods_receipt.new_model')}</Button>
+                        <Button size="small" sx={{ alignSelf: 'center', whiteSpace: 'nowrap' }} onClick={() => setNewModel({ line: line.id, typeId: d.asset_type_id as number, brand: '', model: '' })}>{t('goods_receipt.new_model')}</Button>
                         {canAdminInventory && <InlineCreateButton label={t('inline_create.type_new')} onClick={() => setNewType(line.id)}/>}
                       </>)}
                     {d.line_type === 'CONSUMABLE' && (<Autocomplete fullWidth sx={{ gridColumn: { lg: 'span 2' } }} size="small" freeSolo options={consumables} value={consumables.find((o) => o.id === d.consumable_id)?.label ?? d.consumable_name}
@@ -328,8 +357,8 @@ export const GoodsReceiptDetailPage = () => {
                         onInputChange={(_, text, why) => { if (why === 'input') update(line.id, { consumable_id: null, consumable_name: text }); }}
                         renderInput={(p) => <TextField {...p} label={t('goods_receipt.consumable')} helperText={t('goods_receipt.consumable_help')}/>}/>)}
                     {d.line_type === 'LICENSE' && (<>
-                        <Autocomplete fullWidth size="small" options={software} value={software.find((o) => o.id === d.software_id) ?? null} onChange={(_, o) => update(line.id, { software_id: o?.id ?? null })} noOptionsText={software.length ? t('common.no_options') : t('inline_create.empty_ask')} renderInput={(p) => <TextField {...p} label={t('goods_receipt.software')}/>}/>
-                        <Autocomplete fullWidth size="small" options={licenseTypes} value={licenseTypes.find((o) => o.id === d.license_type_id) ?? null} onChange={(_, o) => update(line.id, { license_type_id: o?.id ?? null })} renderInput={(p) => <TextField {...p} label={t('goods_receipt.license_type')}/>}/>
+                        <Autocomplete fullWidth size="small" options={software} value={software.find((o) => o.id === d.software_id) ?? null} onChange={(_, o) => update(line.id, { software_id: o?.id ?? null })} noOptionsText={emptyList(software.length === 0, canAdminInventory)} renderInput={(p) => <TextField {...p} label={t('goods_receipt.software')}/>}/>
+                        <Autocomplete fullWidth size="small" options={licenseTypes} value={licenseTypes.find((o) => o.id === d.license_type_id) ?? null} onChange={(_, o) => update(line.id, { license_type_id: o?.id ?? null })} noOptionsText={emptyList(licenseTypes.length === 0, false)} renderInput={(p) => <TextField {...p} label={t('goods_receipt.license_type')}/>}/>
                         {canAdminInventory && <InlineCreateButton label={t('inline_create.software_new')} onClick={() => setNewSoftware(line.id)}/>}
                       </>)}
                   </Box>)}
@@ -341,6 +370,7 @@ export const GoodsReceiptDetailPage = () => {
               </Box>);
           })}
           {canConfirm && (<>
+              {!ready && <MissingFields fields={pendingFields}/>}
               {hasDifference && <TextField required fullWidth multiline minRows={2} label={t('goods_receipt.difference_reason')} helperText={t('goods_receipt.difference_help')} value={reason} onChange={(e) => { setEditing(true); setReason(e.target.value); }} inputProps={{ maxLength: 500 }}/>}
               <Box display="flex" justifyContent="flex-end"><Button variant="contained" disabled={!ready || saving} onClick={() => { void confirm(); }}>{hasDifference ? t('goods_receipt.send_for_approval') : t('goods_receipt.confirm')}</Button></Box>
             </>)}

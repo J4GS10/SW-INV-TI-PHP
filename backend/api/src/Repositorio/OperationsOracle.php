@@ -6,6 +6,7 @@ namespace App\Repositorio;
 
 use App\Correo\CorreoEnCola;
 use App\Dominio\Reloj;
+use App\Dominio\ExtraFunction;
 use App\Dominio\Roles;
 use App\Operations\Ports\AlertStore;
 use App\Operations\Ports\SystemState;
@@ -25,12 +26,27 @@ final readonly class OperationsOracle implements SystemState, AlertStore
             ['pending' => CorreoEnCola::PENDIENTE, 'failed' => CorreoEnCola::FALLIDO, 'limit' => Reloj::aBd($waitingSince)]);
     }
 
-    public function itAdministratorsAbleToSignIn(\DateTimeImmutable $now): int
+    public function approversAbleToSignIn(\DateTimeImmutable $now): int
     {
         return (int) $this->connection->fetchOne(
-            'SELECT COUNT(*) FROM "INV_USUARIO" WHERE "USU_Rol" = :role AND "USU_Estado" = 1 '
-            .'AND ("USU_Bloqueo_Admin_Motivo" IS NULL OR "USU_Bloqueo_Admin_Hasta" < :now)',
-            ['role' => Roles::ADMIN_TI, 'now' => Reloj::aBd($now)]);
+            'SELECT COUNT(*) FROM "INV_USUARIO" u WHERE u."USU_Estado" = 1 '
+            .'AND (u."USU_Rol" = :role OR EXISTS (SELECT 1 FROM SEC_ACCOUNT_FUNCTION f WHERE f.AFN_USU_ACCOUNT = u."USU_Usuario" AND f.AFN_FUNCTION = :approve)) '
+            .'AND (u."USU_Bloqueo_Admin_Motivo" IS NULL OR u."USU_Bloqueo_Admin_Hasta" < :now)',
+            ['role' => Roles::ADMIN_TI, 'approve' => ExtraFunction::ApproveRequests->value, 'now' => Reloj::aBd($now)]);
+    }
+
+    public function sitesWithoutSecondApprover(\DateTimeImmutable $now): array
+    {
+        return array_map(strval(...), $this->connection->fetchFirstColumn('SELECT s."SED_Nombre" FROM "INV_SEDE" s WHERE (SELECT COUNT(*) FROM "INV_USUARIO" u '
+            .'WHERE u."USU_Estado" = 1 AND u."USU_Debe_Cambiar_Password" = 0 AND (u."USU_Bloqueo_Admin_Motivo" IS NULL OR u."USU_Bloqueo_Admin_Hasta" < :now) '
+            .'AND (u."USU_Rol" = :role OR EXISTS (SELECT 1 FROM SEC_ACCOUNT_FUNCTION f WHERE f.AFN_USU_ACCOUNT = u."USU_Usuario" AND f.AFN_FUNCTION = :approve)) '
+            .'AND (u."USU_Alcance_Global" = 1 OR EXISTS (SELECT 1 FROM "INV_USUARIO_SEDE" us WHERE us."USU_Usuario" = u."USU_Usuario" AND us."SED_Sede" = s."SED_Sede"))) < 2 '
+            .'ORDER BY s."SED_Nombre"', ['now' => Reloj::aBd($now), 'role' => Roles::ADMIN_TI, 'approve' => ExtraFunction::ApproveRequests->value]));
+    }
+
+    public function brokenAuditSeals(): int
+    {
+        return (int) $this->connection->fetchOne("SELECT COUNT(*) FROM SEC_AUDIT_SEAL WHERE ASL_STATUS = 'BROKEN'");
     }
 
     public function activeTestAccounts(): int

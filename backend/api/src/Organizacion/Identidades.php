@@ -74,10 +74,14 @@ final readonly class Identidades
 
     // ---- Lectura -----------------------------------------------------------
 
-    /** Active super administrators: the last one can be neither disabled nor demoted, here or in the scheduled tasks. */
-    public function superAdministradoresActivos(): int
+    /**
+     * Whether `$account` is the last one of its role able to sign in. The last SUPER_ADMIN can be neither disabled nor
+     * demoted, here or in the scheduled tasks; the last ADMIN_TI only by someone who confirms it. A locked account does
+     * not count as a replacement.
+     */
+    public function isLastOf(string $role, string $account): bool
     {
-        return $this->cuentas->superAdministradoresActivos();
+        return !$this->cuentas->anotherAbleToSignIn($role, $account);
     }
 
     /**
@@ -258,7 +262,7 @@ final readonly class Identidades
      *
      * @return array<string, mixed>
      */
-    public function actualizar(string $objetivoHex, array $c, Usuario $solicitante, callable $auditar, ?string $ip): array
+    public function actualizar(string $objetivoHex, array $c, Usuario $solicitante, callable $auditar, ?string $ip, bool $confirmed = false): array
     {
         $objetivo = $this->usuarios->porId($objetivoHex) ?? throw ErrorDominio::noEncontrado('USER_NOT_FOUND');
         if ($objetivo->id === $solicitante->id) {
@@ -289,8 +293,12 @@ final readonly class Identidades
         $desactiva = false === ($c['USU_Estado'] ?? null);
         $degrada = null !== $rolNuevo && Roles::SUPER_ADMIN !== $rolNuevo;
         if (Roles::SUPER_ADMIN === $objetivo->rol && ($desactiva || $degrada)
-            && $this->cuentas->superAdministradoresActivos() <= 1) {
+            && $this->isLastOf(Roles::SUPER_ADMIN, $objetivoHex)) {
             throw ErrorDominio::invalido('CANNOT_DISABLE_LAST_SUPER_ADMIN');
+        }
+        if (Roles::ADMIN_TI === $objetivo->rol && $objetivo->activo && ($desactiva || (null !== $rolNuevo && Roles::ADMIN_TI !== $rolNuevo))
+            && !$confirmed && $this->isLastOf(Roles::ADMIN_TI, $objetivoHex)) {
+            throw ErrorDominio::conflicto('LAST_IT_ADMIN_NEEDS_CONFIRMATION');
         }
         $password = $c['USU_Password'] ?? null;
         if (null !== $password) {

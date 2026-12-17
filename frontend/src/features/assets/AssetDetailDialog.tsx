@@ -251,7 +251,7 @@ export const AssetDetailDialog = ({ open, asset: assetProp, marcas: marcasProp =
               </Box>
             </SectionCard>
 
-            <AssetSpecsSection key={asset.ACT_Activo} assetId={asset.ACT_Activo}/>
+            <AssetSpecsSection key={asset.ACT_Activo} assetId={asset.ACT_Activo} canEdit={canOperate}/>
             {canSeeInventory && !isScanner && <NetworkSection key={`red-${asset.ACT_Activo}`} assetId={asset.ACT_Activo} expected={reglas.red} canEdit={canOperate && !deBaja}/>}
           </Stack>)}
 

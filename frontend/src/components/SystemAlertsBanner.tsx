@@ -11,6 +11,9 @@ interface SystemAlert {
 }
 
 const STATUS_PATH = '/config/estado';
+/** Solved by giving somebody else an account, not in the system status. */
+const SOLVED_WITH_ACCOUNTS = ['IT_ADMIN_SINGLE', 'SITE_APPROVER_SINGLE'];
+const USERS_PATH = '/usuarios';
 const REFRESH_MS = 5 * 60 * 1000;
 const WHO_KEEPS_THE_SYSTEM_RUNNING = ['SUPER_ADMIN', 'ADMIN_TI'];
 
@@ -35,6 +38,6 @@ export const SystemAlertsBanner = () => {
   const canOpenStatus = user?.role === 'SUPER_ADMIN' && pathname !== STATUS_PATH;
   return (<Stack spacing={1} sx={{ mb: 2 }} role="status">
       {alerts.map((a) => <Alert key={a.code} severity="warning"
-        action={canOpenStatus ? <Button color="inherit" size="small" component={RouterLink} to={STATUS_PATH}>{t('system_status.open')}</Button> : undefined}>{t(`system_alerts.${a.code}`, { defaultValue: a.message })}</Alert>)}
+        action={canOpenStatus && SOLVED_WITH_ACCOUNTS.includes(a.code) ? <Button color="inherit" size="small" component={RouterLink} to={USERS_PATH}>{t('system_status.open_users')}</Button> : canOpenStatus ? <Button color="inherit" size="small" component={RouterLink} to={STATUS_PATH}>{t('system_status.open')}</Button> : undefined}>{t(`system_alerts.${a.code}`, { defaultValue: a.message })}</Alert>)}
     </Stack>);
 };

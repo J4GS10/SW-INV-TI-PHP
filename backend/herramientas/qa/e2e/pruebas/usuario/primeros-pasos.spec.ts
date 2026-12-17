@@ -82,6 +82,20 @@ test('de la cuenta raíz sola a la primera entrega, cada rol con lo suyo', async
   expect(await cuantos(`SELECT COUNT(*) N FROM "INV_SEDE" s JOIN "INV_MUNICIPIO" m ON m."MUN_Municipio" = s."MUN_Municipio" JOIN "INV_ESTADO" e ON e."EST_Estado" = m."EST_Estado" JOIN "INV_PAIS" p ON p."PAI_Pais" = e."PAI_Pais" WHERE p."PAI_Codigo_ISO" = 'GT'`)).toBe(1);
   await expect(ti.getByRole('button', { name: 'Crear sede' })).toHaveCount(0);
 
+  // Sin un área no se puede entregar nada: la guía la pide antes de que haga falta.
+  await ti.getByRole('button', { name: 'Crear área' }).click();
+  const area = ti.getByRole('dialog', { name: 'Crear área' });
+  const edificio = area.getByLabel('Nombre del edificio');
+  const piso = area.getByLabel('Número de piso');
+  const nombreArea = area.getByLabel('Nombre del área');
+  await expect(area.getByRole('combobox', { name: /^Edificio/ })).toBeVisible();
+  if (await edificio.isVisible()) await edificio.fill(`Torre ${s}`);
+  if (await piso.isVisible()) await piso.fill('1');
+  await nombreArea.fill(`Contabilidad ${s}`);
+  await area.getByRole('button', { name: 'Crear área' }).click();
+  await expect(area).toHaveCount(0);
+  await expect(ti.getByRole('button', { name: 'Crear área' })).toHaveCount(0);
+
   await ti.getByRole('link', { name: 'Ir a departamentos' }).click();
   for (const [pestana, boton, nombre] of [['Departamentos', 'Nuevo departamento', `Finanzas ${s}`], ['Cargos', 'Nuevo cargo', `Analista ${s}`]]) {
     await ti.getByRole('tab', { name: pestana }).click();

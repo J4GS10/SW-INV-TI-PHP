@@ -253,30 +253,30 @@ final readonly class SincronizacionDirectorio
     {
         // El directorio no puede dejar el sistema sin un SUPER_ADMIN activo
         // (p. ej. la cuenta de emergencia vinculada por correo y luego eliminada del AD).
-        $superAdmins = $this->identidades->superAdministradoresActivos();
         foreach ($ids as $id) {
             $p = $personas[$id];
             $resumen = ['persona_id' => Ident::aTexto($id), 'nombre' => $p['PER_Primer_Nombre'].' '.$p['PER_Primer_Apellido'], 'email' => (string) $p['PER_Email_Corporativo']];
             // Decide con todas las custodias: quien sincroniza puede ser un rol sin acceso a los datos de negocio.
             $activos = $this->datos->custodiasAbiertas((string) $id);
-            if ($activos > 0) {
-                $r->pendientesConActivos[] = [...$resumen, 'activos' => $activos];
-                continue;
-            }
             $cuentas = $this->datos->cuentasActivas((string) $id);
-            $propios = \count(array_filter($cuentas, static fn (array $c): bool => Roles::SUPER_ADMIN === $c['USU_Rol']));
-            if ($propios > 0 && $superAdmins - $propios < 1) {
+            $raiz = array_filter($cuentas, fn (array $c): bool => Roles::SUPER_ADMIN === $c['USU_Rol'] && $this->identidades->isLastOf(Roles::SUPER_ADMIN, (string) $c['USU_Usuario']));
+            if ([] !== $raiz) {
                 $r->protegidos[] = [...$resumen, 'motivo' => 'LAST_SUPER_ADMIN'];
                 $this->logger->warning('ad_sync.last_super_admin_kept', ['persona' => $resumen['persona_id']]);
                 continue;
             }
-            $superAdmins -= $propios;
-            $personas[$id]['PER_Estado'] = 0;
-            $this->datos->desactivar((string) $id, Reloj::ahora());
+            if ($activos > 0) {
+                // El acceso se corta ya; la persona sigue activa solo hasta que devuelva lo que tiene (su salida).
+                $this->datos->cerrarCuentas((string) $id);
+                $r->pendientesConActivos[] = [...$resumen, 'activos' => $activos];
+            } else {
+                $personas[$id]['PER_Estado'] = 0;
+                $this->datos->desactivar((string) $id, Reloj::ahora());
+                ++$r->desactivados;
+            }
             foreach ($cuentas as $cuenta) {
                 $this->identidades->revocarAcceso((string) $cuenta['USU_Usuario']);
             }
-            ++$r->desactivados;
         }
     }
 

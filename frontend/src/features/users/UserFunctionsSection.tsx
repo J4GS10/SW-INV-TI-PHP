@@ -1,5 +1,5 @@
 import { Controller, type Control } from 'react-hook-form';
-import { Checkbox, FormControlLabel, Stack, Typography } from '@mui/material';
+import { Alert, Checkbox, FormControlLabel, Stack, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { SectionCard } from '../../components/ui';
 import type { UserRole } from '../../types/auth';
@@ -29,6 +29,7 @@ export const UserFunctionsSection = ({ control, role }: Props) => {
                 <Typography variant="caption" component="span" color="text.secondary" sx={{ display: 'block' }}>{t(`users.functions.${f}.help`)}</Typography>
               </>}/>
           ))}
+          {role === 'COMPRAS' && field.value.includes('APPROVE_REQUESTS') && <Alert severity="warning">{t('users.functions.purchasing_approves')}</Alert>}
         </Stack>
       )}/>
     </SectionCard>

@@ -129,8 +129,12 @@ final readonly class Faltantes
             $f = $this->fila($id);
             self::exigirAbierto($f);
             $activo = $this->datos->activo($f['ACT_Activo']) ?: throw \App\Dominio\ErrorDominio::noEncontrado('ASSET_NOT_FOUND');
-            if (null !== $area && !$this->datos->existeArea($area)) {
-                throw ErrorDominio::noEncontrado('AREA_NOT_FOUND');
+            if (null !== $area) {
+                $sedeArea = $this->datos->sedeDeArea($area) ?? throw ErrorDominio::noEncontrado('AREA_NOT_FOUND');
+                // Apareció en otra sede: primero se traslada (con su registro), y no solo se cambia de área.
+                if (null !== $activo['SED_Sede'] && $sedeArea !== (int) $activo['SED_Sede']) {
+                    throw ErrorDominio::conflicto('MISSING_ITEM_FOUND_IN_ANOTHER_SITE');
+                }
             }
             $origen = null === $activo['ARE_Area_Ubicacion'] ? null : (int) $activo['ARE_Area_Ubicacion'];
             if (null !== $area && $area !== $origen) {

@@ -1,5 +1,5 @@
 import { Controller, type Control, type FieldErrors } from 'react-hook-form';
-import { Autocomplete, FormControlLabel, Stack, Switch, TextField, Typography } from '@mui/material';
+import { Alert, Autocomplete, FormControlLabel, Stack, Switch, TextField, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import type { SedeAlcance } from '../../api/scopeService';
 import { SectionCard, SuggestionHint } from '../../components/ui';
@@ -12,6 +12,7 @@ interface Props {
   isSuperAdmin: boolean;
   /** Governance roles see every site by definition. */
   roleIsAlwaysGlobal: boolean;
+  isItAdmin: boolean;
   scopeGlobal: boolean;
   sedes: SedeAlcance[];
   loadingSedes: boolean;
@@ -19,7 +20,7 @@ interface Props {
 }
 
 /** Which sites the account sees: all of them (granted only by a SUPER_ADMIN) or the ones listed. */
-export const UserScopeSection = ({ control, errors, isSuperAdmin, roleIsAlwaysGlobal, scopeGlobal, sedes, loadingSedes, hint }: Props) => {
+export const UserScopeSection = ({ control, errors, isSuperAdmin, isItAdmin, roleIsAlwaysGlobal, scopeGlobal, sedes, loadingSedes, hint }: Props) => {
   const { t } = useTranslation();
   return (
     <SectionCard title={t('scope.title')}>
@@ -43,6 +44,7 @@ export const UserScopeSection = ({ control, errors, isSuperAdmin, roleIsAlwaysGl
             />
           )}
           {isSuperAdmin && <Typography variant="caption" color="text.secondary">{t('scope.global_help')}</Typography>}
+          {!scopeGlobal && isItAdmin && <Alert severity="info">{t('scope.it_admin_by_site')}</Alert>}
           {!scopeGlobal && (
             <>
               <Controller

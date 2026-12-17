@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Accounting\Application;
 
+use App\Dominio\AuditDiff;
 use App\Accounting\Domain\CategoryDraft;
 use App\Accounting\Domain\DepreciationPolicy;
 use App\Accounting\Infrastructure\AssetCategoryRepository;
@@ -74,7 +75,7 @@ final readonly class AccountingCategories
                 $this->requireFreeCode((string) ($draft->columns['FAC_COUNTRY'] ?? $current['FAC_COUNTRY']), (string) ($draft->columns['FAC_CODE'] ?? $current['FAC_CODE']), $id);
             }
             $this->categories->update($id, $draft->columns);
-            $this->audit->registrarAuditoria('UPDATE', 'FIN_ASSET_CATEGORY', ['id' => $id, 'cambios' => (object) $draft->columns], $user, $ip);
+            $this->audit->registrarAuditoria('UPDATE', 'FIN_ASSET_CATEGORY', ['id' => $id, 'cambios' => (object) $draft->columns, 'diff' => (object) AuditDiff::between($current, $draft->columns)], $user, $ip);
 
             return $this->get($id);
         });

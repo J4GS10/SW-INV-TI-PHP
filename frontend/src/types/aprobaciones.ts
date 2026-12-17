@@ -1,5 +1,5 @@
 export type TipoAprobacion = 'BAJA' | 'AJUSTE_CONSUMIBLE'
-  | 'RECLASIFICACION';
+  | 'RECLASIFICACION' | 'RECEPCION_DIFERENCIA';
 export type EstadoAprobacion = 'PENDIENTE' | 'APROBADA' | 'RECHAZADA' | 'ANULADA';
 
 /** Solicitud que requiere la aprobación dotro administrador de TI (otra persona). */
@@ -21,4 +21,6 @@ export interface Aprobacion {
   APR_Comentario?: string | null;
   /** La pidió el usuario actual (no puede resolverla; sí anularla). */
   es_mia?: boolean;
+  /** Diferencia de un ingreso que registró o modificó el usuario actual: la resuelve otra persona. */
+  own_receipt?: boolean;
 }

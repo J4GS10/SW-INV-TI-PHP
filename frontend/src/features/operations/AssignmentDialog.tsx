@@ -39,6 +39,7 @@ import { DateField } from '../../components/ui/DateField';
 import { useFilePreview } from '../../components/file-preview/file-preview-context';
 import { MovementEvidence } from './MovementEvidence';
 import { CrossCountryPrice, type CrossCountryState } from './CrossCountryPrice';
+import { useEmptyListText, useNobodyFoundText } from '../../hooks/useEmptyListText';
 interface Props {
     open: boolean;
     onClose: (refresh?: boolean) => void;
@@ -132,6 +133,8 @@ export const AssignmentDialog = ({ open, onClose, activoInicial }: Props) => {
     // Nombre que el servidor rechazó por estar en otro equipo: se ofrece intercambiarlo.
     const [hostnameOcupado, setHostnameOcupado] = useState('');
     const [areaText, setAreaText] = useState('');
+    const emptyList = useEmptyListText();
+    const nobodyFound = useNobodyFoundText();
     const personCreate = useInlinePersonCreate((nueva) => {
         setValue('persona', nueva, { shouldDirty: true, shouldValidate: true });
     });
@@ -413,7 +416,7 @@ export const AssignmentDialog = ({ open, onClose, activoInicial }: Props) => {
               {/* 3. SELECCIÓN DE PERSONA (Producción) */}
               <Controller name="persona" control={control} rules={{ required: t('common.required') }} render={({ field: { onChange, value }, fieldState: { error } }) => (<Autocomplete options={personSearch.options} loading={personSearch.loading} loadingText={t('common.loading')} getOptionLabel={(option) => `${personLabel(option)} (${option.PER_Email_Corporativo || t('users.dialog.no_email')})`} filterOptions={serverFiltered} autoHighlight openOnFocus={false} isOptionEqualToValue={(option, selected) => option.PER_Persona === selected.PER_Persona} noOptionsText={personCreate.canCreate && personText.trim().length >= 2
                     ? <InlineCreateButton label={t('inline_create.person', { name: personText.trim() })} onClick={() => personCreate.open(personText)}/>
-                    : t('common.type_to_search')} onInputChange={(_, text, reason) => { if (reason === 'input' || reason === 'clear') setPersonText(text); }} value={value || null} onChange={(_, data) => onChange(data)} renderOption={(props, option) => (<Box component="li" {...props} key={option.PER_Persona}>
+                    : nobodyFound(personText)} onInputChange={(_, text, reason) => { if (reason === 'input' || reason === 'clear') setPersonText(text); }} value={value || null} onChange={(_, data) => onChange(data)} renderOption={(props, option) => (<Box component="li" {...props} key={option.PER_Persona}>
                         <Box sx={{ minWidth: 0 }}>
                           <Typography variant="body2" sx={{ fontWeight: 700 }}>
                             {personLabel(option)}
@@ -436,8 +439,9 @@ export const AssignmentDialog = ({ open, onClose, activoInicial }: Props) => {
                     onInputChange={(_, text, reason) => { if (reason === 'input' || reason === 'clear') setAreaText(text); }}
                     noOptionsText={areaCreate.canCreate && areaText.trim().length >= 2
                       ? <InlineCreateButton label={t('inline_create.area', { name: areaText.trim() })} onClick={() => areaCreate.open(areaText, selectedPerson?.SED_Sede)}/>
-                      : t('common.no_options')}
-                    renderInput={(params) => (<TextField {...params} label={t('operations.dialog.select_area')} error={!!error}/>)}/>)}/>
+                      : emptyList(areas.length === 0, areaCreate.canCreate)}
+                    renderInput={(params) => (<TextField {...params} required label={t('operations.dialog.select_area')} error={!!error}
+                      helperText={!loadingData && areas.length === 0 ? emptyList(true, areaCreate.canCreate) : error ? t('common.required') : undefined}/>)}/>)}/>
                 <SuggestionHint hint={areaHint}/>
                 {areaCreate.canCreate && <InlineCreateButton label={t('inline_create.area_new')} onClick={() => areaCreate.open(areaText, selectedPerson?.SED_Sede)}/>}
                 </Box>

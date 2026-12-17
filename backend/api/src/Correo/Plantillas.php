@@ -45,13 +45,15 @@ final class Plantillas
         'fin_de_soporte' => '[Inventario] {titulo}',
         'equipo_obsoleto' => '[Inventario] {titulo}',
         'resumen_avisos' => '[Inventario] Resumen semanal: {resumen}',
+        'mes_reabierto' => '[Inventario] Se reabrió el cierre de {periodo}',
         'alerta_operacion' => '[Inventario] Alerta del sistema: {codigo}',
-        'ad_sync_pendientes' => '[Inventario] Active Directory: salidas pendientes con activos ({total})',
+        'ad_sync_pendientes' => '[Inventario] Active Directory: salidas con equipos por devolver ({total})',
         'password_reset' => '[Inventario] Restablecimiento de contraseña',
         'password_changed' => '[Inventario] Su contraseña fue cambiada',
         '2fa_code' => '[Inventario] Su código de verificación',
         'correo_de_avisos' => '[Inventario] Cambió el correo de avisos de su cuenta',
         'nuevo_dispositivo' => '[Inventario] Nuevo inicio de sesión en su cuenta',
+        'cuenta_por_desactivar' => '[Inventario] Su cuenta se desactivará por inactividad',
         'cuenta_desactivada_inactividad' => '[Inventario] Su cuenta fue desactivada por inactividad',
     ];
 

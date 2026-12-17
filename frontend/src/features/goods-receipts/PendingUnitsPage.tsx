@@ -216,7 +216,7 @@ export const PendingUnitsPage = () => {
                   <Box sx={FIELD_GRID}>
                     {required.map((s) => specField(s, commonValue(group, s.type_id), (v) => setCommon(group, s.type_id, v)))}
                   </Box>
-                  {commonMissing.length > 0 && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>{t('goods_receipt.missing', { fields: commonMissing.join(', ') })}</Typography>}
+                  {commonMissing.length > 0 && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>{t('common.missing_fields', { fields: commonMissing.join(', ') })}</Typography>}
                   {optional.length > 0 && (<>
                       <Button size="small" sx={{ mt: 1 }} aria-expanded={optionalOpen.has(group.key)} onClick={() => toggle(setOptionalOpen, group.key)}
                         endIcon={<ExpandMoreIcon sx={{ transform: optionalOpen.has(group.key) ? 'rotate(180deg)' : 'none' }}/>}>
@@ -252,7 +252,7 @@ export const PendingUnitsPage = () => {
                         <Button variant={several ? 'outlined' : 'contained'} sx={{ justifySelf: 'start' }} disabled={saving || !ready(unit, d)} onClick={() => { void save(unit); }}>{t('common.save')}</Button>
                       </Box>
                       <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
-                        {missing.length > 0 && <Typography variant="caption" color="text.secondary">{t('goods_receipt.missing', { fields: missing.join(', ') })}</Typography>}
+                        {missing.length > 0 && <Typography variant="caption" color="text.secondary">{t('common.missing_fields', { fields: missing.join(', ') })}</Typography>}
                         {several && first.specifications.length > 0 && <Button size="small" aria-expanded={open} onClick={() => toggle(setUnitOpen, unit.asset_id)}>{t('goods_receipt.unit_details')}</Button>}
                       </Stack>
                       {several && (<Collapse in={open} unmountOnExit>

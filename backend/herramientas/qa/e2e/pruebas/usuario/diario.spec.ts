@@ -191,7 +191,7 @@ test('consumibles: TI registra uno; el técnico da entradas y salidas; TI ajusta
   const p = await abrir(browser, 'qa_tecnico_norte');
   await irA(p, '/consumibles');
   await expect(p.getByRole('button', { name: 'Nuevo', exact: true }), 'el técnico no da de alta artículos').toHaveCount(0);
-  await mover(p, 'Registrar entrada', 'Cantidad', '5');
+  await mover(p, 'Registrar entrada', 'Cantidad', '5', 'Compra menor');
   expect(await stock()).toBe(15);
   await mover(p, 'Registrar salida', 'Cantidad', '4', 'Entrega a un puesto');
   expect(await stock()).toBe(11);
@@ -212,7 +212,7 @@ test('consumibles: TI registra uno; el técnico da entradas y salidas; TI ajusta
   await expect(fila.getByRole('button', { name: 'Ajustar por conteo físico' }), 'el ajuste es de TI').toHaveCount(0);
   // El ajuste por conteo lleva doble firma: lo pide un administrador de TI y lo aprueba otro.
   await mover(admin, 'Ajustar por conteo físico', 'Existencia contada', '9', 'Conteo de fin de mes');
-  await expect(admin.getByText('El ajuste quedó pendiente de aprobación de otro administrador de TI.').first()).toBeVisible();
+  await expect(admin.getByText('El ajuste quedó pendiente de aprobación de otra persona autorizada.').first()).toBeVisible();
   expect(await stock(), 'sin aprobar no cambia').toBe(11);
   const otro = await abrir(browser, 'qa_jefe_ti');
   await irA(otro, '/aprobaciones');

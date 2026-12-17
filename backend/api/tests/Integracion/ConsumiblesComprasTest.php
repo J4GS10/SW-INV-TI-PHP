@@ -39,10 +39,10 @@ final class ConsumiblesComprasTest extends PruebaApi
         self::assertSame([10, '10.0000', 'GTQ', $this->sede, false], [$c['CON_Stock_Actual'], $c['CON_Costo_Unitario'], $c['CON_Moneda'], $c['SED_Sede'], $c['bajo_stock']]);
         $id = $c['CON_Consumible'];
         // (10 × 10 + 5 × 13) / 15 = 11.0000
-        $m = $this->ok(201, 'POST', "/api/v1/consumibles/{$id}/entrada", ['MOC_Cantidad' => 5, 'precio_unitario' => 13]);
+        $m = $this->ok(201, 'POST', "/api/v1/consumibles/{$id}/entrada", ['MOC_Cantidad' => 5, 'MOC_Motivo' => 'Compra menor', 'precio_unitario' => 13]);
         self::assertSame(['ENTRADA', 15], [$m['MOC_Tipo'], $m['MOC_Stock_Resultante']]);
         self::assertSame('11.0000', $this->ok(200, 'GET', "/api/v1/consumibles/{$id}")['CON_Costo_Unitario']);
-        self::assertSame([400, 'CURRENCY_DIFFERS_FROM_VALUATION:GTQ'], $this->detalle('POST', "/api/v1/consumibles/{$id}/entrada", ['MOC_Cantidad' => 1, 'precio_unitario' => 1, 'moneda' => 'USD']));
+        self::assertSame([400, 'CURRENCY_DIFFERS_FROM_VALUATION:GTQ'], $this->detalle('POST', "/api/v1/consumibles/{$id}/entrada", ['MOC_Cantidad' => 1, 'MOC_Motivo' => 'Compra menor', 'precio_unitario' => 1, 'moneda' => 'USD']));
         self::assertSame([409, 'INSUFFICIENT_STOCK'], $this->detalle('POST', "/api/v1/consumibles/{$id}/salida", ['MOC_Cantidad' => 16, 'MOC_Motivo' => 'Uso en taller']));
         self::assertSame(15, $this->ok(200, 'GET', "/api/v1/consumibles/{$id}")['CON_Stock_Actual'], 'Una salida rechazada no toca el stock.');
 
@@ -83,7 +83,7 @@ final class ConsumiblesComprasTest extends PruebaApi
 
         // Si la existencia cambió desde la solicitud, la aprobación no ejecuta nada.
         $s2 = $this->ok(202, 'POST', "/api/v1/consumibles/{$id}/ajuste", ['CON_Stock_Real' => 5, 'MOC_Motivo' => 'Conteo físico']);
-        $this->ok(201, 'POST', "/api/v1/consumibles/{$id}/entrada", ['MOC_Cantidad' => 1]);
+        $this->ok(201, 'POST', "/api/v1/consumibles/{$id}/entrada", ['MOC_Cantidad' => 1, 'MOC_Motivo' => 'Compra menor']);
         self::assertSame([409, 'STOCK_CHANGED_SINCE_REQUEST'], $this->detalle('POST', "/api/v1/aprobaciones/{$s2['APR_Aprobacion']}/aprobar", [], $this->jefe));
         self::assertSame('PENDIENTE', $this->ok(200, 'GET', '/api/v1/aprobaciones?estado=PENDIENTE')[0]['APR_Estado']);
     }

@@ -36,15 +36,15 @@ export const userService = {
     await client.post('/org/usuarios', data);
   },
 
-  updateUser: async (id: string, data: UsuarioUpdatePayload): Promise<void> => {
-    await client.patch(`/org/usuarios/${id}`, data);
+  updateUser: async (id: string, data: UsuarioUpdatePayload, confirmed = false): Promise<void> => {
+    await client.patch(`/org/usuarios/${id}`, data, confirmed ? { params: { confirm: true } } : undefined);
   },
 
-  setEstado: async (id: string, activo: boolean): Promise<void> => {
+  setEstado: async (id: string, activo: boolean, confirmed = false): Promise<void> => {
     if (activo) {
       await client.patch(`/org/usuarios/${id}`, { USU_Estado: true });
     } else {
-      await client.delete(`/org/usuarios/${id}`);
+      await client.delete(`/org/usuarios/${id}`, confirmed ? { params: { confirm: true } } : undefined);
     }
   },
 

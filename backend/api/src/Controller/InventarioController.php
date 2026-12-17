@@ -131,7 +131,7 @@ final readonly class InventarioController
     #[Route('/atencion', methods: ['GET'])]
     public function atencion(): JsonResponse
     {
-        return new JsonResponse($this->reportes->atencion($this->actual->usuario()->rol, $this->actual->usuario()->alcanza(Roles::APROBADORES, ExtraFunction::ApproveRequests)));
+        return new JsonResponse($this->reportes->atencion($this->actual->usuario()->rol, $this->actual->usuario()->alcanza(Roles::APROBADORES, ExtraFunction::ApproveRequests), $this->usuario()));
     }
 
     /** Congela el mes: lo reportado queda igual aunque después cambien los datos. */
@@ -275,6 +275,14 @@ final readonly class InventarioController
         $toma = $this->tomas->cerrar($id, true === $actualizar, $this->usuario(), ClienteHttp::ip($request));
 
         return new JsonResponse($toma, 'CERRANDO' === ($toma['TOM_Estado'] ?? null) ? 202 : 200);
+    }
+
+    /** Una toma que no termina de cerrarse vuelve a quedar abierta: se puede corregir, cerrar de nuevo o anular. */
+    #[Route('/tomas/{id}/reabrir', methods: ['POST'])]
+    #[Autenticado(roles: Roles::ADMIN)]
+    public function reabrirToma(int $id, Request $request): JsonResponse
+    {
+        return new JsonResponse($this->tomas->reabrir($id, $this->usuario(), ClienteHttp::ip($request)));
     }
 
     #[Route('/tomas/{id}/anular', methods: ['POST'])]

@@ -34,6 +34,8 @@ import { movementService } from './movementService';
 import type { Activo, EstadoOperativo, TipoActivo } from '../../types/inventory';
 import type { PersonaResumen } from '../../types/users';
 import type { Area } from '../../types/geo';
+import { useEmptyListText, useNobodyFoundText } from '../../hooks/useEmptyListText';
+import { MissingFields } from '../../components/ui/MissingFields';
 
 
 // La persona se busca en el servidor mientras se escribe, solo entre las activas (no se entrega a quien ya salió).
@@ -69,6 +71,9 @@ export const EntregaPuestoForm = ({ personaFija, personaInicial, activosIniciale
   const { t } = useTranslation();
   const { enqueueSnackbar } = useSnackbar();
   const [areas, setAreas] = useState<Area[]>([]);
+  const [areasLoaded, setAreasLoaded] = useState(false);
+  const emptyList = useEmptyListText();
+  const nobodyFound = useNobodyFoundText();
   const [tipos, setTipos] = useState<TipoActivo[]>([]);
   const [estados, setEstados] = useState<EstadoOperativo[]>([]);
   const [persona, setPersona] = useState<PersonaResumen | null>(personaFija ?? personaInicial ?? null);
@@ -142,6 +147,7 @@ export const EntregaPuestoForm = ({ personaFija, personaInicial, activosIniciale
     Promise.all([movementService.getAreas(), assetService.getTipos(), assetService.getEstados()])
       .then(([a, tp, es]) => {
         setAreas(a);
+        setAreasLoaded(true);
         setTipos(tp);
         setEstados(es);
       })
@@ -235,6 +241,11 @@ export const EntregaPuestoForm = ({ personaFija, personaInicial, activosIniciale
   const nombre = persona ? nombrePersona(persona) : '';
   const propios = lista.filter((a) => custodios[a.ACT_Activo] && custodios[a.ACT_Activo] === nombre);
   const faltaDetalle = pideDetalle(motivo) && !detalleMotivo.trim();
+  // Lo que falta, con nombre: un botón gris no dice qué completar.
+  const faltan = [
+    !persona && t('handover.person'), !area && t('handover.area'), lista.length === 0 && t('handover.assets'),
+    !motivo && t('movement_reason.reason'), faltaDetalle && t('movement_reason.note'),
+  ].filter((f): f is string => !!f);
   const puedeEnviar = !!persona && !!area && lista.length > 0 && propios.length === 0 && !enviando && !faltaDetalle && !!motivo;
 
   const enviar = async () => {
@@ -281,10 +292,10 @@ export const EntregaPuestoForm = ({ personaFija, personaInicial, activosIniciale
               isOptionEqualToValue={(a, b) => a.PER_Persona === b.PER_Persona}
               noOptionsText={personCreate.canCreate && personaTexto.trim().length >= 2
                 ? <InlineCreateButton label={t('inline_create.person', { name: personaTexto.trim() })} onClick={() => personCreate.open(personaTexto)} />
-                : t('common.type_to_search')}
+                : nobodyFound(personaTexto)}
               onChange={(_, p) => setPersona(p)}
               onInputChange={(_, texto, razon) => { if (razon === 'input' || razon === 'clear') setPersonaTexto(texto); }}
-              renderInput={(params) => <TextField {...params} autoFocus label={t('handover.person')} />}
+              renderInput={(params) => <TextField {...params} autoFocus required label={t('handover.person')} />}
             />
           )}
           {!personaFija && personCreate.canCreate && (
@@ -306,8 +317,8 @@ export const EntregaPuestoForm = ({ personaFija, personaInicial, activosIniciale
               onInputChange={(_, texto, razon) => { if (razon === 'input' || razon === 'clear') setAreaTexto(texto); }}
               noOptionsText={areaCreate.canCreate && areaTexto.trim().length >= 2
                 ? <InlineCreateButton label={t('inline_create.area', { name: areaTexto.trim() })} onClick={() => areaCreate.open(areaTexto, persona?.SED_Sede)} />
-                : t('common.no_options')}
-              renderInput={(params) => <TextField {...params} label={t('handover.area')} />}
+                : emptyList(areas.length === 0, areaCreate.canCreate)}
+              renderInput={(params) => <TextField {...params} required label={t('handover.area')} helperText={areasLoaded && areas.length === 0 ? emptyList(true, areaCreate.canCreate) : undefined} />}
             />
             <SuggestionHint hint={areaHint} />
             {areaCreate.canCreate && <InlineCreateButton label={t('inline_create.area_new')} onClick={() => areaCreate.open(areaTexto, persona?.SED_Sede)} />}
@@ -466,7 +477,8 @@ export const EntregaPuestoForm = ({ personaFija, personaInicial, activosIniciale
 
       {propios.length > 0 && <Alert severity="error">{t('handover.remove_owned')}</Alert>}
 
-      <Stack direction="row" spacing={1} justifyContent="flex-end">
+      <Stack direction="row" spacing={1} justifyContent="flex-end" alignItems="center" useFlexGap flexWrap="wrap">
+        <MissingFields fields={faltan}/>
         {onCancel && <Button color="inherit" onClick={onCancel}>{t('common.cancel')}</Button>}
         <Button variant="contained" onClick={enviar} disabled={!puedeEnviar} startIcon={enviando ? <CircularProgress size={16} color="inherit" /> : undefined}>
           {t('handover.submit', { count: lista.length })}

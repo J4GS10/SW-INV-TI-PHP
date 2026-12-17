@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Inventario;
 
+use App\Dominio\AuditDiff;
 use App\Validacion\Entrada;
 use App\Inventario\Infrastructure\ConsumiblesStore;
 use App\Inventario\Infrastructure\Kardex;
@@ -246,7 +247,7 @@ final readonly class Consumibles
                     costo: $c['CON_Costo_Unitario'], moneda: $c['CON_Moneda'], saldoValor: Valoracion::valorSaldo($stock, $c['CON_Costo_Unitario']),
                     origen: ['sede' => $sedeAntes], destino: ['sede' => $sedeFinal], usuario: $usuario);
             }
-            $this->gobierno->registrarAuditoria('UPDATE', 'INV_CONSUMIBLE', ['id' => $id, 'cambios' => (object) $snapshot], $usuario, $ip, sedeId: $sedeFinal);
+            $this->gobierno->registrarAuditoria('UPDATE', 'INV_CONSUMIBLE', ['id' => $id, 'cambios' => (object) $snapshot, 'diff' => (object) AuditDiff::between($c, $snapshot)], $usuario, $ip, sedeId: $sedeFinal);
 
             return self::aApi($this->alcance->elevado(fn (): array => $this->filaO404($id)));
         });
@@ -295,6 +296,10 @@ final readonly class Consumibles
                 if ('SALIDA' === $tipo && !$activa) {
                     throw ErrorDominio::invalido('PERSON_INACTIVE');
                 }
+            }
+            // Una entrada a mano no trae documento: su motivo (hallazgo, devolución…) es lo único que la explica.
+            if ('ENTRADA' === $tipo && '' === trim((string) ($m['MOC_Motivo'] ?? ''))) {
+                throw ErrorDominio::noProcesable('STOCK_IN_NEEDS_REASON');
             }
             // Toda salida dice a dónde fue: a una persona, a un equipo o, si no, por qué salió (merma, uso en taller…).
             if ('SALIDA' === $tipo && null === $m['PER_Persona'] && null === $m['ACT_Activo'] && '' === trim((string) ($m['MOC_Motivo'] ?? ''))) {

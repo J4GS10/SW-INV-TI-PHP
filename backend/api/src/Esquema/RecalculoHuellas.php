@@ -26,6 +26,7 @@ final readonly class RecalculoHuellas
         private Connection $conexion,
         private Credenciales $credenciales,
         private CifradoCampos $cifrado,
+        private \App\Security\AuditSeal $auditSeal,
     ) {
     }
 
@@ -34,6 +35,7 @@ final readonly class RecalculoHuellas
     {
         $this->recalcularDocumentos();
         $this->recalcularDocumentosAnteriores();
+        $this->auditSeal->signAgain();
 
         return $this->conexion->transactional(function (Connection $c): array {
             $filas = $c->fetchAllAssociative('SELECT "LCL_Licencia_Clave", "LIC_Licencia", "LCL_Clave_Activacion", "LCL_Serial", "LCL_Dispositivo", '

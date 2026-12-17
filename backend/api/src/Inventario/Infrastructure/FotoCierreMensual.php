@@ -152,6 +152,11 @@ final readonly class FotoCierreMensual
         ];
     }
 
+    public function nombreDeSede(int $sede): string
+    {
+        return (string) $this->conexion->fetchOne('SELECT "SED_Nombre" FROM "INV_SEDE" WHERE "SED_Sede" = :s', ['s' => $sede]);
+    }
+
     /** @return array<string, mixed>|null */
     public function congelado(int $anio, int $mes, ?int $sede): ?array
     {
@@ -179,17 +184,76 @@ final readonly class FotoCierreMensual
             $sedes[(int) $id] = (string) $n;
         }
         $activos = $this->activos($inicio, $fin, $anterior, $sede);
-        $datos = ['anio' => $anio, 'mes' => $mes, 'desde' => $inicio, 'hasta' => $fin, 'SED_Sede' => $sede,
+        $previo = $this->congelado((int) substr($anterior, 0, 4), (int) substr($anterior, 5, 2), $sede);
+        if (null !== $previo) {
+            $activos['resumen'] = $this->enlazar($activos['resumen'], $previo['activos'] ?? []);
+        }
+        $datos = ['anio' => $anio, 'mes' => $mes, 'periodo_enlazado' => null === $previo ? null : substr($anterior, 0, 7), 'desde' => $inicio, 'hasta' => $fin, 'SED_Sede' => $sede,
             'activos' => $activos['resumen'], 'altas' => $activos['altas'], 'bajas' => $activos['bajas'],
-            'consumibles' => $this->consumibles($inicioDt, $finDt, $sede),
+            'consumibles' => $this->consumibles($inicioDt, $finDt, $sede), 'manuales' => $this->movimientosManuales($inicioDt, $finDt, $sede),
             'licencias' => $this->licencias($fin), 'mantenimiento' => $this->mantenimiento($inicioDt, $finDt, $sede)];
-        foreach (['activos', 'altas', 'bajas', 'consumibles', 'mantenimiento'] as $seccion) {
+        foreach (['activos', 'altas', 'bajas', 'consumibles', 'manuales', 'mantenimiento'] as $seccion) {
             foreach ($datos[$seccion] as $i => $fila) {
                 $datos[$seccion][$i]['sede'] = null === $fila['SED_Sede'] ? null : ($sedes[$fila['SED_Sede']] ?? null);
             }
         }
 
         return $datos;
+    }
+
+    /**
+     * El saldo inicial es el final de la foto del mes anterior. Lo que cambió después de congelarla (un ingreso con fecha
+     * de ese mes confirmado más tarde, un costo corregido, un traslado entre sedes) va en su propia columna:
+     * inicial + ajustes + altas − bajas = final.
+     *
+     * @param list<array<string, mixed>> $resumen
+     * @param list<array<string, mixed>> $previo  los activos de la foto anterior
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function enlazar(array $resumen, array $previo): array
+    {
+        $clave = static fn (array $f): string => ($f['SED_Sede'] ?? '').'|'.($f['moneda'] ?? '');
+        $porClave = array_column(array_map(static fn (array $f): array => [$clave($f), $f], $resumen), 1, 0);
+        $cerrado = [];
+        foreach ($previo as $f) {
+            if (null !== $f['SED_Sede'] && !$this->alcance->permite((int) $f['SED_Sede'])) {
+                continue;
+            }
+            $cerrado[$clave($f)] = $f;
+            $porClave[$clave($f)] ??= ['SED_Sede' => $f['SED_Sede'], 'moneda' => $f['moneda'],
+                ...array_merge(...array_map(static fn (string $c): array => ["{$c}_cantidad" => 0, "{$c}_valor" => '0.00', "{$c}_sin_costo" => 0], ['inicial', 'altas', 'bajas', 'final']))];
+        }
+        ksort($porClave, \SORT_NATURAL);
+
+        return array_values(array_map(static function (array $f) use ($cerrado, $clave): array {
+            $antes = $cerrado[$clave($f)] ?? ['final_cantidad' => 0, 'final_valor' => '0.00', 'final_sin_costo' => 0];
+
+            return [...$f, 'ajuste_cantidad' => (int) $f['inicial_cantidad'] - (int) $antes['final_cantidad'],
+                'ajuste_valor' => bcsub(\App\Dominio\Decimal::de($f['inicial_valor']), \App\Dominio\Decimal::de($antes['final_valor']), 2),
+                'inicial_cantidad' => (int) $antes['final_cantidad'], 'inicial_valor' => self::dos((string) $antes['final_valor']), 'inicial_sin_costo' => (int) $antes['final_sin_costo']];
+        }, $porClave));
+    }
+
+    /**
+     * Entradas sin documento y salidas sin persona ni equipo: no pasan por una aprobación, así que quien revisa el
+     * cierre las ve una por una, con quién las hizo y por qué.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function movimientosManuales(string $inicio, string $fin, ?int $sede): array
+    {
+        [$alcance, $pa] = $this->alcance->lectura('INV_CONSUMIBLE', 'c');
+
+        return array_map(static fn (array $f): array => ['fecha' => Reloj::iso(Reloj::desdeBd((string) $f['KDX_Fecha'])), 'tipo' => 'CONSUMIBLE_ENTRADA' === $f['KDX_Tipo'] ? 'ENTRADA' : 'SALIDA',
+            'nombre' => $f['CON_Nombre'], 'SED_Sede' => null === $f['SED_Sede'] ? null : (int) $f['SED_Sede'], 'cantidad' => abs((int) $f['KDX_Cantidad']),
+            'motivo' => $f['KDX_Motivo'], 'usuario' => $f['USU_Username']],
+            $this->conexion->fetchAllAssociative('SELECT k."KDX_Fecha", k."KDX_Tipo", c."CON_Nombre", c."SED_Sede", k."KDX_Cantidad", k."KDX_Motivo", u."USU_Username" '
+                .'FROM "INV_KARDEX" k JOIN "INV_CONSUMIBLE" c ON c."CON_Consumible" = k."CON_Consumible" LEFT JOIN "INV_USUARIO" u ON u."USU_Usuario" = k."USU_Usuario" '
+                ."WHERE k.\"KDX_Fecha\" > :i AND k.\"KDX_Fecha\" <= :f AND ((k.\"KDX_Tipo\" = 'CONSUMIBLE_ENTRADA' AND k.\"KDX_Documento_Tipo\" IS NULL) "
+                ."OR (k.\"KDX_Tipo\" = 'CONSUMIBLE_SALIDA' AND k.\"KDX_Destino_Persona\" IS NULL AND k.\"KDX_Destino_Activo\" IS NULL)) AND ".$alcance
+                .(null === $sede ? '' : ' AND c."SED_Sede" = :sede').' ORDER BY k."KDX_Fecha", k."KDX_Evento"',
+                [...$pa, 'i' => $inicio, 'f' => $fin, ...(null === $sede ? [] : ['sede' => $sede])]));
     }
 
     /** @return array{resumen: list<array<string, mixed>>, altas: list<array<string, mixed>>, bajas: list<array<string, mixed>>} */

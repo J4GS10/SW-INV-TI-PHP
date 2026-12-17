@@ -27,7 +27,7 @@ final class ExtraFunctionsTest extends TestCase
         'MANAGE_LOCATIONS' => ['PATCH /api/v1/geo/areas/{id}', 'PATCH /api/v1/geo/edificios/{id}', 'PATCH /api/v1/geo/niveles/{id}',
             'POST /api/v1/geo/areas', 'POST /api/v1/geo/edificios', 'POST /api/v1/geo/niveles'],
         'MANAGE_CONSUMABLES' => ['PATCH /api/v1/consumibles/{id}', 'POST /api/v1/consumibles', 'PUT /api/v1/consumibles/{id}/compatibles'],
-        'APPROVE_REQUESTS' => ['POST /api/v1/aprobaciones/{id}/aprobar', 'POST /api/v1/aprobaciones/{id}/rechazar'],
+        'APPROVE_REQUESTS' => ['POST /api/v1/aprobaciones/{id}/anular', 'POST /api/v1/aprobaciones/{id}/aprobar', 'POST /api/v1/aprobaciones/{id}/rechazar'],
     ];
 
     public function testEachFunctionOpensOnlyItsOwnWrites(): void

@@ -13,7 +13,7 @@ import { useLiveRefresh } from '../../hooks/useLiveRefresh';
 import { useLatestRequest } from '../../hooks/useLatestRequest';
 import { LIVE } from '../../hooks/liveResources';
 
-type AreaRuta = { ARE_Area: number; ruta: string };
+type AreaRuta = { ARE_Area: number; ruta: string; SED_Sede?: number | null };
 type Accion = { tipo: 'nota' | 'localizado' | 'baja'; faltante: Faltante } | null;
 
 const COLOR: Record<Faltante['FAL_Estado'], 'warning' | 'info' | 'success' | 'error' | 'default'> = {
@@ -153,7 +153,7 @@ export const FaltantesPanel = ({ areas }: { areas: AreaRuta[] }) => {
               </>
             )}
             {accion?.tipo === 'localizado' && (
-              <Autocomplete options={areas} value={area} onChange={(_, v) => setArea(v)} getOptionLabel={(a) => a.ruta}
+              <Autocomplete options={areas.filter((a) => a.SED_Sede === accion.faltante.SED_Sede)} value={area} onChange={(_, v) => setArea(v)} getOptionLabel={(a) => a.ruta}
                 isOptionEqualToValue={(a, b) => a.ARE_Area === b.ARE_Area}
                 renderInput={(p) => <TextField {...p} label={t('missing.found_area')} helperText={t('missing.found_area_help')}/>}/>
             )}

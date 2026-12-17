@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Autocomplete, Box, Button, IconButton, MenuItem, Stack, TextField, Tooltip, Typography } from '@mui/material';
+import { Alert, Autocomplete, Box, Button, IconButton, MenuItem, Stack, TextField, Tooltip } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
@@ -21,6 +21,8 @@ import { currenciesForSite, normalizePurchaseOrder, orderYearDiffers, purchaseOr
 import { CURRENCIES } from '../../utils/currency';
 import { catalogCodeLabel } from '../../utils/catalogLabels';
 import { DateField } from '../../components/ui/DateField';
+import { MissingFields } from '../../components/ui/MissingFields';
+import { usePermissions } from '../../hooks/usePermissions';
 
 interface LineDraft {
   key: number;
@@ -54,6 +56,7 @@ export const GoodsReceiptFormPage = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { enqueueSnackbar } = useSnackbar();
+  const { canOperate } = usePermissions();
   const { sedes, loading: loadingSedes } = useSedes();
   const [origins, setOrigins] = useState<ReceiptOrigin[]>([]);
   const [originId, setOriginId] = useState<number | null>(null);
@@ -224,6 +227,7 @@ export const GoodsReceiptFormPage = () => {
   return (<Box sx={{ maxWidth: 1100, mx: 'auto' }}>
       <PageHeader title={t('goods_receipt.new')} subtitle={t('goods_receipt.new_help')} crumb={t('goods_receipt.new')} help="goods_receipts"/>
       <DraftNotice draft={draft}/>
+      {canOperate && <Alert severity="info" sx={{ mb: 2 }}>{t('goods_receipt.own_needs_other')}</Alert>}
       <Stack spacing={3}>
         <SectionCard title={t('goods_receipt.document_section')}>
           <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ mb: 2 }}>
@@ -291,7 +295,7 @@ export const GoodsReceiptFormPage = () => {
         </SectionCard>
 
         <Stack direction="row" justifyContent="flex-end" alignItems="center" spacing={2}>
-          {!canSave && <Typography variant="caption" color="text.secondary" role="status">{t('goods_receipt.missing', { fields: missing.join(', ') })}</Typography>}
+          {!canSave && <MissingFields fields={missing}/>}
           <Button variant="text" onClick={() => navigate('/ingresos')}>{t('common.cancel')}</Button>
           <Button variant="contained" disabled={!canSave || saving} onClick={() => { void save(); }}>{t('goods_receipt.save')}</Button>
         </Stack>

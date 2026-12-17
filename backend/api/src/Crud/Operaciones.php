@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Crud;
 
+use App\Dominio\AuditDiff;
 use App\Crud\Infrastructure\RepositorioEntidad;
 use App\Dominio\ErrorDominio;
 use App\Dominio\Origen;
@@ -66,8 +67,9 @@ final readonly class Operaciones
     public function actualizar(Entidad $e, int|string $id, array $cambios, Origen $origen, ?array $snapshot = null, ?int $sede = null): array
     {
         return $this->transaccion->ejecutar(function () use ($e, $id, $cambios, $origen, $snapshot, $sede): array {
+            $antes = (array) $this->repositorio->obtener($e, $id);
             $this->repositorio->actualizar($e, $id, $cambios);
-            $this->auditar('UPDATE', $e->tabla, $snapshot ?? ['id' => $id, 'cambios' => (object) $cambios], $origen, $sede);
+            $this->auditar('UPDATE', $e->tabla, $snapshot ?? ['id' => $id, 'cambios' => (object) $cambios, 'diff' => (object) AuditDiff::between($antes, $cambios)], $origen, $sede);
 
             return (array) $this->repositorio->obtener($e, $id);
         });

@@ -35,7 +35,7 @@ export const AprobacionesPage = () => {
   const motivoBaja = useCatalogLabel('motivos-baja');
   const destinoBaja = useCatalogLabel('destinos-baja');
   const { enqueueSnackbar } = useSnackbar();
-  const { canApprove, canAdminInventory } = usePermissions();
+  const { canApprove, canOperate } = usePermissions();
   const [vista, setVista] = useState<'PENDIENTE' | 'HISTORIAL'>('PENDIENTE');
   const [filas, setFilas] = useState<Aprobacion[]>([]);
   const [loading, setLoading] = useState(true);
@@ -151,7 +151,7 @@ export const AprobacionesPage = () => {
             <TableCell align="right">
               {a.APR_Estado === 'PENDIENTE' && (
                 <Stack direction="row" spacing={1} justifyContent="flex-end">
-                  {canApprove && !a.es_mia && (<>
+                  {canApprove && !a.es_mia && !a.own_receipt && (<>
                     <Button size="small" color="error" startIcon={<CloseIcon />} onClick={() => { setComentario(''); setAccion({ tipo: 'rechazar', solicitud: a }); }}>
                       {t('approvals.reject')}
                     </Button>
@@ -159,8 +159,11 @@ export const AprobacionesPage = () => {
                       {t('approvals.approve')}
                     </Button>
                   </>)}
-                  {a.es_mia && canAdminInventory && (
+                  {a.es_mia && (canApprove || canOperate) && (
                     <Button size="small" startIcon={<UndoIcon />} onClick={() => anular(a)}>{t('approvals.cancel_request')}</Button>
+                  )}
+                  {canApprove && !a.es_mia && a.own_receipt && (
+                    <Typography variant="caption" color="text.secondary" sx={{ alignSelf: 'center', maxWidth: 260 }}>{t('approvals.own_receipt')}</Typography>
                   )}
                   {a.es_mia && canApprove && (
                     <Typography variant="caption" color="text.secondary" sx={{ alignSelf: 'center' }}>{t('approvals.own_request')}</Typography>

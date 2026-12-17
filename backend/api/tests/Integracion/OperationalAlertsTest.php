@@ -71,6 +71,8 @@ final class OperationalAlertsTest extends PruebaApi
         $alerts = $this->alerts();
         self::assertSame(0, $alerts->evaluate()['open'], 'Two administrators: nothing to say.');
         try {
+            // Whoever has the additional function approves as well: it is not this test's case.
+            $c->executeStatement("DELETE FROM SEC_ACCOUNT_FUNCTION WHERE AFN_FUNCTION = 'APPROVE_REQUESTS'");
             // Only one left able to sign in: the rest are deactivated or locked by the system administrator.
             $c->executeStatement('UPDATE "INV_USUARIO" SET "USU_Estado" = 0 WHERE "USU_Rol" = \'ADMIN_TI\' AND "USU_Usuario" NOT IN (:a, :b)', ['a' => $active[0], 'b' => $active[1]]);
             $c->executeStatement('UPDATE "INV_USUARIO" SET "USU_Bloqueo_Admin_Motivo" = \'Prueba\' WHERE "USU_Usuario" = :b', ['b' => $active[1]]);

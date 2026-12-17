@@ -2,6 +2,20 @@
 
 Cambios de cada versión publicada con `herramientas/publicar_version.sh` ([PUBLICAR_VERSION.md](PUBLICAR_VERSION.md)). Cada entrada dice si cambia la base de datos: si cambia, volver a la versión anterior exige restaurar el respaldo del despliegue.
 
+## 1.3.1
+
+Correcciones de la auditoría interna y del recorrido como usuario final sobre la 1.3.0.
+
+- **Nadie se queda sin salida:** una lista vacía dice quién registra lo que falta, los formularios dicen qué falta para guardar, y la guía de puesta en marcha incluye las áreas. El aviso de un solo aprobador explica cómo resolverlo.
+- **Separación de funciones:** quien registró o editó un ingreso no lo confirma ni aprueba su diferencia. Quien envió una diferencia puede retirarla y volver a contar.
+- **Cierre mensual:** el saldo inicial es el final congelado del mes anterior, y lo que cambió después aparece como ajuste. Las entradas y salidas manuales de consumibles quedan a la vista; toda entrada manual exige motivo. Reabrir un mes avisa al auditor y a los demás administradores de TI. No se cierra un mantenimiento con fecha de un mes cerrado.
+- **Cuentas:** la baja en Active Directory cierra la cuenta aunque la persona tenga equipos. Se avisa diez días antes de desactivar una cuenta por inactividad, y nunca se desactiva así al último administrador. Quitar al último administrador de TI pide confirmación.
+- **Auditoría:** guarda el valor anterior y el nuevo de cada cambio, y cada hora se sella. `app:audit:verify` comprueba que nadie la alteró.
+- **Datos protegidos:** nombres que el sistema usa por dentro, bodegas con equipos, claves de licencia por encima de lo comprado y equipos localizados en otra sede.
+- **Tomas:** una que se quede cerrándose se puede reabrir.
+- **Importación desde Excel:** reconoce un modelo existente aunque la descripción sea distinta.
+- **Base de datos:** agrega la tabla `SEC_AUDIT_SEAL`. No cambia datos existentes.
+
 ## 1.3.0
 
 - **Funciones adicionales por cuenta:** el administrador del sistema suma a una cuenta tareas que su rol no tiene, de una lista cerrada de ocho: consultar el inventario, exportar reportes, registrar empleados, registrar equipos, marcas y modelos, edificios y áreas, consumibles, y aprobar solicitudes. Los roles no cambian.

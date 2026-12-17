@@ -39,7 +39,7 @@ final readonly class SetupStore
     /**
      * @param list<string> $ownDepartments the ones the system creates by itself: they do not count as the company's
      *
-     * @return array{sites: bool, departments: bool, models: bool, people: bool, assets: bool}
+     * @return array{sites: bool, areas: bool, departments: bool, models: bool, people: bool, assets: bool}
      */
     public function progress(array $ownDepartments): array
     {
@@ -51,6 +51,8 @@ final readonly class SetupStore
 
         return [
             'sites' => $exists('SELECT 1 FROM "INV_SEDE"'),
+            // The storeroom each site is created with is not a place where anybody works.
+            'areas' => $exists('SELECT 1 FROM "INV_AREA" a LEFT JOIN "INV_TIPO_AREA" t ON t."TAR_Tipo_Area" = a."TAR_Tipo_Area" WHERE NVL(t."TAR_Codigo", \'-\') <> \'BODEGA\''),
             'departments' => $exists('SELECT 1 FROM "INV_DEPARTAMENTO" WHERE LOWER(TRIM("DEP_Nombre")) NOT IN (:'.implode(', :', array_keys($names)).')', $names),
             'models' => $exists('SELECT 1 FROM "INV_MODELO"'),
             'people' => $exists('SELECT 1 FROM "INV_PERSONA" p WHERE NOT EXISTS (SELECT 1 FROM "INV_USUARIO" u WHERE u."PER_Persona" = p."PER_Persona")'),

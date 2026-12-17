@@ -328,6 +328,26 @@ final readonly class Tomas
         return null !== $destino && $destino['bodega'] && $destino['sede'] === $sede;
     }
 
+    /**
+     * Devuelve a «abierta» una toma cuyo cierre en segundo plano no termina. El cierre es una sola transacción: si no acabó,
+     * no aplicó nada. Si el worker la termina antes, ya no está cerrándose y se rechaza.
+     *
+     * @return array<string, mixed>
+     */
+    public function reabrir(int $id, string $usuario, ?string $ip): array
+    {
+        return $this->transaccion->ejecutar(function () use ($id, $usuario, $ip): array {
+            $t = $this->fila($id, true);
+            if ('CERRANDO' !== $t['TOM_Estado']) {
+                throw ErrorDominio::conflicto('INVENTORY_COUNT_NOT_CLOSING');
+            }
+            $this->datos->volverAAbierta($id);
+            $this->gobierno->registrarAuditoria('INVENTORY_COUNT_REOPEN', 'INV_TOMA_INVENTARIO', ['toma' => $id], $usuario, $ip, sedeId: (int) $t['SED_Sede']);
+
+            return self::aApi($this->fila($id));
+        });
+    }
+
     /** @return array<string, mixed> */
     public function anular(int $id, string $usuario, ?string $ip): array
     {

@@ -161,9 +161,11 @@ final readonly class CuentasStore
         $this->conexion->executeStatement('UPDATE "INV_USUARIO" SET '.implode(', ', $sets).' WHERE "USU_Usuario" = :id', [...$cambios, 'id' => $usuario]);
     }
 
-    public function superAdministradoresActivos(): int
+    /** Whether someone else with that role can sign in: active and not locked by an administrator. */
+    public function anotherAbleToSignIn(string $role, string $except): bool
     {
-        return (int) $this->conexion->fetchOne('SELECT COUNT(*) FROM "INV_USUARIO" WHERE "USU_Rol" = :r AND "USU_Estado" = 1', ['r' => Roles::SUPER_ADMIN]);
+        return 0 < (int) $this->conexion->fetchOne('SELECT COUNT(*) FROM "INV_USUARIO" WHERE "USU_Rol" = :r AND "USU_Estado" = 1 AND "USU_Usuario" <> :except '
+            .'AND ("USU_Bloqueo_Admin_Motivo" IS NULL OR "USU_Bloqueo_Admin_Hasta" < :now)', ['r' => $role, 'except' => $except, 'now' => Reloj::aBd(Reloj::ahora())]);
     }
 
     /** @return list<array{id: string, username: string}> the active accounts that `app:test-accounts` created */

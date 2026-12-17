@@ -30,6 +30,7 @@ import type { UserRole } from '../../types/auth';
 import type { ResumenSeguridad, UsuarioSistema } from '../../types/users';
 import { formatDate, formatDateTime, formatRelativeDate, formatTimeOrDateTime, parseApiDate } from '../../utils/dates';
 import { ALL_ROLES, canManageRole, roleChipColor } from '../../utils/roles';
+import { useLastItAdminConfirmation } from './useLastItAdminConfirmation';
 import { userService } from './userService';
 import { setupService } from '../../api/setupService';
 import { ItLeadForm } from './ItLeadForm';
@@ -150,6 +151,9 @@ export const UsersPage = () => {
   };
 
   /** Ejecuta una acción administrativa con confirmación opcional y recarga el listado. */
+  /** Dejar el sistema sin administrador de TI se puede, pero solo a sabiendas. */
+  const withLastItAdminConfirmed = useLastItAdminConfirmation();
+
   const runAction = async (
     row: UsuarioSistema,
     action: () => Promise<void>,
@@ -501,7 +505,7 @@ export const UsersPage = () => {
           </MenuItem>,
           <Divider key="divider" />,
           menuRow.USU_Estado ? (
-            <MenuItem key="deactivate" dense sx={{ color: 'error.main' }} onClick={() => void runAction(menuRow, () => userService.setEstado(menuRow.USU_Usuario, false), 'users.actions.deactivate_done', {
+            <MenuItem key="deactivate" dense sx={{ color: 'error.main' }} onClick={() => void runAction(menuRow, () => withLastItAdminConfirmed((confirmed) => userService.setEstado(menuRow.USU_Usuario, false, confirmed)), 'users.actions.deactivate_done', {
               message: t('users.actions.deactivate_confirm', { name: menuName }),
               confirmText: t('users.actions.deactivate'),
               destructive: true,

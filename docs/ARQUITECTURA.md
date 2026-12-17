@@ -257,7 +257,9 @@ Se configura en *Configuración* desde la aplicación, o con `SMTP_*` en `deploy
 | Adjuntos | `mc mirror --watch`, sin propagar borrados | Segundos | Todo |
 | Réplica externa | `rclone copy` cada minuto, sin propagar borrados | — | 30 días |
 
-Se guardan en `BACKUP_DIR`. **Hoy la réplica va a otro disco del mismo equipo:** si el equipo se pierde, se pierden los dos.
+Se guardan en `BACKUP_DIR`. **Una réplica en otro disco del mismo equipo no basta:** si el equipo se pierde, se pierden los dos. Póngala en un NAS, en otro equipo o en la nube; *Estado del sistema* avisa si falta.
+
+**Los volcados no van cifrados** (Oracle XE no incluye el cifrado de Data Pump). Solo los leen el usuario de la base y `root` del servidor. Para proteger un disco robado o desechado, cifre el disco donde está `BACKUP_DIR` y el de la réplica: LUKS en Linux, BitLocker en Windows. Los documentos de identidad y los secretos sí van cifrados dentro de la base.
 
 **Restaurar Oracle (destructivo).** Desde `backend/deploy`, definiendo antes `D='docker compose -p inventario --env-file .env --env-file .env.php'`:
 
@@ -354,6 +356,11 @@ Están en `backend/api/src/Dominio/Roles.php`, con espejo en `frontend/src/utils
 | `AUDITOR` | Lee inventario y auditoría | No modifica |
 | `CONSULTA` | Lee inventario | No ve costos ni personas |
 | `COMPRAS` | Registra ingresos, proveedores, stock, cierre, exportes | No opera el inventario |
+| `ESCANER` | Consulta el equipo escaneado, sin costos | No cambia nada por sí mismo: cada cambio lo autoriza un técnico con su código de operador |
+
+Una cuenta puede sumar **funciones adicionales** de una lista cerrada (`Dominio/ExtraFunction.php`); solo se ofrecen las que su rol puede recibir. **El administrador del sistema y el de seguridad pueden registrar a un empleado** solo como parte de crearle la cuenta, porque puede no estar registrado aún; editarlo o darlo de baja es de TI.
+
+**Sello de la auditoría** (`Security/AuditSeal.php`): cada hora se firma el tramo nuevo de la auditoría con una clave que no está en la base. Si alguien modifica o borra registros por fuera de la aplicación, aparece el aviso *La auditoría no coincide con su sello*. Se comprueba a mano con `php bin/console app:audit:verify`.
 
 **Cómo se declara en el código.** Se suman los dos atributos, el de la clase y el del método:
 
@@ -556,7 +563,7 @@ Para pérdida o robo no hace falta devolver antes: la custodia se cierra al apro
 | Flujo | Qué hace | Código |
 |---|---|---|
 | Toma física | Lee códigos; marca lo encontrado, lo que está en otra sede y lo que no apareció, que queda como faltante | `Inventario/Tomas.php`, `Faltantes.php` |
-| Cierre mensual | Congela valores: saldo, altas, bajas, consumibles, licencias, mantenimiento. No se puede reabrir | `Inventario/CierreMensual.php` |
+| Cierre mensual | Congela valores: saldo, altas, bajas, consumibles, licencias, mantenimiento. El saldo inicial de un mes es el final congelado del anterior; lo que cambió después aparece aparte como ajuste. Un ADMIN_TI puede reabrirlo con motivo: la foto anterior se conserva y se avisa al auditor y a los demás ADMIN_TI | `Inventario/CierreMensual.php` |
 | Bandeja de pendientes | Lista lo que requiere atención según el rol | `Inventario/Reportes.php` (`atencion`) |
 | Calidad de datos | Lo que falta o no cuadra y los registros que parecen repetidos, según el rol | `DataQuality/` |
 

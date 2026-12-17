@@ -49,7 +49,7 @@ export const TomaDialog = ({ tomaId, areas, onClose }: Props) => {
   const fullScreen = useMediaQuery(theme.breakpoints.down('sm'));
   const { enqueueSnackbar } = useSnackbar();
   const confirm = useConfirm();
-  const { canOperate, canExport } = usePermissions();
+  const { canOperate, canExport, canAdminInventory } = usePermissions();
   const [toma, setToma] = useState<TomaDetalle | null>(null);
   const [codigo, setCodigo] = useState('');
   const [areaActual, setAreaActual] = useState<number | ''>('');
@@ -130,6 +130,20 @@ export const TomaDialog = ({ tomaId, areas, onClose }: Props) => {
 
   const r = toma?.resumen;
   const areasDeSede = areas.filter((a) => !toma || a.SED_Sede === toma.SED_Sede);
+
+  const reabrir = async () => {
+    if (!toma || !(await confirm({ message: t('inventory_count.reopen_confirm'), confirmText: t('inventory_count.reopen') }))) return;
+    setCerrando(true);
+    try {
+      await inventarioService.reabrirToma(toma.TOM_Toma);
+      enqueueSnackbar(t('inventory_count.reopened_ok'), { variant: 'success' });
+      onClose(true);
+    } catch (err) {
+      enqueueSnackbar(getApiErrorMessage(err, t('common.error_generic')), { variant: 'error' });
+    } finally {
+      setCerrando(false);
+    }
+  };
 
   return (
     <Dialog open={tomaId != null} onClose={() => { detener(); onClose(changed); }} fullScreen={fullScreen} maxWidth="md" fullWidth>
@@ -248,6 +262,9 @@ export const TomaDialog = ({ tomaId, areas, onClose }: Props) => {
         )}
       </DialogContent>
       <DialogActions sx={{ flexWrap: 'wrap', gap: 1 }}>
+        {toma?.TOM_Estado === 'CERRANDO' && canAdminInventory && (
+          <Button color="warning" onClick={reabrir} disabled={cerrando}>{t('inventory_count.reopen')}</Button>
+        )}
         {toma && canExport && (
           <Button onClick={() => inventarioService.reporteToma(toma.TOM_Toma, normalizeLanguage(i18n.language))}>
             {t('inventory_count.download_report')}

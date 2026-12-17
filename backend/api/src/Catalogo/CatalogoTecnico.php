@@ -23,7 +23,8 @@ final readonly class CatalogoTecnico
      * Estados de los que depende la máquina de estados de los activos: no se
      * pueden renombrar ni borrar.
      */
-    private const array ESTADOS_DEL_SISTEMA = ['disponible', 'asignado', 'en reparación', 'en reparacion', 'baja', 'en bodega'];
+    private const array ESTADOS_DEL_SISTEMA = ['disponible', 'asignado', 'en reparación', 'en reparacion', 'baja', 'en bodega',
+        'en tránsito', 'en transito', 'instalado'];
 
     public function __construct(
         private CatalogoTecnicoStore $datos,

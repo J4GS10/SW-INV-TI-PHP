@@ -62,7 +62,7 @@ final class FirstStepsTest extends PruebaApi
         // El responsable de TI construye la empresa.
         D::conexion()->executeStatement('UPDATE "INV_USUARIO" SET "USU_Debe_Cambiar_Password" = 0 WHERE "USU_Username" = :u', ['u' => "ti{$s}"]);
         $it = $this->tokenDe(['username' => "ti{$s}"]);
-        self::assertSame(['sites', 'departments', 'models', 'people', 'assets'], array_keys($this->ok(200, 'GET', '/api/v1/org/setup/progress', null, $it)['steps']));
+        self::assertSame(['sites', 'areas', 'departments', 'models', 'people', 'assets'], array_keys($this->ok(200, 'GET', '/api/v1/org/setup/progress', null, $it)['steps']));
         $site = $this->ok(201, 'POST', '/api/v1/org/sedes', ['country' => 'GT', 'country_name' => 'Guatemala', 'region' => "Región {$s}", 'city' => "Ciudad {$s}", 'name' => "Sede {$s}"], $it)['SED_Sede'];
         $department = $this->ok(201, 'POST', '/api/v1/org/departamentos', ['DEP_Nombre' => "Operaciones {$s}"], $it)['DEP_Departamento'];
         $position = $this->ok(201, 'POST', '/api/v1/org/cargos', ['CAR_Nombre' => "Analista {$s}"], $it)['CAR_Cargo'];

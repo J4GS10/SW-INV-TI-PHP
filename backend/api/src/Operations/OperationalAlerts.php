@@ -24,10 +24,12 @@ final readonly class OperationalAlerts
     public const string EMAIL_QUEUE_STUCK = 'EMAIL_QUEUE_STUCK';
     public const string COUNT_CLOSE_STUCK = 'COUNT_CLOSE_STUCK';
     public const string IT_ADMIN_SINGLE = 'IT_ADMIN_SINGLE';
+    public const string SITE_APPROVER_SINGLE = 'SITE_APPROVER_SINGLE';
+    public const string AUDIT_SEAL_BROKEN = 'AUDIT_SEAL_BROKEN';
     public const string TEST_ACCOUNTS_ACTIVE = 'TEST_ACCOUNTS_ACTIVE';
 
     /** Minutes a problem must last before anyone is notified. */
-    private const array WAIT_MINUTES = [self::COUNT_CLOSE_STUCK => 30, self::IT_ADMIN_SINGLE => 60];
+    private const array WAIT_MINUTES = [self::COUNT_CLOSE_STUCK => 30, self::IT_ADMIN_SINGLE => 60, self::SITE_APPROVER_SINGLE => 60];
     private const string REMIND_AFTER = '-24 hours';
 
     private const array MESSAGES = [
@@ -37,7 +39,9 @@ final readonly class OperationalAlerts
         self::DATABASE_NEAR_LIMIT => 'La base de datos se acerca al límite de 12 GB de Oracle XE.',
         self::EMAIL_QUEUE_STUCK => 'Hay correos que el sistema no ha logrado enviar.',
         self::COUNT_CLOSE_STUCK => 'Una toma de inventario lleva demasiado tiempo cerrándose.',
-        self::IT_ADMIN_SINGLE => 'Hay menos de dos administradores de TI activos: nadie puede aprobar lo que pide el otro.',
+        self::IT_ADMIN_SINGLE => 'Hay menos de dos personas que puedan aprobar solicitudes: lo que pida una no lo puede resolver nadie. Cree otro administrador de TI o dé a otra cuenta la función «Aprobar solicitudes».',
+        self::SITE_APPROVER_SINGLE => 'Hay sedes con una sola persona que puede aprobar: lo que pida esa persona no lo puede resolver nadie.',
+        self::AUDIT_SEAL_BROKEN => 'La auditoría no coincide con su sello: alguien pudo modificar o borrar registros en la base de datos.',
         self::TEST_ACCOUNTS_ACTIVE => 'Las cuentas de prueba siguen activas y comparten contraseña: desactívelas antes del uso real.',
     ];
 

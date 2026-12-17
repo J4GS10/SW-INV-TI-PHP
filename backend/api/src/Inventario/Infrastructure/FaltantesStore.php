@@ -129,9 +129,12 @@ final readonly class FaltantesStore
         return $this->conexion->fetchAssociative('SELECT '.ActivosStore::select().' FROM "INV_ACTIVO" a WHERE a."ACT_Activo" = :a', ['a' => $activo]);
     }
 
-    public function existeArea(int $area): bool
+    public function sedeDeArea(int $area): ?int
     {
-        return false !== $this->conexion->fetchOne('SELECT 1 FROM "INV_AREA" WHERE "ARE_Area" = :a', ['a' => $area]);
+        $sede = $this->conexion->fetchOne('SELECT e."SED_Sede" FROM "INV_AREA" a JOIN "INV_NIVEL" n ON n."NIV_Nivel" = a."NIV_Nivel" '
+            .'JOIN "INV_EDIFICIO" e ON e."EDI_Edificio" = n."EDI_Edificio" WHERE a."ARE_Area" = :a', ['a' => $area]);
+
+        return false === $sede ? null : (int) $sede;
     }
 
     public function ubicarActivo(mixed $activo, int $area): void

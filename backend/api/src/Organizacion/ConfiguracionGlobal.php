@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Organizacion;
 
+use App\Dominio\AuditDiff;
 use App\Config\Ajustes;
 use App\Db\Transaccion;
 use App\Dominio\ErrorDominio;
@@ -50,8 +51,9 @@ final readonly class ConfiguracionGlobal
     public function cambiar(array $cambios, string $usuario, ?string $ip): array
     {
         return $this->transaccion->ejecutar(function () use ($cambios, $usuario, $ip): array {
+            $antes = $this->configuracion->leer();
             $this->configuracion->guardar($cambios);
-            $this->gobierno->registrarAuditoria('UPDATE', 'SYS_CONFIGURACION', ['cambios' => $cambios], $usuario, $ip);
+            $this->gobierno->registrarAuditoria('UPDATE', 'SYS_CONFIGURACION', ['cambios' => $cambios, 'diff' => (object) AuditDiff::between($antes, $cambios)], $usuario, $ip);
 
             return $this->leer();
         });

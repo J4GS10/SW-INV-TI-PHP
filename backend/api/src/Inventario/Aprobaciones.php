@@ -79,6 +79,10 @@ final readonly class Aprobaciones
             throw ErrorDominio::prohibido('CANNOT_APPROVE_OWN_REQUEST');
         }
         $this->alcance->exigirPropio(null === $a['SED_Sede'] ? null : (int) $a['SED_Sede']);
+        if ('RECEPCION_DIFERENCIA' === $a['APR_Tipo']) {
+            // Quien registró el ingreso declaró las cantidades: aprobar la diferencia sería aprobar lo propio.
+            $this->goodsReceipts->requireIndependentFrom(self::ingresoDe($a), $aprobador);
+        }
 
         return $a;
     }
@@ -126,13 +130,25 @@ final readonly class Aprobaciones
                 $this->faltantes->alResolverBaja($id, false);
             }
             if ('RECEPCION_DIFERENCIA' === $a['APR_Tipo']) {
-                $this->goodsReceipts->rejectDifference((int) (json_decode((string) $a['APR_Payload'], true)['goods_receipt'] ?? 0), $aprobador, $comentario);
+                $this->goodsReceipts->rejectDifference(self::ingresoDe($a), $aprobador, $comentario);
             }
             $this->gobierno->registrarAuditoria('APPROVAL_REJECT', 'INV_APROBACION', ['id' => $id, 'tipo' => $a['APR_Tipo'], 'resumen' => $a['APR_Resumen'],
                 'comentario' => $comentario], $aprobador, $ip, sedeId: null === $a['SED_Sede'] ? null : (int) $a['SED_Sede']);
 
             return $this->solicitudes->aApi($this->solicitudes->fila($id) ?? $a);
         });
+    }
+
+    /** @param array<string, mixed> $a */
+    private static function ingresoDe(array $a): int
+    {
+        return (int) (json_decode((string) $a['APR_Payload'], true)['goods_receipt'] ?? 0);
+    }
+
+    /** @return list<int> solicitudes pendientes de ingresos que esta persona registró o editó: no las resuelve ella */
+    public function ajenasASuDecision(string $usuario): array
+    {
+        return $this->goodsReceipts->approvalsOfOwnReceipts($usuario);
     }
 
     /** @return array<string, mixed> */
@@ -146,6 +162,10 @@ final readonly class Aprobaciones
             $this->solicitudes->resolver($id, 'ANULADA', null, null);
             if ('BAJA' === $a['APR_Tipo']) {
                 $this->faltantes->alResolverBaja($id, false);
+            }
+            if ('RECEPCION_DIFERENCIA' === $a['APR_Tipo']) {
+                // El ingreso vuelve a «registrado»: se puede contar de nuevo o anular para registrarlo bien.
+                $this->goodsReceipts->rejectDifference(self::ingresoDe($a), $usuario, null, 'DIFFERENCE_WITHDRAWN');
             }
             $this->gobierno->registrarAuditoria('APPROVAL_CANCEL', 'INV_APROBACION', ['id' => $id, 'tipo' => $a['APR_Tipo']], $usuario, $ip,
                 sedeId: null === $a['SED_Sede'] ? null : (int) $a['SED_Sede']);

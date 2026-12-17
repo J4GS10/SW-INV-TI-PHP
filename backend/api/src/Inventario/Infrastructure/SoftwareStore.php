@@ -149,6 +149,18 @@ final readonly class SoftwareStore
         return $id;
     }
 
+    /** Cuántas claves le caben aún a la licencia (bloquea su fila: dos altas a la vez no la pasan del tope); null si es por sitio. */
+    public function cuposSinClave(int $licencia): ?int
+    {
+        $total = (int) $this->conexion->fetchOne('SELECT "LIC_Cantidad_Total" FROM "INV_LICENCIA" WHERE "LIC_Licencia" = :l FOR UPDATE', ['l' => $licencia]);
+        if ('SITIO' === $this->conexion->fetchOne('SELECT fc."FCO_Codigo" FROM "INV_LICENCIA" l JOIN "INV_FORMA_CONTEO" fc ON fc."FCO_Forma" = l."FCO_Forma_Conteo" '
+            .'WHERE l."LIC_Licencia" = :l', ['l' => $licencia])) {
+            return null;
+        }
+
+        return max(0, $total - (int) $this->conexion->fetchOne("SELECT COUNT(*) FROM \"INV_LICENCIA_CLAVE\" WHERE \"LIC_Licencia\" = :l AND \"LCL_Estado\" <> 'BAJA'", ['l' => $licencia]));
+    }
+
     /** Adds an available key; `$cifrada` and `$huella` are its encrypted value and its fingerprint. */
     public function agregarClave(int $licencia, ?string $cifrada, string $huella, mixed $referencia = null): void
     {

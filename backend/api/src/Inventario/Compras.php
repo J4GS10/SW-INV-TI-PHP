@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Inventario;
 
+use App\Dominio\AuditDiff;
 use App\Correo\Notificador;
 use App\Crud\Esquema;
 use App\Db\RecordInUse;
@@ -153,7 +154,7 @@ final readonly class Compras
             $cambios = self::conNitValido($cambios, $actual);
             $this->exigirProveedorUnico($cambios, $id);
             $this->proveedores->actualizar($id, $cambios);
-            $this->gobierno->registrarAuditoria('UPDATE', 'INV_PROVEEDOR', ['id' => $id, 'cambios' => (object) $cambios], $usuario, $ip);
+            $this->gobierno->registrarAuditoria('UPDATE', 'INV_PROVEEDOR', ['id' => $id, 'cambios' => (object) $cambios, 'diff' => (object) AuditDiff::between($actual, $cambios)], $usuario, $ip);
 
             return $this->proveedor($id);
         });

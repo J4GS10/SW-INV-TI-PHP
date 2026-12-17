@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { DialogTitle, DialogContent, DialogActions, Button, TextField, MenuItem, CircularProgress, Box, Stack } from '@mui/material';
 import { SectionCard } from '../../../components/ui';
+import { usePermissions } from '../../../hooks/usePermissions';
 import { useTranslation } from 'react-i18next';
 import { useSnackbar } from 'notistack';
 import { getApiErrorMessage } from '../../../api/errors';
@@ -39,6 +40,7 @@ const emptyForm: FormValues = {
 };
 export const ModelDialog = ({ open, onClose, onCreated, defaultMarcaId, modelToEdit }: Props) => {
     const { t } = useTranslation();
+    const { canAdminInventory } = usePermissions();
     const { enqueueSnackbar } = useSnackbar();
     const isEdit = !!modelToEdit;
     const { control, handleSubmit, reset, watch, setValue, formState: { errors } } = useForm<FormValues>({ mode: 'onChange',
@@ -139,13 +141,13 @@ export const ModelDialog = ({ open, onClose, onCreated, defaultMarcaId, modelToE
             <Controller name="MAR_Marca" control={control} rules={{ required: true }} render={({ field }) => (<CreatableField required label={t('catalogs.models.field_brand')} value={field.value} onChange={field.onChange} error={!!errors.MAR_Marca}
                 options={marcas.map((m) => ({ id: m.MAR_Marca, label: m.MAR_Nombre }))} onCreate={createBrand}/>)}/>
 
-            <Controller name="TAC_Tipo_Activo" control={control} render={({ field }) => (<TextField {...field} select fullWidth label={t('catalogs.models.field_type')} helperText={t('catalogs.models.type_help')}>
+            <Controller name="TAC_Tipo_Activo" control={control} render={({ field }) => (<TextField {...field} select fullWidth label={t('catalogs.models.field_type')} helperText={t(tiposActivo.length || canAdminInventory ? 'catalogs.models.type_help' : 'inline_create.empty_ask')}>
                   <MenuItem value=""><em>{t('catalogs.models.no_type')}</em></MenuItem>
                   {tiposActivo.map((ta) => (<MenuItem key={ta.TAC_Tipo_Activo} value={ta.TAC_Tipo_Activo}>
                       {ta.TAC_Nombre}
                     </MenuItem>))}
                 </TextField>)}/>
-            {!isEdit && <Box sx={{ mt: -1.5 }}><InlineCreateButton label={t('inline_create.type_new')} onClick={() => setNewType(true)}/></Box>}
+            {!isEdit && canAdminInventory && <Box sx={{ mt: -1.5 }}><InlineCreateButton label={t('inline_create.type_new')} onClick={() => setNewType(true)}/></Box>}
 
             <Controller name="MOD_Nombre" control={control} rules={{ required: true, minLength: 2 }} render={({ field }) => (<TextField {...field} fullWidth required label={t('catalogs.models.field_name')} placeholder={t('catalogs.models.name_placeholder')} error={!!errors.MOD_Nombre}/>)}/>
           </Box>

@@ -240,7 +240,7 @@ final class ArchivosTest extends PruebaApi
         file_put_contents($temporal, (string) $r->getContent());
         $libro = (new Xlsx())->load($temporal);
         unlink($temporal);
-        self::assertSame(['Assets', 'Additions', 'Disposals', 'Consumables', 'Active licenses', 'Maintenance'], $libro->getSheetNames());
+        self::assertSame(['Assets', 'Additions', 'Disposals', 'Consumables', 'Manual movements', 'Active licenses', 'Maintenance'], $libro->getSheetNames());
         $altas = $libro->getSheetByName('Additions') ?? self::fail('Falta la hoja Additions.');
         self::assertSame(['Code', 'Serial'], [$altas->getCell('A1')->getValue(), $altas->getCell('B1')->getValue()]);
         $fila = null;

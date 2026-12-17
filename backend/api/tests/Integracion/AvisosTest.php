@@ -112,7 +112,7 @@ final class AvisosTest extends PruebaApi
         self::assertNotContains($campana['items'][0]['id'], array_column($ajena['items'], 'id'));
 
         // Reponer cierra el aviso; volver a bajar avisa de nuevo.
-        $this->ok(201, 'POST', "/api/v1/consumibles/{$id}/entrada", ['MOC_Cantidad' => 10]);
+        $this->ok(201, 'POST', "/api/v1/consumibles/{$id}/entrada", ['MOC_Cantidad' => 10, 'MOC_Motivo' => 'Compra menor']);
         self::assertSame(0, $abiertos());
         $this->ok(201, 'POST', "/api/v1/consumibles/{$id}/salida", ['MOC_Cantidad' => 10, 'MOC_Motivo' => 'Uso en taller']);
         self::assertSame(2, $para($quiere));

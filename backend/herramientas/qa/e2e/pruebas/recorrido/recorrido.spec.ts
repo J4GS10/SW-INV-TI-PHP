@@ -598,7 +598,7 @@ test('6. consumible con mínimo: la salida que lo cruza avisa al técnico una so
   const alta = await api.admin1.post('/api/v1/consumibles', { data: { CON_Nombre: nombre, CON_Stock_Minimo: 0, SED_Sede: SEDES.A } });
   expect(alta.status(), await alta.text()).toBe(201);
   const id = (await alta.json()).CON_Consumible;
-  expect((await api.admin1.post(`/api/v1/consumibles/${id}/entrada`, { data: { MOC_Cantidad: 10, precio_unitario: 45.5 } })).status()).toBe(201);
+  expect((await api.admin1.post(`/api/v1/consumibles/${id}/entrada`, { data: { MOC_Cantidad: 10, MOC_Motivo: 'Compra menor', precio_unitario: 45.5 } })).status()).toBe(201);
   await rechazo(await api.admin1.post(`/api/v1/consumibles/${id}/entrada`, { data: { MOC_Cantidad: -3 } }));
   await rechazo(await api.admin1.post(`/api/v1/consumibles/${id}/entrada`, { data: { MOC_Cantidad: 'diez' } }));
   const umbral = await api.tecnico.patch(`/api/v1/consumibles/${id}/umbrales`, { data: { CON_Stock_Objetivo: 20, CON_Minimo_Porcentaje: 25 } });

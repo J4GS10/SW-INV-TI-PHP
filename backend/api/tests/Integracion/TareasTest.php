@@ -121,7 +121,7 @@ final class TareasTest extends KernelTestCase
         $ajustes = Ajustes::desdeEntorno([...$_SERVER, ...$_ENV, 'AUDIT_RETENTION_DAYS' => '30']);
         $mantenimiento = new MantenimientoSeguridad(new \App\Tareas\Infrastructure\MantenimientoStore($this->conexionApp()),
             self::servicio(\App\Db\Transaccion::class), self::servicio(\App\Organizacion\Identidades::class),
-            self::servicio(\App\Repositorio\GobiernoRepositorio::class), self::servicio(Notificador::class), $ajustes);
+            self::servicio(\App\Repositorio\GobiernoRepositorio::class), self::servicio(Notificador::class), $ajustes, self::servicio(\App\Security\AuditSeal::class));
 
         self::assertGreaterThanOrEqual(1, $mantenimiento->aplicarRetencion());
         self::assertSame(0, D::contar('SELECT COUNT(*) FROM "INV_AUDITORIA_SISTEMA" WHERE "AUD_Accion" = :a', ['a' => $marca]));

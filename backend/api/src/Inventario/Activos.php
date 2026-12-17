@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Inventario;
 
+use App\Dominio\AuditDiff;
 use App\Inventario\Infrastructure\Kardex;
 use App\Inventario\Infrastructure\ActivosStore;
 use App\Inventario\Infrastructure\DatosActivos;
@@ -508,7 +509,7 @@ final readonly class Activos
             // Los montos no van a la bitácora (la leen roles sin permiso de valores): solo que cambiaron; el kardex los guarda.
             $auditables = array_diff_key($cambios, array_flip(['ACT_Costo', 'ACT_Moneda', 'ACT_Valor_Contable']));
             $montos = array_values(array_intersect(['ACT_Costo', 'ACT_Moneda', 'ACT_Valor_Contable'], array_keys($cambios)));
-            $this->gobierno->registrarAuditoria('UPDATE', 'INV_ACTIVO', ['activo_id' => Ident::aTexto($id), 'cambios' => (object) $auditables,
+            $this->gobierno->registrarAuditoria('UPDATE', 'INV_ACTIVO', ['activo_id' => Ident::aTexto($id), 'cambios' => (object) $auditables, 'diff' => (object) AuditDiff::between($actual, $auditables),
                 ...([] === $montos ? [] : ['montos_cambiados' => $montos])],
                 $usuario, sedeId: $sedeFinal);
 

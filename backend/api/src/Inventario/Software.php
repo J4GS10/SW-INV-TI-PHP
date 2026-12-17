@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Inventario;
 
+use App\Dominio\AuditDiff;
 use App\Inventario\Infrastructure\SoftwareStore;
 use App\Catalogo\CatalogoGenerico;
 use App\Crud\Esquema;
@@ -70,9 +71,9 @@ final readonly class Software
     public function cambiarTipo(int $id, array $cambios, string $usuario, ?string $ip): array
     {
         return $this->transaccion->ejecutar(function () use ($id, $cambios, $usuario, $ip): array {
-            $this->tipo($id);
+            $antes = $this->tipo($id);
             $this->datos->actualizar('INV_TIPO_LICENCIA', 'TLI_Tipo_Licencia', $id, $cambios);
-            $this->gobierno->registrarAuditoria('UPDATE', 'INV_TIPO_LICENCIA', ['id' => $id, 'cambios' => (object) $cambios], $usuario, $ip);
+            $this->gobierno->registrarAuditoria('UPDATE', 'INV_TIPO_LICENCIA', ['id' => $id, 'cambios' => (object) $cambios, 'diff' => (object) AuditDiff::between($antes, $cambios)], $usuario, $ip);
 
             return $this->tipo($id);
         });
@@ -161,11 +162,11 @@ final readonly class Software
     public function cambiarSoftware(int $id, array $cambios, string $usuario, ?string $ip): array
     {
         return $this->transaccion->ejecutar(function () use ($id, $cambios, $usuario, $ip): array {
-            $this->software($id);
+            $antes = $this->software($id);
             $snapshot = $cambios;
             $cambios = $this->fabricante($cambios, false);
             $this->datos->actualizar('INV_SOFTWARE', 'SOF_Software', $id, $cambios);
-            $this->gobierno->registrarAuditoria('UPDATE', 'INV_SOFTWARE', ['id' => $id, 'cambios' => (object) $snapshot], $usuario, $ip);
+            $this->gobierno->registrarAuditoria('UPDATE', 'INV_SOFTWARE', ['id' => $id, 'cambios' => (object) $snapshot, 'diff' => (object) AuditDiff::between($antes, $snapshot)], $usuario, $ip);
 
             return $this->software($id);
         });

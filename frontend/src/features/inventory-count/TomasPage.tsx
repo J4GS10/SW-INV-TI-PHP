@@ -20,6 +20,7 @@ import { Dialog } from '../../components/ui/Dialog';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
 import { LIVE } from '../../hooks/liveResources';
 import { useLatestRequest } from '../../hooks/useLatestRequest';
+import { SedeField } from '../../components/ui/SedeField';
 
 type AreaRuta = { ARE_Area: number; ruta: string; SED_Sede?: number | null };
 
@@ -134,10 +135,7 @@ export const TomasPage = () => {
         <DialogTitle>{t('inventory_count.new')}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
-            <TextField select required label={t('inventory_count.site')} value={sede}
-              onChange={(e) => { setSede(Number(e.target.value)); setArea(''); }}>
-              {sedes.map((s) => <MenuItem key={s.SED_Sede} value={s.SED_Sede}>{s.SED_Nombre}</MenuItem>)}
-            </TextField>
+            <Box><SedeField required label={t('inventory_count.site')} value={sede} sedes={sedes} onChange={(id) => { setSede(id); setArea(''); }}/></Box>
             <TextField select label={t('inventory_count.area')} value={area} helperText={t('inventory_count.area_help')}
               onChange={(e) => setArea(e.target.value === '' ? '' : Number(e.target.value))}>
               <MenuItem value="">{t('inventory_count.whole_site')}</MenuItem>

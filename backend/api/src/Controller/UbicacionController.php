@@ -37,6 +37,7 @@ final readonly class UbicacionController
         private Alcance $alcance,
         private CatalogoGenerico $catalogos,
         private ConsultasUbicacion $consultas,
+        private \App\Ubicacion\Bodegas $bodegas,
     ) {
     }
 
@@ -254,6 +255,8 @@ final readonly class UbicacionController
         $this->alcance->exigirGlobal();
         $sede = $this->crud->obtenerO404(E::sede(), $id, 'SITE_NOT_FOUND');
         $this->crud->sinHijos('INV_EDIFICIO', 'SED_Sede', $id, 'CANNOT_DELETE_SITE_HAS_BUILDINGS');
+        // Quitarla de una cuenta es del administrador del sistema: se dice, en vez de fallar al borrar el vínculo.
+        $this->alcance->elevado(fn () => $this->crud->sinHijos('INV_USUARIO_SEDE', 'SED_Sede', $id, 'CANNOT_DELETE_SITE_ASSIGNED_TO_ACCOUNTS'));
         $this->crud->eliminar(E::sede(), $id, ClienteHttp::origen($r), ['id' => $id, 'nombre' => $sede['SED_Nombre']]);
 
         return new Response(null, 204);
@@ -448,6 +451,10 @@ final readonly class UbicacionController
         $area = $this->crud->obtenerO404(E::area(), $id, 'AREA_NOT_FOUND');
         $this->alcance->exigirPropio($this->sedeDeNivel($area['NIV_Nivel']));
         $this->validarTipoArea($cambios['TAR_Tipo_Area'] ?? null);
+        // Lo guardado en una bodega quedaría «En Bodega» en un área que ya no lo es.
+        if (\array_key_exists('TAR_Tipo_Area', $cambios) && (int) $cambios['TAR_Tipo_Area'] !== (int) $area['TAR_Tipo_Area'] && $this->bodegas->tieneEquipos($id)) {
+            throw new ErrorApi(409, 'WAREHOUSE_AREA_HAS_ASSETS');
+        }
         if (\array_key_exists('ARE_Nombre', $cambios)) {
             $this->sinRepetir(E::area(), 'ARE_Nombre', $cambios['ARE_Nombre'], 'NIV_Nivel', $area['NIV_Nivel'], $id, 'AREA_ALREADY_EXISTS');
         }

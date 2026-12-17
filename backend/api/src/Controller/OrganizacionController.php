@@ -271,7 +271,13 @@ final readonly class OrganizacionController
     #[Limite('20/minute')]
     public function listarPersonas(): JsonResponse
     {
-        return new JsonResponse($this->padron->listar());
+        $people = $this->padron->listar();
+        // A quien lleva el padrón no le sirven las cuentas de administración: no son empleados ni se les entrega equipo.
+        if (!\in_array($this->actual->usuario()->rol, Roles::IAM, true)) {
+            $people = array_values(array_filter($people, static fn (array $p): bool => !\App\Dominio\Persona::esInterno($p['PER_Email_Corporativo'])));
+        }
+
+        return new JsonResponse($people);
     }
 
     /**
@@ -520,7 +526,13 @@ final readonly class OrganizacionController
     {
         $id = Peticion::uuidDeRuta($r);
 
-        return new JsonResponse($this->identidades->actualizar($id, $this->cambiosUsuario($r), $this->actual->usuario(), $this->auditor($r), ClienteHttp::ip($r)));
+        return new JsonResponse($this->identidades->actualizar($id, $this->cambiosUsuario($r), $this->actual->usuario(), $this->auditor($r), ClienteHttp::ip($r), self::confirmed($r)));
+    }
+
+    /** `?confirm=true`: quien lo pide ya vio que deja el sistema sin un administrador de TI. */
+    private static function confirmed(Request $r): bool
+    {
+        return 'true' === $r->query->get('confirm');
     }
 
     /** Desactivación lógica (preserva la auditoría). */
@@ -528,7 +540,7 @@ final readonly class OrganizacionController
     #[Autenticado(roles: [Roles::SUPER_ADMIN])]
     public function desactivarUsuario(Request $r): Response
     {
-        $this->identidades->actualizar(Peticion::uuidDeRuta($r), ['USU_Estado' => false], $this->actual->usuario(), $this->auditor($r), ClienteHttp::ip($r));
+        $this->identidades->actualizar(Peticion::uuidDeRuta($r), ['USU_Estado' => false], $this->actual->usuario(), $this->auditor($r), ClienteHttp::ip($r), self::confirmed($r));
 
         return new Response(null, 204);
     }

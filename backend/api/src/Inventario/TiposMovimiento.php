@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Inventario;
 
+use App\Dominio\AuditDiff;
 use App\Catalogo\ClasesActivo;
 use App\Db\LogicalDelete;
 use App\Db\Transaccion;
@@ -80,11 +81,15 @@ final readonly class TiposMovimiento
     public function cambiarTipo(int $id, array $cambios, string $usuario, ?string $ip): array
     {
         return $this->transaccion->ejecutar(function () use ($id, $cambios, $usuario, $ip): array {
-            $this->tipo($id);
+            $antes = $this->tipo($id);
+            if (\in_array($antes['TMO_Nombre'], self::TIPOS, true) && ($cambios['TMO_Nombre'] ?? $antes['TMO_Nombre']) !== $antes['TMO_Nombre']) {
+                // El sistema los busca por su nombre: renombrarlos dejaría sin registrar entregas, devoluciones o bajas.
+                throw ErrorDominio::conflicto('SYSTEM_RECORD_CANNOT_BE_RENAMED');
+            }
             if (\array_key_exists('TMO_Nombre', $cambios)) {
                 $this->datos->renombrarTipo($id, $cambios['TMO_Nombre']);
             }
-            $this->gobierno->registrarAuditoria('UPDATE', 'INV_TIPO_MOVIMIENTO', ['id' => $id, 'cambios' => (object) $cambios], $usuario, $ip);
+            $this->gobierno->registrarAuditoria('UPDATE', 'INV_TIPO_MOVIMIENTO', ['id' => $id, 'cambios' => (object) $cambios, 'diff' => (object) AuditDiff::between($antes, $cambios)], $usuario, $ip);
 
             return $this->tipo($id);
         });
@@ -94,6 +99,9 @@ final readonly class TiposMovimiento
     {
         $this->transaccion->ejecutar(function () use ($id, $usuario, $ip): void {
             $t = $this->tipo($id);
+            if (\in_array($t['TMO_Nombre'], self::TIPOS, true)) {
+                throw ErrorDominio::conflicto('SYSTEM_RECORD_CANNOT_BE_DELETED');
+            }
             if ($this->alcance->elevado(fn (): bool => $this->datos->tipoEnUso($id))) {
                 throw ErrorDominio::conflicto('CANNOT_DELETE_TYPE_HAS_MOVEMENTS');
             }

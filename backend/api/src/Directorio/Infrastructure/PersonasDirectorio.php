@@ -84,6 +84,12 @@ final readonly class PersonasDirectorio
     {
         $this->conexion->executeStatement('UPDATE "INV_PERSONA" SET "PER_Estado" = 0, "UPDATED_AT" = :ahora WHERE "PER_Persona" = :id',
             ['ahora' => Reloj::aBd($ahora), 'id' => $persona]);
+        $this->cerrarCuentas($persona);
+    }
+
+    /** Closes every account of the person (protected identity column), without touching the person. */
+    public function cerrarCuentas(string $persona): void
+    {
         $this->alcance->elevado(fn (): int => (int) $this->conexion->executeStatement(
             'UPDATE "INV_USUARIO" SET "USU_Estado" = 0 WHERE "PER_Persona" = :p', ['p' => $persona]));
     }

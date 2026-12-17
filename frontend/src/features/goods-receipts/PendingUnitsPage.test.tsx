@@ -52,7 +52,7 @@ test('Enter without the required data moves on and saves nothing', async () => {
   fireEvent.keyDown(serials()[0], { key: 'Enter' });
   expect(service.completeUnit).not.toHaveBeenCalled();
   expect(document.activeElement).toBe(serials()[1]);
-  expect(screen.getAllByText('goods_receipt.missing').length).toBeGreaterThan(0);
+  expect(screen.getAllByText('common.missing_fields').length).toBeGreaterThan(0);
 });
 
 test('shared data is typed once and each unit is saved with its own serial', async () => {

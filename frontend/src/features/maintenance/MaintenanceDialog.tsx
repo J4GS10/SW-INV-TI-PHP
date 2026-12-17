@@ -26,6 +26,7 @@ import { useInlinePersonCreate } from '../persons/useInlinePersonCreate';
 import { useFormDraft } from '../../hooks/useFormDraft';
 import { catalogSlug } from '../../utils/catalogLabels';
 import { usePermissions } from '../../hooks/usePermissions';
+import { useNobodyFoundText } from '../../hooks/useEmptyListText';
 interface Props {
     open: boolean;
     onClose: (refresh?: boolean) => void;
@@ -152,6 +153,7 @@ export const MaintenanceDialog = ({ open, onClose, activoInicialId }: Props) => 
         }, 250);
         return () => { vivo = false; window.clearTimeout(tm); };
     }, [busquedaActivo, open]);
+    const nobodyFound = useNobodyFoundText();
     const onSubmit = async (data: MaintenanceFormValues) => {
         if (!data.activo || !data.persona || !data.tipo_mantenimiento) {
             enqueueSnackbar(t('common.required'), { variant: 'warning' });
@@ -184,7 +186,7 @@ export const MaintenanceDialog = ({ open, onClose, activoInicialId }: Props) => 
       <DialogTitle sx={{ fontWeight: 'bold' }}>
         {t('maintenance.register')}
       </DialogTitle>
-      <form onSubmit={handleSubmit(onSubmit)}>
+      <form onSubmit={handleSubmit(onSubmit)} noValidate>
         <DialogContent>
           {personCreate.dialog}
           {!loadingData && <DraftNotice draft={draft}/>}
@@ -201,12 +203,12 @@ export const MaintenanceDialog = ({ open, onClose, activoInicialId }: Props) => 
                             {option.ACT_Hostname || t('assets.table.no_host')} / {option.ACT_Serie_Fabricante}
                           </Typography>
                         </Stack>
-                      </Box>)} renderInput={(params) => (<TextField {...params} label={t('maintenance.asset_to_repair')} error={!!error} helperText={error ? t('common.required') : ""}/>)}/>)}/>
+                      </Box>)} renderInput={(params) => (<TextField {...params} required label={t('maintenance.asset_to_repair')} error={!!error} helperText={error ? t('common.required') : ""}/>)}/>)}/>
 
               {/* 2. SOLICITANTE */}
               <Controller name="persona" control={control} rules={{ required: true }} render={({ field: { onChange, value }, fieldState: { error } }) => (<Autocomplete options={personas} getOptionLabel={personLabel} filterOptions={personFilter} autoHighlight openOnFocus={false} isOptionEqualToValue={(option, selected) => option.PER_Persona === selected.PER_Persona} noOptionsText={personCreate.canCreate && personText.trim().length >= 2
                     ? <InlineCreateButton label={t('inline_create.person', { name: personText.trim() })} onClick={() => personCreate.open(personText)}/>
-                    : t('common.type_to_search')} onInputChange={(_, text, reason) => { if (reason === 'input' || reason === 'clear') setPersonText(text); }} value={value || null} onChange={(_, data) => onChange(data)} renderOption={(props, option) => (<Box component="li" {...props} key={option.PER_Persona}>
+                    : nobodyFound(personText)} onInputChange={(_, text, reason) => { if (reason === 'input' || reason === 'clear') setPersonText(text); }} value={value || null} onChange={(_, data) => onChange(data)} renderOption={(props, option) => (<Box component="li" {...props} key={option.PER_Persona}>
                         <Stack spacing={0.25} sx={{ minWidth: 0 }}>
                           <Typography variant="body2" sx={{ fontWeight: 700 }}>
                             {personLabel(option)}
@@ -215,7 +217,7 @@ export const MaintenanceDialog = ({ open, onClose, activoInicialId }: Props) => 
                             {option.PER_Email_Corporativo}
                           </Typography>
                         </Stack>
-                      </Box>)} renderInput={(params) => (<TextField {...params} label={t('maintenance.requester')} error={!!error}/>)}/>)}/>
+                      </Box>)} renderInput={(params) => (<TextField {...params} required label={t('maintenance.requester')} error={!!error} helperText={error ? t('common.required') : undefined}/>)}/>)}/>
               {requesterHint && (<Box sx={{ mt: -1.5 }}>
                   <SuggestionHint hint={requesterHint}/>
                 </Box>)}

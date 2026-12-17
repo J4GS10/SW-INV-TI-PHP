@@ -111,12 +111,13 @@ La CA vive en el volumen `inventario_caddy_data`. Si se borra, Caddy crea una ra
 |---|---|---|---|
 | 1 | `sa` | Inicio de sesión | Cambia la contraseña temporal y configura el MFA con una aplicación autenticadora (Microsoft o Google Authenticator). Guarde los códigos de recuperación |
 | 2 | `sa` | *Configuración* | Nombre de la empresa, logo e idioma |
-| 3 | `sa` | *Usuarios y accesos* | Crea al menos **dos** ADMIN_TI y las cuentas de Compras, técnicos y auditor, con sus sedes. Cada uno recibe una contraseña temporal; los administradores configuran su MFA al entrar |
-| 4 | ADMIN_TI | *Ubicaciones* | País, departamento o estado, municipio, sede, edificio, nivel y área |
-| 5 | ADMIN_TI | *Departamentos*, *Empleados* | Áreas de la empresa y personas, a mano o desde Active Directory (paso 8) |
+| 3 | `sa` | *Usuarios y accesos* | Designa al responsable de TI: nombre, correo y usuario. Su cuenta nace con acceso a todas las sedes y recibe una contraseña temporal |
+| 4 | ADMIN_TI | *Mis tareas → Puesta en marcha* | Sedes y áreas (toda entrega dice en qué área queda el equipo) |
+| 5 | ADMIN_TI | *Departamentos*, *Empleados* | Departamentos, cargos y personas, a mano o desde Active Directory (paso 8) |
 | 6 | ADMIN_TI | *Tipos de activo*, *Marcas*, *Modelos* | Lo que se va a inventariar. El prefijo del tipo es el inicio del código de la etiqueta y no conviene cambiarlo después |
 | 7 | Compras | *Proveedores* | Proveedores habituales |
-| 8 | ADMIN_TI | *Importar activos* | Carga inicial desde Excel, si la hay. Solo funciona hasta el primer cierre mensual |
+| 8 | `sa` | *Usuarios y accesos* | **Un segundo ADMIN_TI con acceso a las mismas sedes** y las cuentas de Compras, técnicos y auditor. Sin él nadie aprueba lo que pide el primero, ni confirma el ingreso que él registró |
+| 9 | ADMIN_TI | *Importar activos* | Carga inicial desde Excel, si la hay. Solo funciona hasta el primer cierre mensual |
 
 Desde ahí, todo equipo nuevo entra por *Ingresos a bodega*.
 

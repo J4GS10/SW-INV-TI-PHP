@@ -24,6 +24,7 @@ import { useLatestRequest } from '../../hooks/useLatestRequest';
 import { LIVE } from '../../hooks/liveResources';
 import { withRowVersion } from '../../api/rowVersion';
 import { usePermissions } from '../../hooks/usePermissions';
+import { formatDateTimeValue } from '../../utils/dates';
 interface Props {
     open: boolean;
     ticket: Mantenimiento | null;
@@ -201,7 +202,7 @@ export const MaintenanceDetailDialog = ({ open, ticket, onClose, onChanged }: Pr
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 3 }}>
           <Box sx={{ minWidth: 200, flex: '1 1 200px' }}>
             <Typography variant="caption" color="text.secondary">{t('maintenance.entry_date')}</Typography>
-            <Typography>{ticket.MAN_Fecha_Ingreso?.slice(0, 19).replace('T', ' ')}</Typography>
+            <Typography>{formatDateTimeValue(ticket.MAN_Fecha_Ingreso, i18n.language)}</Typography>
           </Box>
           <Box sx={{ minWidth: 200, flex: '1 1 200px' }}>
             <Typography variant="caption" color="text.secondary">{t('maintenance.close_date')}</Typography>

@@ -71,6 +71,12 @@ final readonly class Bodegas
         return $this->alcance->elevado(fn (): ?array => $this->datos->area($area));
     }
 
+    /** Si el área es una bodega con equipos dentro (de cualquier sede: no lo decide lo que ve quien pregunta). */
+    public function tieneEquipos(int $area): bool
+    {
+        return $this->alcance->elevado(fn (): bool => true === ($this->datos->area($area)['bodega'] ?? false) && $this->datos->tieneEquipos($area));
+    }
+
     /**
      * El área donde queda un equipo que entra a bodega: la elegida, que debe ser una bodega de su sede, o la de la sede.
      */

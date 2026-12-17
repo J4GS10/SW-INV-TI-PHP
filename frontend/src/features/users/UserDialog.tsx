@@ -4,6 +4,7 @@ import { Autocomplete, Box, Button, Checkbox, CircularProgress, DialogActions, D
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
 import { useTranslation } from 'react-i18next';
 import { useSnackbar } from 'notistack';
+import { useLastItAdminConfirmation } from './useLastItAdminConfirmation';
 import { userService } from './userService';
 import { PersonaResumen, PoliticaSeguridad, UsuarioSistema, UsuarioUpdatePayload } from '../../types/users';
 import { useAuth } from '../../context/auth-context';
@@ -27,6 +28,7 @@ import { emptyUserForm, type UserFormValues } from './userForm';
 import { UserScopeSection } from './UserScopeSection';
 import { UserFunctionsSection } from './UserFunctionsSection';
 import { UserAuthSection } from './UserAuthSection';
+import { useNobodyFoundText } from '../../hooks/useEmptyListText';
 
 interface Props {
   open: boolean;
@@ -56,9 +58,11 @@ const personLabel = (person: PersonaResumen) => [
 
 export const UserDialog = ({ open, onClose, userToEdit, policy, personaInicial }: Props) => {
   const { t } = useTranslation();
+  const nobodyFound = useNobodyFoundText();
   const { enqueueSnackbar } = useSnackbar();
   const { user: currentUser } = useAuth();
   const isEdit = !!userToEdit;
+  const withLastItAdminConfirmed = useLastItAdminConfirmation();
   const isSuperAdmin = currentUser?.role === 'SUPER_ADMIN';
   const passwordPolicy = useMemo(() => (policy ? policyFromSummary(policy) : DEFAULT_PASSWORD_POLICY), [policy]);
   // El formulario se prepara al abrir con la política vigente; una recarga en vivo de la política no lo reinicia.
@@ -198,7 +202,7 @@ export const UserDialog = ({ open, onClose, userToEdit, policy, personaInicial }
           notification_email: data.notificationEmail.trim() || null,
           ...(!data.withoutEmployee && data.PER_Email_Corporativo.trim() ? { PER_Email_Corporativo: data.PER_Email_Corporativo.trim() } : {}),
         };
-        await userService.updateUser(userToEdit.USU_Usuario, withRowVersion(payload, userToEdit));
+        await withLastItAdminConfirmed((confirmed) => userService.updateUser(userToEdit.USU_Usuario, withRowVersion(payload, userToEdit), confirmed));
         enqueueSnackbar(t('users.messages.updated'), { variant: 'success' });
       } else {
         const sso = data.authMethod === 'sso';
@@ -263,7 +267,7 @@ export const UserDialog = ({ open, onClose, userToEdit, policy, personaInicial }
                     isOptionEqualToValue={(option, selected) => option.PER_Persona === selected.PER_Persona}
                     noOptionsText={!isEdit && personCreate.canCreate && personText.trim().length >= 2
                       ? <InlineCreateButton label={t('inline_create.person', { name: personText.trim() })} onClick={() => personCreate.open(personText)} />
-                      : t('common.type_to_search')}
+                      : nobodyFound(personText)}
                     onInputChange={(_, text, reason) => { if (reason === 'input' || reason === 'clear') setPersonText(text); }}
                     renderOption={(props, person) => (
                       <Box component="li" {...props} key={person.PER_Persona}>
@@ -372,7 +376,7 @@ export const UserDialog = ({ open, onClose, userToEdit, policy, personaInicial }
             </SectionCard>
 
             {role !== '' && (
-              <UserScopeSection control={control} errors={errors} isSuperAdmin={isSuperAdmin} roleIsAlwaysGlobal={roleIsAlwaysGlobal}
+              <UserScopeSection control={control} errors={errors} isSuperAdmin={isSuperAdmin} isItAdmin={role === 'ADMIN_TI'} roleIsAlwaysGlobal={roleIsAlwaysGlobal}
                 scopeGlobal={scopeGlobal} sedes={sedeOptions} loadingSedes={loadingSedes} hint={scopeHint} />
             )}
 

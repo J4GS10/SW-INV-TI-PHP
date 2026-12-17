@@ -97,7 +97,7 @@ Cada paso prepara el siguiente. Después del recorrido, revise en *Auditoría* (
 | 12 | `auditor1` | *Trazabilidad → Verificar kardex* | La cadena está íntegra |
 | 13 | `adminti1` | *Cierre mensual* del mes anterior | Sus cifras quedan congeladas; `compras1` lo ve, pero no lo puede cerrar |
 
-> **Antes del paso 13:** un mes cerrado no se puede reabrir, y después del primer cierre *Importar activos* deja de estar disponible. Si piensa cargar el inventario real desde Excel en esta instalación, salte ese paso hasta después de la carga.
+> **Antes del paso 13:** cerrar un mes congela sus cifras. Un ADMIN_TI puede reabrirlo con motivo (queda en la auditoría y se avisa al auditor). Después del primer cierre *Importar activos* deja de estar disponible. Si piensa cargar el inventario real desde Excel en esta instalación, salte ese paso hasta después de la carga.
 
 ## Qué validar con cada cuenta
 

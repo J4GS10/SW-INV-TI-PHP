@@ -242,6 +242,13 @@ final readonly class ImportacionActivos
         }
         if ('' !== $f->marca && '' !== $f->modelo) {
             $marca = $marcas[ClaveFlexible::texto($f->marca)] ?? null;
+            // El modelo ya registrado con su código o con la descripción sola es el mismo: no se duplica con otro nombre.
+            foreach (null === $marca || isset($modelos[$marca.'|'.ClaveFlexible::texto($f->modelo)]) ? [] : [$codigoModelo, $descripcion] as $nombre) {
+                if ('' !== $nombre && isset($modelos[$marca.'|'.ClaveFlexible::texto($nombre)])) {
+                    $f->modelo = $nombre;
+                    break;
+                }
+            }
             if (null === $marca) {
                 $f->marcaNueva = ClaveFlexible::texto($f->marca);
                 $f->aviso('NEW_BRAND');

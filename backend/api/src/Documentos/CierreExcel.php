@@ -16,7 +16,9 @@ final readonly class CierreExcel
     private const array TEXTOS = [
         'es' => [
             'hoja_activos' => 'Activos', 'hoja_altas' => 'Altas del mes', 'hoja_bajas' => 'Bajas del mes', 'hoja_consumibles' => 'Consumibles',
-            'hoja_licencias' => 'Licencias vigentes', 'hoja_mantenimiento' => 'Mantenimiento',
+            'hoja_licencias' => 'Licencias vigentes', 'hoja_mantenimiento' => 'Mantenimiento', 'hoja_manuales' => 'Movimientos manuales',
+            'col_prev_n' => 'Ajustes de periodos cerrados y traslados', 'col_prev_v' => 'Valor de ajustes y traslados', 'col_fecha' => 'Fecha', 'col_mov' => 'Movimiento',
+            'col_motivo' => 'Motivo', 'col_usuario' => 'Registrado por',
             'col_sede' => 'Sede', 'col_moneda' => 'Moneda', 'col_ini_n' => 'Cantidad inicial', 'col_ini_v' => 'Valor inicial', 'col_altas_n' => 'Altas',
             'col_altas_v' => 'Valor de altas', 'col_bajas_n' => 'Bajas', 'col_bajas_v' => 'Valor de bajas', 'col_fin_n' => 'Cantidad final',
             'col_fin_v' => 'Valor final', 'col_sin_costo' => 'Sin costo registrado', 'col_codigo' => 'Código', 'col_serie' => 'Serie', 'col_tipo' => 'Tipo',
@@ -28,7 +30,9 @@ final readonly class CierreExcel
         ],
         'en' => [
             'hoja_activos' => 'Assets', 'hoja_altas' => 'Additions', 'hoja_bajas' => 'Disposals', 'hoja_consumibles' => 'Consumables',
-            'hoja_licencias' => 'Active licenses', 'hoja_mantenimiento' => 'Maintenance',
+            'hoja_licencias' => 'Active licenses', 'hoja_mantenimiento' => 'Maintenance', 'hoja_manuales' => 'Manual movements',
+            'col_prev_n' => 'Closed-period adjustments and transfers', 'col_prev_v' => 'Adjustments and transfers value', 'col_fecha' => 'Date', 'col_mov' => 'Movement',
+            'col_motivo' => 'Reason', 'col_usuario' => 'Recorded by',
             'col_sede' => 'Site', 'col_moneda' => 'Currency', 'col_ini_n' => 'Opening quantity', 'col_ini_v' => 'Opening value', 'col_altas_n' => 'Additions',
             'col_altas_v' => 'Additions value', 'col_bajas_n' => 'Disposals', 'col_bajas_v' => 'Disposals value', 'col_fin_n' => 'Closing quantity',
             'col_fin_v' => 'Closing value', 'col_sin_costo' => 'Without recorded cost', 'col_codigo' => 'Code', 'col_serie' => 'Serial', 'col_tipo' => 'Type',
@@ -40,7 +44,9 @@ final readonly class CierreExcel
         ],
         'it' => [
             'hoja_activos' => 'Asset', 'hoja_altas' => 'Acquisizioni del mese', 'hoja_bajas' => 'Dismissioni del mese', 'hoja_consumibles' => 'Materiali di consumo',
-            'hoja_licencias' => 'Licenze attive', 'hoja_mantenimiento' => 'Manutenzione',
+            'hoja_licencias' => 'Licenze attive', 'hoja_mantenimiento' => 'Manutenzione', 'hoja_manuales' => 'Movimenti manuali',
+            'col_prev_n' => 'Rettifiche di periodi chiusi e trasferimenti', 'col_prev_v' => 'Valore rettifiche e trasferimenti', 'col_fecha' => 'Data', 'col_mov' => 'Movimento',
+            'col_motivo' => 'Motivo', 'col_usuario' => 'Registrato da',
             'col_sede' => 'Sede', 'col_moneda' => 'Valuta', 'col_ini_n' => 'Quantità iniziale', 'col_ini_v' => 'Valore iniziale', 'col_altas_n' => 'Acquisizioni',
             'col_altas_v' => 'Valore acquisizioni', 'col_bajas_n' => 'Dismissioni', 'col_bajas_v' => 'Valore dismissioni', 'col_fin_n' => 'Quantità finale',
             'col_fin_v' => 'Valore finale', 'col_sin_costo' => 'Senza costo registrato', 'col_codigo' => 'Codice', 'col_serie' => 'Seriale', 'col_tipo' => 'Tipo',
@@ -56,13 +62,15 @@ final readonly class CierreExcel
     /** Hoja => [sección de los datos, [campo => columna]]. */
     private const array HOJAS = [
         'hoja_activos' => ['activos', ['sede' => 'col_sede', 'moneda' => 'col_moneda', 'inicial_cantidad' => 'col_ini_n', 'inicial_valor' => 'col_ini_v',
-            'altas_cantidad' => 'col_altas_n', 'altas_valor' => 'col_altas_v', 'bajas_cantidad' => 'col_bajas_n', 'bajas_valor' => 'col_bajas_v',
+            'ajuste_cantidad' => 'col_prev_n', 'ajuste_valor' => 'col_prev_v', 'altas_cantidad' => 'col_altas_n', 'altas_valor' => 'col_altas_v', 'bajas_cantidad' => 'col_bajas_n', 'bajas_valor' => 'col_bajas_v',
             'final_cantidad' => 'col_fin_n', 'final_valor' => 'col_fin_v', 'final_sin_costo' => 'col_sin_costo']],
         'hoja_altas' => ['altas', self::DETALLE],
         'hoja_bajas' => ['bajas', self::DETALLE],
         'hoja_consumibles' => ['consumibles', ['nombre' => 'col_nombre', 'sede' => 'col_sede', 'moneda' => 'col_moneda', 'inicial_cantidad' => 'col_ini_n',
             'inicial_valor' => 'col_ini_v', 'entradas_cantidad' => 'col_ent_n', 'entradas_valor' => 'col_ent_v', 'salidas_cantidad' => 'col_sal_n',
             'salidas_valor' => 'col_sal_v', 'ajustes_cantidad' => 'col_aju_n', 'final_cantidad' => 'col_fin_n', 'final_valor' => 'col_fin_v']],
+        'hoja_manuales' => ['manuales', ['fecha' => 'col_fecha', 'tipo' => 'col_mov', 'nombre' => 'col_nombre', 'sede' => 'col_sede', 'cantidad' => 'col_cantidad',
+            'motivo' => 'col_motivo', 'usuario' => 'col_usuario']],
         'hoja_licencias' => ['licencias', ['software' => 'col_software', 'cantidad' => 'col_cantidad', 'costo' => 'col_costo', 'moneda' => 'col_moneda',
             'vencimiento' => 'col_vencimiento']],
         'hoja_mantenimiento' => ['mantenimiento', ['sede' => 'col_sede', 'moneda' => 'col_moneda', 'tickets' => 'col_tickets', 'valor' => 'col_valor']],
@@ -90,7 +98,8 @@ final readonly class CierreExcel
         foreach (self::HOJAS as $nombre => [$seccion, $columnas]) {
             $encabezados = array_map(static fn (string $c): string => $t[$c], array_values($columnas));
             $hoja = $libro->hoja($t[$nombre], $encabezados);
-            foreach ($datos[$seccion] as $fila) {
+            // Un mes cerrado antes de la 1.3.1 no trae las secciones nuevas.
+            foreach ($datos[$seccion] ?? [] as $fila) {
                 $libro->fila($hoja, array_map(static fn (string $campo): mixed => self::celda($campo, $fila[$campo] ?? null), array_keys($columnas)));
             }
             LibroExcel::anchos($hoja, array_map(static fn (string $e): int => max(12, mb_strlen($e) + 2), $encabezados));

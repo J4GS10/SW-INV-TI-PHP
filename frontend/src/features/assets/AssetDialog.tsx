@@ -38,6 +38,7 @@ import { hoyLocal, fechaLocal } from '../../utils/dates';
 import { InlineCreateButton } from '../../components/ui/InlineCreateButton';
 import { ModelDialog } from '../catalogs/models/ModelDialog';
 import { apiCache } from '../../api/cache';
+import { useEmptyListText } from '../../hooks/useEmptyListText';
 interface Props {
     open: boolean;
     assetToEdit?: Activo | null;
@@ -77,7 +78,7 @@ const modelLabel = (m: ModeloFlat) => (m.MAR_Nombre ? `${m.MAR_Nombre} · ${m.MO
 const modelFilter = createFilterOptions<ModeloFlat>({ ignoreAccents: true, ignoreCase: true, trim: true, limit: 50, stringify: modelLabel });
 export const AssetDialog = ({ open, assetToEdit, onClose }: Props) => {
     const { t, i18n } = useTranslation();
-    const { canSeeCosts, canManageModels } = usePermissions();
+    const { canSeeCosts, canManageModels, canAdminInventory } = usePermissions();
     // El modelo (y con él la marca y el tipo) que aún no existe se crea aquí mismo y queda elegido.
     const [nuevoModelo, setNuevoModelo] = useState(false);
     const { enqueueSnackbar } = useSnackbar();
@@ -95,6 +96,7 @@ export const AssetDialog = ({ open, assetToEdit, onClose }: Props) => {
     });
     const [marcas, setMarcas] = useState<Marca[]>([]);
     const [modelos, setModelos] = useState<ModeloFlat[]>([]);
+    const emptyList = useEmptyListText();
     const [tipos, setTipos] = useState<TipoActivo[]>([]);
     const [estados, setEstados] = useState<EstadoOperativo[]>([]);
     const [loading, setLoading] = useState(false);
@@ -378,7 +380,7 @@ export const AssetDialog = ({ open, assetToEdit, onClose }: Props) => {
           <SectionCard title={t('assets.dialog.classification')}>
           <Box sx={{ display: 'flex', gap: 2, flexDirection: { xs: 'column', sm: 'row' }, alignItems: { sm: 'flex-start' } }}>
             <Box sx={{ flex: 2, minWidth: 0, width: '100%' }}>
-            <Controller name="MOD_Modelo" control={control} rules={{ required: true }} render={({ field }) => (<Autocomplete options={modelosFiltrados} value={modeloActual} onChange={(_, m) => field.onChange(m ? m.MOD_Modelo : '')} getOptionLabel={modelLabel} filterOptions={modelFilter} autoHighlight loading={loadingModelos} isOptionEqualToValue={(option, selected) => option.MOD_Modelo === selected.MOD_Modelo} noOptionsText={marcaSeleccionada ? t('assets.dialog.no_models_for_brand') : t('assets.dialog.no_models')} renderOption={(props, m) => (<Box component="li" {...props} key={m.MOD_Modelo}>
+            <Controller name="MOD_Modelo" control={control} rules={{ required: true }} render={({ field }) => (<Autocomplete options={modelosFiltrados} value={modeloActual} onChange={(_, m) => field.onChange(m ? m.MOD_Modelo : '')} getOptionLabel={modelLabel} filterOptions={modelFilter} autoHighlight loading={loadingModelos} isOptionEqualToValue={(option, selected) => option.MOD_Modelo === selected.MOD_Modelo} noOptionsText={canManageModels ? t(marcaSeleccionada ? 'assets.dialog.no_models_for_brand' : 'assets.dialog.no_models') : emptyList(modelos.length === 0, false)} renderOption={(props, m) => (<Box component="li" {...props} key={m.MOD_Modelo}>
                     <Box sx={{ minWidth: 0 }}>
                       <Typography variant="body2" sx={{ fontWeight: 700 }}>{m.MOD_Nombre}</Typography>
                       <Typography variant="caption" color="text.secondary">{m.MAR_Nombre}</Typography>
@@ -401,7 +403,7 @@ export const AssetDialog = ({ open, assetToEdit, onClose }: Props) => {
                 </TextField>)}/>
 
             <Box sx={{ flex: 1, minWidth: 0, width: '100%' }}>
-            <Controller name="TAC_Tipo_Activo" control={control} rules={{ required: true }} render={({ field }) => (<TextField {...field} select fullWidth required label={t('assets.dialog.type')} error={!!errors.TAC_Tipo_Activo} helperText={tipoHint ? undefined : t('assets.dialog.prefix_hint')}>
+            <Controller name="TAC_Tipo_Activo" control={control} rules={{ required: true }} render={({ field }) => (<TextField {...field} select fullWidth required label={t('assets.dialog.type')} error={!!errors.TAC_Tipo_Activo} helperText={tipoHint ? undefined : t(estados.length > 0 && tipos.length === 0 ? (canAdminInventory ? 'assets.dialog.no_types' : 'inline_create.empty_ask') : 'assets.dialog.prefix_hint')}>
                   {/* Un insumo no se registra como activo (se controla en Consumibles). */}
                   {tipos.filter((ti) => ti.TAC_Clase !== 'INSUMO' || ti.TAC_Tipo_Activo === assetToEdit?.TAC_Tipo_Activo).map((ti) => (<MenuItem key={ti.TAC_Tipo_Activo} value={ti.TAC_Tipo_Activo}>
                       {ti.TAC_Nombre} {ti.TAC_Prefijo ? `(${ti.TAC_Prefijo})` : ''}

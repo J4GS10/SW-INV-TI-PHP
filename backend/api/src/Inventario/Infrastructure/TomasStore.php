@@ -139,6 +139,11 @@ final readonly class TomasStore
             ['r' => json_encode($pendiente, \JSON_THROW_ON_ERROR), 'id' => $toma], ['r' => ParameterType::LARGE_OBJECT]);
     }
 
+    public function volverAAbierta(int $toma): void
+    {
+        $this->conexion->executeStatement("UPDATE \"INV_TOMA_INVENTARIO\" SET \"TOM_Estado\" = 'ABIERTA', \"TOM_Resumen\" = NULL WHERE \"TOM_Toma\" = :id", ['id' => $toma]);
+    }
+
     /** @return list<mixed> the counts whose closing started and has not finished, oldest first */
     public function enCierre(): array
     {
