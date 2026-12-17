@@ -36,6 +36,7 @@ final readonly class Personas
         private Alcance $alcance,
         private Transaccion $transaccion,
         private CifradoCampos $cifrado,
+        private AccountMailbox $mailbox,
     ) {
     }
 
@@ -82,12 +83,13 @@ final readonly class Personas
         $d = Telefono::normalizarCampos($d, 'PER');
         $d['SED_Sede'] = $this->alcance->exigirSede($d['SED_Sede'], false);
         $this->exigirJefeVisible($d['PER_Jefe']);
-        // El correo es único en toda la empresa, no solo en el alcance.
-        if ($this->alcance->elevado(fn (): bool => $this->datos->existeCorreo($d['PER_Email_Corporativo']))) {
-            throw ErrorDominio::invalido('EMAIL_ALREADY_EXISTS');
-        }
 
         return $this->transaccion->ejecutar(function () use ($d, $origen, $document): array {
+            $this->mailbox->handOver($d['PER_Email_Corporativo']);
+            // El correo es único en toda la empresa, no solo en el alcance.
+            if ($this->alcance->elevado(fn (): bool => $this->datos->existeCorreo($d['PER_Email_Corporativo']))) {
+                throw ErrorDominio::invalido('EMAIL_ALREADY_EXISTS');
+            }
             $persona = $this->crud->crear(E::persona(), [...$d, 'PER_Estado' => 1], $origen, [
                 'email' => $d['PER_Email_Corporativo'], 'nombre' => "{$d['PER_Primer_Nombre']} {$d['PER_Primer_Apellido']}", 'sede' => $d['SED_Sede'],
             ], $d['SED_Sede']);
@@ -133,6 +135,9 @@ final readonly class Personas
         $sede = \array_key_exists('SED_Sede', $cambios) ? $cambios['SED_Sede'] : $persona['SED_Sede'];
 
         return $this->transaccion->ejecutar(function () use ($id, $cambios, $origen, $sede, $document): array {
+            if (isset($cambios['PER_Email_Corporativo'])) {
+                $this->mailbox->handOver($cambios['PER_Email_Corporativo']);
+            }
             $actual = $this->crud->actualizar(E::persona(), $id, $cambios, $origen, ['id' => Ident::aTexto($id), 'cambios' => (object) $cambios], $sede);
 
             return false === $document ? $actual : $this->guardarDocumento($id, $document, $origen, $sede);

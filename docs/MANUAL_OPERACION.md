@@ -14,9 +14,19 @@
 
 Para aprobar bajas y diferencias hacen falta **al menos dos** administradores de TI.
 
+## Varias cuentas con el mismo correo
+
+Cada cuenta tiene su usuario, su contraseña y su segundo factor, aunque compartan buzón.
+
+- **Correo del empleado:** único. Identifica a la persona en Microsoft, Google y el directorio.
+- **Correo de avisos de la cuenta:** opcional y repetible. Se cambia en *Usuarios y accesos → Editar*; el administrador del sistema cambia el suyo en *Seguridad de la cuenta*.
+- **Otra cuenta de administración:** *Nuevo usuario → Cuenta de administración sin empleado*. Conviene tener al menos dos cuentas de administrador del sistema.
+
+Quien controle un buzón compartido puede pedir el cambio de contraseña de todas sus cuentas. Por eso estas cuentas usan la aplicación de autenticación. Al salir la persona, cambie el correo de avisos de las cuentas que lo usaban o desactívelas.
+
 ## Primeros pasos en una instalación nueva
 
-1. **Administrador del sistema (`sa`):** al entrar ve *Designe al responsable de TI*. Escribe nombre, apellido, correo y usuario. El sistema crea la cuenta de administrador de TI con su departamento y su cargo, y muestra una sola vez la contraseña temporal. El correo debe ser distinto al de la cuenta `sa`.
+1. **Administrador del sistema (`sa`):** al entrar ve *Designe al responsable de TI*. Escribe nombre, apellido, correo y usuario. El sistema crea la cuenta de administrador de TI con su departamento y su cargo, y muestra una sola vez la contraseña temporal. Puede usar el mismo correo de la cuenta `sa`.
 2. **Responsable de TI:** cambia la contraseña, activa la verificación en dos pasos y sigue la guía *Puesta en marcha* de *Mis tareas*: sedes, departamentos, modelos, empleados y primer equipo. La guía desaparece al completarse.
 3. **Administrador del sistema:** da cuenta a los empleados que TI ya registró, desde *Usuarios y accesos*.
 

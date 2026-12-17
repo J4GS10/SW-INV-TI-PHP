@@ -22,8 +22,8 @@
         "new_password": "Nuova password",
         "confirm_password": "Conferma nuova password",
         "forgot_title": "Reimposta password",
-        "forgot_sent": "Se l'account esiste, abbiamo inviato le istruzioni alla sua email aziendale. Controlli la posta in arrivo (e la cartella spam).",
-        "forgot_help": "Inserisca il suo nome utente o l'email aziendale. Le invieremo un link per reimpostare la password.",
+        "forgot_sent": "Se l’account esiste, abbiamo inviato le istruzioni alla sua e-mail. Se più account usano quell’e-mail, riceverà un link per ciascuno. Controlli anche la cartella spam.",
+        "forgot_help": "Inserisca il suo utente o la sua e-mail. Le invieremo un link per reimpostare la password.",
         "user_or_email": "Nome utente o email",
         "forgot_send": "Invia link",
         "error_2fa": "Codice errato o scaduto.",
@@ -608,7 +608,9 @@
             "COUNTRY_CHANGE": "Cambio di paese",
             "ASSET_TRANSFER_PRICE": "Prezzo concordato di un trasferimento tra paesi",
             "DUPLICATE_SET_ASIDE": "Nomi simili contrassegnati come diversi",
-            "DUPLICATE_RESTORED": "Nomi simili riportati in revisione"
+            "DUPLICATE_RESTORED": "Nomi simili riportati in revisione",
+            "ACCOUNT_EMAIL_HANDED_OVER": "E-mail ceduta al dipendente che la usa",
+            "NOTIFICATION_EMAIL_CHANGED": "Cambio dell’e-mail per gli avvisi"
         },
         "entities": {
             "INV_ACTIVO": "Asset",
@@ -1295,7 +1297,12 @@
             "sso_any": "Qualsiasi provider configurato",
             "password_via_reset": "Per assegnare una nuova password, utilizzi «Reimposta password» nel menu delle azioni.",
             "person_has_user": "Questa persona ha già l'utente {{username}}",
-            "email_help": "A questa e-mail arrivano i link per reimpostare la password."
+            "email_help": "A questa e-mail arrivano i link per reimpostare la password.",
+            "without_employee": "Account di amministrazione senza dipendente",
+            "without_employee_help": "Per amministrare il sistema, separato dall’account personale. Per esempio: «Amministrazione di riserva».",
+            "account_name": "Nome dell’account",
+            "notification_email_help": "Può essere la stessa e-mail di un altro account.",
+            "notification_email_optional": "Facoltativa. Se è vuota, gli avvisi arrivano all’e-mail del dipendente. Può ripetersi tra gli account."
         },
         "table": {
             "actions": "Azioni",
@@ -2651,7 +2658,12 @@
         "CROSS_COUNTRY_NEEDS_AGREED_PRICE": "Il dispositivo passerebbe a una sede di un altro paese. L'amministrazione IT registra quel trasferimento con il prezzo concordato tra le sedi, nell'assegnazione, nel trasferimento o nel cambio di paese della persona.",
         "MOVEMENT_UNDO_CROSSED_COUNTRY": "Non si può annullare: il dispositivo è passato a un altro paese con un prezzo concordato, che resta nel suo storico. Per riportarlo, trasferirlo di nuovo con il prezzo concordato tra le sedi.",
         "LOAN_CANNOT_CHANGE_COUNTRY": "Un prestito non cambia il proprietario, quindi non può andare a una sede di un altro paese. Assegnarlo con il prezzo concordato tra le sedi.",
-        "DUPLICATE_PAIR_NOT_FOUND": "Questa coppia non è più nell’elenco: qualcuno l’ha unita, messa da parte o ha cambiato un nome. Aggiorni la schermata."
+        "DUPLICATE_PAIR_NOT_FOUND": "Questa coppia non è più nell’elenco: qualcuno l’ha unita, messa da parte o ha cambiato un nome. Aggiorni la schermata.",
+        "ROLE_REQUIRES_EMPLOYEE": "Questo ruolo lavora con l’inventario: l’account deve appartenere a un dipendente registrato.",
+        "SSO_REQUIRES_EMPLOYEE": "Microsoft e Google identificano un dipendente dalla sua e-mail. Questo account accede con la password.",
+        "NOTIFICATION_EMAIL_REQUIRED": "Indichi l’e-mail a cui arrivano gli avvisi di questo account.",
+        "ACCOUNT_HAS_NO_EMPLOYEE": "Questo account non appartiene a un dipendente: cambi la sua e-mail per gli avvisi.",
+        "2FA_APP_REQUIRED_FOR_THIS_ACCOUNT": "Questo account usa l’app di autenticazione: la sua e-mail può essere condivisa con altri account."
     },
     "catalog": {
         "states": {
@@ -5320,7 +5332,7 @@
             "first_name": "Nome",
             "last_name": "Cognome",
             "email": "Email",
-            "email_help": "Usi un indirizzo diverso da quello del suo account.",
+            "email_help": "Può essere la stessa del suo account: ognuno mantiene il proprio utente e la propria password.",
             "username": "Utente",
             "username_help": "Con questo nome accederà al sistema. Minimo 4 caratteri.",
             "save": "Crea account"
@@ -5358,5 +5370,13 @@
                 }
             }
         }
+    },
+    "notification_email": {
+        "title": "E-mail per gli avvisi",
+        "none": "Nessuna e-mail per gli avvisi",
+        "change": "Cambia",
+        "new": "Nuova e-mail per gli avvisi",
+        "help": "Qui arrivano gli avvisi e i link per reimpostare la password di questo account. Può essere la stessa del suo account personale.",
+        "saved": "E-mail per gli avvisi aggiornata."
     }
 }

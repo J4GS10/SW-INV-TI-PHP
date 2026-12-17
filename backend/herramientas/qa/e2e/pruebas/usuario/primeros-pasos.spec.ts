@@ -31,13 +31,16 @@ test('de la cuenta raíz sola a la primera entrega, cada rol con lo suyo', async
   await expect(page.getByRole('button', { name: 'Nuevo usuario' })).toHaveCount(0);
   await page.getByLabel('Nombre', { exact: false }).first().fill('Ana');
   await page.getByLabel('Apellido').fill(`Responsable${s}`);
-  await page.getByLabel('Correo').fill(`ti.${s}@e2e.local`);
-  await expect(page.getByRole('textbox', { name: /^Usuario/ })).toHaveValue(`ti.${s}`);
+  // Es la misma persona: su cuenta de TI usa el correo que la instalación pidió para la cuenta raíz, que se lo cede.
+  const correo = 'qa_superadmin@qa.inventario.local';
+  await page.getByLabel('Correo').fill(correo);
+  await page.getByRole('textbox', { name: /^Usuario/ }).fill(`ti.${s}`);
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   const temporal = await page.getByRole('dialog').getByRole('textbox').inputValue();
   expect(temporal.length).toBeGreaterThanOrEqual(12);
   await page.getByRole('dialog').getByRole('button').last().click();
-  await expect(page.getByRole('row').filter({ hasText: `ti.${s}` })).toBeVisible();
+  await expect(page.getByRole('row').filter({ hasText: `ti.${s}` })).toContainText(correo);
+  await expect(page.getByRole('row').filter({ hasText: 'qa_superadmin ·' })).toContainText(correo);
   await expect(page.getByRole('button', { name: 'Nuevo usuario' })).toBeVisible();
 
   // --- El responsable de TI: primer ingreso ---

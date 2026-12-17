@@ -165,6 +165,11 @@ foreach ($plan as $username => [$rol, $global, $susSedes, $metodo, $debeCambiar]
     ];
 }
 
+if ($soloRaiz) {
+    // Como la cuenta raíz que crea la instalación: no es de ningún empleado (App\Organizacion\AccountMailbox).
+    $c->executeStatement('UPDATE "INV_USUARIO" SET "USU_Notification_Email" = :e WHERE "USU_Username" = :u', ['e' => 'qa_superadmin@qa.inventario.local', 'u' => 'qa_superadmin']);
+}
+
 file_put_contents($salida, json_encode(['sedes' => $sedes, 'usuarios' => $usuarios], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
 // Legible por el usuario sin privilegios del contenedor de las pruebas (pwuser); el archivo
 // vive en la carpeta temporal del ejecutor y solo tiene las cuentas sembradas.

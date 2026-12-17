@@ -24,6 +24,8 @@ export interface TwoFactorStatus {
   habilitado: boolean;
   metodo: 'TOTP' | 'EMAIL' | null;
   requerido: boolean;
+  /** Codes by e-mail: not for an administration account, whose mailbox may be shared. */
+  email_allowed?: boolean;
 }
 
 export interface SsoProvider {
@@ -92,6 +94,13 @@ export const authService = {
   },
 
   // --- Gestión de 2FA del usuario autenticado ---
+  /** Where the messages of one's own account go (administrator of the system). */
+  async notificationEmail(): Promise<string | null> {
+    return (await client.get<{ email: string | null }>('/me/notification-email')).data.email;
+  },
+  async setNotificationEmail(email: string, currentPassword: string): Promise<void> {
+    await client.put('/me/notification-email', { email, current_password: currentPassword });
+  },
   async get2faStatus(): Promise<TwoFactorStatus> {
     return (await client.get<TwoFactorStatus>('/me/2fa')).data;
   },

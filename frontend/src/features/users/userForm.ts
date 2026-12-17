@@ -9,6 +9,11 @@ export interface UserFormValues {
   USU_Username: string;
   /** Only when editing: the e-mail of its person. */
   PER_Email_Corporativo: string;
+  /** Administration account that belongs to no employee: it has a name and a mailbox instead. */
+  withoutEmployee: boolean;
+  accountName: string;
+  /** Own mailbox of the account; empty = the employee's. */
+  notificationEmail: string;
   USU_Password: string;
   /** Empty until a person is chosen: it is prefilled with the suggested role. */
   USU_Rol: UserRole | '';
@@ -25,6 +30,9 @@ export const emptyUserForm: UserFormValues = {
   PER_Persona: '',
   USU_Username: '',
   PER_Email_Corporativo: '',
+  withoutEmployee: false,
+  accountName: '',
+  notificationEmail: '',
   USU_Password: '',
   USU_Rol: '',
   authMethod: 'password',

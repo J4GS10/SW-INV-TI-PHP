@@ -2,6 +2,15 @@
 
 Cambios de cada versión publicada con `herramientas/publicar_version.sh` ([PUBLICAR_VERSION.md](PUBLICAR_VERSION.md)). Cada entrada dice si cambia la base de datos: si cambia, volver a la versión anterior exige restaurar el respaldo del despliegue.
 
+## 1.2.0
+
+- **Correo de avisos por cuenta:** varias cuentas pueden usar el mismo buzón, por ejemplo `sa` y la cuenta personal de quien administra. El correo del empleado sigue siendo único.
+- **Cuenta raíz:** ya no ocupa el correo de su dueño. Al registrar al empleado que lo usa, la cuenta se lo cede y conserva sus avisos.
+- **Cuentas de administración sin empleado:** solo para administrador del sistema y de seguridad. Entran con contraseña (no con Microsoft ni Google) y su segundo factor es la aplicación, no el correo. Quien ya usaba el código por correo lo conserva.
+- **Restablecer la contraseña:** con un correo compartido llega un solo mensaje con un enlace por cuenta; con el usuario, solo el de esa cuenta.
+- **Seguridad de la cuenta:** el administrador del sistema cambia el correo de avisos de su propia cuenta con su contraseña. El correo anterior recibe un aviso.
+- **Base de datos:** agrega `INV_USUARIO.USU_Notification_Email`. No cambia datos de personas.
+
 ## 1.1.3
 
 - **Instalación nueva:** con solo la cuenta `sa` no se podía registrar a nadie: una persona exige sede, departamento y cargo, y nadie podía crearlos. Ahora el administrador del sistema designa al responsable de TI (nombre, correo y usuario) y TI registra lo demás con la guía *Puesta en marcha*. Cada rol conserva sus permisos.

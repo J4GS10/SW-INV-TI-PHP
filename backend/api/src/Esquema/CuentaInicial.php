@@ -51,11 +51,13 @@ final readonly class CuentaInicial
             $c->executeStatement(
                 'INSERT INTO "INV_USUARIO" ("USU_Usuario", "USU_Username", "USU_Password_Hash", "USU_Rol", "USU_Estado", '
                 .'"USU_SSO_Habilitado", "USU_Intentos_Fallidos", "USU_Bloqueos_Consecutivos", "USU_2FA_Habilitado", '
-                .'"USU_Alcance_Global", "USU_Debe_Cambiar_Password", "PER_Persona", "USU_Creado_En") '
-                .'VALUES (:id, :u, :h, :r, 1, 0, 0, 0, 0, 0, :debe, :p, :ahora)',
+                .'"USU_Alcance_Global", "USU_Debe_Cambiar_Password", "PER_Persona", "USU_Creado_En", "USU_Notification_Email") '
+                .'VALUES (:id, :u, :h, :r, 1, 0, 0, 0, 0, 0, :debe, :p, :ahora, :correo)',
                 ['id' => Ident::nuevo(), 'u' => $usuario, 'h' => Contrasenas::hashear($clave), 'r' => Roles::SUPER_ADMIN,
                     // Una contraseña generada es temporal: se cambia en el primer inicio de sesión.
-                    'debe' => null !== $generada ? 1 : 0, 'p' => $persona, 'ahora' => Reloj::aBd(Reloj::ahora())],
+                    'debe' => null !== $generada ? 1 : 0, 'p' => $persona, 'ahora' => Reloj::aBd(Reloj::ahora()),
+                    // No es de un empleado: si se registra al dueño de este correo, la cuenta se lo cede.
+                    'correo' => mb_strtolower(trim($correo))],
             );
         });
 

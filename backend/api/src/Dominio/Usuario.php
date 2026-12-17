@@ -43,6 +43,8 @@ final class Usuario
         /** Bloqueo puesto por el administrador del sistema: motivo (null = sin bloqueo) y fin (null = indefinido). */
         public readonly ?string $bloqueoAdminMotivo = null,
         public readonly ?\DateTimeImmutable $bloqueoAdminHasta = null,
+        /** Correo de avisos propio de la cuenta (puede repetirse entre cuentas); null = el del empleado. */
+        public readonly ?string $correoAvisos = null,
     ) {
     }
 
@@ -82,6 +84,7 @@ final class Usuario
             mfaOmitidoEn: Reloj::desdeBd($fila['USU_MFA_Omitido_En'] ?? null),
             bloqueoAdminMotivo: isset($fila['USU_Bloqueo_Admin_Motivo']) && '' !== $fila['USU_Bloqueo_Admin_Motivo'] ? (string) $fila['USU_Bloqueo_Admin_Motivo'] : null,
             bloqueoAdminHasta: Reloj::desdeBd($fila['USU_Bloqueo_Admin_Hasta'] ?? null),
+            correoAvisos: isset($fila['USU_Notification_Email']) && '' !== $fila['USU_Notification_Email'] ? (string) $fila['USU_Notification_Email'] : null,
         );
     }
 

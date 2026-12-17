@@ -232,7 +232,7 @@ final readonly class AlertStore
     public function recipients(): array
     {
         $roles = [Roles::ADMIN_TI, Roles::TECNICO, Roles::COMPRAS, Roles::AUDITOR, Roles::CONSULTA];
-        $rows = $this->connection->fetchAllAssociative('SELECT u."USU_Usuario" "ID", u."USU_Rol" "ROLE", u."USU_Alcance_Global" "GLOBAL", p."PER_Email_Corporativo" "EMAIL" '
+        $rows = $this->connection->fetchAllAssociative('SELECT u."USU_Usuario" "ID", u."USU_Rol" "ROLE", u."USU_Alcance_Global" "GLOBAL", COALESCE(u."USU_Notification_Email", p."PER_Email_Corporativo") "EMAIL" '
             .'FROM "INV_USUARIO" u LEFT JOIN "INV_PERSONA" p ON p."PER_Persona" = u."PER_Persona" WHERE u."USU_Estado" = 1 AND u."USU_Rol" IN (:roles)',
             ['roles' => $roles], ['roles' => ArrayParameterType::STRING]);
         if ([] === $rows) {

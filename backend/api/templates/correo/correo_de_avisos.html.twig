@@ -1,0 +1,16 @@
+{{ style }}
+<div class="card">
+  <h1>Cambió el correo de avisos de su cuenta</h1>
+  <p>Hola {{ persona_nombre }},</p>
+  <p>Los avisos y los enlaces para restablecer la contraseña de la cuenta <b>{{ username }}</b>
+     llegarán desde ahora a otro correo. Este es el último que recibe aquí.</p>
+  <table>
+    <tr><td class="k">Correo nuevo</td><td class="v">{{ nuevo }}</td></tr>
+    <tr><td class="k">Fecha</td><td class="v">{{ fecha }}</td></tr>
+    {% if ip %}<tr><td class="k">Origen (IP)</td><td class="v">{{ ip }}</td></tr>{% endif %}
+  </table>
+  <p style="margin-top:16px;padding:12px;background:#fef2f2;border-left:3px solid #ef4444;
+     font-size:13px;color:#7f1d1d;">
+     <b>¿No fue usted?</b> Cambie su contraseña de inmediato y avise a otro administrador del sistema.</p>
+  <div class="footer">{{ firma_sistema }} · seguridad de la cuenta</div>
+</div>

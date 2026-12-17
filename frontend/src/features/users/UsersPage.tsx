@@ -62,6 +62,9 @@ const mfaState = (u: UsuarioSistema): Exclude<MfaFilter, ''> | 'sso' => {
   return 'none';
 };
 
+/** Where its messages arrive: several accounts may share it. */
+const mailboxOf = (u: UsuarioSistema) => u.notification_email ?? u.persona?.PER_Email_Corporativo;
+
 export const UsersPage = () => {
   const { t, i18n } = useTranslation();
   const confirm = useConfirm();
@@ -120,7 +123,7 @@ export const UsersPage = () => {
     const term = search.trim().toLowerCase();
     return usuarios.filter((u) => {
       if (term) {
-        const haystack = [u.USU_Username, fullName(u), u.persona?.PER_Email_Corporativo ?? ''].join(' ').toLowerCase();
+        const haystack = [u.USU_Username, fullName(u), mailboxOf(u) ?? ''].join(' ').toLowerCase();
         if (!haystack.includes(term)) return false;
       }
       if (roleFilter && u.USU_Rol !== roleFilter) return false;
@@ -395,7 +398,7 @@ export const UsersPage = () => {
                     {isSelf(u) && <Chip size="small" label={t('users.table.you')} sx={{ height: 20 }} />}
                   </Stack>
                   <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
-                    {[u.USU_Username, u.persona?.PER_Email_Corporativo].filter(Boolean).join(' · ')}
+                    {[u.USU_Username, mailboxOf(u)].filter(Boolean).join(' · ')}
                   </Typography>
                 </Box>
               </Stack>

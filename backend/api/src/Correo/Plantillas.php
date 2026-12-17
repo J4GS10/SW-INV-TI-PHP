@@ -50,6 +50,7 @@ final class Plantillas
         'password_reset' => '[Inventario] Restablecimiento de contraseña',
         'password_changed' => '[Inventario] Su contraseña fue cambiada',
         '2fa_code' => '[Inventario] Su código de verificación',
+        'correo_de_avisos' => '[Inventario] Cambió el correo de avisos de su cuenta',
         'nuevo_dispositivo' => '[Inventario] Nuevo inicio de sesión en su cuenta',
         'cuenta_desactivada_inactividad' => '[Inventario] Su cuenta fue desactivada por inactividad',
     ];
@@ -68,6 +69,8 @@ final class Plantillas
             'autoescape' => 'html',
             'strict_variables' => false,
             'cache' => $cache,
+            // Una plantilla que cambió se vuelve a compilar aunque la caché venga de la versión anterior.
+            'auto_reload' => true,
         ]);
     }
 

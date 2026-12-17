@@ -22,8 +22,8 @@
         "new_password": "Nueva contraseña",
         "confirm_password": "Confirmar nueva contraseña",
         "forgot_title": "Restablecer contraseña",
-        "forgot_sent": "Si la cuenta existe, le enviamos las instrucciones a su correo corporativo. Revise su bandeja de entrada (y la carpeta de spam).",
-        "forgot_help": "Ingrese su usuario o correo corporativo. Le enviaremos un enlace para restablecer la contraseña.",
+        "forgot_sent": "Si la cuenta existe, le enviamos las instrucciones a su correo. Si varias cuentas usan ese correo, recibirá un enlace para cada una. Revise también la carpeta de spam.",
+        "forgot_help": "Ingrese su usuario o su correo. Le enviaremos un enlace para restablecer la contraseña.",
         "user_or_email": "Usuario o correo",
         "forgot_send": "Enviar enlace",
         "error_2fa": "Código incorrecto o expirado.",
@@ -608,7 +608,9 @@
             "COUNTRY_CHANGE": "Cambio de país",
             "ASSET_TRANSFER_PRICE": "Precio acordado de un traslado entre países",
             "DUPLICATE_SET_ASIDE": "Nombres parecidos marcados como distintos",
-            "DUPLICATE_RESTORED": "Nombres parecidos devueltos a revisión"
+            "DUPLICATE_RESTORED": "Nombres parecidos devueltos a revisión",
+            "ACCOUNT_EMAIL_HANDED_OVER": "Correo cedido al empleado que lo usa",
+            "NOTIFICATION_EMAIL_CHANGED": "Cambio del correo de avisos"
         },
         "entities": {
             "INV_ACTIVO": "Activo",
@@ -1295,7 +1297,12 @@
             "sso_any": "Cualquier proveedor configurado",
             "password_via_reset": "Para asignar una contraseña nueva, utilice «Restablecer contraseña» en el menú de acciones.",
             "person_has_user": "Esta persona ya tiene el usuario {{username}}",
-            "email_help": "A este correo llegan los enlaces para restablecer la contraseña."
+            "email_help": "A este correo llegan los enlaces para restablecer la contraseña.",
+            "without_employee": "Cuenta de administración sin empleado",
+            "without_employee_help": "Para administrar el sistema, aparte de la cuenta personal. Por ejemplo: «Administración de respaldo».",
+            "account_name": "Nombre de la cuenta",
+            "notification_email_help": "Puede ser el mismo correo de otra cuenta.",
+            "notification_email_optional": "Opcional. Vacío: los avisos llegan al correo del empleado. Puede repetirse entre cuentas."
         },
         "table": {
             "actions": "Acciones",
@@ -2651,7 +2658,12 @@
         "CROSS_COUNTRY_NEEDS_AGREED_PRICE": "El equipo pasaría a una sede de otro país. Ese traslado lo registra administración de TI con el precio que acordaron las sedes, al asignarlo, transferirlo o en el cambio de país de la persona.",
         "MOVEMENT_UNDO_CROSSED_COUNTRY": "No se puede deshacer: el equipo pasó a otro país con un precio acordado, que queda en su historial. Para volverlo, transfiéralo de nuevo con el precio que acuerden las sedes.",
         "LOAN_CANNOT_CHANGE_COUNTRY": "Un préstamo no cambia el equipo de dueño, así que no puede ir a una sede de otro país. Asígnelo con el precio acordado entre las sedes.",
-        "DUPLICATE_PAIR_NOT_FOUND": "Ese par ya no está en la lista: alguien lo unió, lo apartó o cambió un nombre. Actualice la pantalla."
+        "DUPLICATE_PAIR_NOT_FOUND": "Ese par ya no está en la lista: alguien lo unió, lo apartó o cambió un nombre. Actualice la pantalla.",
+        "ROLE_REQUIRES_EMPLOYEE": "Ese rol trabaja con el inventario: la cuenta debe ser de un empleado registrado.",
+        "SSO_REQUIRES_EMPLOYEE": "Microsoft y Google identifican a un empleado por su correo. Esta cuenta entra con contraseña.",
+        "NOTIFICATION_EMAIL_REQUIRED": "Indique el correo al que llegan los avisos de esta cuenta.",
+        "ACCOUNT_HAS_NO_EMPLOYEE": "Esta cuenta no es de un empleado: cambie su correo de avisos.",
+        "2FA_APP_REQUIRED_FOR_THIS_ACCOUNT": "Esta cuenta usa la aplicación de autenticación: su correo puede compartirse con otras cuentas."
     },
     "catalog": {
         "states": {
@@ -5320,7 +5332,7 @@
             "first_name": "Nombre",
             "last_name": "Apellido",
             "email": "Correo",
-            "email_help": "Use un correo distinto al de su propia cuenta.",
+            "email_help": "Puede ser el mismo de su cuenta: cada una conserva su usuario y su contraseña.",
             "username": "Usuario",
             "username_help": "Con este nombre entrará al sistema. Mínimo 4 caracteres.",
             "save": "Crear cuenta"
@@ -5358,5 +5370,13 @@
                 }
             }
         }
+    },
+    "notification_email": {
+        "title": "Correo de avisos",
+        "none": "Sin correo de avisos",
+        "change": "Cambiar",
+        "new": "Nuevo correo de avisos",
+        "help": "Aquí llegan los avisos y los enlaces para restablecer la contraseña de esta cuenta. Puede ser el mismo de su cuenta personal.",
+        "saved": "Correo de avisos actualizado."
     }
 }

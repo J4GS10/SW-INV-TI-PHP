@@ -28,6 +28,9 @@ final readonly class InitialSetup
         'it' => ['Tecnologie dell’informazione', 'Amministratore IT'],
     ];
 
+    /** Department and position of the accounts that belong to no employee, created by the installation (App\Esquema\CuentaInicial). */
+    public const string SYSTEM_UNIT = 'SysAdmin';
+
     public function __construct(
         private SetupStore $store,
         private Operaciones $crud,
@@ -80,6 +83,6 @@ final readonly class InitialSetup
     /** @return array{sites: bool, departments: bool, models: bool, people: bool, assets: bool}|null what IT already has; null for whoever only manages some sites */
     public function progress(): ?array
     {
-        return null !== $this->scope->sedesVisibles() ? null : $this->store->progress(['SysAdmin', ...array_column(self::LEAD, 0)]);
+        return null !== $this->scope->sedesVisibles() ? null : $this->store->progress([self::SYSTEM_UNIT, ...array_column(self::LEAD, 0)]);
     }
 }

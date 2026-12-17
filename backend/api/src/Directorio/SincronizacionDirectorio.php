@@ -13,6 +13,7 @@ use App\Dominio\Roles;
 use App\Dominio\ErrorDominio;
 use App\Integracion\ConfigAd;
 use App\Integracion\FuenteIntegracion;
+use App\Organizacion\AccountMailbox;
 use App\Organizacion\Identidades;
 use App\Repositorio\GobiernoRepositorio;
 use App\Seguridad\Alcance;
@@ -48,6 +49,7 @@ final readonly class SincronizacionDirectorio
         private Notificador $notificador,
         private Ajustes $ajustes,
         private LoggerInterface $logger,
+        private AccountMailbox $mailbox,
     ) {
     }
 
@@ -105,6 +107,8 @@ final readonly class SincronizacionDirectorio
     /** @param list<UsuarioDirectorio> $usuarios */
     private function aplicar(array $usuarios, ConfigAd $config, ResultadoSincronizacion $r, bool $forzarBajas): void
     {
+        // Una cuenta de administración sin empleado cede su correo a quien lo tiene en el directorio: no se vincula a ella.
+        $this->mailbox->handOver(...array_values(array_filter(array_map(static fn (UsuarioDirectorio $u): ?string => $u->correo, $usuarios))));
         $personas = $this->datos->personasVisibles();
         $porGuid = [];
         $porCorreo = [];

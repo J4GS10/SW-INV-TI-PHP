@@ -20,7 +20,7 @@ final readonly class Operador
             return ['nombre' => 'Sistema', 'rol' => '', 'correo' => null];
         }
         $f = $this->conexion->fetchAssociative(
-            'SELECT u."USU_Username", u."USU_Rol", p."PER_Primer_Nombre", p."PER_Primer_Apellido", p."PER_Email_Corporativo" '
+            'SELECT u."USU_Username", u."USU_Rol", p."PER_Primer_Nombre", p."PER_Primer_Apellido", COALESCE(u."USU_Notification_Email", p."PER_Email_Corporativo") "PER_Email_Corporativo" '
             .'FROM "INV_USUARIO" u LEFT JOIN "INV_PERSONA" p ON p."PER_Persona" = u."PER_Persona" WHERE u."USU_Usuario" = :u', ['u' => $usuarioHex]);
         if (false === $f) {
             return ['nombre' => 'Sistema', 'rol' => '', 'correo' => null];

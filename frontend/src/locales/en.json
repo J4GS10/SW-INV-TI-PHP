@@ -22,8 +22,8 @@
         "new_password": "New password",
         "confirm_password": "Confirm new password",
         "forgot_title": "Reset password",
-        "forgot_sent": "If the account exists, we have sent instructions to your corporate email. Check your inbox (and your spam folder).",
-        "forgot_help": "Enter your username or corporate email. We will send you a link to reset your password.",
+        "forgot_sent": "If the account exists, we have sent the instructions to its email. If several accounts use that email, you will get a link for each one. Check your spam folder too.",
+        "forgot_help": "Enter your username or your email. We will send you a link to reset your password.",
         "user_or_email": "Username or email",
         "forgot_send": "Send link",
         "error_2fa": "Incorrect or expired code.",
@@ -608,7 +608,9 @@
             "COUNTRY_CHANGE": "Country change",
             "ASSET_TRANSFER_PRICE": "Agreed price of a transfer between countries",
             "DUPLICATE_SET_ASIDE": "Similar names marked as different",
-            "DUPLICATE_RESTORED": "Similar names returned for review"
+            "DUPLICATE_RESTORED": "Similar names returned for review",
+            "ACCOUNT_EMAIL_HANDED_OVER": "Email handed over to the employee who uses it",
+            "NOTIFICATION_EMAIL_CHANGED": "Notification email changed"
         },
         "entities": {
             "INV_ACTIVO": "Asset",
@@ -1295,7 +1297,12 @@
             "sso_any": "Any configured provider",
             "password_via_reset": "To assign a new password, use \"Reset password\" in the actions menu.",
             "person_has_user": "This person already has the user {{username}}",
-            "email_help": "Password reset links are sent to this e-mail."
+            "email_help": "Password reset links are sent to this e-mail.",
+            "without_employee": "Administration account without an employee",
+            "without_employee_help": "To administer the system, apart from the personal account. For example: “Backup administration”.",
+            "account_name": "Account name",
+            "notification_email_help": "It can be the same email as another account.",
+            "notification_email_optional": "Optional. If empty, notices go to the employee’s email. It can be repeated across accounts."
         },
         "table": {
             "actions": "Actions",
@@ -2651,7 +2658,12 @@
         "CROSS_COUNTRY_NEEDS_AGREED_PRICE": "The asset would move to a site in another country. IT administration records that transfer with the price the sites agreed, when assigning or transferring it, or in the person's country change.",
         "MOVEMENT_UNDO_CROSSED_COUNTRY": "This cannot be undone: the asset went to another country with an agreed price, which stays in its history. To bring it back, transfer it again with the price the sites agree.",
         "LOAN_CANNOT_CHANGE_COUNTRY": "A loan does not change the owner, so it cannot go to a site in another country. Assign it with the price agreed between the sites.",
-        "DUPLICATE_PAIR_NOT_FOUND": "That pair is no longer on the list: somebody merged it, set it aside or changed a name. Refresh the screen."
+        "DUPLICATE_PAIR_NOT_FOUND": "That pair is no longer on the list: somebody merged it, set it aside or changed a name. Refresh the screen.",
+        "ROLE_REQUIRES_EMPLOYEE": "That role works with the inventory: the account must belong to a registered employee.",
+        "SSO_REQUIRES_EMPLOYEE": "Microsoft and Google identify an employee by their email. This account signs in with a password.",
+        "NOTIFICATION_EMAIL_REQUIRED": "Enter the email where the notices for this account arrive.",
+        "ACCOUNT_HAS_NO_EMPLOYEE": "This account does not belong to an employee: change its notification email.",
+        "2FA_APP_REQUIRED_FOR_THIS_ACCOUNT": "This account uses the authentication app: its email may be shared with other accounts."
     },
     "catalog": {
         "states": {
@@ -5320,7 +5332,7 @@
             "first_name": "First name",
             "last_name": "Last name",
             "email": "Email",
-            "email_help": "Use a different email from the one on your own account.",
+            "email_help": "It can be the same as your account: each one keeps its username and password.",
             "username": "Username",
             "username_help": "Used to sign in. At least 4 characters.",
             "save": "Create account"
@@ -5358,5 +5370,13 @@
                 }
             }
         }
+    },
+    "notification_email": {
+        "title": "Notification email",
+        "none": "No notification email",
+        "change": "Change",
+        "new": "New notification email",
+        "help": "Notices and password reset links for this account arrive here. It can be the same as your personal account.",
+        "saved": "Notification email updated."
     }
 }

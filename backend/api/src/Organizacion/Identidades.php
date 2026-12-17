@@ -26,8 +26,13 @@ use App\Seguridad\BloqueoCuenta;
 use App\Seguridad\Contrasenas;
 use App\Seguridad\PoliticaContrasenas;
 use App\Seguridad\PoliticaSesion;
+use App\Crud\Operaciones;
+use App\Dominio\Origen;
+use App\Dominio\Persona;
+use App\Organizacion\Infrastructure\AccountMailboxStore;
 use App\Organizacion\Infrastructure\CuentasStore;
 use App\Organizacion\Infrastructure\OrganizacionStore;
+use App\Organizacion\Infrastructure\SetupStore;
 
 /**
  * Gestión de identidades (SUPER_ADMIN y ADMIN_SEGURIDAD), con las reglas del
@@ -58,6 +63,11 @@ final readonly class Identidades
         private ContextoRls $rls,
         private Ajustes $ajustes,
         private BloqueoCuenta $bloqueo,
+        private AccountMailbox $mailbox,
+        private AccountMailboxStore $mailboxes,
+        private SetupStore $setup,
+        private Departamentos $departamentos,
+        private Operaciones $crud,
     ) {
     }
 
@@ -147,6 +157,9 @@ final readonly class Identidades
             'alcance_global_efectivo' => $bool($u['USU_Alcance_Global']) || \in_array($rol, Roles::SIEMPRE_GLOBALES, true),
             'sedes' => array_map(static fn (array $s): array => ['SED_Sede' => (int) $s['SED_Sede'], 'SED_Nombre' => $s['SED_Nombre']], $sedes),
             'USU_Creado_En' => $fecha($u['USU_Creado_En']),
+            // Correo de avisos propio (null = el del empleado) y si la cuenta no es de ningún empleado.
+            'notification_email' => $u['USU_Notification_Email'],
+            'without_employee' => false !== $persona && Persona::cuentaSinEmpleado($persona['PER_Email_Corporativo'] ?? null, $u['USU_Notification_Email']),
             'persona' => false === $persona ? null : Esquema::aApi(Entidades::persona(), $persona),
             'foto_url' => ProfilePhoto::url('/api/v1/org/usuarios/'.Ident::aTexto((string) $u['USU_Usuario']).'/foto', $u['FOTO_EN'] ?? null),
             ...Esquema::version($u),
@@ -163,11 +176,12 @@ final readonly class Identidades
 
     /**
      * @param array{USU_Username: string, USU_Password: ?string, USU_Rol: string, USU_SSO_Habilitado: bool,
-     *     USU_SSO_Provider: ?string, PER_Persona: string, USU_Alcance_Global: bool, sedes: list<int>} $d
+     *     USU_SSO_Provider: ?string, PER_Persona: ?string, USU_Alcance_Global: bool, sedes: list<int>,
+     *     notification_email?: ?string, account_name?: ?string} $d sin PER_Persona, una cuenta de administración sin empleado
      *
      * @return array<string, mixed>
      */
-    public function crear(array $d, Usuario $solicitante, callable $auditar): array
+    public function crear(array $d, Usuario $solicitante, callable $auditar, ?Origen $origen = null): array
     {
         if (!Roles::puedeAdministrar($solicitante->rol, $d['USU_Rol'])) {
             throw ErrorDominio::prohibido('ONLY_SUPER_ADMIN_CAN_CREATE_ADMINS');
@@ -178,34 +192,51 @@ final readonly class Identidades
         if (null !== $d['USU_SSO_Provider'] && !$d['USU_SSO_Habilitado']) {
             throw ErrorDominio::invalido('SSO_PROVIDER_REQUIRES_SSO_ENABLED');
         }
-        $personaHex = Ident::aHex($d['PER_Persona']);
-        $persona = $this->cuentas->personaCompleta($personaHex);
-        if (false === $persona) {
-            throw ErrorDominio::noEncontrado('PERSONA_NOT_FOUND');
+        $avisos = self::correoNormalizado($d['notification_email'] ?? null);
+        $sinEmpleado = null === $d['PER_Persona'];
+        if ($sinEmpleado) {
+            $this->exigirCuentaSinEmpleado($d['USU_Rol'], $d['USU_SSO_Habilitado'], $avisos);
+            $personaHex = Ident::nuevo();
+            $persona = ['PER_Primer_Nombre' => (string) ($d['account_name'] ?? $d['USU_Username']), 'PER_Primer_Apellido' => $d['USU_Username'],
+                'PER_Email_Corporativo' => AccountMailbox::internalAddress($personaHex)];
+        } else {
+            $personaHex = Ident::aHex((string) $d['PER_Persona']);
+            $persona = $this->cuentas->personaCompleta($personaHex);
+            if (false === $persona) {
+                throw ErrorDominio::noEncontrado('PERSONA_NOT_FOUND');
+            }
+            $avisos = self::correoPropio($avisos, $persona['PER_Email_Corporativo'] ?? null);
         }
         if (null !== $d['USU_Password']) {
-            $this->politica->validar($d['USU_Password'], $d['USU_Username'], \App\Dominio\Persona::desdeFila($persona)->datosPersonales());
+            $this->politica->validar($d['USU_Password'], $d['USU_Username'], Persona::desdeFila($persona, $avisos)->datosPersonales());
         }
         if (null !== $this->usuarios->porUsername($d['USU_Username'])) {
             throw ErrorDominio::invalido('USERNAME_ALREADY_EXISTS');
         }
-        if ($this->cuentas->personaTieneCuenta($personaHex)) {
+        if (!$sinEmpleado && $this->cuentas->personaTieneCuenta($personaHex)) {
             throw ErrorDominio::invalido('PERSON_ALREADY_HAS_USER');
         }
         $alcance = $this->alcanceNuevo(['global' => false, 'sedes' => []], $d['USU_Rol'], $d['USU_Alcance_Global'], $d['sedes'], $solicitante->rol);
         $id = Ident::nuevo();
 
-        $this->transaccion->ejecutar(function () use ($d, $id, $personaHex, $alcance, $auditar): void {
-            $this->alcance->elevado(function () use ($d, $id, $personaHex, $alcance): void {
+        $this->transaccion->ejecutar(function () use ($d, $id, $personaHex, $persona, $sinEmpleado, $avisos, $alcance, $auditar, $origen): void {
+            if ($sinEmpleado) {
+                $this->registrarTitular($personaHex, $persona, $origen ?? new Origen());
+            }
+            $this->alcance->elevado(function () use ($d, $id, $personaHex, $alcance, $avisos): void {
                 $this->cuentas->crear(['id' => $id, 'u' => $d['USU_Username'], 'h' => null === $d['USU_Password'] ? null : Contrasenas::hashear($d['USU_Password']),
                     'r' => $d['USU_Rol'], 'sso' => $d['USU_SSO_Habilitado'] ? 1 : 0, 'prov' => $d['USU_SSO_Provider'], 'g' => $alcance['global'] ? 1 : 0,
                     // Contraseña elegida por un administrador: temporal, se cambia en el primer inicio.
                     'debe' => null !== $d['USU_Password'] ? 1 : 0, 'p' => $personaHex], Reloj::ahora());
+                if (null !== $avisos) {
+                    $this->mailboxes->setNotificationEmail($id, $avisos);
+                }
                 $this->guardarSedes($id, $alcance['sedes']);
             });
             $auditar('CREATE', 'INV_USUARIO', [
                 'username' => $d['USU_Username'], 'rol' => $d['USU_Rol'], 'sso_habilitado' => $d['USU_SSO_Habilitado'],
                 'sso_provider' => $d['USU_SSO_Provider'], 'password_interna' => null !== $d['USU_Password'],
+                'sin_empleado' => $sinEmpleado, 'correo_avisos' => $avisos,
                 'alcance' => ['global' => $alcance['global'] || \in_array($d['USU_Rol'], Roles::SIEMPRE_GLOBALES, true), 'sedes' => $alcance['sedes']],
             ]);
         });
@@ -265,23 +296,35 @@ final readonly class Identidades
             throw ErrorDominio::invalido('PASSWORD_REQUIRED_WHEN_SSO_DISABLED');
         }
         $rolFinal = $rolNuevo ?? $objetivo->rol;
+        $accesoRevocado = $estadoAntes && $desactiva;
+        // A ese correo llegan los enlaces para restablecer la clave: solo se cambia desde la cuenta.
+        $personaHex = (string) $fila['PER_Persona'];
+        $persona = (array) $this->cuentas->personaCompleta($personaHex);
+        $correoAntes = (string) ($persona['PER_Email_Corporativo'] ?? '');
+        $avisosAntes = $objetivo->correoAvisos;
+        $avisos = \array_key_exists('notification_email', $c) ? self::correoNormalizado($c['notification_email']) : $avisosAntes;
+        unset($c['notification_email']);
+        $sinEmpleado = Persona::cuentaSinEmpleado($correoAntes, $avisosAntes);
+        if ($sinEmpleado) {
+            // Conserva el SSO que ya tuviera la cuenta raíz; no se le puede dar a una que no es de nadie.
+            $this->exigirCuentaSinEmpleado($rolFinal, $ssoDespues && !$ssoAntes, $avisos);
+            if (isset($c['PER_Email_Corporativo'])) {
+                throw ErrorDominio::invalido('ACCOUNT_HAS_NO_EMPLOYEE');
+            }
+        } else {
+            $avisos = self::correoPropio($avisos, $c['PER_Email_Corporativo'] ?? $correoAntes);
+        }
+        $cambiaAvisos = $avisos !== $avisosAntes;
         $alcanceAntes = ['global' => $objetivo->alcanceGlobal, 'sedes' => $objetivo->idsSedes()];
         sort($alcanceAntes['sedes']);
         $alcance = $this->alcanceNuevo($alcanceAntes, $rolFinal,
             \array_key_exists('USU_Alcance_Global', $c) ? $c['USU_Alcance_Global'] : null,
             \array_key_exists('sedes', $c) ? $c['sedes'] : null, $solicitante->rol);
-        $accesoRevocado = $estadoAntes && $desactiva;
-        // A ese correo llegan los enlaces para restablecer la clave: solo se cambia desde la cuenta.
-        $personaHex = (string) $fila['PER_Persona'];
-        $correoAntes = (string) (((array) $this->cuentas->personaCompleta($personaHex))['PER_Email_Corporativo'] ?? '');
         $correo = mb_strtolower(trim((string) ($c['PER_Email_Corporativo'] ?? $correoAntes)));
         unset($c['PER_Email_Corporativo']);
         $cambiaCorreo = $correo !== mb_strtolower($correoAntes);
-        if ($cambiaCorreo && $this->alcance->elevado(fn (): bool => $this->organizacion->existeCorreo($correo))) {
-            throw ErrorDominio::invalido('EMAIL_ALREADY_EXISTS');
-        }
 
-        $this->transaccion->ejecutar(function () use ($cambiaCorreo, $correo, $correoAntes, $personaHex, $objetivo, $objetivoHex, $c, $password, $alcance, $alcanceAntes, $accesoRevocado, $rolAntes, $estadoAntes, $ssoAntes, $proveedorAntes, $auditar): void {
+        $this->transaccion->ejecutar(function () use ($sinEmpleado, $avisos, $avisosAntes, $cambiaAvisos, $cambiaCorreo, $correo, $correoAntes, $personaHex, $objetivo, $objetivoHex, $c, $password, $alcance, $alcanceAntes, $accesoRevocado, $rolAntes, $estadoAntes, $ssoAntes, $proveedorAntes, $auditar): void {
             if (null !== $password) {
                 $this->cambio->aplicar($objetivo, $password, false);
                 // Fijada por un administrador → temporal (cambio obligatorio).
@@ -300,9 +343,25 @@ final readonly class Identidades
                 }
             });
             if ($cambiaCorreo) {
+                $this->mailbox->handOver($correo);
+                if ($this->alcance->elevado(fn (): bool => $this->organizacion->existeCorreo($correo))) {
+                    throw ErrorDominio::invalido('EMAIL_ALREADY_EXISTS');
+                }
                 $this->alcance->elevado(fn () => $this->cuentas->cambiarCorreo($personaHex, $correo));
-                // Un enlace pedido antes salió al correo anterior.
+            }
+            if ($cambiaAvisos) {
+                $this->alcance->elevado(function () use ($objetivoHex, $personaHex, $avisos, $sinEmpleado, $correoAntes): void {
+                    $this->mailboxes->setNotificationEmail($objetivoHex, $avisos);
+                    if ($sinEmpleado && !Persona::esInterno($correoAntes)) {
+                        // Seguía con la dirección real: la suelta, porque sus avisos ya van a otra.
+                        $this->mailboxes->setPersonEmail($personaHex, AccountMailbox::internalAddress($personaHex));
+                    }
+                });
+            }
+            if ($cambiaCorreo || $cambiaAvisos) {
+                // Un enlace o un código pedido antes salió al correo anterior.
                 $this->credenciales->invalidarResets($objetivoHex);
+                $this->credenciales->invalidarOtps($objetivoHex);
             }
             // Desactivar corta el acceso ya: sin esto, al reactivar la cuenta sus sesiones volvían a valer.
             if ($accesoRevocado) {
@@ -320,6 +379,9 @@ final readonly class Identidades
             if ($cambiaCorreo) {
                 $diff['PER_Email_Corporativo'] = ['antes' => $correoAntes, 'despues' => $correo];
             }
+            if ($cambiaAvisos) {
+                $diff['notification_email'] = ['antes' => $avisosAntes, 'despues' => $avisos];
+            }
             $cambios = $c;
             unset($cambios['USU_Password']);
             $auditar('UPDATE', 'INV_USUARIO', [
@@ -333,6 +395,49 @@ final readonly class Identidades
         }
 
         return (array) $this->respuesta($objetivoHex);
+    }
+
+    /** Solo administran el sistema: nada de lo que hacen depende de quién es el empleado, su área o su sede. */
+    private function exigirCuentaSinEmpleado(string $rol, bool $sso, ?string $avisos): void
+    {
+        if (!\in_array($rol, Roles::SIN_DATOS_DE_NEGOCIO, true)) {
+            throw ErrorDominio::invalido('ROLE_REQUIRES_EMPLOYEE');
+        }
+        // Microsoft y Google identifican al empleado por su correo: esta cuenta no tiene uno propio.
+        if ($sso) {
+            throw ErrorDominio::invalido('SSO_REQUIRES_EMPLOYEE');
+        }
+        if (null === $avisos) {
+            throw ErrorDominio::invalido('NOTIFICATION_EMAIL_REQUIRED');
+        }
+    }
+
+    /**
+     * El registro que exige la base detrás de una cuenta sin empleado, en el departamento y el cargo de la cuenta raíz.
+     *
+     * @param array<string, mixed> $persona
+     */
+    private function registrarTitular(string $personaHex, array $persona, Origen $origen): void
+    {
+        $departamento = $this->setup->departmentId(InitialSetup::SYSTEM_UNIT)
+            ?? (int) $this->departamentos->crear(['DEP_Nombre' => InitialSetup::SYSTEM_UNIT, 'DEP_Codigo_Costos' => null, 'DEP_Descripcion' => null], $origen)['DEP_Departamento'];
+        $cargo = $this->setup->positionId(InitialSetup::SYSTEM_UNIT)
+            ?? (int) $this->crud->crear(Entidades::cargo(), ['CAR_Nombre' => InitialSetup::SYSTEM_UNIT, 'CAR_Es_Jefatura' => true, 'CAR_Descripcion' => null], $origen, ['nombre' => InitialSetup::SYSTEM_UNIT])['CAR_Cargo'];
+        $this->alcance->elevado(fn () => $this->mailboxes->createHolder($personaHex, (string) $persona['PER_Primer_Nombre'], (string) $persona['PER_Primer_Apellido'],
+            (string) $persona['PER_Email_Corporativo'], $departamento, $cargo));
+    }
+
+    private static function correoNormalizado(mixed $correo): ?string
+    {
+        $correo = mb_strtolower(trim((string) $correo));
+
+        return '' === $correo ? null : $correo;
+    }
+
+    /** El de avisos solo se guarda si es otro que el del empleado (igual significaría «cuenta sin empleado»). */
+    private static function correoPropio(?string $avisos, mixed $delEmpleado): ?string
+    {
+        return $avisos === self::correoNormalizado($delEmpleado) ? null : $avisos;
     }
 
     // ---- Acciones administrativas -----------------------------------------

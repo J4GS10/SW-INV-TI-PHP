@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Autocomplete, Box, Button, CircularProgress, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Autocomplete, Box, Button, Checkbox, CircularProgress, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
 import { useTranslation } from 'react-i18next';
 import { useSnackbar } from 'notistack';
@@ -12,6 +12,7 @@ import { getApiErrorMessage } from '../../api/errors';
 import { createSearchFilter } from '../../utils/autocomplete';
 import { DEFAULT_PASSWORD_POLICY, generateStrongPassword, policyFromSummary } from '../../utils/password';
 import { ALWAYS_GLOBAL_ROLES, grantableRoles } from '../../utils/roles';
+import { EMAIL_PATTERN } from '../../utils/email';
 import { useSedes } from '../../hooks/useSedes';
 import { ContextCaption, SectionCard, SuggestionHint } from '../../components/ui';
 import { useEntityContext } from '../../hooks/useEntityContext';
@@ -62,7 +63,6 @@ export const UserDialog = ({ open, onClose, userToEdit, policy, personaInicial }
   // El formulario se prepara al abrir con la política vigente; una recarga en vivo de la política no lo reinicia.
   const politicaVigente = useRef(passwordPolicy);
   useEffect(() => { politicaVigente.current = passwordPolicy; }, [passwordPolicy]);
-  const roleOptions = grantableRoles(currentUser?.role);
 
   const { control, handleSubmit, reset, watch, setValue, formState: { errors } } = useForm<UserFormValues>({ mode: 'onChange',
     defaultValues: emptyUserForm,
@@ -73,6 +73,17 @@ export const UserDialog = ({ open, onClose, userToEdit, policy, personaInicial }
   const role = watch('USU_Rol');
   const personId = watch('PER_Persona');
   const username = watch('USU_Username');
+  const withoutEmployee = watch('withoutEmployee');
+  // Sin empleado solo se administra el sistema: los demás roles dependen de la sede y del área de alguien.
+  const roleOptions = grantableRoles(currentUser?.role).filter((r) => !withoutEmployee || ALWAYS_GLOBAL_ROLES.includes(r));
+  const toggleWithoutEmployee = (value: boolean) => {
+    setValue('withoutEmployee', value);
+    setValue('PER_Persona', '');
+    if (value) {
+      setValue('USU_Rol', 'SUPER_ADMIN');
+      setValue('authMethod', 'password');
+    }
+  };
   // Contexto de la persona elegida (solo al crear): usuario, rol y organización sugeridos.
   const personCtx = useEntityContext(isEdit ? null : personId, suggestionService.persona);
   const ctx = personCtx.data;
@@ -138,6 +149,9 @@ export const UserDialog = ({ open, onClose, userToEdit, policy, personaInicial }
         PER_Persona: userToEdit.persona?.PER_Persona ?? '',
         USU_Username: userToEdit.USU_Username,
         PER_Email_Corporativo: userToEdit.persona?.PER_Email_Corporativo ?? '',
+        withoutEmployee: !!userToEdit.without_employee,
+        accountName: '',
+        notificationEmail: userToEdit.notification_email ?? '',
         USU_Password: '',
         USU_Rol: userToEdit.USU_Rol,
         authMethod: userToEdit.USU_SSO_Habilitado ? 'sso' : 'password',
@@ -178,14 +192,18 @@ export const UserDialog = ({ open, onClose, userToEdit, policy, personaInicial }
           USU_SSO_Habilitado: data.USU_SSO_Habilitado,
           USU_SSO_Provider: data.USU_SSO_Habilitado ? data.USU_SSO_Provider || null : null,
           ...scopePayload(data),
-          ...(data.PER_Email_Corporativo.trim() ? { PER_Email_Corporativo: data.PER_Email_Corporativo.trim() } : {}),
+          notification_email: data.notificationEmail.trim() || null,
+          ...(!data.withoutEmployee && data.PER_Email_Corporativo.trim() ? { PER_Email_Corporativo: data.PER_Email_Corporativo.trim() } : {}),
         };
         await userService.updateUser(userToEdit.USU_Usuario, withRowVersion(payload, userToEdit));
         enqueueSnackbar(t('users.messages.updated'), { variant: 'success' });
       } else {
         const sso = data.authMethod === 'sso';
         await userService.createUser({
-          PER_Persona: data.PER_Persona,
+          ...(data.withoutEmployee
+            ? { without_employee: true, account_name: data.accountName.trim() }
+            : { PER_Persona: data.PER_Persona }),
+          notification_email: data.notificationEmail.trim() || null,
           USU_Username: data.USU_Username.trim(),
           USU_Rol: data.USU_Rol as UserRole,
           USU_Password: sso ? undefined : data.USU_Password,
@@ -215,10 +233,19 @@ export const UserDialog = ({ open, onClose, userToEdit, policy, personaInicial }
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
             <SectionCard title={t('users.sections.account')}>
-              <Controller
+              {!isEdit && isSuperAdmin && !personaInicial && (
+                <FormControlLabel control={<Checkbox checked={withoutEmployee} onChange={(_, checked) => toggleWithoutEmployee(checked)}/>}
+                  label={t('users.dialog.without_employee')}/>
+              )}
+              {!isEdit && withoutEmployee && (
+                <Controller name="accountName" control={control} rules={{ validate: (v) => !withoutEmployee || v.trim().length >= 2 }} render={({ field }) => (
+                  <TextField {...field} fullWidth required margin="dense" label={t('users.dialog.account_name')} helperText={t('users.dialog.without_employee_help')}
+                    error={!!errors.accountName} slotProps={{ htmlInput: { maxLength: 50 } }}/>)}/>
+              )}
+              {!withoutEmployee && <Controller
                 name="PER_Persona"
                 control={control}
-                rules={{ required: !isEdit }}
+                rules={{ required: !isEdit && !withoutEmployee }}
                 render={({ field }) => (
                   <Autocomplete
                     options={personas}
@@ -256,8 +283,8 @@ export const UserDialog = ({ open, onClose, userToEdit, policy, personaInicial }
                     )}
                   />
                 )}
-              />
-              {!isEdit && personCreate.canCreate && !personId && (
+              />}
+              {!isEdit && !withoutEmployee && personCreate.canCreate && !personId && (
                 <Box sx={{ mt: -0.5 }}>
                   <InlineCreateButton label={t('inline_create.person_new')} onClick={() => personCreate.open(personText)} />
                 </Box>
@@ -290,16 +317,24 @@ export const UserDialog = ({ open, onClose, userToEdit, policy, personaInicial }
                 )}
               />
               <SuggestionHint hint={usernameHint} />
-              {isEdit && (
+              {isEdit && !withoutEmployee && (
                 <Controller
                   name="PER_Email_Corporativo"
                   control={control}
-                  rules={{ required: true, pattern: /^[^\s@]+@[^\s@]+\.[^\s@]+$/ }}
+                  rules={{ required: true, pattern: EMAIL_PATTERN }}
                   render={({ field }) => (
                     <TextField {...field} fullWidth required margin="dense" type="email" label={t('persons.col_email')}
                       error={!!errors.PER_Email_Corporativo} helperText={t('users.dialog.email_help')}/>
                   )}
                 />
+              )}
+              {(isEdit || withoutEmployee) && (
+                <Controller name="notificationEmail" control={control}
+                  rules={{ validate: (v) => (v.trim() === '' ? !withoutEmployee : EMAIL_PATTERN.test(v.trim())) }}
+                  render={({ field }) => (
+                    <TextField {...field} fullWidth required={withoutEmployee} margin="dense" type="email" label={t('notification_email.title')}
+                      error={!!errors.notificationEmail} helperText={t(withoutEmployee ? 'users.dialog.notification_email_help' : 'users.dialog.notification_email_optional')}
+                      slotProps={{ htmlInput: { maxLength: 150 } }}/>)}/>
               )}
             </SectionCard>
 
@@ -337,7 +372,7 @@ export const UserDialog = ({ open, onClose, userToEdit, policy, personaInicial }
                 scopeGlobal={scopeGlobal} sedes={sedeOptions} loadingSedes={loadingSedes} hint={scopeHint} />
             )}
 
-            <UserAuthSection control={control} errors={errors} isEdit={isEdit} authMethod={authMethod} ssoEnabled={ssoEnabled}
+            <UserAuthSection control={control} errors={errors} isEdit={isEdit} ssoAvailable={!withoutEmployee || (isEdit && !!userToEdit?.USU_SSO_Habilitado)} authMethod={authMethod} ssoEnabled={ssoEnabled}
               password={password} username={username} policy={passwordPolicy} showPassword={showPassword}
               onToggleShowPassword={() => setShowPassword((v) => !v)} onGenerate={generate} />
           </Stack>

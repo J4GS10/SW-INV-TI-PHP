@@ -63,7 +63,8 @@ final class CorreoTest extends KernelTestCase
     {
         $antes = $this->filasCola();
         self::servicio(Notificador::class)->enviar('password_reset', [
-            'persona_nombre' => 'Ana Prueba', 'username' => 'ana', 'token' => 'TOKEN-SECRETO', 'reset_url' => 'https://x/reset?token=TOKEN-SECRETO', 'minutos' => 30,
+            'persona_nombre' => 'Ana Prueba', 'minutos' => 30,
+            'cuentas' => [['username' => 'ana', 'token' => 'TOKEN-SECRETO', 'reset_url' => 'https://x/reset?token=TOKEN-SECRETO']],
         ], ['ana@pruebas.local'], false);
 
         $tareas = self::servicio(TareasPosteriores::class);

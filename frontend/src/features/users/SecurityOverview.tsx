@@ -34,7 +34,7 @@ export const SecurityOverview = ({ summary, loading, onShowSessions, onShowMfaPe
 
   if (loading && !summary) {
     return (
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(3, 1fr)', lg: 'repeat(7, 1fr)' }, gap: 2, mb: 2 }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(3, 1fr)', lg: 'repeat(auto-fit, minmax(190px, 1fr))' }, gap: 2, mb: 2 }}>
         {Array.from({ length: 7 }).map((_, i) => <Skeleton key={i} variant="rounded" height={104} />)}
       </Box>
     );
@@ -45,7 +45,7 @@ export const SecurityOverview = ({ summary, loading, onShowSessions, onShowMfaPe
 
   return (
     <>
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(3, 1fr)', lg: 'repeat(7, 1fr)' }, gap: 2, mb: 2 }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(3, 1fr)', lg: 'repeat(auto-fit, minmax(190px, 1fr))' }, gap: 2, mb: 2 }}>
         <KpiCard
           title={t('users.kpi.active')}
           value={totalActive}

@@ -483,7 +483,11 @@ final readonly class OrganizacionController
         [, $rol] = $e->campo(new Campo('USU_Rol', requerido: true, opciones: Roles::TODOS), true);
         [, $sso] = $e->campo(Campo::logico('USU_SSO_Habilitado'), true);
         [, $proveedor] = $e->campo(new Campo('USU_SSO_Provider', opciones: ['microsoft', 'google']), true);
-        [, $persona] = $e->campo(new Campo('PER_Persona', Campo::UUID, true), true);
+        // Sin empleado: cuenta de administración con su nombre y el correo al que llegan sus avisos.
+        $sinEmpleado = true === ($r->toArray()['without_employee'] ?? null);
+        [, $persona] = $e->campo(new Campo('PER_Persona', Campo::UUID, !$sinEmpleado), true);
+        [, $nombreCuenta] = $e->campo(new Campo('account_name', min: 2, max: 50), true);
+        [, $avisos] = $e->campo(new Campo('notification_email', Campo::CORREO, $sinEmpleado), true);
         [, $global] = $e->campo(Campo::logico('USU_Alcance_Global'), true);
         $sedes = $this->listaEnteros($e, 'sedes') ?? [];
         if (null === $password && true !== $sso) {
@@ -497,9 +501,9 @@ final readonly class OrganizacionController
 
         return new JsonResponse($this->identidades->crear([
             'USU_Username' => (string) $crudo['USU_Username'], 'USU_Password' => isset($crudo['USU_Password']) ? (string) $crudo['USU_Password'] : null,
-            'USU_Rol' => (string) $rol, 'USU_SSO_Habilitado' => (bool) $sso, 'USU_SSO_Provider' => $proveedor, 'PER_Persona' => (string) $persona,
-            'USU_Alcance_Global' => (bool) $global, 'sedes' => $sedes,
-        ], $this->actual->usuario(), $this->auditor($r)), 201);
+            'USU_Rol' => (string) $rol, 'USU_SSO_Habilitado' => (bool) $sso, 'USU_SSO_Provider' => $proveedor, 'PER_Persona' => $sinEmpleado ? null : (string) $persona,
+            'USU_Alcance_Global' => (bool) $global, 'sedes' => $sedes, 'notification_email' => $avisos, 'account_name' => $nombreCuenta,
+        ], $this->actual->usuario(), $this->auditor($r), ClienteHttp::origen($r)), 201);
     }
 
     #[Route('/usuarios/{id}', methods: ['PATCH'])]
@@ -611,7 +615,7 @@ final readonly class OrganizacionController
         $cambios = [];
         foreach ([new Campo('USU_Password', min: 8, max: 128), new Campo('USU_Rol', opciones: Roles::TODOS), Campo::logico('USU_Estado'),
             Campo::logico('USU_SSO_Habilitado'), new Campo('USU_SSO_Provider', opciones: ['microsoft', 'google']), Campo::logico('USU_Alcance_Global'),
-            new Campo('PER_Email_Corporativo', Campo::CORREO)] as $campo) {
+            new Campo('PER_Email_Corporativo', Campo::CORREO), new Campo('notification_email', Campo::CORREO)] as $campo) {
             [$presente, $valor] = $e->campo($campo, false);
             if ($presente) {
                 $cambios[$campo->nombre] = $valor;

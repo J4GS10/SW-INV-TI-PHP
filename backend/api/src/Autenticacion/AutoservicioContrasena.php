@@ -54,34 +54,52 @@ final readonly class AutoservicioContrasena
 
     private function solicitar(string $identificador, ?string $ip, ?string $ua): void
     {
-        $usuario = $this->usuarios->porUsernameOCorreo(trim($identificador));
-        $persona = null !== $usuario && $usuario->activo ? $this->usuarios->persona($usuario) : null;
-        if (null === $usuario || null === $persona || null === $persona->correo || '' === $persona->correo) {
-            return;
+        // Several accounts may share a mailbox: one message per mailbox, with a link for each account.
+        $porBuzon = [];
+        foreach ($this->usuarios->porUsernameOCorreo(trim($identificador)) as $usuario) {
+            $persona = $usuario->activo ? $this->usuarios->persona($usuario) : null;
+            if (null === $persona || null === $persona->correo || '' === $persona->correo) {
+                continue;
+            }
+            // An SSO-only account gets no password by e-mail: whoever controls the mailbox would bypass the identity provider.
+            if ($usuario->ssoHabilitado && null === $usuario->passwordHash) {
+                continue;
+            }
+            // Cooldown per account: no second e-mail inside the window (anti-flooding).
+            if ($this->credenciales->solicitudResetReciente($usuario->id, $this->ajustes->resetEnfriamientoMinutos)) {
+                continue;
+            }
+            $plano = $this->nuevoEnlace($usuario, $ip, $ua);
+            $buzon = mb_strtolower($persona->correo);
+            $porBuzon[$buzon]['nombre'] ??= $persona->nombreCorto();
+            $porBuzon[$buzon]['cuentas'][] = [
+                'username' => $usuario->username,
+                'token' => $plano,
+                // In the fragment: the browser sends it neither to the server nor in the Referer.
+                'reset_url' => $this->ajustes->urlFrontend.'/reset-password#token='.rawurlencode($plano),
+            ];
         }
-        // An SSO-only account gets no password by e-mail: whoever controls the mailbox would bypass the identity provider.
-        if ($usuario->ssoHabilitado && null === $usuario->passwordHash) {
-            return;
+        foreach ($porBuzon as $buzon => $envio) {
+            // Only to the owner's address, never in copy: the token is their secret.
+            $this->notificador->enviar('password_reset', [
+                'persona_nombre' => $envio['nombre'],
+                'cuentas' => $envio['cuentas'],
+                'minutos' => $this->ajustes->resetExpiraMinutos,
+            ], [$buzon], false);
         }
-        // Cooldown per account: no second e-mail inside the window (anti-flooding).
-        if ($this->credenciales->solicitudResetReciente($usuario->id, $this->ajustes->resetEnfriamientoMinutos)) {
-            return;
-        }
+    }
+
+    /** A single-use token for that account; the ones asked for before stop working. */
+    private function nuevoEnlace(Usuario $usuario, ?string $ip, ?string $ua): string
+    {
         [$plano, $hash] = CodigosSeguridad::tokenRestablecimiento();
         $this->transaccion->ejecutar(function () use ($usuario, $hash, $ip, $ua): void {
             $this->credenciales->invalidarResets($usuario->id);
             $this->credenciales->crearReset($usuario->id, $hash, Reloj::ahora()->modify("+{$this->ajustes->resetExpiraMinutos} minutes"));
             $this->gobierno->registrarAuditoria('PASSWORD_RESET_REQUEST', 'INV_USUARIO', ['username' => $usuario->username], $usuario->id, $ip, $ua);
         });
-        // Only to the owner's address, never in copy: the token is their secret.
-        $this->notificador->enviar('password_reset', [
-            'persona_nombre' => $persona->nombreCorto(),
-            'username' => $usuario->username,
-            'token' => $plano,
-            // In the fragment: the browser sends it neither to the server nor in the Referer.
-            'reset_url' => $this->ajustes->urlFrontend.'/reset-password#token='.rawurlencode($plano),
-            'minutos' => $this->ajustes->resetExpiraMinutos,
-        ], [$persona->correo], false);
+
+        return $plano;
     }
 
     /** Completes a reset: valid single-use token, password policy, and every token of the user revoked. */

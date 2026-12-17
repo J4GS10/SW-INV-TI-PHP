@@ -38,7 +38,7 @@ final readonly class MantenimientoStore
     {
         return $this->conexion->fetchAllAssociative(
             'SELECT u."USU_Usuario", u."USU_Username", u."USU_Rol", u."USU_Ultimo_Login", p."PER_Primer_Nombre", '
-            .'p."PER_Primer_Apellido", p."PER_Email_Corporativo" FROM "INV_USUARIO" u '
+            .'p."PER_Primer_Apellido", COALESCE(u."USU_Notification_Email", p."PER_Email_Corporativo") "PER_Email_Corporativo" FROM "INV_USUARIO" u '
             .'LEFT JOIN "INV_PERSONA" p ON p."PER_Persona" = u."PER_Persona" '
             .'WHERE u."USU_Estado" = 1 AND COALESCE(u."USU_Ultimo_Login", u."USU_Creado_En") < :limite',
             ['limite' => Reloj::aBd($limite)],

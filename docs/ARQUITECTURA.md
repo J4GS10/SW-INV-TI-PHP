@@ -405,6 +405,10 @@ Eliminar un registro de negocio (catálogos, ubicaciones, proveedores, consumibl
 
 Quedan con borrado físico solo los datos técnicos que vencen (tokens, códigos de un solo uso, sesiones, claves de idempotencia, correos ya enviados), los vínculos que se reescriben al editar (renglones de un kit, compatibilidades, especificaciones permitidas) y la foto de perfil, que es un dato personal.
 
+### Correo de la cuenta y correo del empleado
+
+`INV_PERSONA.PER_Email_Corporativo` identifica al empleado (único; Microsoft, Google y directorio). `INV_USUARIO.USU_Notification_Email` es el buzón de la cuenta: opcional, se repite y solo recibe mensajes. El correo efectivo es el de la cuenta o, si falta, el del empleado. Las cuentas de administración sin empleado llevan en su ficha una dirección `@interna.invalid`, que nunca recibe correo, y ceden el real al registrar a su dueño (`App\Organizacion\AccountMailbox`).
+
 ## 7. Modelo de datos
 
 Son unas 80 tablas. Los prefijos dicen a qué pertenecen: `INV_` inventario, `SYS_` sistema, `PUR_` ingresos, `CAT_` reglas de catálogo, `TRC_` cierres.

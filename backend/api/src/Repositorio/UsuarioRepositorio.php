@@ -16,7 +16,7 @@ final readonly class UsuarioRepositorio
         .'u."USU_2FA_Habilitado", u."USU_2FA_Metodo", u."USU_2FA_Secret", u."USU_2FA_Ultimo_Paso", '
         .'u."USU_Intentos_Fallidos", u."USU_Bloqueado_Hasta", u."USU_Bloqueos_Consecutivos", '
         .'u."USU_Ultimo_Bloqueo", u."USU_Ultimo_Login", u."USU_SSO_Habilitado", u."USU_SSO_Provider", '
-        .'u."USU_MFA_Exento_Hasta", u."USU_MFA_Omitido_En", u."USU_Bloqueo_Admin_Motivo", u."USU_Bloqueo_Admin_Hasta"';
+        .'u."USU_MFA_Exento_Hasta", u."USU_MFA_Omitido_En", u."USU_Bloqueo_Admin_Motivo", u."USU_Bloqueo_Admin_Hasta", u."USU_Notification_Email"';
 
     public function __construct(private Connection $conexion)
     {
@@ -32,14 +32,26 @@ final readonly class UsuarioRepositorio
         return $this->uno('u."USU_Usuario" = :v', $idHex);
     }
 
-    /** Por username o, si no, por el correo corporativo de su persona (restablecimiento). */
-    public function porUsernameOCorreo(string $identificador): ?Usuario
+    /** Cuentas como máximo en un mensaje de restablecimiento. */
+    private const int MAX_POR_CORREO = 10;
+
+    /**
+     * Para restablecer la contraseña: la cuenta con ese username o, si no hay, todas las que usan ese correo, sea el
+     * de su empleado o el de avisos de la cuenta (varias pueden compartir buzón).
+     *
+     * @return list<Usuario>
+     */
+    public function porUsernameOCorreo(string $identificador): array
     {
-        return $this->porUsername($identificador) ?? $this->uno(
-            'u."PER_Persona" = (SELECT p."PER_Persona" FROM "INV_PERSONA" p '
-            .'WHERE LOWER(p."PER_Email_Corporativo") = LOWER(:v) FETCH FIRST 1 ROWS ONLY)',
-            $identificador,
-        );
+        $cuenta = $this->porUsername($identificador);
+        if (null !== $cuenta) {
+            return [$cuenta];
+        }
+
+        return array_map(fn (array $fila): Usuario => $this->conSedes(Usuario::desdeFila($fila)), $this->conexion->fetchAllAssociative(
+            'SELECT '.self::COLUMNAS.' FROM "INV_USUARIO" u WHERE LOWER(u."USU_Notification_Email") = LOWER(:v) OR u."PER_Persona" IN '
+            .'(SELECT p."PER_Persona" FROM "INV_PERSONA" p WHERE LOWER(TRIM(p."PER_Email_Corporativo")) = LOWER(:v)) '
+            .'ORDER BY u."USU_Username" FETCH FIRST '.self::MAX_POR_CORREO.' ROWS ONLY', ['v' => $identificador]));
     }
 
     /** Cuenta cuya persona tiene ese correo corporativo (sin distinguir mayúsculas). */
@@ -52,6 +64,7 @@ final readonly class UsuarioRepositorio
         );
     }
 
+    /** El titular, con el correo al que se le escribe: el de avisos de la cuenta o, si no tiene, el suyo. */
     public function persona(Usuario $usuario): ?Persona
     {
         $fila = $this->conexion->fetchAssociative(
@@ -60,7 +73,7 @@ final readonly class UsuarioRepositorio
             ['persona' => $usuario->personaId],
         );
 
-        return false === $fila ? null : Persona::desdeFila($fila);
+        return false === $fila ? null : Persona::desdeFila($fila, $usuario->correoAvisos);
     }
 
     /** Persiste intentos, bloqueo, último login y (si se rehízo) el hash. */

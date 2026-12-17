@@ -8,6 +8,7 @@ use App\DataQuality\Domain\DuplicateKind;
 use App\DataQuality\Domain\QualityCheck;
 use App\DataQuality\Domain\QualityRecord;
 use App\Dominio\Ident;
+use App\Dominio\Persona;
 use App\Dominio\Reloj;
 use App\Seguridad\Alcance;
 use Doctrine\DBAL\Connection;
@@ -139,7 +140,7 @@ final readonly class QualityStore
             QualityCheck::PeopleUnclassified => ['person', 'INV_PERSONA', 'p', $person.'JOIN "INV_DEPARTAMENTO" d ON d."DEP_Departamento" = p."DEP_Departamento" '
                 ."WHERE LOWER(d.\"DEP_Nombre\") IN ('por clasificar', 'sin departamento', 'sin asignar') AND p.\"PER_Estado\" = 1"],
             QualityCheck::ProvisionalEmails => ['person', 'INV_PERSONA', 'p', $person.'WHERE p."PER_Estado" = 1 AND ('
-                .implode(' OR ', array_map(static fn (string $d): string => "LOWER(p.\"PER_Email_Corporativo\") LIKE '{$d}'", self::PROVISIONAL_DOMAINS)).')'],
+                .implode(' OR ', array_map(static fn (string $d): string => "LOWER(p.\"PER_Email_Corporativo\") LIKE '{$d}'", self::PROVISIONAL_DOMAINS)).') AND LOWER(p."PER_Email_Corporativo") NOT LIKE \'%@'.Persona::INTERNAL_DOMAIN.'\''],
             QualityCheck::ModelsWithoutType => ['model', null, '', 'SELECT m."MOD_Modelo" ID, m."MOD_Nombre" TITLE, b."MAR_Nombre" DETAIL, NULL SITE FROM "INV_MODELO" m '
                 .'JOIN "INV_MARCA" b ON b."MAR_Marca" = m."MAR_Marca" WHERE m."TAC_Tipo_Activo" IS NULL'],
             QualityCheck::IpOutOfRange => throw new \LogicException('The ranges are compared in App\Network, not in Oracle.'),

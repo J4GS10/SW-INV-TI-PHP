@@ -283,13 +283,13 @@ final class AutenticacionTest extends WebTestCase
     {
         $u = D::crearUsuario(['rol' => 'TECNICO']);
         $acceso = $this->login($u['username'])['json']['access_token'];
-        self::assertSame(['habilitado' => false, 'metodo' => null, 'requerido' => false], $this->get('/api/v1/me/2fa', $acceso));
+        self::assertSame(['habilitado' => false, 'metodo' => null, 'requerido' => false, 'email_allowed' => true], $this->get('/api/v1/me/2fa', $acceso));
 
         self::assertSame(202, $this->post('/api/v1/me/2fa/email/setup', [], $acceso)['estado']);
         $r = $this->post('/api/v1/me/2fa/email/activate', ['code' => $this->codigoDelCorreo($u['correo'])], $acceso);
         self::assertSame(200, $r['estado']);
         $primeros = $r['json']['recovery_codes'];
-        self::assertSame(['habilitado' => true, 'metodo' => 'EMAIL', 'requerido' => false], $this->get('/api/v1/me/2fa', $acceso));
+        self::assertSame(['habilitado' => true, 'metodo' => 'EMAIL', 'requerido' => false, 'email_allowed' => true], $this->get('/api/v1/me/2fa', $acceso));
         self::assertSame([409, '2FA_ALREADY_ENABLED'], $this->estadoYDetalle($this->post('/api/v1/me/2fa/totp/setup', [], $acceso)));
 
         // Fase 8: regenerar exige volver a autenticarse (un token robado no obtiene códigos nuevos).
@@ -304,7 +304,7 @@ final class AutenticacionTest extends WebTestCase
         self::assertSame([400, 'INCORRECT_CURRENT_PASSWORD'], $this->estadoYDetalle($this->post('/api/v1/me/2fa/disable', ['password' => 'mala'], $acceso)));
         self::assertSame(2, (int) D::conexion()->fetchOne('SELECT "USU_Intentos_Fallidos" FROM "INV_USUARIO" WHERE "USU_Usuario" = :u', ['u' => $u['id']]));
         self::assertSame(204, $this->post('/api/v1/me/2fa/disable', ['password' => D::PASSWORD], $acceso)['estado']);
-        self::assertSame(['habilitado' => false, 'metodo' => null, 'requerido' => false], $this->get('/api/v1/me/2fa', $acceso));
+        self::assertSame(['habilitado' => false, 'metodo' => null, 'requerido' => false, 'email_allowed' => true], $this->get('/api/v1/me/2fa', $acceso));
         self::assertSame(0, D::contar('SELECT COUNT(*) FROM "SYS_2FA_RECOVERY" WHERE "USU_Usuario" = :u', ['u' => $u['id']]));
         self::assertSame(1, $this->auditorias($u['id'], '2FA_DISABLED'));
     }

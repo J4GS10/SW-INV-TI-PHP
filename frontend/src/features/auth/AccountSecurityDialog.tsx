@@ -21,6 +21,7 @@ import { MfaEnrollment } from './security/MfaEnrollment';
 import { PasswordField } from './security/PasswordField';
 import { RecoveryCodesPanel } from './security/RecoveryCodesPanel';
 import { SessionsList } from './security/SessionsList';
+import { NotificationEmailSection } from './security/NotificationEmailSection';
 import { OperatorCodeSection } from './security/OperatorCodeSection';
 import { scopeService } from '../../api/scopeService';
 import type { SesionActiva } from '../../types/users';
@@ -272,6 +273,7 @@ export const AccountSecurityDialog = ({ open, onClose, onChangePassword }: Props
           </Button>
         )}
       />
+      <NotificationEmailSection />
       <OperatorCodeSection />
       <Row
         icon={<DevicesOtherIcon />}

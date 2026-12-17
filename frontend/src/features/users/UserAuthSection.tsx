@@ -14,6 +14,8 @@ interface Props {
   control: Control<UserFormValues>;
   errors: FieldErrors<UserFormValues>;
   isEdit: boolean;
+  /** Single sign-on identifies an employee: an account without one only uses its password. */
+  ssoAvailable?: boolean;
   authMethod: AuthMethod;
   ssoEnabled: boolean;
   password: string;
@@ -29,7 +31,7 @@ interface Props {
  * How the person signs in. Creating: a temporary password (generated, shown and copied) or single sign-on.
  * Editing: single sign-on on or off; the password is changed through a reset, never typed here.
  */
-export const UserAuthSection = ({ control, errors, isEdit, authMethod, ssoEnabled, password, username, policy, showPassword, onToggleShowPassword, onGenerate }: Props) => {
+export const UserAuthSection = ({ control, errors, isEdit, ssoAvailable = true, authMethod, ssoEnabled, password, username, policy, showPassword, onToggleShowPassword, onGenerate }: Props) => {
   const { t } = useTranslation();
   const { enqueueSnackbar } = useSnackbar();
 
@@ -55,6 +57,14 @@ export const UserAuthSection = ({ control, errors, isEdit, authMethod, ssoEnable
     />
   );
 
+  if (isEdit && !ssoAvailable) {
+    return (
+      <SectionCard title={t('users.sections.authentication')}>
+        <Typography variant="caption" color="text.secondary">{t('users.dialog.password_via_reset')}</Typography>
+      </SectionCard>
+    );
+  }
+
   if (isEdit) {
     return (
       <SectionCard title={t('users.sections.authentication')}>
@@ -73,7 +83,7 @@ export const UserAuthSection = ({ control, errors, isEdit, authMethod, ssoEnable
 
   return (
     <SectionCard title={t('users.sections.authentication')}>
-      <Controller
+      {ssoAvailable && <Controller
         name="authMethod"
         control={control}
         render={({ field }) => (
@@ -82,7 +92,7 @@ export const UserAuthSection = ({ control, errors, isEdit, authMethod, ssoEnable
             <FormControlLabel value="sso" control={<Radio />} label={t('users.dialog.method_sso')} />
           </RadioGroup>
         )}
-      />
+      />}
       {authMethod === 'password' ? (
         <Stack spacing={1.25} sx={{ mt: 1 }}>
           <Stack direction="row" spacing={1} alignItems="flex-start">

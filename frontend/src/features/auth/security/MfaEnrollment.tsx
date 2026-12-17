@@ -96,6 +96,14 @@ export const MfaEnrollment = ({ onComplete, onCancel, completeLabel, onStepChang
   const [emailUnavailable, setEmailUnavailable] = useState('');
   const [recovery, setRecovery] = useState<string[]>([]);
 
+  // An administration account only uses the app: the code by e-mail is not offered, instead of failing when chosen.
+  const [emailAllowed, setEmailAllowed] = useState(true);
+  useEffect(() => {
+    let alive = true;
+    authService.get2faStatus().then((s) => { if (alive) setEmailAllowed(s.email_allowed !== false); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, []);
+
   const startTotp = async () => {
     setBusy('totp');
     try {
@@ -252,7 +260,7 @@ export const MfaEnrollment = ({ onComplete, onCancel, completeLabel, onStepChang
         busy={busy === 'totp'}
         onClick={startTotp}
       />
-      <MethodOption
+      {emailAllowed && <MethodOption
         icon={<MailOutlineIcon fontSize="small" />}
         title={t('security.mfa.email_title')}
         caption={emailUnavailable || t('security.mfa.email_caption')}
@@ -260,7 +268,7 @@ export const MfaEnrollment = ({ onComplete, onCancel, completeLabel, onStepChang
         unavailable={Boolean(emailUnavailable)}
         busy={busy === 'email'}
         onClick={() => void startEmail()}
-      />
+      />}
       {onCancel && (
         <Stack direction="row" justifyContent="flex-end">
           <Button color="inherit" onClick={onCancel}>{t('common.cancel')}</Button>

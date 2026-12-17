@@ -45,11 +45,11 @@ final readonly class DosFactores
     ) {
     }
 
-    /** @return array{habilitado: bool, metodo: ?string, requerido: bool} */
+    /** @return array{habilitado: bool, metodo: ?string, requerido: bool, email_allowed: bool} */
     public function estado(Usuario $u): array
     {
         return ['habilitado' => $u->dosFactoresHabilitado, 'metodo' => $u->dosFactoresMetodo,
-            'requerido' => $this->politica->rolExigeMfa($u->rol)];
+            'requerido' => $this->politica->rolExigeMfa($u->rol), 'email_allowed' => $this->admiteCorreo($u)];
     }
 
     /** @return array{secret: string, otpauth_uri: string, qr_data_uri: string} */
@@ -83,9 +83,21 @@ final readonly class DosFactores
         });
     }
 
+    /**
+     * An administration account without an employee shares its mailbox by design: with the code there too, whoever
+     * reads that mailbox would have both the password reset and the second factor. It uses the app.
+     */
+    private function admiteCorreo(Usuario $u): bool
+    {
+        return true !== $this->usuarios->persona($u)?->sinEmpleado;
+    }
+
     public function iniciarCorreo(Usuario $u): void
     {
         $this->exigirNoHabilitado($u);
+        if (!$this->admiteCorreo($u)) {
+            throw ErrorDominio::prohibido('2FA_APP_REQUIRED_FOR_THIS_ACCOUNT');
+        }
         $this->emitirCodigoCorreo($u);
     }
 
@@ -94,6 +106,9 @@ final readonly class DosFactores
     {
         return $this->transaccion->ejecutar(function () use ($u, $codigo, $ip, $ua): array {
             $this->exigirNoHabilitado($u);
+            if (!$this->admiteCorreo($u)) {
+                throw ErrorDominio::prohibido('2FA_APP_REQUIRED_FOR_THIS_ACCOUNT');
+            }
             if (!$this->comprobarCodigoCorreo($u, $codigo)) {
                 throw ErrorDominio::invalido('INVALID_2FA_CODE');
             }

@@ -86,6 +86,10 @@ export interface UsuarioSistema {
   /** Ve todas las sedes: por rol de gobierno o por alcance global. */
   alcance_global_efectivo?: boolean;
   sedes?: { SED_Sede: number; SED_Nombre: string }[];
+  /** Correo de avisos propio de la cuenta, que puede repetirse; null = el del empleado. */
+  notification_email?: string | null;
+  /** Cuenta de administración que no es de ningún empleado (como la raíz). */
+  without_employee?: boolean;
   persona: PersonaResumen; // Objeto anidado obligatorio
 }
 
@@ -144,7 +148,11 @@ export interface SesionActiva {
 }
 
 export interface UsuarioCreatePayload {
-  PER_Persona: string;
+  /** Missing in an administration account without an employee. */
+  PER_Persona?: string;
+  without_employee?: boolean;
+  account_name?: string;
+  notification_email?: string | null;
   USU_Username: string;
   USU_Password?: string;
   USU_Rol: UserRole;
@@ -155,6 +163,8 @@ export interface UsuarioCreatePayload {
 }
 
 export interface UsuarioUpdatePayload {
+  /** Null or the employee's own: the messages go to the employee. */
+  notification_email?: string | null;
   /** The e-mail of its person: password resets and single sign-on use it, so it is changed with the account. */
   PER_Email_Corporativo?: string;
   USU_Rol?: UserRole;

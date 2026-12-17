@@ -10,7 +10,10 @@ use App\Autenticacion\AutoservicioContrasena;
 use App\Autenticacion\CierreDeSesion;
 use App\Autenticacion\Domain\DesafioSegundoFactor;
 use App\Autenticacion\Domain\SesionAbierta;
+use App\Crud\Campo;
 use App\Dominio\Ident;
+use App\Organizacion\AccountMailbox;
+use App\Repositorio\UsuarioRepositorio;
 use App\Dominio\Roles;
 use App\Http\ClienteHttp;
 use App\Http\CookiesSesion;
@@ -44,6 +47,8 @@ final readonly class LoginController
         private SesionRepositorio $sesiones,
         private ProfilePhotoRepository $fotos,
         private CodigosOperador $codigosOperador,
+        private UsuarioRepositorio $usuarios,
+        private AccountMailbox $mailbox,
     ) {
     }
 
@@ -270,6 +275,28 @@ final readonly class LoginController
         $nueva = $entrada->texto('new_password', min: 1);
         $entrada->validar();
         $this->contrasenas->cambiar($actual->usuario(), (string) $actualPassword, (string) $nueva, ClienteHttp::ip($request), ClienteHttp::userAgent($request));
+
+        return new Response(null, 204);
+    }
+
+    /** Correo al que llegan los avisos y enlaces de la cuenta propia: solo el administrador del sistema, que no tiene quién se lo cambie. */
+    #[Route('/me/notification-email', methods: ['GET'])]
+    #[Autenticado(roles: [Roles::SUPER_ADMIN])]
+    public function correoDeAvisos(UsuarioActual $actual): JsonResponse
+    {
+        return new JsonResponse(['email' => $this->usuarios->persona($actual->usuario())?->correo]);
+    }
+
+    #[Route('/me/notification-email', methods: ['PUT'])]
+    #[Autenticado(roles: [Roles::SUPER_ADMIN])]
+    #[Limite('5/minute')]
+    public function cambiarCorreoDeAvisos(Request $request, UsuarioActual $actual): Response
+    {
+        $entrada = Peticion::json($request);
+        [, $correo] = $entrada->campo(new Campo('email', Campo::CORREO, true), true);
+        $contrasena = $entrada->texto('current_password', min: 1, max: 128);
+        $entrada->validar();
+        $this->mailbox->changeOwn($actual->usuario(), (string) $correo, (string) $contrasena, ClienteHttp::ip($request), ClienteHttp::userAgent($request));
 
         return new Response(null, 204);
     }
