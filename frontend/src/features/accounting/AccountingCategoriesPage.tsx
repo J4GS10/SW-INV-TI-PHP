@@ -12,6 +12,7 @@ import { ACCOUNTING_CONFIG_ROLES } from '../../utils/roles';
 import { AccountingCategoryDialog } from './AccountingCategoryDialog';
 import { accountingService } from './accountingService';
 import type { AccountingCategory } from './accountingService';
+import { fiscalCategoryLabel } from '../../utils/storedText';
 
 /**
  * Categorías contables de activo fijo. Vienen las tasas de Guatemala (Decreto 10-2012, art. 28) y cada
@@ -71,7 +72,7 @@ export const AccountingCategoriesPage = () => {
               {/* La base legal está en el formulario: aquí se repetiría igual en cada fila del mismo país. */}
               <Tooltip title={c.legal_basis ?? ''} placement="bottom-start" disableHoverListener={!c.legal_basis}>
                 <Box>
-                  <Typography variant="body2" fontWeight={600}>{c.name}</Typography>
+                  <Typography variant="body2" fontWeight={600}>{fiscalCategoryLabel(t, c.name)}</Typography>
                   <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace' }}>{c.code}</Typography>
                 </Box>
               </Tooltip>

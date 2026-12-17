@@ -17,6 +17,8 @@ import { DateField } from '../../components/ui/DateField';
 type ActivoRef = { ACT_Activo: string; ACT_Codigo_Interno: string };
 
 const MOTIVOS_SIN_DEVOLUCION = ['PERDIDA', 'ROBO'];
+/** Destinos que exigen tener el equipo: no caben en una pérdida o un robo (la API los rechaza). */
+const DESTINOS_CON_EL_EQUIPO = ['DESTRUCCION', 'RECICLAJE', 'DONACION', 'VENTA', 'DEVOLUCION_PROVEEDOR', 'RESGUARDO', 'CONSUMIBLES'];
 
 interface Props {
   /** The asset has a custodian: only loss or theft apply, which close custody without a return. */
@@ -78,7 +80,8 @@ export const BajaDialog = ({ open, activo, activos, lostOnly = false, onClose }:
   const fechaFutura = fecha > hoyLocal();
   // La API rechaza dar de baja con custodia abierta salvo por pérdida o robo: se dice antes de enviar.
   const motivoNoAdmitido = lostOnly && !!motivo && !MOTIVOS_SIN_DEVOLUCION.includes(motivo);
-  const valido = !!motivo && !!destino && !fechaFutura && !motivoNoAdmitido && (!requiereDetalle || !!observacion.trim()) && (componentes == null || retirar);
+  const destinoNoAdmitido = MOTIVOS_SIN_DEVOLUCION.includes(motivo) && DESTINOS_CON_EL_EQUIPO.includes(destino);
+  const valido = !destinoNoAdmitido && !!motivo && !!destino && !fechaFutura && !motivoNoAdmitido && (!requiereDetalle || !!observacion.trim()) && (componentes == null || retirar);
 
   const confirmarLote = async (lista: ActivoRef[]) => {
     if (!motivo || !destino) return;
@@ -152,7 +155,8 @@ export const BajaDialog = ({ open, activo, activos, lostOnly = false, onClose }:
             error={motivoNoAdmitido} helperText={motivoNoAdmitido ? t('decommission.lost_only') : undefined} />
           <Box>
             <CatalogField clave="destinos-baja" valueBy="codigo" required label={t('decommission.destination')}
-              value={destino || null} onChange={(_v, item) => setDestinoItem(item)} />
+              value={destino || null} onChange={(_v, item) => setDestinoItem(item)}
+              error={destinoNoAdmitido} helperText={destinoNoAdmitido ? t('api_errors.DESTINATION_NEEDS_THE_ASSET') : undefined} />
             <SuggestionHint hint={destinoHint} />
           </Box>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>

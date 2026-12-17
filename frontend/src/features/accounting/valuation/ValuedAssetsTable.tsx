@@ -7,6 +7,7 @@ import { formatMoney } from '../../../utils/currency';
 import { formatDate } from '../../../utils/dates';
 import type { ValuedAsset } from '../accountingService';
 import { ValuationStatusChip } from './ValuationParts';
+import { fiscalCategoryLabel } from '../../../utils/storedText';
 
 interface Props {
   items: ValuedAsset[];
@@ -43,7 +44,7 @@ export const ValuedAssetsTable = ({ items, onOpenFiles }: Props) => {
             </Box>
           </TableCell>
           <TableCell sx={{ minWidth: 150 }}>
-            <Typography variant="body2">{asset.category?.name ?? '—'}</Typography>
+            <Typography variant="body2">{fiscalCategoryLabel(t, asset.category?.name)}</Typography>
             {asset.category?.annual_rate && <Typography variant="caption" color="text.secondary">{t('accounting.rate_per_year', { rate: asset.category.annual_rate })}</Typography>}
           </TableCell>
           <TableCell align="right" sx={NUM}>

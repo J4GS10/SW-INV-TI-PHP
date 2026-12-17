@@ -34,6 +34,7 @@ import { useLatestRequest } from '../../hooks/useLatestRequest';
 import { LIVE } from '../../hooks/liveResources';
 import { useSedes } from '../../hooks/useSedes';
 import { useFilePreview } from '../../components/file-preview/file-preview-context';
+import { storedReason } from '../../utils/storedText';
 
 interface Ficha {
   persona: {
@@ -339,7 +340,7 @@ export const PersonFilePage = () => {
                         <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(k.fecha, i18n.language)}</TableCell>
                         <TableCell>{t(`kardex.tipos.${k.tipo}`, { defaultValue: k.tipo })}</TableCell>
                         <TableCell>{k.referencia ?? '—'}</TableCell>
-                        <TableCell>{k.motivo ?? '—'}</TableCell>
+                        <TableCell>{storedReason(t, k.motivo) || '—'}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

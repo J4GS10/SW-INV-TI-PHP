@@ -9,6 +9,8 @@ export interface Movimiento {
   MOV_Movimiento: string; // UUID
   MOV_Fecha_Asignacion: string;
   MOV_Fecha_Devolucion: string | null;
+  /** Solo en un préstamo. */
+  MOV_Fecha_Prevista_Devolucion?: string | null;
   MOV_Observacion: string | null;
   
   // Relaciones (IDs)

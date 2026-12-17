@@ -28,6 +28,7 @@ import { ExportMenuButton } from '../../components/ExportMenuButton';
 import { usePermissions } from '../../hooks/usePermissions';
 import { CollapsibleToolbar } from '../../components/CollapsibleToolbar';
 import { useConfirm } from '../../components/confirm-context';
+import { useSedes } from '../../hooks/useSedes';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
 import { LIVE } from '../../hooks/liveResources';
 import { useLatestRequest } from '../../hooks/useLatestRequest';
@@ -37,6 +38,8 @@ export const ConsumablesPage = () => {
     const { canOperate, canAdminInventory, canManageConsumables, canExportLists: canExport, canSeeCosts, canSetThresholds } = usePermissions();
     // El técnico fija mínimos y avisos de sus sedes; TI lo hace en la edición completa.
     const [thresholdTarget, setThresholdTarget] = useState<Consumible | null>(null);
+    const { sedes } = useSedes();
+    const siteName = (id?: number | null) => sedes.find((s) => s.SED_Sede === id)?.SED_Nombre ?? '—';
     const confirm = useConfirm();
     const { enqueueSnackbar } = useSnackbar();
     const [items, setItems] = useState<Consumible[]>([]);
@@ -129,6 +132,7 @@ export const ConsumablesPage = () => {
         columns={[
           { key: 'name', label: t('consumables.field_name'), sortValue: (c: Consumible) => c.CON_Nombre },
           { key: 'category', label: t('consumables.field_category'), sortValue: (c: Consumible) => c.CON_Categoria },
+          { key: 'site', label: t('scope.sede'), sortValue: (c: Consumible) => siteName(c.SED_Sede) },
           { key: 'stock', label: t('consumables.stock'), sortValue: (c: Consumible) => c.CON_Stock_Actual },
           { key: 'min', label: t('consumables.field_min'), sortValue: (c: Consumible) => c.minimo_efectivo ?? c.CON_Stock_Minimo },
           ...(canSeeCosts ? [{ key: 'cost', label: t('consumables.avg_cost'), align: 'right' as const, sortValue: (c: Consumible) => c.CON_Costo_Unitario }] : []),
@@ -140,6 +144,7 @@ export const ConsumablesPage = () => {
         renderRow={(c) => (<TableRow key={c.CON_Consumible} sx={{ '&:hover': { bgcolor: 'action.hover' } }}>
             <TableCell sx={{ color: 'text.primary', fontWeight: 'bold' }}>{c.CON_Nombre}</TableCell>
             <TableCell sx={{ color: 'text.secondary' }}>{c.CON_Categoria ?? '—'}</TableCell>
+            <TableCell sx={{ color: 'text.secondary' }}>{siteName(c.SED_Sede)}</TableCell>
             <TableCell>
               <Chip icon={c.bajo_stock ? <WarningAmberIcon /> : undefined} label={quantityWithUnit(t, c.CON_Stock_Actual, c.CON_Unidad)} size="small" color={c.bajo_stock ? 'warning' : 'primary'} variant={c.bajo_stock ? 'filled' : 'outlined'}/>
             </TableCell>

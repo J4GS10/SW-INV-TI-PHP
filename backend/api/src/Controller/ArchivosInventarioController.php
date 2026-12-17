@@ -4,19 +4,20 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Http\Peticion;
-use App\Http\Descarga;
 use App\Crud\Campo;
 use App\Documentos\CierreExcel;
 use App\Documentos\FormatoLocal;
 use App\Documentos\HojaDeVida;
 use App\Documentos\Idioma;
 use App\Documentos\ReportesCsv;
-use App\Dominio\Ident;
 use App\Dominio\ExtraFunction;
+use App\Dominio\Ident;
 use App\Dominio\Roles;
+use App\EventListener\OcultarPersonasListener;
 use App\Http\ConsultaKardex;
+use App\Http\Descarga;
 use App\Http\Limite;
+use App\Http\Peticion;
 use App\Seguridad\Autenticado;
 use App\Seguridad\UsuarioActual;
 use Symfony\Component\HttpFoundation\Request;
@@ -75,7 +76,8 @@ final readonly class ArchivosInventarioController
         $e->validar();
 
         $contenido = $this->csv->custodia($fecha, null === $persona ? null : Ident::aHex((string) $persona),
-            null === $area ? null : (int) $area, null === $sede ? null : (int) $sede, $idioma);
+            null === $area ? null : (int) $area, null === $sede ? null : (int) $sede, $idioma,
+            !OcultarPersonasListener::ocultaPersonas($this->actual->usuario()->rol));
 
         return Descarga::csv($contenido, self::nombre('custodia', $idioma, null === $fecha ? $this->formato->hoyCompacto() : str_replace('-', '', (string) $fecha)));
     }
@@ -90,7 +92,8 @@ final readonly class ArchivosInventarioController
         $e = Peticion::consulta($request);
         $idioma = $e->idioma();
         $e->validar();
-        [$contenido, $nombre] = $this->hojaDeVida->generar($activo, $idioma, !\in_array($this->actual->usuario()->rol, Roles::SIN_COSTOS, true));
+        [$contenido, $nombre] = $this->hojaDeVida->generar($activo, $idioma, !\in_array($this->actual->usuario()->rol, Roles::SIN_COSTOS, true),
+            !OcultarPersonasListener::ocultaPersonas($this->actual->usuario()->rol));
 
         return Descarga::archivo($contenido, \App\Documentos\TiposMime::PDF, $nombre);
     }

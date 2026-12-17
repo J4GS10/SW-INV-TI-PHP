@@ -73,14 +73,14 @@ final readonly class ReportesCsv
         ], $this->reportes->kardexCompleto($filtros)))->contenido();
     }
 
-    public function custodia(?string $fecha, ?string $persona, ?int $area, ?int $sede, Idioma $idioma): string
+    public function custodia(?string $fecha, ?string $persona, ?int $area, ?int $sede, Idioma $idioma, bool $conPersonas = true): string
     {
         $sedes = $this->consultas->nombresDeSedes();
 
         return ArchivoCsv::minimo($idioma->de(self::CABECERAS['custodia']))->filas(array_map(fn (array $i): array => [
             $i['activo_codigo'], $i['activo_serie'],
             null === $i['activo_tipo'] ? '' : Traducciones::catalogo(Traducciones::TIPO_ACTIVO, $i['activo_tipo'], $idioma),
-            $i['persona'], $i['area'] ?? '', null === $i['SED_Sede'] ? '' : ($sedes[$i['SED_Sede']] ?? ''), $this->formato->fechaHora($i['desde']),
+            $conPersonas ? $i['persona'] : '', $i['area'] ?? '', null === $i['SED_Sede'] ? '' : ($sedes[$i['SED_Sede']] ?? ''), $this->formato->fechaHora($i['desde']),
             null === $i['tipo'] ? '' : Traducciones::catalogo(Traducciones::TIPO_MOVIMIENTO, $i['tipo'], $idioma),
             $this->formato->fecha($i['devolucion_prevista']),
         ], $this->reportes->custodia($fecha, $persona, $area, $sede)))->contenido();

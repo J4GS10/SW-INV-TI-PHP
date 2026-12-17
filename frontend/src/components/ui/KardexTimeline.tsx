@@ -21,6 +21,7 @@ import type { KardexEvento, TipoEvento } from '../../types/kardex';
 import { formatDateTimeValue } from '../../utils/dates';
 import { formatMoney } from '../../utils/currency';
 import { kardexReasonText } from '../../utils/kardexDisplay';
+import { storedReason } from '../../utils/storedText';
 import { EmptyState } from './EmptyState';
 
 type Tono = 'primary' | 'success' | 'warning' | 'error' | 'info' | 'secondary';
@@ -88,7 +89,7 @@ export const KardexTimeline = ({ eventos, loading, mostrarReferencia }: Props) =
         const hacia = lugar(e.destino_persona, e.destino_area, e.destino_sede, e.destino_activo);
         const detalle = e.KDX_Detalle ?? {};
         const cambioEspec = e.KDX_Tipo === 'ESPECIFICACION' && ('antes' in detalle || 'despues' in detalle);
-        const motivo = kardexReasonText({ motivo: e.KDX_Motivo, documentType: e.KDX_Documento_Tipo, documentRef: e.KDX_Documento_Ref },
+        const motivo = kardexReasonText({ motivo: storedReason(t, e.KDX_Motivo), documentType: e.KDX_Documento_Tipo, documentRef: e.KDX_Documento_Ref },
           (type) => t(`kardex.documentos.${type}`, { defaultValue: type }));
         return (
           <Box component="li" key={e.KDX_Evento} sx={{ display: 'flex', gap: 1.5, position: 'relative', pb: 2 }}>

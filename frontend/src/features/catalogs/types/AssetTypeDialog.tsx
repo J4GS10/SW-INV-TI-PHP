@@ -26,6 +26,7 @@ import { TypeSpecsEditor, type TypeSpecRow } from './TypeSpecsEditor';
 import { TypeComponentsEditor } from './TypeComponentsEditor';
 import { CON_COMPONENTES, isReady, typeReadiness, type ReadinessLevel } from './typeReadiness';
 import { specsDuplicatedByComponents } from './specComponentOverlap';
+import { fiscalCategoryLabel } from '../../../utils/storedText';
 
 interface Props {
   open: boolean;
@@ -253,7 +254,7 @@ export const AssetTypeDialog = ({ open, onClose, onCreated, typeToEdit, tipos = 
                   helperText={t('accounting.type_category_help')}>
                   <MenuItem value="">{t('accounting.without_category')}</MenuItem>
                   {categorias.filter((c) => c.active || c.id === categoria).map((c) => (
-                    <MenuItem key={c.id} value={c.id}>{`${c.country} · ${c.name}${c.method === 'NONE' ? '' : ` (${c.annual_rate} %)`}`}</MenuItem>
+                    <MenuItem key={c.id} value={c.id}>{`${c.country} · ${fiscalCategoryLabel(t, c.name)}${c.method === 'NONE' ? '' : ` (${c.annual_rate} %)`}`}</MenuItem>
                   ))}
                 </TextField>
               </Box>

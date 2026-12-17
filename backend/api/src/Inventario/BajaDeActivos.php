@@ -23,6 +23,8 @@ use App\Repositorio\GobiernoRepositorio;
 final readonly class BajaDeActivos
 {
     private const array MOTIVOS_SIN_DEVOLUCION = ['PERDIDA', 'ROBO'];
+    /** Destinos que exigen tener el equipo en la mano: no caben en una pérdida o un robo. */
+    private const array DESTINOS_CON_EL_EQUIPO = ['DESTRUCCION', 'RECICLAJE', 'DONACION', 'VENTA', 'DEVOLUCION_PROVEEDOR', 'RESGUARDO', 'CONSUMIBLES'];
 
     public function __construct(
         private \App\Dominio\Calendario $calendario,
@@ -64,6 +66,10 @@ final readonly class BajaDeActivos
         }
         // Lo perdido o robado no puede devolverse: su custodia se cierra al aprobar, sin una devolución falsa.
         $sinDevolucion = \in_array($baja['motivo'], self::MOTIVOS_SIN_DEVOLUCION, true);
+        // Al aprobar no se vuelve a exigir: una solicitud anterior a esta regla sigue su curso.
+        if ($sinDevolucion && !$alAprobar && \in_array($baja['destino'], self::DESTINOS_CON_EL_EQUIPO, true)) {
+            throw ErrorDominio::invalido('DESTINATION_NEEDS_THE_ASSET');
+        }
         if (null !== $this->activos->movimientoVigente($id) && !$sinDevolucion) {
             throw ErrorDominio::invalido('CANNOT_DELETE_ASSIGNED_ASSET_RETURN_IT_FIRST');
         }

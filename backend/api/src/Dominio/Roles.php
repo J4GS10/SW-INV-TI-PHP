@@ -46,6 +46,8 @@ final class Roles
     public const array LECTURA_EXISTENCIAS = self::NEGOCIO;
     /** El escáner ve quién tiene el equipo y a quién entregarlo, y qué software lleva instalado. */
     public const array LECTURA_PERSONAS = [self::ADMIN_TI, self::TECNICO, self::AUDITOR, self::ESCANER];
+    /** Leen el inventario sin saber de quién es cada equipo. */
+    public const array SIN_PERSONAS = [self::CONSULTA, self::COMPRAS];
     public const array LECTURA_SOFTWARE = [self::ADMIN_TI, self::TECNICO, self::AUDITOR, self::ESCANER];
     public const array ESCRITURA_COMPRAS = [self::ADMIN_TI, self::COMPRAS];
     public const array LECTURA_COMPRAS = [...self::ESCRITURA_COMPRAS, self::AUDITOR];

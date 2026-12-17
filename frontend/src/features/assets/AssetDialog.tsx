@@ -403,7 +403,7 @@ export const AssetDialog = ({ open, assetToEdit, onClose }: Props) => {
                 </TextField>)}/>
 
             <Box sx={{ flex: 1, minWidth: 0, width: '100%' }}>
-            <Controller name="TAC_Tipo_Activo" control={control} rules={{ required: true }} render={({ field }) => (<TextField {...field} select fullWidth required label={t('assets.dialog.type')} error={!!errors.TAC_Tipo_Activo} helperText={tipoHint ? undefined : t(estados.length > 0 && tipos.length === 0 ? (canAdminInventory ? 'assets.dialog.no_types' : 'inline_create.empty_ask') : 'assets.dialog.prefix_hint')}>
+            <Controller name="TAC_Tipo_Activo" control={control} rules={{ required: true }} render={({ field }) => (<TextField {...field} select fullWidth required label={t('assets.dialog.type')} error={!!errors.TAC_Tipo_Activo} helperText={tipoHint ? undefined : t(estados.length > 0 && tipos.length === 0 ? (canAdminInventory ? 'assets.dialog.no_types' : 'inline_create.empty_ask') : 'assets.dialog.type_help')}>
                   {/* Un insumo no se registra como activo (se controla en Consumibles). */}
                   {tipos.filter((ti) => ti.TAC_Clase !== 'INSUMO' || ti.TAC_Tipo_Activo === assetToEdit?.TAC_Tipo_Activo).map((ti) => (<MenuItem key={ti.TAC_Tipo_Activo} value={ti.TAC_Tipo_Activo}>
                       {ti.TAC_Nombre} {ti.TAC_Prefijo ? `(${ti.TAC_Prefijo})` : ''}

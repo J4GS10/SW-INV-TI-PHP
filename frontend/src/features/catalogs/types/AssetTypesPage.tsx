@@ -22,6 +22,7 @@ import { accountingService, type AccountingCategory } from '../../accounting/acc
 import type { ComponenteDeTipo } from '../catalogService';
 import type { ClaseActivo } from '../../../utils/clasesActivo';
 import { CON_COMPONENTES, isReady, typeReadiness } from './typeReadiness';
+import { fiscalCategoryLabel } from '../../../utils/storedText';
 export const AssetTypesPage = () => {
     const { t } = useTranslation();
     const confirm = useConfirm();
@@ -145,7 +146,7 @@ export const AssetTypesPage = () => {
               ) : <Typography variant="caption" color="text.secondary">{t('asset_type_setup.no_components_class')}</Typography>}
             </TableCell>
             <TableCell>
-              {categoria ? <Typography variant="body2">{categoria.name}</Typography>
+              {categoria ? <Typography variant="body2">{fiscalCategoryLabel(t, categoria.name)}</Typography>
                 : <Typography variant="caption" color="warning.main">{t('accounting.without_category')}</Typography>}
             </TableCell>
             <TableCell>

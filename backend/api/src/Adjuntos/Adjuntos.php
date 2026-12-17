@@ -9,6 +9,7 @@ use App\Config\Ajustes;
 use App\Db\Transaccion;
 use App\Dominio\Ident;
 use App\Dominio\Reloj;
+use App\Dominio\Roles;
 use App\Dominio\ErrorDominio;
 use App\Dominio\Usuario;
 use App\Inventario\Activos;
@@ -40,10 +41,15 @@ final readonly class Adjuntos
     }
 
     /** @return list<array<string, mixed>> AdjuntoResponse, del más reciente al más antiguo */
-    public function listar(Dueno $dueno): array
+    public function listar(Dueno $dueno, ?Usuario $lector = null): array
     {
         $this->exigirDueno($dueno);
-        return array_map(self::aApi(...), $this->store->deDueno($dueno->tipo->columna(), $dueno->id));
+        $filas = $this->store->deDueno($dueno->tipo->columna(), $dueno->id);
+        if (null !== $lector) {
+            $filas = array_values(array_filter($filas, static fn (array $f): bool => !self::reservada($f, $lector)));
+        }
+
+        return array_map(self::aApi(...), $filas);
     }
 
     /** @return array<string, mixed> AdjuntoResponse */
@@ -109,7 +115,7 @@ final readonly class Adjuntos
     public function descargar(string $id, Usuario $lector): array
     {
         $fila = $this->filaO404($id);
-        if (!$lector->alcanza(TipoDueno::deFila($fila)->lectores(), ...TipoDueno::deFila($fila)->functions())) {
+        if (!$lector->alcanza(TipoDueno::deFila($fila)->lectores(), ...TipoDueno::deFila($fila)->functions()) || self::reservada($fila, $lector)) {
             throw ErrorDominio::noEncontrado('ATTACHMENT_NOT_FOUND');
         }
         $backend = $fila['ADJ_Storage_Backend'] ?? AlmacenLocal::NOMBRE;
@@ -122,6 +128,17 @@ final readonly class Adjuntos
         }
 
         return [$fila, $contenido];
+    }
+
+    /**
+     * El acta firmada de un equipo lleva el nombre y la firma de quien lo recibió: no la abre quien no ve personas.
+     *
+     * @param array<string, mixed> $fila
+     */
+    private static function reservada(array $fila, Usuario $lector): bool
+    {
+        return 'acta' === $fila['ADJ_Categoria'] && \in_array($lector->rol, Roles::SIN_PERSONAS, true)
+            && \in_array(TipoDueno::deFila($fila), [TipoDueno::Activo, TipoDueno::Evento], true);
     }
 
     public function eliminar(string $id, string $usuario, ?string $ip): void

@@ -15,6 +15,7 @@ import type { KardexDetalle, KardexEvento } from '../../types/kardex';
 import { formatMoney } from '../../utils/currency';
 import { formatDateTimeValue } from '../../utils/dates';
 import { kardexReasonText } from '../../utils/kardexDisplay';
+import { storedReason } from '../../utils/storedText';
 import { Dialog } from '../ui/Dialog';
 import { useFilePreview } from '../file-preview/file-preview-context';
 import { AttachmentsSection } from '../../features/attachments/AttachmentsSection';
@@ -117,7 +118,7 @@ export const KardexEventDialog = ({ evento, onClose }: Props) => {
 
             <Seccion titulo={t('kardex_detail.why')}>
               {/* El motivo es siempre el del propio evento; el movimiento puede ser otro (una devolución cierra una asignación). */}
-              <Dato etiqueta={t('kardex_detail.reason')} valor={kardexReasonText({ motivo: e.KDX_Motivo, documentType: e.KDX_Documento_Tipo,
+              <Dato etiqueta={t('kardex_detail.reason')} valor={kardexReasonText({ motivo: storedReason(t, e.KDX_Motivo), documentType: e.KDX_Documento_Tipo,
                 documentRef: e.KDX_Documento_Ref }, (type) => t(`kardex.documentos.${type}`, { defaultValue: type }))} />
               {mov && e.KDX_Tipo !== 'DEVOLUCION' && (
                 <>
@@ -151,7 +152,7 @@ export const KardexEventDialog = ({ evento, onClose }: Props) => {
                 <List dense disablePadding>
                   {detalle?.relacionados.map((r) => (
                     <ListItem key={r.KDX_Evento} disableGutters sx={{ py: 0 }}>
-                      <ListItemText primary={t(`kardex.tipos.${r.KDX_Tipo}`)} secondary={resumen(r) || r.KDX_Motivo || undefined}
+                      <ListItemText primary={t(`kardex.tipos.${r.KDX_Tipo}`)} secondary={resumen(r) || storedReason(t, r.KDX_Motivo) || undefined}
                         slotProps={{ primary: { variant: 'body2' } }} />
                     </ListItem>
                   ))}

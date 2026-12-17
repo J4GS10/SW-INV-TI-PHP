@@ -211,7 +211,10 @@ export const AssetDetailDialog = ({ open, asset: assetProp, marcas: marcasProp =
         { label: t('assets.table.status'), value: estado ? stateLabel(t, estado.EOP_Nombre) : asset.EOP_Estado_Operativo },
         { label: t('assets.dialog.purchase_date'), value: formatDate(asset.ACT_Fecha_Compra, i18n.language) },
         { label: t('assets.detail.warranty'), value: asset.ACT_Fin_Garantia ? formatDate(asset.ACT_Fin_Garantia, i18n.language) : '-' },
-        ...(canSeeInventory && !compartido ? [{ label: t('assets.detail.custodian'), value: custodia ? `${custodia.persona} · ${custodia.area}` : t('assets.detail.no_custodian') }] : []),
+        ...(canSeeInventory && !compartido ? [canSeePeople
+            ? { label: t('assets.detail.custodian'), value: custodia ? `${custodia.persona} · ${custodia.area}` : t('assets.detail.no_custodian') }
+            : { label: t('assets.detail.assigned_in'), value: custodia ? custodia.area : t('assets.detail.no_custodian') }] : []),
+        ...(abierto?.MOV_Fecha_Prevista_Devolucion ? [{ label: t('kardex_detail.expected_return'), value: formatDate(abierto.MOV_Fecha_Prevista_Devolucion, i18n.language) }] : []),
         ...(compartido ? [{ label: t('shared.installed_in'), value: instalado && instalacion
             ? `${instalacion.area ?? '—'}${instalacion.responsable ? ` · ${t('shared.responsible')}: ${instalacion.responsable}` : ''}`
             : t('shared.not_installed') }] : []),

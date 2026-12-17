@@ -20,6 +20,7 @@ import { TIPOS_EVENTO } from '../../types/kardex';
 import { formatDate, formatDateTimeValue, hoyLocal } from '../../utils/dates';
 import { formatMoneyTotals } from '../../utils/currency';
 import { kardexReasonText } from '../../utils/kardexDisplay';
+import { storedReason } from '../../utils/storedText';
 import { typeLabel } from '../../utils/catalogLabels';
 import { ResumenMotivos, type ResumenMotivosData } from './ResumenMotivos';
 import { Dialog } from '../../components/ui/Dialog';
@@ -385,7 +386,7 @@ export const TrazabilidadPage = () => {
               <TableCell>{lugar(e.origen_persona, e.origen_area, e.origen_sede, e.origen_activo)}</TableCell>
               <TableCell>{lugar(e.destino_persona, e.destino_area, e.destino_sede, e.destino_activo)}</TableCell>
               <TableCell sx={{ maxWidth: 260 }}>
-                {kardexReasonText({ motivo: e.KDX_Motivo, documentType: e.KDX_Documento_Tipo, documentRef: e.KDX_Documento_Ref },
+                {kardexReasonText({ motivo: storedReason(t, e.KDX_Motivo), documentType: e.KDX_Documento_Tipo, documentRef: e.KDX_Documento_Ref },
                   (type) => t(`kardex.documentos.${type}`, { defaultValue: type })) || '—'}
               </TableCell>
               <TableCell>{e.usuario ?? '—'}</TableCell>

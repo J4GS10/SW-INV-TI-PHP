@@ -70,6 +70,8 @@ final class BusinessRulesTest extends PruebaApi
         // Obsolescence still needs the device back.
         self::assertSame([400, 'CANNOT_DELETE_ASSIGNED_ASSET_RETURN_IT_FIRST'], $this->detalle('POST', "/api/v1/core/activos/{$asset}/baja", ['motivo' => 'OBSOLESCENCIA', 'destino' => 'RECICLAJE'], $this->admin));
 
+        // What was lost cannot be recycled either.
+        self::assertSame([400, 'DESTINATION_NEEDS_THE_ASSET'], $this->detalle('POST', "/api/v1/core/activos/{$asset}/baja", ['motivo' => 'PERDIDA', 'destino' => 'RECICLAJE'], $this->admin));
         $request = $this->ok(202, 'POST', "/api/v1/core/activos/{$asset}/baja", ['motivo' => 'PERDIDA', 'destino' => 'NO_RECUPERADO', 'observacion' => 'Denuncia 123'], $this->admin);
         $approver = $this->tokenDe(D::crearUsuario(['rol' => 'ADMIN_TI', 'sedes' => [$this->site]]));
         $this->ok(200, 'POST', "/api/v1/aprobaciones/{$request['APR_Aprobacion']}/aprobar", [], $approver);

@@ -51,6 +51,10 @@ const PURCHASE: OriginRequirements = { purchase_order: true, invoice: true, supp
 let nextKey = 1;
 const emptyLine = (): LineDraft => ({ key: nextKey++, item_text: '', quantity: '1', unit_cost: '', warranty_months: '' });
 
+const LINE_FIELD_LABEL = {
+  item_text: 'goods_receipt.item', quantity: 'goods_receipt.quantity', unit_cost: 'goods_receipt.unit_cost', warranty_months: 'goods_receipt.warranty_months',
+} as const;
+
 /** Compras solo dice qué llegó y cuánto: TI lo clasifica después. Fecha, sede y último proveedor vienen precargados. */
 export const GoodsReceiptFormPage = () => {
   const { t } = useTranslation();
@@ -180,7 +184,8 @@ export const GoodsReceiptFormPage = () => {
     if (site === '') fields.push(t('scope.sede'));
     if (dateError) fields.push(t('goods_receipt.received_date'));
     lines.forEach((line, index) => {
-      if (Object.values(lineError(line)).some((e) => e !== null)) fields.push(t('goods_receipt.missing_line', { n: index + 1 }));
+      const wrong = Object.entries(lineError(line)).filter(([, e]) => e !== null).map(([key]) => t(LINE_FIELD_LABEL[key as keyof typeof LINE_FIELD_LABEL]));
+      if (wrong.length) fields.push(t('goods_receipt.missing_line', { n: index + 1, fields: wrong.join(', ') }));
     });
     return fields;
   }, [needs, supplierId, donor, replaced, orderProblem, documentNumber, show.document, documentTaken, file, site, dateError, lines, lineError, t]);

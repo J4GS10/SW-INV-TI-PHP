@@ -42,7 +42,7 @@ final readonly class HojaDeVida
     }
 
     /** @return array{0: string, 1: string} contenido y nombre del archivo */
-    public function generar(string $activoHex, Idioma $idioma, bool $conCosto): array
+    public function generar(string $activoHex, Idioma $idioma, bool $conCosto, bool $conPersonas = true): array
     {
         $activo = $this->activos->filaO404($activoHex);
         $modelo = $this->consultas->nombreDeModelo($activo['MOD_Modelo']);
@@ -67,8 +67,8 @@ final readonly class HojaDeVida
                 $documento = \App\Inventario\Infrastructure\Kardex::documentoLegible($ev['KDX_Documento_Tipo'], $ev['KDX_Documento_Ref']);
                 $html .= $fila([
                     $this->formato->fechaHora($ev['KDX_Fecha']), Traducciones::tipoEvento($ev['KDX_Tipo'], $idioma),
-                    self::unir(' · ', [$ev['origen_persona'], $ev['origen_area'], $ev['origen_sede'], $ev['origen_activo']]) ?: '—',
-                    self::unir(' · ', [$ev['destino_persona'], $ev['destino_area'], $ev['destino_sede'], $ev['destino_activo']]) ?: '—',
+                    self::unir(' · ', [$conPersonas ? $ev['origen_persona'] : null, $ev['origen_area'], $ev['origen_sede'], $ev['origen_activo']]) ?: '—',
+                    self::unir(' · ', [$conPersonas ? $ev['destino_persona'] : null, $ev['destino_area'], $ev['destino_sede'], $ev['destino_activo']]) ?: '—',
                     self::unir(' — ', [$ev['KDX_Motivo'], $documento]), (string) ($ev['usuario'] ?? ''),
                 ], 'td');
             }

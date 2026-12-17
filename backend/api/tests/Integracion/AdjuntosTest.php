@@ -146,7 +146,10 @@ final class AdjuntosTest extends PruebaApi
         self::assertSame([404, 'ATTACHMENT_NOT_FOUND'], $this->detalle('GET', "/api/v1/adjuntos/{$foto['ADJ_Adjunto']}/download", token: $ajeno));
         self::assertSame(404, $this->subir("/api/v1/adjuntos/eventos/{$evento}", 'x.pdf', self::PDF, token: $ajeno)[0]);
         $consulta = $this->tokenDe(D::crearUsuario(['rol' => 'CONSULTA', 'sedes' => [$this->sede]]));
-        self::assertSame(200, $this->archivo('GET', "/api/v1/adjuntos/{$acta['ADJ_Adjunto']}/download", token: $consulta)->getStatusCode());
+        // La foto sí; el acta lleva el nombre y la firma de quien recibió el equipo.
+        self::assertSame(200, $this->archivo('GET', "/api/v1/adjuntos/{$foto['ADJ_Adjunto']}/download", token: $consulta)->getStatusCode());
+        self::assertSame(404, $this->archivo('GET', "/api/v1/adjuntos/{$acta['ADJ_Adjunto']}/download", token: $consulta)->getStatusCode());
+        self::assertSame([$foto['ADJ_Adjunto']], array_column($this->ok(200, 'GET', "/api/v1/adjuntos/eventos/{$evento}", token: $consulta), 'ADJ_Adjunto'));
         self::assertSame(403, $this->subir("/api/v1/adjuntos/eventos/{$evento}", 'x.pdf', self::PDF, token: $consulta)[0]);
         self::assertSame([404, 'KARDEX_EVENT_NOT_FOUND'], $this->detalle('GET', '/api/v1/adjuntos/eventos/999999999'));
         foreach ([$foto, $acta] as $a) {

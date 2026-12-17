@@ -113,8 +113,10 @@ final readonly class MovimientosStore
             $donde[] = 'm."MOV_Fecha_Devolucion" IS NOT NULL';
         }
         if (null !== ($filtros['q'] ?? null) && '' !== trim((string) $filtros['q'])) {
-            $donde[] = '(UPPER(a."ACT_Codigo_Interno") LIKE :q ESCAPE \'\\\' OR UPPER(a."ACT_Serie_Fabricante") LIKE :q ESCAPE \'\\\' '
-                .'OR UPPER(p."PER_Primer_Nombre" || \' \' || p."PER_Primer_Apellido") LIKE :q ESCAPE \'\\\')';
+            $donde[] = '(UPPER(a."ACT_Codigo_Interno") LIKE :q ESCAPE \'\\\' OR UPPER(a."ACT_Serie_Fabricante") LIKE :q ESCAPE \'\\\''
+                // Quien no ve personas tampoco las encuentra: buscar un nombre le diría qué tiene.
+                .(\in_array($this->alcance->actual()?->rol, \App\Dominio\Roles::SIN_PERSONAS, true) ? ')'
+                    : ' OR UPPER(p."PER_Primer_Nombre" || \' \' || p."PER_Primer_Apellido") LIKE :q ESCAPE \'\\\')');
             $p['q'] = '%'.mb_strtoupper(addcslashes(trim((string) $filtros['q']), '%_\\')).'%';
         }
         $sql = ' FROM "INV_MOVIMIENTO" m '.self::JOINS.' WHERE '.implode(' AND ', $donde);

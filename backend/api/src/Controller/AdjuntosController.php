@@ -39,7 +39,7 @@ final readonly class AdjuntosController
     #[Autenticado(roles: Roles::LECTURA_INVENTARIO, functions: [ExtraFunction::ViewInventory])]
     public function deActivo(Request $request): JsonResponse
     {
-        return new JsonResponse($this->adjuntos->listar(Dueno::activo(Peticion::uuidDeRuta($request, 'activo'))));
+        return new JsonResponse($this->adjuntos->listar(Dueno::activo(Peticion::uuidDeRuta($request, 'activo')), $this->actual->usuario()));
     }
 
     #[Route('/activos/{activo}', methods: ['POST'])]
@@ -87,7 +87,7 @@ final readonly class AdjuntosController
     #[Autenticado(roles: Roles::LECTURA_INVENTARIO, functions: [ExtraFunction::ViewInventory])]
     public function deEvento(int $id): JsonResponse
     {
-        return new JsonResponse($this->adjuntos->listar(Dueno::evento($id)));
+        return new JsonResponse($this->adjuntos->listar(Dueno::evento($id), $this->actual->usuario()));
     }
 
     /** El escáner también adjunta la foto del equipo, autorizada con el código del operador. */

@@ -18,6 +18,10 @@ Correcciones de la auditoría interna y del recorrido como usuario final sobre l
 - **Cierre para todas las sedes:** vale para cada una. Nadie vuelve a cerrar ese mes por sede, y el mes siguiente por sede enlaza con él.
 - **Borradores:** si otra persona guardó el registro después del borrador, el formulario lo advierte antes de continuar.
 - **Ingresos:** el historial muestra el motivo de una cancelación, un rechazo o un retiro. Una línea admite hasta 10 000 unidades.
+- **Datos de personas:** Consulta y Compras ya no reciben quién tiene un equipo, ni su correo, en la ficha, el historial, la custodia, los mantenimientos, las búsquedas ni los archivos. Tampoco abren las actas firmadas. Siguen viendo si está asignado y en qué área.
+- **Bajas:** lo perdido o robado no admite un destino que exija tener el equipo, como destruirlo o donarlo.
+- **Mensajes:** un dato rechazado se nombra, y cada línea de un ingreso dice qué le falta. Los motivos del historial y las categorías contables de fábrica se leen en el idioma elegido.
+- **Listas y fichas:** la sede del consumible y la fecha prevista de devolución de un préstamo.
 - **Base de datos:** agrega la tabla `SEC_AUDIT_SEAL`. Kardex, auditoría y sellos solo crecen: la cuenta de la aplicación ya no tiene permiso para modificar kardex ni auditoría, y un disparador protege los sellos. No cambia datos existentes.
 
 ## 1.3.0

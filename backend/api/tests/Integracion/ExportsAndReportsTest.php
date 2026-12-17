@@ -69,6 +69,33 @@ final class ExportsAndReportsTest extends PruebaApi
         }
     }
 
+    /** Consultation and purchasing read the inventory, not who has it: neither on screen nor by searching a name. */
+    public function testWhoDoesNotReadPeopleNeverLearnsWhoHasAnAsset(): void
+    {
+        $asset = $this->asset();
+        $name = 'Zoraida'.D::sufijo();
+        $this->ok(201, 'POST', '/api/v1/trazabilidad/movimientos', ['ACT_Activo' => $asset['ACT_Activo'], 'PER_Persona' => D::crearPersona($this->site, $name), 'ARE_Area' => I::area($this->site),
+            'TMO_Tipo_Movimiento' => I::movementType('Asignación'), 'MOV_Motivo' => 'Entrega'], $this->admin);
+        $consultation = $this->tokenDe(D::crearUsuario(['rol' => 'CONSULTA', 'sedes' => [$this->site]]));
+        $id = $asset['ACT_Activo'];
+        $history = "/api/v1/trazabilidad/activo/{$id}/historial";
+        $read = function (string $route, string $token): string {
+            [$status, $body] = $this->pedir('GET', $route, token: $token);
+            self::assertSame(200, $status, $route);
+
+            return (string) json_encode($body, \JSON_UNESCAPED_UNICODE);
+        };
+        foreach ([$history, '/api/v1/trazabilidad/movimientos', "/api/v1/inventario/kardex?activo_id={$id}", '/api/v1/inventario/custodia',
+            '/api/v1/core/activos', "/api/v1/productividad/buscar?q={$asset['ACT_Serie_Fabricante']}"] as $route) {
+            self::assertStringNotContainsString($name, $read($route, $consultation), $route);
+        }
+        self::assertStringContainsString($name, $read($history, $this->technician), 'The technician does need it.');
+        $search = "/api/v1/trazabilidad/movimientos?q={$name}";
+        self::assertSame([0, 1], [$this->ok(200, 'GET', $search, token: $consultation)['total'], $this->ok(200, 'GET', $search, token: $this->technician)['total']]);
+        // It still knows that the asset is assigned, and where.
+        self::assertNotNull($this->ok(200, 'GET', $history, token: $consultation)[0]['area']);
+    }
+
     public function testFiltersReachTheFile(): void
     {
         $asset = $this->asset();

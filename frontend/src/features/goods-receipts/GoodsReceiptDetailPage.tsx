@@ -171,22 +171,29 @@ export const GoodsReceiptDetailPage = () => {
     });
   };
 
-  const lineComplete = (draft?: Draft) => {
-    if (!draft || !/^\d+$/.test(draft.received)) return false;
-    switch (draft.line_type) {
-      case 'ASSET': return !!draft.asset_type_id && !!draft.model_id;
-      case 'CONSUMABLE': return !!draft.consumable_id || draft.consumable_name.trim() !== '';
-      case 'LICENSE': return !!draft.software_id;
-      case 'OTHER': return true;
-      default: return false;
+  /** What a line still needs, named. */
+  const lineMissing = (draft?: Draft): string[] => {
+    const names: string[] = [];
+    if (!draft || !/^\d+$/.test(draft.received)) names.push(t('goods_receipt.received'));
+    switch (draft?.line_type) {
+      case 'ASSET':
+        if (!draft.asset_type_id) names.push(t('goods_receipt.asset_type'));
+        if (!draft.model_id) names.push(t('goods_receipt.model'));
+        break;
+      case 'CONSUMABLE': if (!draft.consumable_id && draft.consumable_name.trim() === '') names.push(t('goods_receipt.consumable')); break;
+      case 'LICENSE': if (!draft.software_id) names.push(t('goods_receipt.software')); break;
+      case 'OTHER': break;
+      default: names.push(t('goods_receipt.line_type'));
     }
+    return names;
   };
+  const lineComplete = (draft?: Draft) => lineMissing(draft).length === 0;
   const lines = receipt?.lines ?? [];
   const hasDifference = lines.some((line) => Number(drafts[line.id]?.received) !== line.quantity);
   const ready = lines.length > 0 && lines.every((line) => lineComplete(drafts[line.id])) && (!hasDifference || reason.trim() !== '');
 
   const pendingFields = [
-    ...lines.filter((line) => !lineComplete(drafts[line.id])).map((line) => t('goods_receipt.missing_line', { n: line.number })),
+    ...lines.filter((line) => !lineComplete(drafts[line.id])).map((line) => t('goods_receipt.missing_line', { n: line.number, fields: lineMissing(drafts[line.id]).join(', ') })),
     ...(hasDifference && reason.trim() === '' ? [t('goods_receipt.difference_reason')] : []),
   ];
 

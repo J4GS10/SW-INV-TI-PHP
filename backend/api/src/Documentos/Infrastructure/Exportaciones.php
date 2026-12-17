@@ -147,7 +147,7 @@ final readonly class Exportaciones
 
     /** Los `$limite` movimientos más recientes. Persona y activo fuera del alcance salen vacíos. */
     /** @param array{tipo?: ?string, estado?: ?string, q?: ?string} $filtros los mismos de la pantalla */
-    public function movimientos(int $limite, Idioma $idioma, array $filtros = [], bool $conCorreo = true): string
+    public function movimientos(int $limite, Idioma $idioma, array $filtros = [], bool $conPersonas = true): string
     {
         [$aMov, $p] = $this->alcance->lectura('INV_MOVIMIENTO', 'm');
         if (null !== ($filtros['tipo'] ?? null)) {
@@ -160,7 +160,8 @@ final readonly class Exportaciones
             $aMov .= ' AND m."MOV_Fecha_Devolucion" IS NOT NULL';
         }
         if (null !== ($filtros['q'] ?? null)) {
-            $aMov .= ' AND (UPPER(a."ACT_Codigo_Interno") LIKE :q OR UPPER(a."ACT_Serie_Fabricante") LIKE :q OR UPPER(p."PER_Primer_Nombre"||\' \'||p."PER_Primer_Apellido") LIKE :q)';
+            $aMov .= ' AND (UPPER(a."ACT_Codigo_Interno") LIKE :q OR UPPER(a."ACT_Serie_Fabricante") LIKE :q'
+                .($conPersonas ? ' OR UPPER(p."PER_Primer_Nombre"||\' \'||p."PER_Primer_Apellido") LIKE :q)' : ')');
             $p['q'] = '%'.mb_strtoupper((string) $filtros['q']).'%';
         }
         [$aAct] = $this->alcance->lectura('INV_ACTIVO', 'a');
@@ -175,7 +176,7 @@ final readonly class Exportaciones
         return $this->csv('movimientos', $idioma, array_map(fn (array $m): array => [
             $this->formato->fechaHora($m['MOV_Fecha_Asignacion']), $this->formato->fechaHora($m['MOV_Fecha_Devolucion']),
             $m['ACT_Codigo_Interno'] ?? '', $m['ACT_Serie_Fabricante'] ?? '',
-            null === $m['PER_Persona'] ? '' : $m['PER_Primer_Nombre'].' '.$m['PER_Primer_Apellido'], $conCorreo ? $m['PER_Email_Corporativo'] ?? '' : '',
+            null === $m['PER_Persona'] || !$conPersonas ? '' : $m['PER_Primer_Nombre'].' '.$m['PER_Primer_Apellido'], $conPersonas ? $m['PER_Email_Corporativo'] ?? '' : '',
             $m['ARE_Nombre'] ?? '',
             null === $m['TMO_Nombre'] ? '' : Traducciones::catalogo(Traducciones::TIPO_MOVIMIENTO, $m['TMO_Nombre'], $idioma),
             $m['MOV_Observacion'] ?? '',

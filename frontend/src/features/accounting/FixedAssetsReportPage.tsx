@@ -4,6 +4,7 @@ import {
   Alert, Box, CircularProgress, Link, MenuItem, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField,
   ToggleButton, ToggleButtonGroup, Typography,
 } from '@mui/material';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { PageHeader, SectionCard } from '../../components/ui';
 import { ExportMenuButton } from '../../components/ExportMenuButton';
@@ -14,6 +15,7 @@ import { accountingService } from './accountingService';
 import type { CurrencyTotal, SummaryResult } from './accountingService';
 import { AsOfField, CurrencyTotalsSummary, PendingNotice } from './valuation/ValuationParts';
 import { useValuation } from './valuation/useValuation';
+import { fiscalCategoryLabel } from '../../utils/storedText';
 
 type GroupBy = 'category' | 'type' | 'person' | 'department' | 'site';
 
@@ -27,14 +29,14 @@ interface Group {
 }
 
 /** Los grupos de la agrupación elegida, ordenados por nombre y con «sin…» al final. */
-const groupsOf = (data: SummaryResult, by: GroupBy, rate: (r: string) => string): Group[] => {
+const groupsOf = (t: TFunction, data: SummaryResult, by: GroupBy, rate: (r: string) => string): Group[] => {
   const groups: Group[] = (() => {
     switch (by) {
       case 'category': return data.by_category.map((g) => ({
-        key: String(g.category?.id ?? 0), name: g.category?.name ?? null, totals: g.totals,
+        key: String(g.category?.id ?? 0), name: g.category ? fiscalCategoryLabel(t, g.category.name) : null, totals: g.totals,
         detail: g.category ? [g.category.annual_rate ? rate(g.category.annual_rate) : null, g.category.account_code].filter(Boolean).join(' · ') : null,
       }));
-      case 'type': return data.by_type.map((g) => ({ key: String(g.type_id), name: g.type, detail: g.category, totals: g.totals }));
+      case 'type': return data.by_type.map((g) => ({ key: String(g.type_id), name: g.type, detail: g.category ? fiscalCategoryLabel(t, g.category) : g.category, totals: g.totals }));
       case 'person': return (data.by_person ?? []).map((g) => ({
         key: g.person_id ?? '-', name: g.person, detail: g.department, totals: g.totals, link: g.person_id ? `/empleados/${g.person_id}` : undefined,
       }));
@@ -104,7 +106,7 @@ export const FixedAssetsReportPage = () => {
   const { asOf, setAsOf, data, loading, error } = useValuation(load);
 
   const options: GroupBy[] = data && data.by_person !== undefined ? ['category', 'type', 'person', 'department', 'site'] : ['category', 'type', 'site'];
-  const groups = useMemo(() => (data ? groupsOf(data, by, (r) => t('accounting.rate_per_year', { rate: r })) : []), [data, by, t]);
+  const groups = useMemo(() => (data ? groupsOf(t, data, by, (r) => t('accounting.rate_per_year', { rate: r })) : []), [data, by, t]);
 
   return (
     <Box>

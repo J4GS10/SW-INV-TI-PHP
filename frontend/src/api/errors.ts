@@ -4,6 +4,8 @@ import i18n from '../i18n';
 
 interface ApiErrorBody {
   detail?: unknown;
+  /** With `VALIDATION_ERROR`: which data was rejected and why. */
+  errors?: unknown;
 }
 
 /** Los códigos de error del backend se traducen con las claves `api_errors.<CÓDIGO>` de los locales. */
@@ -42,25 +44,34 @@ function codeFromStatus(error: unknown): string | undefined {
 /** Errores de validación del backend, por campo: `{ SYS_Logo_URL: 'Input should be…' }`. */
 export function getApiFieldErrors(error: unknown): Record<string, string> {
   if (!isAxiosError<ApiErrorBody>(error)) return {};
-  const detail = error.response?.data?.detail;
-  if (!Array.isArray(detail)) return {};
+  const list = error.response?.data?.errors ?? error.response?.data?.detail;
+  if (!Array.isArray(list)) return {};
   const fields: Record<string, string> = {};
-  for (const item of detail as { loc?: unknown[]; msg?: string }[]) {
+  for (const item of list as { loc?: unknown[]; msg?: string }[]) {
     const name = item.loc?.[item.loc.length - 1];
     if (typeof name === 'string') fields[name] = item.msg ?? '';
   }
   return fields;
 }
 
+/** A 422 names the rule that was broken or, failing that, the data to check. Technical names are never shown. */
+function validationMessage(error: unknown): string | undefined {
+  const fields = getApiFieldErrors(error);
+  for (const message of Object.values(fields)) {
+    const code = /^Value error, ([A-Z][A-Z0-9_]+)$/.exec(message)?.[1];
+    if (code && i18n.exists(`api_errors.${code}`)) return i18n.t(`api_errors.${code}`);
+  }
+  const names = [...new Set(Object.keys(fields).filter((name) => i18n.exists(`field_names.${name}`)).map((name) => i18n.t(`field_names.${name}`)))];
+  return names.length > 0 ? i18n.t('api_errors.CHECK_FIELDS', { fields: names.join(', ') }) : undefined;
+}
+
 export function getApiErrorMessage(error: unknown, fallback: string): string {
   const detail = getApiErrorDetail(error);
+  if (!detail || detail === 'VALIDATION_ERROR') {
+    const message = validationMessage(error);
+    if (message) return message;
+  }
   if (!detail) {
-    // Un 422 sin texto no ayuda: se dice qué dato hay que revisar.
-    const invalid = Object.keys(getApiFieldErrors(error));
-    if (invalid.length > 0) {
-      const names = invalid.map((name) => (i18n.exists(`field_names.${name}`) ? i18n.t(`field_names.${name}`) : name));
-      return i18n.t('api_errors.CHECK_FIELDS', { fields: names.join(', ') });
-    }
     const code = codeFromStatus(error);
     return code && i18n.exists(`api_errors.${code}`) ? i18n.t(`api_errors.${code}`) : fallback;
   }

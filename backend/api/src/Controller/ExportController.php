@@ -4,16 +4,17 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Http\Peticion;
-use App\Http\Descarga;
 use App\Crud\Campo;
-use App\Documentos\Infrastructure\Exportaciones;
 use App\Documentos\Idioma;
-use App\Dominio\Reloj;
+use App\Documentos\Infrastructure\Exportaciones;
 use App\Dominio\ExtraFunction;
+use App\Dominio\Reloj;
 use App\Dominio\Roles;
+use App\EventListener\OcultarPersonasListener;
 use App\Http\ClienteHttp;
+use App\Http\Descarga;
 use App\Http\Limite;
+use App\Http\Peticion;
 use App\Repositorio\BitacoraRepositorio;
 use App\Repositorio\GobiernoRepositorio;
 use App\Seguridad\Autenticado;
@@ -88,7 +89,7 @@ final readonly class ExportController
         $e->validar();
 
         return self::descarga($this->exportaciones->movimientos(null === $limite ? 5000 : (int) $limite, $idioma, ['tipo' => $tipo, 'estado' => $estado, 'q' => $busqueda],
-            $this->actual->usuario()->alcanza(Roles::LECTURA_PERSONAS)), 'movimientos', $idioma);
+            !OcultarPersonasListener::ocultaPersonas($this->actual->usuario()->rol)), 'movimientos', $idioma);
     }
 
     #[Route('/consumibles.csv', methods: ['GET'])]
