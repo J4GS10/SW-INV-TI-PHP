@@ -45,7 +45,7 @@ docker build -q --pull --no-cache-filter prod "${secreto[@]}" "${etiquetas[@]}" 
   -t "inventario-php:$VERSION" "$RAIZ" >/dev/null
 echo "==> Imagen de la interfaz"
 # El aviso de inactividad de la interfaz queda en 120 minutos (el valor por defecto de la API).
-docker build -q --pull "${etiquetas[@]}" --build-arg VITE_API_URL=/api/v1 --build-arg VITE_SESSION_IDLE_TIMEOUT_MINUTES=120 \
+docker build -q --pull --no-cache-filter runtime "${etiquetas[@]}" --build-arg VITE_API_URL=/api/v1 --build-arg VITE_SESSION_IDLE_TIMEOUT_MINUTES=120 \
   -t "inventario-frontend:$VERSION" "$REPO/frontend" >/dev/null
 
 echo "==> Imágenes de los servicios (Caddy, Redis, réplica y agente)"
