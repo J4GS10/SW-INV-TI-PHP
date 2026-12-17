@@ -1,6 +1,6 @@
 /* Una cuenta de administración sin empleado que recibe sus avisos en el buzón de una cuenta personal. */
 import { test, expect } from '@playwright/test';
-import { claveAleatoria, consulta, iniciarSesionUi, irA, sufijo, usuario } from '../soporte';
+import { abrirMenu, claveAleatoria, consulta, iniciarSesionUi, irA, sufijo, usuario } from '../soporte';
 
 test('el administrador del sistema crea otra cuenta de administración con el correo de un empleado', async ({ page }) => {
   const u = usuario('qa_superadmin');
@@ -37,6 +37,7 @@ test('el administrador del sistema cambia el correo de avisos de su propia cuent
   const s = sufijo();
   await iniciarSesionUi(page, 'qa_superadmin');
   await irA(page, '/usuarios');
+  await abrirMenu(page);
   await page.getByRole('button', { name: /Administrador del sistema/ }).click();
   await page.getByRole('menuitem', { name: 'Seguridad de la cuenta' }).click();
   const d = page.getByRole('dialog');

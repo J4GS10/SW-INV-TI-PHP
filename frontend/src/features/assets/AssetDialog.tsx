@@ -104,7 +104,7 @@ export const AssetDialog = ({ open, assetToEdit, onClose }: Props) => {
     // Borrador: en un alta, el autorrelleno (fecha, sede, costo de la última unidad) no cuenta; sí lo escrito.
     const typed = !!(dirtyFields.ACT_Serie_Fabricante || dirtyFields.ACT_Hostname || dirtyFields.MOD_Modelo || dirtyFields.ACT_Codigo_Interno);
     const draft = useFormDraft<FormValues>({
-        form: 'asset', record: assetToEdit?.ACT_Activo, version: 1, values: watch(), dirty: !loading && !creado && (isEdit ? isDirty : typed), active: open,
+        form: 'asset', record: assetToEdit?.ACT_Activo, base: assetToEdit?.row_version, version: 1, values: watch(), dirty: !loading && !creado && (isEdit ? isDirty : typed), active: open,
         onRestore: (values) => reset(values, { keepDefaultValues: true }),
     });
     const marcaSeleccionada = watch('MAR_Marca');
@@ -207,7 +207,7 @@ export const AssetDialog = ({ open, assetToEdit, onClose }: Props) => {
     const tipoHint = useSuggestion<number | ''>({
         current: tipoSeleccionado,
         empty: '',
-        enabled: suggestEnabled,
+        enabled: open && suggestEnabled,
         apply: (value) => setValue('TAC_Tipo_Activo', value, { shouldDirty: true, shouldValidate: value !== '' }),
         suggestion: modelCtx.loading ? undefined : tipoSugerido,
     });

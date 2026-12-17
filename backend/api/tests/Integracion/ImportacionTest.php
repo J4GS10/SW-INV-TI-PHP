@@ -222,6 +222,16 @@ final class ImportacionTest extends PruebaApi
         $oficina = (string) D::conexion()->fetchOne('SELECT "ARE_Nombre" FROM "INV_AREA" WHERE "ARE_Area" = :a', ['a' => I::area($this->sede)]);
         [, $previa] = $this->enviar('previsualizar', self::excel([['', $this->tipoNombre, 'Monitor', 'Dell', 'P24', 'OF-'.D::sufijo(), $oficina, '2026-01-01', '', '', '']]));
         self::assertSame(['AREA_IS_NOT_A_WAREHOUSE'], $previa['filas'][0]['errores']);
+        // La misma bodega en dos sedes: no se elige por quien importa, y con su sede sí entra.
+        $otra = D::crearSede('Sede Otra '.D::sufijo());
+        D::conexion()->executeStatement('UPDATE "INV_AREA" SET "ARE_Nombre" = :n, "TAR_Tipo_Area" = (SELECT "TAR_Tipo_Area" FROM "INV_TIPO_AREA" WHERE "TAR_Codigo" = \'BODEGA\') '
+            .'WHERE "ARE_Area" = :a', ['n' => $this->areaNombre, 'a' => I::area($otra)]);
+        $nombreOtra = (string) D::conexion()->fetchOne('SELECT "SED_Nombre" FROM "INV_SEDE" WHERE "SED_Sede" = :s', ['s' => $otra]);
+        $equipo = fn (string $bodega, string $fecha): array => ['', $this->tipoNombre, 'Monitor', 'Dell', 'P24', 'RE-'.D::sufijo(), $bodega, $fecha, '', '', ''];
+        [, $previa] = $this->enviar('previsualizar', self::excel([$equipo($this->areaNombre, '2026-01-01'), $equipo("{$this->areaNombre} ({$nombreOtra})", '2026-01-01'),
+            $equipo("{$this->areaNombre} ({$nombreOtra})", '15/03/2090')]));
+        self::assertSame([['AREA_IN_SEVERAL_SITES'], [], ['DATE_IN_FUTURE']], array_column($previa['filas'], 'errores'));
+        self::assertSame($nombreOtra, $previa['filas'][1]['sede']);
         self::assertSame([400, 'IMPORT_NOTHING_TO_IMPORT'], [$this->enviar('confirmar', self::excel([['', 'X', '', '', '', '', '', '', '', '', '']]), '?omitir_errores=true')[0],
             'IMPORT_NOTHING_TO_IMPORT']);
     }

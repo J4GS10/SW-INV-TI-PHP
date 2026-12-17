@@ -102,6 +102,43 @@ final class InternalControlTest extends PruebaApi
         self::assertNull($this->ok(200, 'GET', "/api/v1/inventario/cierre-mensual?anio=2026&mes=2&sede_id={$this->site}", token: $this->admin)['periodo_enlazado']);
     }
 
+    public function testAMonthClosedForEverySiteIsClosedForEachOne(): void
+    {
+        $this->asset(['ACT_Fecha_Compra' => '2025-05-10', 'ACT_Costo' => '100.00', 'ACT_Moneda' => 'GTQ']);
+        $other = D::crearSede('Otra '.D::sufijo());
+        $global = $this->tokenDe(D::crearUsuario(['rol' => 'ADMIN_TI', 'global' => true]));
+        $url = '/api/v1/inventario/cierre-mensual';
+        $this->ok(201, 'POST', "{$url}/cerrar?anio=2025&mes=5", [], $global);
+
+        // Who works in one site does not see that closing in the table, and must not close it again.
+        self::assertSame([409, 'MONTH_CLOSED_FOR_ALL_SITES'], $this->detalle('POST', "{$url}/cerrar?anio=2025&mes=5&sede_id={$this->site}", [], $this->admin));
+        $may = $this->ok(200, 'GET', "{$url}?anio=2025&mes=5&sede_id={$this->site}", token: $this->admin);
+        self::assertSame([true, true, [$this->site]], [$may['frozen'], $may['all_sites_close'], array_values(array_unique(array_column($may['activos'], 'SED_Sede')))]);
+        self::assertSame([], $this->ok(200, 'GET', "{$url}?anio=2025&mes=5&sede_id={$other}", token: $global)['activos']);
+
+        $june = $this->ok(200, 'GET', "{$url}?anio=2025&mes=6&sede_id={$this->site}", token: $this->admin);
+        self::assertSame(['2025-05', 1, '100.00', 0], [$june['periodo_enlazado'], $june['activos'][0]['inicial_cantidad'], $june['activos'][0]['inicial_valor'], $june['activos'][0]['ajuste_cantidad']]);
+        self::assertSame(200, $this->pedir('GET', "{$url}.xlsx?anio=2025&mes=5&sede_id={$this->site}", token: $this->admin)[0]);
+    }
+
+    public function testTheActHidesCostsFromWhoDoesNotSeeThem(): void
+    {
+        $receipt = $this->receipt($this->account('COMPRAS'));
+        $this->ok(200, 'POST', "/api/v1/goods-receipts/{$receipt['id']}/confirm", $this->classified($receipt, 2), $this->admin);
+        $act = self::getContainer()->get(\App\GoodsReceipt\Application\GoodsReceiptAct::class);
+        \assert($act instanceof \App\GoodsReceipt\Application\GoodsReceiptAct);
+        self::assertStringContainsString('100.00', $act->html((int) $receipt['id'], \App\Documentos\Idioma::Es, true));
+        self::assertStringNotContainsString('100.00', $act->html((int) $receipt['id'], \App\Documentos\Idioma::Es, false));
+    }
+
+    public function testAnExtraZeroDoesNotCreateAssetsByTheMillion(): void
+    {
+        $receipt = $this->receipt($this->account('COMPRAS'));
+        self::assertSame([400, 'GOODS_RECEIPT_INVALID_QUANTITY'], $this->detalle('PATCH', "/api/v1/goods-receipts/{$receipt['id']}",
+            ['lines' => [['item_text' => 'Laptop', 'quantity' => 99_999_999, 'unit_cost' => '1.00']]], $this->admin));
+        self::assertSame(422, $this->pedir('POST', '/api/v1/consumibles', ['CON_Nombre' => 'Cable '.D::sufijo(), 'SED_Sede' => $this->site, 'CON_Stock_Actual' => 999_999_999], $this->admin)[0]);
+    }
+
     public function testARepairIsNotClosedWithADateOfAClosedMonth(): void
     {
         $asset = $this->asset();
@@ -221,6 +258,7 @@ final class InternalControlTest extends PruebaApi
             $c->executeStatement("UPDATE \"INV_USUARIO\" SET \"USU_Estado\" = 0 WHERE \"USU_Rol\" = 'ADMIN_TI' AND \"USU_Usuario\" <> :u", ['u' => $this->adminUser['id']]);
             self::assertSame([409, 'LAST_IT_ADMIN_NEEDS_CONFIRMATION'], $this->detalle('DELETE', $url, token: $super));
             self::assertSame([409, 'LAST_IT_ADMIN_NEEDS_CONFIRMATION'], $this->detalle('PATCH', $url, ['USU_Rol' => 'CONSULTA'], $super));
+            self::assertSame([409, 'LAST_IT_ADMIN_NEEDS_CONFIRMATION'], $this->detalle('POST', "{$url}/lock", ['reason' => 'Vacaciones largas'], $super));
             // Inactivity never disables the last one, whatever its age.
             $c->executeStatement('UPDATE "INV_USUARIO" SET "USU_Ultimo_Login" = :f WHERE "USU_Usuario" = :u', ['f' => Reloj::aBd(Reloj::ahora()->modify('-400 days')), 'u' => $this->adminUser['id']]);
             self::assertNotContains($this->adminUser['username'], self::servicio(\App\Tareas\MantenimientoSeguridad::class)->desactivarInactivas());
@@ -247,7 +285,16 @@ final class InternalControlTest extends PruebaApi
     public function testTheAuditSealGivesAwayAnyChangeInTheDatabase(): void
     {
         $c = D::conexion();
-        $c->executeStatement('DELETE FROM SEC_AUDIT_SEAL');
+        // Whoever owns the schema can switch the trigger off; the signature gives them away anyway.
+        $tamper = static function (string $sql, array $params = []) use ($c): void {
+            $c->executeStatement('ALTER TRIGGER TRG_AUDIT_SEAL_APPEND_ONLY DISABLE');
+            try {
+                $c->executeStatement($sql, $params);
+            } finally {
+                $c->executeStatement('ALTER TRIGGER TRG_AUDIT_SEAL_APPEND_ONLY ENABLE');
+            }
+        };
+        $tamper('DELETE FROM SEC_AUDIT_SEAL');
         $seal = self::servicio(AuditSeal::class);
         $future = Reloj::ahora()->modify('+2 hours');
         while ($seal->seal($future) > 0) {
@@ -257,16 +304,24 @@ final class InternalControlTest extends PruebaApi
 
         $last = (int) $c->fetchOne('SELECT MAX(ASL_SEAL) FROM SEC_AUDIT_SEAL');
         self::assertGreaterThan(0, $last);
-        $c->executeStatement('UPDATE SEC_AUDIT_SEAL SET ASL_EVENTS = ASL_EVENTS - 1 WHERE ASL_SEAL = :n', ['n' => $last]);
+        foreach (['UPDATE SEC_AUDIT_SEAL SET ASL_EVENTS = 0', 'DELETE FROM SEC_AUDIT_SEAL'] as $attack) {
+            try {
+                $c->executeStatement($attack);
+                self::fail('The database lets a seal be changed.');
+            } catch (\Doctrine\DBAL\Exception $e) {
+                self::assertStringContainsString('append-only', $e->getMessage());
+            }
+        }
+        $tamper('UPDATE SEC_AUDIT_SEAL SET ASL_EVENTS = ASL_EVENTS - 1 WHERE ASL_SEAL = :n', ['n' => $last]);
         self::assertSame([$last], $seal->verify(null)['broken'], 'Whoever changes the seal cannot sign it.');
         self::assertSame(1, (new \App\Repositorio\OperationsOracle($c))->brokenAuditSeals());
-        $c->executeStatement('UPDATE SEC_AUDIT_SEAL SET ASL_EVENTS = ASL_EVENTS + 1 WHERE ASL_SEAL = :n', ['n' => $last]);
+        $tamper('UPDATE SEC_AUDIT_SEAL SET ASL_EVENTS = ASL_EVENTS + 1 WHERE ASL_SEAL = :n', ['n' => $last]);
 
         // An event slipped into an interval already sealed.
         $c->executeStatement('INSERT INTO "INV_AUDITORIA_SISTEMA" ("AUD_Auditoria", "AUD_Fecha_Hora", "AUD_Accion", "AUD_Entidad_Afectada") '
             .'SELECT :id, ASL_TO, \'FALSO\', \'PRUEBA\' FROM SEC_AUDIT_SEAL WHERE ASL_SEAL = :n', ['id' => Ident::nuevo(), 'n' => $last]);
         self::assertSame([$last], $seal->verify(null)['broken']);
-        $c->executeStatement('DELETE FROM SEC_AUDIT_SEAL');
+        $tamper('DELETE FROM SEC_AUDIT_SEAL');
     }
 
     public function testAdministrationAccountsAreNotListedAsEmployees(): void

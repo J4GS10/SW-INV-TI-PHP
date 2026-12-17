@@ -73,8 +73,9 @@ final readonly class FotoCierreMensual
     {
         $otro = null === $sede ? 'IS NOT NULL' : 'IS NULL';
 
-        return (int) $this->conexion->fetchOne("SELECT COUNT(*) FROM TRC_MONTH_END_CLOSE WHERE MEC_YEAR = :a AND MEC_MONTH = :m AND MEC_SED_SITE {$otro} AND MEC_REOPENED_AT IS NULL",
-            ['a' => $anio, 'm' => $mes]) > 0;
+        // Sin el filtro por sede: quien trabaja en una sola no ve el cierre de todas y cerraría el mes dos veces.
+        return $this->alcance->elevado(fn (): int => (int) $this->conexion->fetchOne("SELECT COUNT(*) FROM TRC_MONTH_END_CLOSE WHERE MEC_YEAR = :a AND MEC_MONTH = :m AND MEC_SED_SITE {$otro} AND MEC_REOPENED_AT IS NULL",
+            ['a' => $anio, 'm' => $mes])) > 0;
     }
 
     /**
@@ -157,6 +158,30 @@ final readonly class FotoCierreMensual
         return (string) $this->conexion->fetchOne('SELECT "SED_Nombre" FROM "INV_SEDE" WHERE "SED_Sede" = :s', ['s' => $sede]);
     }
 
+    /**
+     * La foto que vale para la sede: la suya o, si el mes se cerró para todas, la parte de esa foto que le corresponde
+     * (y que el usuario puede ver). Así el mes no aparece abierto por sede ni se pierde el enlace con el siguiente.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function vigente(int $anio, int $mes, ?int $sede): ?array
+    {
+        $propia = $this->congelado($anio, $mes, $sede);
+        if (null !== $propia) {
+            return $propia;
+        }
+        $todas = $this->alcance->elevado(fn (): ?array => $this->congelado($anio, $mes, null));
+        if (null === $todas) {
+            return null;
+        }
+        foreach (['activos', 'altas', 'bajas', 'consumibles', 'manuales', 'mantenimiento'] as $seccion) {
+            $todas[$seccion] = array_values(array_filter($todas[$seccion] ?? [], fn (array $f): bool => $this->alcance->permite($f['SED_Sede'])
+                && (null === $sede || $f['SED_Sede'] === $sede)));
+        }
+
+        return [...$todas, 'SED_Sede' => $sede, 'all_sites_close' => true];
+    }
+
     /** @return array<string, mixed>|null */
     public function congelado(int $anio, int $mes, ?int $sede): ?array
     {
@@ -184,7 +209,7 @@ final readonly class FotoCierreMensual
             $sedes[(int) $id] = (string) $n;
         }
         $activos = $this->activos($inicio, $fin, $anterior, $sede);
-        $previo = $this->congelado((int) substr($anterior, 0, 4), (int) substr($anterior, 5, 2), $sede);
+        $previo = $this->vigente((int) substr($anterior, 0, 4), (int) substr($anterior, 5, 2), $sede);
         if (null !== $previo) {
             $activos['resumen'] = $this->enlazar($activos['resumen'], $previo['activos'] ?? []);
         }

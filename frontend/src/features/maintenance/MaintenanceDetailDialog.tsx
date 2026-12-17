@@ -206,7 +206,7 @@ export const MaintenanceDetailDialog = ({ open, ticket, onClose, onChanged }: Pr
           </Box>
           <Box sx={{ minWidth: 200, flex: '1 1 200px' }}>
             <Typography variant="caption" color="text.secondary">{t('maintenance.close_date')}</Typography>
-            <Typography>{ticket.MAN_Fecha_Cierre?.slice(0, 19).replace('T', ' ') ?? '—'}</Typography>
+            <Typography>{formatDateTimeValue(ticket.MAN_Fecha_Cierre, i18n.language)}</Typography>
           </Box>
           <Box sx={{ minWidth: 200, flex: '1 1 200px' }}>
             <Typography variant="caption" color="text.secondary">{t('maintenance.type')}</Typography>

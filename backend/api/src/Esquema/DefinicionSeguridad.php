@@ -279,6 +279,24 @@ final readonly class DefinicionSeguridad
                         RAISE_APPLICATION_ERROR(-{$errAuditoria}, 'INV_AUDITORIA_SISTEMA is append-only');
                     END;
                 SQL),
+            new ObjetoPlsql($t, 'TRG_AUDIT_SEAL_APPEND_ONLY', <<<SQL
+                CREATE OR REPLACE TRIGGER trg_audit_seal_append_only
+                    BEFORE UPDATE OR DELETE ON SEC_AUDIT_SEAL FOR EACH ROW
+                    BEGIN
+                        IF {$modo} = 'MANTENIMIENTO' THEN
+                            RETURN;
+                        END IF;
+                        IF DELETING AND {$modo} = 'PURGA' AND :OLD.ASL_TO < SYSTIMESTAMP - INTERVAL '365' DAY THEN
+                            RETURN;
+                        END IF;
+                        -- Lo único que cambia es el resultado de la verificación y la firma al rotar la clave.
+                        IF UPDATING AND :NEW.ASL_SEAL = :OLD.ASL_SEAL AND :NEW.ASL_FROM = :OLD.ASL_FROM AND :NEW.ASL_TO = :OLD.ASL_TO
+                           AND :NEW.ASL_EVENTS = :OLD.ASL_EVENTS AND :NEW.ASL_PREVIOUS_HASH = :OLD.ASL_PREVIOUS_HASH AND :NEW.ASL_HASH = :OLD.ASL_HASH THEN
+                            RETURN;
+                        END IF;
+                        RAISE_APPLICATION_ERROR(-{$errAuditoria}, 'SEC_AUDIT_SEAL is append-only');
+                    END;
+                SQL),
             new ObjetoPlsql($t, 'TRG_APROBACION_SIN_BORRADO', <<<SQL
                 CREATE OR REPLACE TRIGGER trg_aprobacion_sin_borrado
                     BEFORE DELETE ON "INV_APROBACION" FOR EACH ROW
@@ -323,7 +341,7 @@ final readonly class DefinicionSeguridad
                 CREATE OR REPLACE TRIGGER trg_sin_vaciar
                     BEFORE TRUNCATE ON SCHEMA
                     BEGIN
-                        IF ORA_DICT_OBJ_NAME IN ('INV_AUDITORIA_SISTEMA', 'INV_KARDEX')
+                        IF ORA_DICT_OBJ_NAME IN ('INV_AUDITORIA_SISTEMA', 'INV_KARDEX', 'SEC_AUDIT_SEAL')
                            AND NVL({$modo}, '-') <> 'MANTENIMIENTO' THEN
                             RAISE_APPLICATION_ERROR(-{$errVaciado}, ORA_DICT_OBJ_NAME || ' no se puede vaciar');
                         END IF;

@@ -148,7 +148,8 @@
         "continue": "Continue",
         "discard": "Discard",
         "outdated": "An older draft was discarded: it was more than 7 days old or the form has changed since.",
-        "kept_on_close": "What you typed is kept as a draft: reopen the form to continue it."
+        "kept_on_close": "What you typed is kept as a draft: reopen the form to continue it.",
+        "stale": "Someone else saved changes to this record after your draft: if you continue, check the data, because it will replace theirs."
     },
     "common": {
         "unsaved_title": "Discard your changes?",
@@ -451,7 +452,7 @@
             "document_taken": "This invoice is already registered for this supplier.",
             "hostname_taken": "This name is already in use.",
             "item_required": "Enter the product.",
-            "quantity_invalid": "A whole number above 0.",
+            "quantity_invalid": "A whole number from 1 to 10,000.",
             "serial_taken": "This serial number is already registered.",
             "spec_number": "Type the number only, no unit.",
             "spec_range": "Must be between {{min}} and {{max}}.",
@@ -496,7 +497,10 @@
         "withdrawn": "Request withdrawn. You can count again.",
         "unavailable": "This receipt is not available",
         "unavailable_help": "It does not exist or belongs to a site your account has no access to.",
-        "back_to_list": "Back to receipts"
+        "back_to_list": "Back to receipts",
+        "event_reason": "Reason",
+        "keys_fewer_title": "Save fewer keys than licenses?",
+        "keys_fewer": "You entered {{written}} of {{expected}}. Saving closes the line and no more can be added from here. Continue only if the same key covers all of them or if they have no key."
     },
     "field_names": {
         "SYS_Color_Fondo": "Background color",
@@ -625,7 +629,42 @@
             "INVENTORY_COUNT_REOPEN": "Inventory count reopened",
             "ACCOUNT_INACTIVITY_NOTICE": "Inactivity deactivation notice",
             "MONTH_END_CLOSE": "Month-end close",
-            "MONTH_END_REOPEN": "Month-end reopened"
+            "MONTH_END_REOPEN": "Month-end reopened",
+            "ALERT_OPENED": "System alert opened",
+            "ALERT_RESOLVED": "System alert resolved",
+            "ALERT_PREFERENCES_CHANGED": "Notification preferences changed",
+            "ALERT_THRESHOLD_CHANGED": "Alert threshold changed",
+            "ASSET_IMPORT": "Asset import",
+            "ASSET_INSTALL_AREA": "Asset installed in an area",
+            "ASSET_REMOVE_AREA": "Asset removed from an area",
+            "ASSIGN_BATCH": "Several assets handed over",
+            "RETURN_BATCH": "Several assets returned",
+            "UPDATE_BATCH": "Several assets edited",
+            "CANCEL": "Cancellation",
+            "CONFIRM": "Confirmation",
+            "CARTRIDGE_INSTALLED": "Cartridge installed",
+            "CARTRIDGE_READING": "Cartridge level reading",
+            "CARTRIDGE_REFILLED": "Cartridge refilled",
+            "CARTRIDGE_REMOVED": "Cartridge removed",
+            "CATALOG_MERGE": "Catalog records merged",
+            "HA_PLAN_CHANGED": "Continuity plan changed",
+            "LICENSE_SECRET_ROTATED": "License key replaced",
+            "LICENSE_SECRET_VIEWED": "License key viewed",
+            "MFA_DEVICE_FORGOTTEN": "Trusted device removed",
+            "MFA_DEVICE_REMEMBERED": "Device marked as trusted",
+            "MFA_ENROLLMENT_SKIPPED": "Two-step setup postponed",
+            "MFA_EXEMPTION_GRANTED": "Two-step exemption granted",
+            "MFA_EXEMPTION_REVOKED": "Two-step exemption revoked",
+            "MFA_REQUIREMENT_CHANGED": "Two-step requirement changed",
+            "MISSING_ITEM_FOUND": "Missing item found",
+            "MISSING_ITEM_NOTE": "Note on a missing item",
+            "OPERATOR_CODE_FAILED": "Wrong operator code",
+            "OPERATOR_CODE_RESET": "Operator code reset",
+            "OPERATOR_CODE_SET": "Operator code set",
+            "RECLASSIFY_ASSETS": "Assets reclassified",
+            "REPORT_EXPORT": "Report export",
+            "UNDO_MOVEMENTS": "Movements undone",
+            "UPDATE_THRESHOLDS": "Stock minimums changed"
         },
         "entities": {
             "INV_ACTIVO": "Asset",
@@ -660,7 +699,48 @@
             "INV_TIPO_LICENCIA": "License type",
             "INV_TIPO_MANTENIMIENTO": "Maintenance type",
             "INV_ESTADO_OPERATIVO": "Operational status",
-            "INV_APROBACION": "Approval request"
+            "INV_APROBACION": "Approval request",
+            "ALR_PREFERENCE": "Notification preferences",
+            "ALR_THRESHOLD": "Alert threshold",
+            "CAT_COMPONENT": "Catalog component",
+            "CAT_DISTINCT_PAIR": "Similar names",
+            "CAT_MODEL_SPECIFICATION": "Model specification",
+            "CNS_CARTRIDGE": "Cartridge",
+            "FIN_ASSET_CATEGORY": "Accounting category",
+            "FIN_ASSET_TRANSFER": "Transfer between countries",
+            "INV_AUDITORIA_SISTEMA": "Audit log",
+            "INV_CONSUMIBLE_COMPATIBLE": "Consumable compatible models",
+            "INV_FALTANTE": "Missing item",
+            "INV_REGLA_NOTIFICACION": "Notification rule",
+            "INV_TIPO_MOVIMIENTO": "Movement type",
+            "INV_USUARIO_FOTO": "User photo",
+            "NET_INTERFACE": "Network interface",
+            "NET_RANGE": "Network range",
+            "PUR_GOODS_RECEIPT": "Goods receipt",
+            "REPORT": "Report",
+            "SYS_INTEGRACION_CORREO": "Email settings",
+            "SYS_OPERATIONAL_ALERT": "System alert",
+            "SYS_SESION": "Session",
+            "TEL_EXTENSION": "Phone extension",
+            "TRC_MONTH_END_CLOSE": "Month-end close",
+            "INV_ACCION_MANTENIMIENTO": "Maintenance action",
+            "INV_CATEGORIA_CONSUMIBLE": "Consumable category",
+            "INV_CONDICION_ACTIVO": "Asset condition",
+            "INV_DESTINO_BAJA": "Disposal destination",
+            "INV_FORMA_CONTEO": "Counting method",
+            "INV_KIT_ESTANDAR": "Standard kit",
+            "INV_METODO_ACTIVACION": "Activation method",
+            "INV_MODELO_COMERCIAL": "License commercial model",
+            "INV_MOTIVO_BAJA": "Disposal reason",
+            "INV_MOTIVO_MOVIMIENTO": "Movement reason",
+            "INV_ORIGEN_INGRESO": "Receipt origin",
+            "INV_TIPO_AREA": "Area type",
+            "INV_TIPO_CONEXION": "Connection type",
+            "INV_TIPO_DOCUMENTO": "Document type",
+            "INV_TIPO_ESPECIFICACION": "Specification type",
+            "INV_TIPO_EVIDENCIA": "Evidence type",
+            "INV_TIPO_FALLA": "Fault type",
+            "INV_UNIDAD_MEDIDA": "Unit of measure"
         }
     },
     "menu_groups": {
@@ -2597,7 +2677,7 @@
         "GOODS_RECEIPT_INVALID_COST": "The cost must be a positive number.",
         "GOODS_RECEIPT_INVALID_CURRENCY": "Choose a valid currency.",
         "GOODS_RECEIPT_INVALID_DATE": "The receipt date is not valid or is in the future.",
-        "GOODS_RECEIPT_INVALID_QUANTITY": "The quantity must be a whole number greater than zero.",
+        "GOODS_RECEIPT_INVALID_QUANTITY": "The quantity must be a whole number between 1 and 10,000. If more arrived, split it into several lines.",
         "GOODS_RECEIPT_INVALID_WARRANTY": "The warranty must be a valid number of months.",
         "GOODS_RECEIPT_LINE_NOT_A_LICENSE": "That receipt line is not a license.",
         "GOODS_RECEIPT_LINE_NOT_FOUND": "That receipt line was not found; another user may have changed it.",
@@ -3508,7 +3588,7 @@
             "STOCK_BAJO": {
                 "title_one": "{{count}} consumable at or below the minimum",
                 "title_other": "{{count}} consumables at or below the minimum",
-                "hint": "Record the new stock with a goods receipt."
+                "hint": "It has to be restocked with a goods receipt."
             },
             "ACTIVO_POR_COMPLETAR": {
                 "title_one": "{{count}} asset to complete",
@@ -3573,7 +3653,7 @@
             "FALTANTE_PENDIENTE": {
                 "title_one": "{{count}} unresolved missing item",
                 "title_other": "{{count}} unresolved missing items",
-                "hint": "Investigate, mark them as found or request their write-off."
+                "hint": "It still has to be investigated: it is marked as found or its disposal is processed."
             },
             "RESPONSABLE_INACTIVO": {
                 "title_one": "{{count}} shared device with an inactive person in charge",
@@ -3868,7 +3948,9 @@
             "INVALID_COST": "Invalid cost",
             "INVALID_CURRENCY": "Invalid currency",
             "TYPE_FROM_CODE": "Category inferred from the code prefix",
-            "AREA_IS_NOT_A_WAREHOUSE": "The location is not a storeroom: imported items go into storage. Hand them over or install them afterwards."
+            "AREA_IS_NOT_A_WAREHOUSE": "The location is not a storeroom: imported items go into storage. Hand them over or install them afterwards.",
+            "AREA_IN_SEVERAL_SITES": "Several sites have a warehouse with that name: write it with its site, for example “IT warehouse (North site)”",
+            "DATE_IN_FUTURE": "The purchase date is in the future"
         },
         "choose_another": "Choose another file",
         "closed": "Importing is only for the initial load and ended with the first month-end close. Record new items with a goods receipt.",
@@ -4729,7 +4811,7 @@
         "pending_receipts_other": "There are {{count}} unconfirmed stock receipts.",
         "pending_approvals_one": "There is {{count}} pending approval.",
         "pending_approvals_other": "There are {{count}} pending approvals.",
-        "close_confirm_message": "This month’s figures will be frozen and will no longer change. If it was a mistake, only an IT administrator can reopen it, with a reason.",
+        "close_confirm_message": "This month’s figures will be frozen and will no longer change. If it was a mistake, only an IT administrator can reopen it, with a reason. The first close also ends the import from Excel.",
         "close": "Close the month",
         "closed_ok": "Month closed: these figures no longer change.",
         "frozen": "Closed by {{user}}",
@@ -4786,7 +4868,9 @@
         "movements": {
             "ENTRADA": "Stock-in",
             "SALIDA": "Stock-out"
-        }
+        },
+        "closed_for_all": "This month was closed for all sites at once. You are seeing this site's part; to reopen it, choose “All sites”.",
+        "not_finished_help": "A month can be closed once it ends: from the 1st of the following month."
     },
     "appearance": {
         "title": "Appearance",

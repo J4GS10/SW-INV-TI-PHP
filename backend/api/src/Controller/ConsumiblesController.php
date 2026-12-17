@@ -32,6 +32,9 @@ final readonly class ConsumiblesController
 {
     private const array CATALOGO = [...Roles::LECTURA_EXISTENCIAS, Roles::COMPRAS];
 
+    /** Tope de una existencia o de un movimiento: lo que pasa de aquí es un error al escribir. */
+    private const int CANTIDAD_MAXIMA = 1_000_000;
+
     public function __construct(
         private Consumibles $consumibles,
         private Aprobaciones $aprobaciones,
@@ -63,7 +66,7 @@ final readonly class ConsumiblesController
     {
         $e = Peticion::json($request);
         $d = $this->campos($e, true);
-        [, $stock] = $e->campo(Campo::entero('CON_Stock_Actual', minimo: 0), true);
+        [, $stock] = $e->campo(Campo::entero('CON_Stock_Actual', minimo: 0, maximo: self::CANTIDAD_MAXIMA), true);
         [, $costo] = $e->campo(new Campo('CON_Costo_Unitario', Campo::DECIMAL, max: 14, escala: 4, minimo: 0), true);
         $moneda = $e->moneda('CON_Moneda');
         $e->validar();
@@ -102,7 +105,7 @@ final readonly class ConsumiblesController
     {
         $e = Peticion::json($request);
         $cambios = [];
-        foreach ([Campo::entero('CON_Stock_Minimo', minimo: 0), ...self::camposUmbral()] as $campo) {
+        foreach ([Campo::entero('CON_Stock_Minimo', minimo: 0, maximo: self::CANTIDAD_MAXIMA), ...self::camposUmbral()] as $campo) {
             [$hay, $valor] = $e->campo($campo, false);
             if ($hay) {
                 $cambios[$campo->nombre] = $valor;
@@ -221,7 +224,7 @@ final readonly class ConsumiblesController
             Campo::texto('CON_Unidad', min: 1, max: 20),
             Campo::entero('CCO_Categoria'),
             Campo::entero('UME_Unidad'),
-            Campo::entero('CON_Stock_Minimo', minimo: 0),
+            Campo::entero('CON_Stock_Minimo', minimo: 0, maximo: self::CANTIDAD_MAXIMA),
             Campo::entero('SED_Sede'),
             ...self::camposUmbral(),
         ];
@@ -247,7 +250,7 @@ final readonly class ConsumiblesController
     private function movimiento(Request $request): array
     {
         $e = Peticion::json($request);
-        [, $cantidad] = $e->campo(Campo::entero('MOC_Cantidad', true, minimo: 1), true);
+        [, $cantidad] = $e->campo(Campo::entero('MOC_Cantidad', true, minimo: 1, maximo: self::CANTIDAD_MAXIMA), true);
         [, $motivo] = $e->campo(Campo::texto('MOC_Motivo', max: 255), true);
         [, $persona] = $e->campo(new Campo('PER_Persona', Campo::UUID), true);
         [, $activo] = $e->campo(new Campo('ACT_Activo', Campo::UUID), true);

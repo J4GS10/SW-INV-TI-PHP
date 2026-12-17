@@ -9,8 +9,9 @@ import { usePermissions } from '../../hooks/usePermissions';
 import { assetService } from '../assets/assetService';
 import { consumableService } from '../consumables/consumableService';
 import { softwareService } from '../software/softwareService';
+import { useConfirm } from '../../components/confirm-context';
 import { goodsReceiptService, statusColor } from './goodsReceiptService';
-import type { ClassifiedLine, GoodsReceipt, GoodsReceiptLine, LineType } from './goodsReceiptService';
+import type { ClassifiedLine, GoodsReceipt, GoodsReceiptEvent, GoodsReceiptLine, LineType } from './goodsReceiptService';
 import { Dialog } from '../../components/ui/Dialog';
 import { InlineCreateButton } from '../../components/ui/InlineCreateButton';
 import { AssetTypeDialog } from '../catalogs/types/AssetTypeDialog';
@@ -51,6 +52,12 @@ interface Draft {
 interface Option { id: number; label: string; typeId?: number | null }
 
 const LINE_TYPES: LineType[] = ['ASSET', 'CONSUMABLE', 'LICENSE', 'OTHER'];
+
+/** Why it was cancelled, rejected or withdrawn, as whoever did it wrote it. */
+const eventReason = (event: GoodsReceiptEvent): string | null => {
+  const text = event.detail?.reason ?? event.detail?.comment;
+  return typeof text === 'string' && text.trim() !== '' ? text : null;
+};
 
 export const GoodsReceiptDetailPage = () => {
   const { id } = useParams<{ id: string }>();
@@ -98,6 +105,7 @@ export const GoodsReceiptDetailPage = () => {
   const [loadFailed, setLoadFailed] = useState(false);
   const emptyList = useEmptyListText();
   const [cancelReason, setCancelReason] = useState<string | null>(null);
+  const ask = useConfirm();
   const [keys, setKeys] = useState<Record<number, string>>({});
   /** Hay cambios del técnico sin guardar: la recarga en vivo no los pisa. */
   const [editing, setEditing] = useState(false);
@@ -241,8 +249,13 @@ export const GoodsReceiptDetailPage = () => {
     }
   };
   const saveKeys = async (line: GoodsReceiptLine) => {
+    const written = (keys[line.id] ?? '').split('\n').map((k) => k.trim()).filter(Boolean);
+    const expected = line.received_quantity ?? line.quantity;
+    // Guardar cierra la línea: una sola clave puede servir para todas, pero si faltan hay que escribirlas ahora.
+    if (written.length < expected && !(await ask({ title: t('goods_receipt.keys_fewer_title'),
+      message: t('goods_receipt.keys_fewer', { written: written.length, expected }), confirmText: t('goods_receipt.save_keys') }))) return;
     try {
-      await goodsReceiptService.completeKeys(line.id, (keys[line.id] ?? '').split('\n').map((k) => k.trim()).filter(Boolean));
+      await goodsReceiptService.completeKeys(line.id, written);
       enqueueSnackbar(t('goods_receipt.keys_saved'), { variant: 'success' });
       await load();
     } catch (error: unknown) {
@@ -380,7 +393,8 @@ export const GoodsReceiptDetailPage = () => {
       <Box sx={{ mt: 3 }}>
         <SectionCard title={t('goods_receipt.history')}>
           <Stack spacing={0.5}>
-            {(receipt.events ?? []).map((event, i) => (<Typography key={i} variant="body2">{formatDateTimeValue(event.at, i18n.language)} · <b>{t(`goods_receipt.events.${event.event}`, event.event)}</b>{event.user ? ` · ${event.user}` : ''}</Typography>))}
+            {(receipt.events ?? []).map((event, i) => (<Typography key={i} variant="body2">{formatDateTimeValue(event.at, i18n.language)} · <b>{t(`goods_receipt.events.${event.event}`, event.event)}</b>{event.user ? ` · ${event.user}` : ''}
+              {eventReason(event) && <Typography component="span" variant="body2" color="text.secondary" sx={{ display: 'block', overflowWrap: 'anywhere' }}>{t('goods_receipt.event_reason')}: {eventReason(event)}</Typography>}</Typography>))}
           </Stack>
         </SectionCard>
       </Box>

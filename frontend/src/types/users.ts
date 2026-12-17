@@ -6,6 +6,7 @@ import type { ExtraFunction, UserRole } from './auth';
 
 // Interfaz completa de Persona (Tal como viene de /org/personas/disponibles)
 export interface PersonaResumen {
+  row_version?: number;
   PER_Persona: string;
   PER_Primer_Nombre: string;
   PER_Segundo_Nombre: string | null;

@@ -13,6 +13,9 @@ final class ReceiptInput
     public const array LINE_TYPES = ['ASSET', 'CONSUMABLE', 'LICENSE', 'OTHER'];
     public const array CURRENCIES = \App\Dominio\Moneda::ADMITIDAS;
 
+    /** Every unit of a device becomes an asset: an extra zero would create them by the million. */
+    public const int MAX_QUANTITY = 10_000;
+
     /** @return list<array{item: string, quantity: int, cost: string, warranty: ?int}> */
     public static function lines(mixed $lines): array
     {
@@ -28,7 +31,7 @@ final class ReceiptInput
             $cost = $line['unit_cost'] ?? '';
             $cost = \is_int($cost) ? (string) $cost : $cost;
             $warranty = $line['warranty_months'] ?? null;
-            if (null === $quantity || $quantity <= 0) {
+            if (null === $quantity || $quantity <= 0 || $quantity > self::MAX_QUANTITY) {
                 throw ErrorDominio::invalido('GOODS_RECEIPT_INVALID_QUANTITY');
             }
             if (!\is_string($cost) || 1 !== preg_match('/^\d{1,12}(\.\d{1,2})?$/', $cost)) {

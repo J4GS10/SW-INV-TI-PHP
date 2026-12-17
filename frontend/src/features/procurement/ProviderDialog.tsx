@@ -28,7 +28,7 @@ export const ProviderDialog = ({ open, onClose, toEdit }: Props) => {
         resolver: zodResolver(providerSchema) as unknown as Resolver<ProveedorCreate> });
     const [loading, setLoading] = useState(false);
     const draft = useFormDraft<ProveedorCreate>({
-        form: 'provider', record: toEdit?.PRV_Proveedor, version: 2, values: watch(), dirty: isDirty && !loading, active: open,
+        form: 'provider', record: toEdit?.PRV_Proveedor, base: toEdit?.row_version, version: 2, values: watch(), dirty: isDirty && !loading, active: open,
         onRestore: (values) => reset(values, { keepDefaultValues: true }),
     });
     // No hay fuente pública gratuita del NIT: se normaliza y se avisa si ya lo tiene otro proveedor.

@@ -109,7 +109,7 @@ export const AssetSoftwareTab = ({ assetId, installs, loading, onChanged }: Prop
 
     return (<Stack spacing={2}>
         <SectionCard noPadding title={t('software.installed_on_asset')} icon={<AppsIcon fontSize="small"/>}
-          actions={<Button size="small" startIcon={<AddIcon />} variant="outlined" onClick={() => setAdding(true)} disabled={adding}>{t('software.install_license')}</Button>}>
+          actions={canOperate ? <Button size="small" startIcon={<AddIcon />} variant="outlined" onClick={() => setAdding(true)} disabled={adding}>{t('software.install_license')}</Button> : undefined}>
           {loading ? (<Box display="flex" justifyContent="center" py={3}><CircularProgress /></Box>)
             : installs.length === 0 ? (<Box sx={{ p: 2.5 }}><EmptyState compact title={t('software.no_installs')}/></Box>)
             : (<TableContainer>
@@ -120,7 +120,7 @@ export const AssetSoftwareTab = ({ assetId, installs, loading, onChanged }: Prop
                     <TableCell>{t('software.col_version')}</TableCell>
                     <TableCell>{t('software.col_type')}</TableCell>
                     <TableCell>{t('software.col_install_date')}</TableCell>
-                    <TableCell align="right">{t('common.actions')}</TableCell>
+                    {canOperate && <TableCell align="right">{t('common.actions')}</TableCell>}
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -132,13 +132,13 @@ export const AssetSoftwareTab = ({ assetId, installs, loading, onChanged }: Prop
                       <TableCell>{i.licencia?.software?.SOF_Version ?? '-'}</TableCell>
                       <TableCell>{i.licencia?.tipo_licencia?.TLI_Nombre && <Chip size="small" label={i.licencia.tipo_licencia.TLI_Nombre}/>}</TableCell>
                       <TableCell>{formatDate(i.INS_Fecha_Instalacion, i18n.language)}</TableCell>
-                      <TableCell align="right">
+                      {canOperate && <TableCell align="right">
                         <Tooltip title={t('software.uninstall') as string}>
                           <IconButton aria-label={t('software.uninstall') as string} size="small" color="error" onClick={() => { setReason(''); setUninstalling(i.LIC_Licencia); }}>
                             <DeleteIcon fontSize="small"/>
                           </IconButton>
                         </Tooltip>
-                      </TableCell>
+                      </TableCell>}
                     </TableRow>))}
                 </TableBody>
               </Table>

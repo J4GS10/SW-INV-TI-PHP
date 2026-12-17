@@ -177,7 +177,7 @@ export const ImportAssetsPage = () => {
                   <Typography variant="body2" noWrap title={`${f.marca ?? ''} ${f.modelo ?? ''}`}>{[f.marca, f.modelo].filter(Boolean).join(' · ') || '—'}</Typography>
                 </TableCell>
                 <TableCell>{f.serie ?? <Typography variant="caption" color="text.secondary">{t('import.no_serial')}</Typography>}</TableCell>
-                <TableCell>{f.ubicacion ?? '—'}</TableCell>
+                <TableCell>{[f.ubicacion, f.sede].filter(Boolean).join(' · ') || '—'}</TableCell>
                 <TableCell>
                   <Stack direction="row" useFlexGap flexWrap="wrap" gap={0.5}>
                     {f.estado === 'ok' && <Chip size="small" color="success" variant="outlined" label={t('import.status.ok')} />}

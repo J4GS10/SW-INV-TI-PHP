@@ -315,3 +315,11 @@ export async function cerrarToma(ctx: APIRequestContext, toma: number | string, 
   }
   return t;
 }
+
+/** En un teléfono el menú lateral está cerrado: se abre antes de buscar algo en él. En escritorio no hace nada. */
+export async function abrirMenu(page: Page): Promise<void> {
+  const expandir = page.getByRole('button', { name: 'Expandir menú' }).filter({ visible: true });
+  const cuenta = page.locator('[aria-haspopup="menu"]').filter({ hasText: /Administrador|Compras|Técnico/ }).filter({ visible: true });
+  await expect(expandir.or(cuenta).first()).toBeVisible();
+  if (await expandir.count()) await expandir.first().click();
+}

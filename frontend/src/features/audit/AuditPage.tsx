@@ -20,31 +20,6 @@ import { LIVE } from '../../hooks/liveResources';
 import { DateField } from '../../components/ui/DateField';
 import { formatDateTimeValue, localDayEndIso, localDayStartIso, hoyLocal } from '../../utils/dates';
 import { useLatestRequest } from '../../hooks/useLatestRequest';
-const ACCIONES = [
-    '', 'CREATE', 'UPDATE', 'DELETE', 'DELETE_LOGIC',
-    'ASSIGN', 'RETURN', 'TRANSFER', 'INSTALL', 'UNINSTALL',
-    'OFFBOARDING', 'PASSWORD_CHANGE', 'CLOSE',
-    'STOCK_IN', 'STOCK_OUT',
-    'LOGIN_SUCCESS', 'LOGIN_FAILED', 'LOGOUT', 'LOGOUT_ALL', 'PASSWORD_RESET_REQUEST', 'PASSWORD_RESET',
-    'PASSWORD_RESET_BY_ADMIN', '2FA_RESET_BY_ADMIN', 'EMERGENCY_ACCESS_RESET', 'TEST_ACCOUNTS_RETIRED', 'ACCOUNT_LOCKED', 'ACCOUNT_UNLOCKED_BY_ADMIN', 'SESSIONS_REVOKED_BY_ADMIN',
-    'REFRESH_TOKEN_REISSUED',
-    'REFRESH_TOKEN_REUSE',
-    'RECEIVE', 'CLOSE_WITH_SHORTAGE', 'COMPONENT_INSTALL', 'COMPONENT_REMOVE', 'STOCK_ADJUST',
-    'INVENTORY_COUNT_OPEN', 'INVENTORY_COUNT_CLOSE', 'INVENTORY_COUNT_CANCEL', 'INVENTORY_COUNT_REOPEN', 'MONTH_END_CLOSE', 'MONTH_END_REOPEN', 'ACCOUNT_INACTIVITY_NOTICE',
-    'ASSET_SEDE_CHANGE', 'VIEW_KEYS', 'VIEW_NATIONAL_ID', 'CONFIRM_SIMILAR', 'DUPLICATE_SET_ASIDE', 'DUPLICATE_RESTORED', 'DATA_FIX', 'AD_SYNC', 'AUDIT_EXPORT',
-    'APPROVAL_REQUEST', 'APPROVAL_APPROVE', 'APPROVAL_REJECT', 'APPROVAL_CANCEL',
-];
-const ENTIDADES = [
-    '', 'INV_ACTIVO', 'INV_MOVIMIENTO', 'INV_INSTALACION', 'INV_LICENCIA',
-    'INV_SOFTWARE', 'INV_MANTENIMIENTO', 'INV_DETALLE_MANT',
-    'INV_PERSONA', 'INV_USUARIO', 'INV_DEPARTAMENTO', 'INV_CARGO',
-    'INV_MARCA', 'INV_MODELO', 'INV_TIPO_ACTIVO',
-    'INV_PAIS', 'INV_ESTADO', 'INV_MUNICIPIO', 'INV_SEDE',
-    'INV_EDIFICIO', 'INV_NIVEL', 'INV_AREA', 'SYS_CONFIGURACION',
-    'INV_CONSUMIBLE', 'INV_ADJUNTO', 'INV_PROVEEDOR',
-    'INV_ESPECIFICACION', 'INV_LICENCIA_CLAVE', 'INV_TOMA_INVENTARIO', 'INV_TIPO_LICENCIA',
-    'INV_TIPO_MANTENIMIENTO', 'INV_ESTADO_OPERATIVO', 'INV_APROBACION',
-];
 const formatSnapshotValue = (value: unknown) => {
     if (value == null || value === '')
         return '—';
@@ -124,6 +99,10 @@ export const AuditPage = () => {
             enqueueSnackbar(t('common.error_generic'), { variant: 'error' });
         }
     };
+    // Los filtros salen del catálogo de textos: todo lo que tiene nombre se puede filtrar, en orden alfabético.
+    const catalogo = (key: string) => Object.entries(t(key, { returnObjects: true }) as Record<string, string>).sort(([, a], [, b]) => a.localeCompare(b, i18n.language));
+    const acciones = catalogo('audit.actions');
+    const entidades = catalogo('audit.entities');
     const accionLabel = (a: string) => t(`audit.actions.${a}`, { defaultValue: a });
     const entidadLabel = (e: string) => t(`audit.entities.${e}`, { defaultValue: e });
     const colorFor = (acc: string): ChipColor => {
@@ -160,10 +139,12 @@ export const AuditPage = () => {
       >
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, alignItems: 'center' }}>
           <TextField select size="small" label={t('audit.action')} value={accion} onChange={(e) => { setAccion(e.target.value); setPage(0); }} sx={filterSx}>
-            {ACCIONES.map((a) => <MenuItem key={a || 'all'} value={a}>{a ? accionLabel(a) : t('audit.all')}</MenuItem>)}
+            <MenuItem value="">{t('audit.all')}</MenuItem>
+            {acciones.map(([code, label]) => <MenuItem key={code} value={code}>{label}</MenuItem>)}
           </TextField>
           <TextField select size="small" label={t('audit.entity')} value={entidad} onChange={(e) => { setEntidad(e.target.value); setPage(0); }} sx={filterSx}>
-            {ENTIDADES.map((e) => <MenuItem key={e || 'all'} value={e}>{e ? entidadLabel(e) : t('audit.all')}</MenuItem>)}
+            <MenuItem value="">{t('audit.all')}</MenuItem>
+            {entidades.map(([code, label]) => <MenuItem key={code} value={code}>{label}</MenuItem>)}
           </TextField>
           <DateField size="small" label={t('audit.from')} value={fromDate} inputProps={{ max: toDate || undefined }} onChange={(e) => { setFromDate(e.target.value); setPage(0); }}/>
           <DateField size="small" label={t('audit.to')} value={toDate} inputProps={{ min: fromDate || undefined }} onChange={(e) => { setToDate(e.target.value); setPage(0); }}/>

@@ -13,6 +13,8 @@ export interface FormDraftOptions<T> {
   form: string;
   /** Record being edited (its id); omitted for a new one. */
   record?: string | number | null;
+  /** `row_version` of the record as it was opened: a draft written over another version is offered with a warning. */
+  base?: number;
   /** Raise it when the shape of the form changes: older drafts are then discarded with a notice. */
   version: number;
   /** Current values of the form; they must be serialisable. */
@@ -31,7 +33,7 @@ export interface FormDraftOptions<T> {
 
 export interface FormDraft {
   /** Draft waiting for the user to continue or discard it. */
-  pending: { savedAt: number } | null;
+  pending: { savedAt: number; /** Somebody else saved the record after the draft was written. */ stale: boolean } | null;
   /** An old draft was dropped because it expired or the form changed. */
   outdated: boolean;
   restore: () => void;
@@ -45,7 +47,7 @@ export interface FormDraft {
  * Keeps what the user is typing in localStorage, per user and form, so that a reload, an expired session,
  * a closed dialog or a network failure does not lose it.
  */
-export function useFormDraft<T>({ form, record, version, values, dirty, active = true, secretFields, onRestore, warnOnLeave = true }: FormDraftOptions<T>): FormDraft {
+export function useFormDraft<T>({ form, record, base, version, values, dirty, active = true, secretFields, onRestore, warnOnLeave = true }: FormDraftOptions<T>): FormDraft {
   const { t } = useTranslation();
   const { user } = useAuth();
   const key = user ? draftKey(user.sub, form, record) : null;
@@ -65,7 +67,7 @@ export function useFormDraft<T>({ form, record, version, values, dirty, active =
     setSeen(lookup);
     setSettled({ pending: false, outdated: false });
   }
-  const pending = lookup.status === 'found' && !settled.pending ? { savedAt: lookup.draft.at, data: lookup.draft.data } : null;
+  const pending = lookup.status === 'found' && !settled.pending ? { savedAt: lookup.draft.at, data: lookup.draft.data, stale: base !== undefined && lookup.draft.base !== base } : null;
   const outdated = lookup.status === 'outdated' && !settled.outdated;
 
   useEffect(() => {
@@ -84,10 +86,10 @@ export function useFormDraft<T>({ form, record, version, values, dirty, active =
   useEffect(() => {
     if (!lookupKey || !dirty || waiting || suspended.current) return undefined;
     const timer = window.setTimeout(() => {
-      if (!suspended.current) saveDraft(lookupKey, version, JSON.parse(serialised) as T);
+      if (!suspended.current) saveDraft(lookupKey, version, JSON.parse(serialised) as T, Date.now(), base);
     }, DRAFT_SAVE_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [lookupKey, dirty, waiting, serialised, version]);
+  }, [lookupKey, dirty, waiting, serialised, version, base]);
 
   const pendingData = pending?.data;
   const restore = useCallback(() => {
@@ -109,7 +111,7 @@ export function useFormDraft<T>({ form, record, version, values, dirty, active =
 
   const dismissOutdated = useCallback(() => setSettled((s) => ({ ...s, outdated: true })), []);
 
-  return { pending: pending ? { savedAt: pending.savedAt } : null, outdated, restore, discard, clear, dismissOutdated };
+  return { pending: pending ? { savedAt: pending.savedAt, stale: pending.stale } : null, outdated, restore, discard, clear, dismissOutdated };
 }
 
 /** Forgets a form's draft from outside the form (e.g. the dialog that wraps it, when the user chooses «Discard»). */

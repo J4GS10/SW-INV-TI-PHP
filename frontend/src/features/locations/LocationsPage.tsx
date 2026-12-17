@@ -280,7 +280,7 @@ export const LocationsPage = () => {
                         <EditIcon fontSize="small"/>
                       </IconButton>
                     </Tooltip>}
-                    {canAdminInventory && <Tooltip title={t('common.delete') as string}>
+                    {canAdminInventory && canEdit && <Tooltip title={t('common.delete') as string}>
                       <IconButton aria-label={t('common.delete') as string} size="small" color="error" onClick={(e) => { e.stopPropagation(); handleDelete(item); }}>
                         <DeleteIcon fontSize="small"/>
                       </IconButton>

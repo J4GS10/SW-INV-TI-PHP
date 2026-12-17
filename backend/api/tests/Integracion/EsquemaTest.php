@@ -136,6 +136,10 @@ final class EsquemaTest extends KernelTestCase
         self::assertEqualsCanonicalizing(['concedido DELETE sobre INV_ACTIVO', 'revocado SELECT sobre INV_KARDEX_SELLO'], $permisos->conceder('INVENTARIO_APP'));
         self::assertSame([], $permisos->conceder('INVENTARIO_APP'));
 
+        // Kardex and audit only grow: not even the privilege to change them.
+        foreach (['INV_KARDEX' => ['INSERT', 'SELECT'], 'INV_AUDITORIA_SISTEMA' => ['DELETE', 'INSERT', 'SELECT']] as $table => $expected) {
+            self::assertEqualsCanonicalizing($expected, $permisos->esperados()[$table]);
+        }
         $app = $this->conexionApp();
         self::assertGreaterThanOrEqual(0, (int) $app->fetchOne('SELECT COUNT(*) FROM "INV_ACTIVO"'));
         self::assertSame('0', (string) $app->fetchOne('SELECT COUNT(*) FROM "INV_KARDEX" WHERE 1 = 0'));

@@ -72,8 +72,8 @@ export const userService = {
   },
 
   /** Suspends the account with a reason, until the end of `until` (YYYY-MM-DD) or, with null, until it is unlocked. */
-  lock: async (id: string, reason: string, until: string | null): Promise<void> => {
-    await client.post(`/org/usuarios/${id}/lock`, { reason, until });
+  lock: async (id: string, reason: string, until: string | null, confirmed = false): Promise<void> => {
+    await client.post(`/org/usuarios/${id}/lock`, { reason, until }, { params: confirmed ? { confirm: true } : undefined });
   },
 
   /** Lifts both locks: the one from failed attempts and the one set by the administrator. */

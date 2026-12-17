@@ -18,7 +18,7 @@ final readonly class CierreExcel
             'hoja_activos' => 'Activos', 'hoja_altas' => 'Altas del mes', 'hoja_bajas' => 'Bajas del mes', 'hoja_consumibles' => 'Consumibles',
             'hoja_licencias' => 'Licencias vigentes', 'hoja_mantenimiento' => 'Mantenimiento', 'hoja_manuales' => 'Movimientos manuales',
             'col_prev_n' => 'Ajustes de periodos cerrados y traslados', 'col_prev_v' => 'Valor de ajustes y traslados', 'col_fecha' => 'Fecha', 'col_mov' => 'Movimiento',
-            'col_motivo' => 'Motivo', 'col_usuario' => 'Registrado por',
+            'col_motivo' => 'Motivo', 'col_usuario' => 'Registrado por', 'mov_ENTRADA' => 'Entrada', 'mov_SALIDA' => 'Salida',
             'col_sede' => 'Sede', 'col_moneda' => 'Moneda', 'col_ini_n' => 'Cantidad inicial', 'col_ini_v' => 'Valor inicial', 'col_altas_n' => 'Altas',
             'col_altas_v' => 'Valor de altas', 'col_bajas_n' => 'Bajas', 'col_bajas_v' => 'Valor de bajas', 'col_fin_n' => 'Cantidad final',
             'col_fin_v' => 'Valor final', 'col_sin_costo' => 'Sin costo registrado', 'col_codigo' => 'Código', 'col_serie' => 'Serie', 'col_tipo' => 'Tipo',
@@ -32,7 +32,7 @@ final readonly class CierreExcel
             'hoja_activos' => 'Assets', 'hoja_altas' => 'Additions', 'hoja_bajas' => 'Disposals', 'hoja_consumibles' => 'Consumables',
             'hoja_licencias' => 'Active licenses', 'hoja_mantenimiento' => 'Maintenance', 'hoja_manuales' => 'Manual movements',
             'col_prev_n' => 'Closed-period adjustments and transfers', 'col_prev_v' => 'Adjustments and transfers value', 'col_fecha' => 'Date', 'col_mov' => 'Movement',
-            'col_motivo' => 'Reason', 'col_usuario' => 'Recorded by',
+            'col_motivo' => 'Reason', 'col_usuario' => 'Recorded by', 'mov_ENTRADA' => 'Stock in', 'mov_SALIDA' => 'Stock out',
             'col_sede' => 'Site', 'col_moneda' => 'Currency', 'col_ini_n' => 'Opening quantity', 'col_ini_v' => 'Opening value', 'col_altas_n' => 'Additions',
             'col_altas_v' => 'Additions value', 'col_bajas_n' => 'Disposals', 'col_bajas_v' => 'Disposals value', 'col_fin_n' => 'Closing quantity',
             'col_fin_v' => 'Closing value', 'col_sin_costo' => 'Without recorded cost', 'col_codigo' => 'Code', 'col_serie' => 'Serial', 'col_tipo' => 'Type',
@@ -46,7 +46,7 @@ final readonly class CierreExcel
             'hoja_activos' => 'Asset', 'hoja_altas' => 'Acquisizioni del mese', 'hoja_bajas' => 'Dismissioni del mese', 'hoja_consumibles' => 'Materiali di consumo',
             'hoja_licencias' => 'Licenze attive', 'hoja_mantenimiento' => 'Manutenzione', 'hoja_manuales' => 'Movimenti manuali',
             'col_prev_n' => 'Rettifiche di periodi chiusi e trasferimenti', 'col_prev_v' => 'Valore rettifiche e trasferimenti', 'col_fecha' => 'Data', 'col_mov' => 'Movimento',
-            'col_motivo' => 'Motivo', 'col_usuario' => 'Registrato da',
+            'col_motivo' => 'Motivo', 'col_usuario' => 'Registrato da', 'mov_ENTRADA' => 'Entrata', 'mov_SALIDA' => 'Uscita',
             'col_sede' => 'Sede', 'col_moneda' => 'Valuta', 'col_ini_n' => 'Quantità iniziale', 'col_ini_v' => 'Valore iniziale', 'col_altas_n' => 'Acquisizioni',
             'col_altas_v' => 'Valore acquisizioni', 'col_bajas_n' => 'Dismissioni', 'col_bajas_v' => 'Valore dismissioni', 'col_fin_n' => 'Quantità finale',
             'col_fin_v' => 'Valore finale', 'col_sin_costo' => 'Senza costo registrato', 'col_codigo' => 'Codice', 'col_serie' => 'Seriale', 'col_tipo' => 'Tipo',
@@ -81,7 +81,7 @@ final readonly class CierreExcel
     /** Campos de día (DATE). */
     private const array DIAS = ['fecha_compra', 'fecha_baja', 'vencimiento'];
 
-    public function __construct(private CierreMensual $cierre)
+    public function __construct(private CierreMensual $cierre, private \App\Config\Ajustes $ajustes)
     {
     }
 
@@ -100,7 +100,7 @@ final readonly class CierreExcel
             $hoja = $libro->hoja($t[$nombre], $encabezados);
             // Un mes cerrado antes de la 1.3.1 no trae las secciones nuevas.
             foreach ($datos[$seccion] ?? [] as $fila) {
-                $libro->fila($hoja, array_map(static fn (string $campo): mixed => self::celda($campo, $fila[$campo] ?? null), array_keys($columnas)));
+                $libro->fila($hoja, array_map(fn (string $campo): mixed => 'tipo' === $campo && 'manuales' === $seccion ? ($t['mov_'.($fila[$campo] ?? '')] ?? null) : $this->celda($campo, $fila[$campo] ?? null), array_keys($columnas)));
             }
             LibroExcel::anchos($hoja, array_map(static fn (string $e): int => max(12, mb_strlen($e) + 2), $encabezados));
         }
@@ -109,12 +109,14 @@ final readonly class CierreExcel
     }
 
     /** Valores y costos como número; fechas como fecha de Excel; el resto tal cual. */
-    private static function celda(string $campo, mixed $valor): mixed
+    private function celda(string $campo, mixed $valor): mixed
     {
         return match (true) {
             null === $valor => null,
             (str_ends_with($campo, 'valor') || 'costo' === $campo) && \is_string($valor) && is_numeric($valor) => (float) $valor,
             \in_array($campo, self::DIAS, true) && \is_string($valor) => DiaCalendario::desde($valor),
+            // Un momento en UTC: se muestra en la hora de la organización, como en la pantalla.
+            'fecha' === $campo && \is_string($valor) => (new \DateTimeImmutable($valor))->setTimezone(new \DateTimeZone($this->ajustes->zonaHoraria)),
             default => $valor,
         };
     }

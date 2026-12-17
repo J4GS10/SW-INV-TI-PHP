@@ -83,7 +83,7 @@ export const AssetTypeDialog = ({ open, onClose, onCreated, typeToEdit, tipos = 
   const changed = isDirty || categoria !== (typeToEdit?.FAC_ASSET_CATEGORY ?? '')
     || JSON.stringify(specs) !== specsOriginal || JSON.stringify(componentes) !== componentesOriginal;
   const draft = useFormDraft<AssetTypeDraft>({
-    form: 'asset-type', record: typeToEdit?.TAC_Tipo_Activo, version: 1, active: open, dirty: changed && sameRecord && !loading,
+    form: 'asset-type', record: typeToEdit?.TAC_Tipo_Activo, base: typeToEdit?.row_version, version: 1, active: open, dirty: changed && sameRecord && !loading,
     values: { form: watch(), categoria, specs, componentes, prefijoAMano },
     onRestore: (values) => {
       restored.current = true;

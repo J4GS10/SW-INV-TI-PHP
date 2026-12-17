@@ -70,6 +70,7 @@ export interface FilaImportacion {
   modelo: string | null;
   serie: string | null;
   ubicacion: string | null;
+  sede?: string | null;
   estado: 'ok' | 'aviso' | 'error';
   errores: string[];
   avisos: string[];

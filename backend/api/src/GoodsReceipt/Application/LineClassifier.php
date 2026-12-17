@@ -31,7 +31,7 @@ final readonly class LineClassifier
             $lineId = (int) $line['GRL_GOODS_RECEIPT_LINE'];
             $given = $byId[$lineId] ?? throw ErrorDominio::invalido('GOODS_RECEIPT_ALL_LINES_REQUIRED');
             $received = ReceiptInput::integer($given['received_quantity'] ?? null);
-            if (null === $received) {
+            if (null === $received || $received > ReceiptInput::MAX_QUANTITY) {
                 throw ErrorDominio::invalido('GOODS_RECEIPT_INVALID_QUANTITY');
             }
             $this->receipts->updateLine($lineId, [...$this->classification($given), 'GRL_QUANTITY_RECEIVED' => $received, 'GRL_USU_CLASSIFIED_BY' => $user]);

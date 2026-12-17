@@ -23,6 +23,8 @@ type Fila = Record<string, string | number | null>;
 interface Cierre {
   frozen?: boolean;
   closed_by?: string | null;
+  /** Se cerró para todas las sedes: aquí se ve la parte de esta, y se reabre desde «Todas las sedes». */
+  all_sites_close?: boolean;
   /** Solo en un mes sin cerrar: trabajo sin resolver que ya no entraría en sus cifras. */
   pendientes?: { aprobaciones: number; ingresos: number };
   /** Cierres anteriores del mes que un ADMIN_TI reabrió: la foto no se borra, queda aquí con el motivo. */
@@ -187,9 +189,11 @@ export const CierreMensualPage = () => {
         actions={<Stack direction="row" spacing={1} alignItems="center" useFlexGap flexWrap="wrap">
           {datos?.frozen && <Chip color="success" label={t('month_end.frozen', { user: datos.closed_by ?? '' })}/>}
           <Button variant={mesTerminado && !datos?.frozen && canAdminInventory ? 'outlined' : 'contained'} startIcon={<FileDownloadIcon/>} onClick={exportar} disabled={!datos}>{t('month_end.export')}</Button>
-          {datos?.frozen && canAdminInventory && <Button variant="outlined" color="warning" onClick={() => setReabriendo(true)}>{t('month_end.reopen')}</Button>}
+          {datos?.frozen && !datos.all_sites_close && canAdminInventory && <Button variant="outlined" color="warning" onClick={() => setReabriendo(true)}>{t('month_end.reopen')}</Button>}
           {mesTerminado && !datos?.frozen && canAdminInventory && <Button variant="contained" onClick={() => { void cerrarMes(); }} disabled={guardando}
             startIcon={guardando ? <CircularProgress size={18} color="inherit"/> : undefined}>{t('month_end.close')}</Button>}</Stack>}/>
+      {!mesTerminado && canAdminInventory && <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{t('month_end.not_finished_help')}</Typography>}
+      {datos?.all_sites_close && <Alert severity="info" sx={{ mb: 2 }}>{t('month_end.closed_for_all')}</Alert>}
       {(datos?.reopenings?.length ?? 0) > 0 && (
         <Alert severity="info" sx={{ mb: 2 }}>
           <strong>{t('month_end.reopen_history_title')}</strong>

@@ -6,6 +6,7 @@ import { useSnackbar } from 'notistack';
 import { Dialog } from '../../components/ui/Dialog';
 import { DateField } from '../../components/ui/DateField';
 import { getApiErrorMessage } from '../../api/errors';
+import { useLastItAdminConfirmation } from './useLastItAdminConfirmation';
 import { userService } from './userService';
 
 const isoDay = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -25,6 +26,7 @@ interface Props {
 export const LockAccountDialog = ({ user, onClose, onSaved }: Props) => {
   const { t } = useTranslation();
   const { enqueueSnackbar } = useSnackbar();
+  const withLastItAdminConfirmed = useLastItAdminConfirmation();
   const [until, setUntil] = useState('');
   const [reason, setReason] = useState('');
   const [saving, setSaving] = useState(false);
@@ -37,7 +39,7 @@ export const LockAccountDialog = ({ user, onClose, onSaved }: Props) => {
     if (!user) return;
     setSaving(true);
     try {
-      await userService.lock(user.id, reason.trim(), until || null);
+      await withLastItAdminConfirmed((confirmed) => userService.lock(user.id, reason.trim(), until || null, confirmed));
       enqueueSnackbar(t('users.lock.saved', { name: user.name }), { variant: 'success' });
       onSaved();
       onClose();

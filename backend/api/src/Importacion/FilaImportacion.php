@@ -17,7 +17,7 @@ final class FilaImportacion
 
     /** @var array{TAC_Tipo_Activo: int, TAC_Nombre: string, TAC_Prefijo: ?string}|null */
     public ?array $tipo = null;
-    /** @var array{ARE_Area: int, ARE_Nombre: string, bodega: bool}|null */
+    /** @var array{ARE_Area: int, ARE_Nombre: string, bodega: bool, sede: string, repetida: bool}|null */
     public ?array $area = null;
     public string $marca = '';
     public string $modelo = '';
@@ -67,6 +67,7 @@ final class FilaImportacion
             'modelo' => $o($this->modelo),
             'serie' => $o($this->texto('serie')),
             'ubicacion' => $this->area['ARE_Nombre'] ?? $o($this->texto('ubicacion')),
+            'sede' => $this->area['sede'] ?? null,
             'estado' => [] !== $this->errores ? 'error' : ([] !== $this->avisos ? 'aviso' : 'ok'),
             'errores' => $this->errores,
             'avisos' => $this->avisos,

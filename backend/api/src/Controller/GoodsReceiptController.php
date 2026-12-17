@@ -9,6 +9,7 @@ use App\Crud\Campo;
 use App\Documentos\Idioma;
 use App\Dominio\Ident;
 use App\Dominio\Roles;
+use App\EventListener\OcultarCostosListener;
 use App\GoodsReceipt\Application\GoodsReceiptAct;
 use App\GoodsReceipt\Application\GoodsReceiptService;
 use App\GoodsReceipt\Application\ReceiptModels;
@@ -243,7 +244,7 @@ final readonly class GoodsReceiptController
     #[Route('/{id}/act.pdf', methods: ['GET'])]
     public function act(int $id, Request $request): Response
     {
-        $pdf = $this->act->generate($id, Idioma::desde($request->query->get('lang') ?? null));
+        $pdf = $this->act->generate($id, Idioma::desde($request->query->get('lang') ?? null), !OcultarCostosListener::ocultaCostos($this->current->usuario()->rol));
 
         return new Response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => "attachment; filename=\"acta_recibido_{$id}.pdf\""]);
     }

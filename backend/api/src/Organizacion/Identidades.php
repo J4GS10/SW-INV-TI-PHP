@@ -571,7 +571,7 @@ final readonly class Identidades
      * (null = hasta que el administrador la desbloquee). Sus sesiones se cierran en el acto.
      * A diferencia de desactivarla, la cuenta sigue activa: es una suspensión, con su motivo.
      */
-    public function bloquear(string $objetivoHex, Usuario $solicitante, callable $auditar, string $motivo, ?string $hastaDia): void
+    public function bloquear(string $objetivoHex, Usuario $solicitante, callable $auditar, string $motivo, ?string $hastaDia, bool $confirmed = false): void
     {
         // Cinco espacios no son un motivo: sin texto real, el bloqueo no quedaría explicado en la auditoría.
         $motivo = trim($motivo);
@@ -579,6 +579,10 @@ final readonly class Identidades
             throw ErrorDominio::noProcesable('LOCK_REASON_REQUIRED');
         }
         $objetivo = $this->gestionable($objetivoHex, $solicitante);
+        // Suspender al único administrador de TI deja la operación igual de parada que desactivarlo.
+        if (Roles::ADMIN_TI === $objetivo->rol && $objetivo->activo && !$confirmed && $this->isLastOf(Roles::ADMIN_TI, $objetivoHex)) {
+            throw ErrorDominio::conflicto('LAST_IT_ADMIN_NEEDS_CONFIRMATION');
+        }
         $hasta = null;
         if (null !== $hastaDia) {
             // Hasta el final de ese día en la zona de la empresa; una fecha imposible (31 de febrero) no se corre al mes siguiente.

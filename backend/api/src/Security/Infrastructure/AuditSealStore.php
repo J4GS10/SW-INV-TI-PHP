@@ -97,7 +97,13 @@ final readonly class AuditSealStore
     /** The blocks whose events the retention policy removed. */
     public function forgetUntil(\DateTimeImmutable $cutoff): void
     {
-        $this->connection->executeStatement('DELETE FROM SEC_AUDIT_SEAL WHERE ASL_TO <= :c', ['c' => Reloj::aBd($cutoff)]);
+        // Like the events, the seals only go in PURGA mode, which lasts the Oracle session.
+        $this->connection->executeStatement("BEGIN INV_CTX.modo('PURGA'); END;");
+        try {
+            $this->connection->executeStatement('DELETE FROM SEC_AUDIT_SEAL WHERE ASL_TO <= :c', ['c' => Reloj::aBd($cutoff)]);
+        } finally {
+            $this->connection->executeStatement('BEGIN INV_CTX.limpiar; END;');
+        }
     }
 
     /**

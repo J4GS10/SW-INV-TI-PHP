@@ -595,7 +595,7 @@ final readonly class OrganizacionController
         $motivo = $entrada->texto('reason', 5, 500);
         $hasta = $entrada->patron('until', '^\d{4}-\d{2}-\d{2}$');
         $entrada->validar();
-        $this->identidades->bloquear(Peticion::uuidDeRuta($r), $this->actual->usuario(), $this->auditor($r), (string) $motivo, $hasta);
+        $this->identidades->bloquear(Peticion::uuidDeRuta($r), $this->actual->usuario(), $this->auditor($r), (string) $motivo, $hasta, self::confirmed($r));
 
         return new JsonResponse(['status' => 'success']);
     }

@@ -13,8 +13,12 @@ Correcciones de la auditoría interna y del recorrido como usuario final sobre l
 - **Auditoría:** guarda el valor anterior y el nuevo de cada cambio, y cada hora se sella. `app:audit:verify` comprueba que nadie la alteró.
 - **Datos protegidos:** nombres que el sistema usa por dentro, bodegas con equipos, claves de licencia por encima de lo comprado y equipos localizados en otra sede.
 - **Tomas:** una que se quede cerrándose se puede reabrir.
-- **Importación desde Excel:** reconoce un modelo existente aunque la descripción sea distinta.
-- **Base de datos:** agrega la tabla `SEC_AUDIT_SEAL`. No cambia datos existentes.
+- **Importación desde Excel:** reconoce un modelo existente aunque la descripción sea distinta. Una bodega con el mismo nombre en varias sedes se escribe con su sede, la vista previa muestra la sede y no se acepta una compra con fecha futura.
+- **Costos:** el acta de recibido ya no muestra el costo a quien no ve costos.
+- **Cierre para todas las sedes:** vale para cada una. Nadie vuelve a cerrar ese mes por sede, y el mes siguiente por sede enlaza con él.
+- **Borradores:** si otra persona guardó el registro después del borrador, el formulario lo advierte antes de continuar.
+- **Ingresos:** el historial muestra el motivo de una cancelación, un rechazo o un retiro. Una línea admite hasta 10 000 unidades.
+- **Base de datos:** agrega la tabla `SEC_AUDIT_SEAL`. Kardex, auditoría y sellos solo crecen: la cuenta de la aplicación ya no tiene permiso para modificar kardex ni auditoría, y un disparador protege los sellos. No cambia datos existentes.
 
 ## 1.3.0
 

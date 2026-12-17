@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Importacion\Infrastructure;
 
 use App\Db\InsercionOracle;
+use App\Importacion\Texto;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 
@@ -48,8 +49,18 @@ final readonly class ImportacionStore
     public function nombresDeAreas(): array
     {
         // Solo bodegas: lo importado entra en bodega.
-        return $this->conexion->fetchFirstColumn('SELECT a."ARE_Nombre" FROM "INV_AREA" a JOIN "INV_TIPO_AREA" t ON t."TAR_Tipo_Area" = a."TAR_Tipo_Area" '
-            .'WHERE t."TAR_Codigo" = \'BODEGA\' ORDER BY a."ARE_Nombre"');
+        $bodegas = array_filter($this->areas(), static fn (array $a): bool => 1 === (int) $a[2]);
+        $veces = array_count_values(array_map(static fn (array $a): string => Texto::normalizar($a[1]), $bodegas));
+        // La que se llama igual en dos sedes se escribe con su sede: «Bodega de TI (Norte)».
+        $nombres = array_map(static fn (array $a): string => $veces[Texto::normalizar($a[1])] > 1 ? self::conSede((string) $a[1], (string) $a[3]) : (string) $a[1], $bodegas);
+        sort($nombres, \SORT_NATURAL | \SORT_FLAG_CASE);
+
+        return $nombres;
+    }
+
+    public static function conSede(string $area, string $sede): string
+    {
+        return "{$area} ({$sede})";
     }
 
     /** @return list<mixed> */
@@ -85,8 +96,9 @@ final readonly class ImportacionStore
     /** @return list<list<mixed>> [id, name], by id */
     public function areas(): array
     {
-        return $this->conexion->fetchAllNumeric('SELECT a."ARE_Area", a."ARE_Nombre", CASE WHEN t."TAR_Codigo" = \'BODEGA\' THEN 1 ELSE 0 END '
-            .'FROM "INV_AREA" a LEFT JOIN "INV_TIPO_AREA" t ON t."TAR_Tipo_Area" = a."TAR_Tipo_Area" ORDER BY a."ARE_Area"');
+        return $this->conexion->fetchAllNumeric('SELECT a."ARE_Area", a."ARE_Nombre", CASE WHEN t."TAR_Codigo" = \'BODEGA\' THEN 1 ELSE 0 END, s."SED_Nombre" '
+            .'FROM "INV_AREA" a LEFT JOIN "INV_TIPO_AREA" t ON t."TAR_Tipo_Area" = a."TAR_Tipo_Area" JOIN "INV_NIVEL" n ON n."NIV_Nivel" = a."NIV_Nivel" '
+            .'JOIN "INV_EDIFICIO" e ON e."EDI_Edificio" = n."EDI_Edificio" JOIN "INV_SEDE" s ON s."SED_Sede" = e."SED_Sede" ORDER BY a."ARE_Area"');
     }
 
     /**

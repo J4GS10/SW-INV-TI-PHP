@@ -3,7 +3,7 @@
  * volver a entrar, lo usa, y al quitárselo desaparece. Todo con clics, como lo haría cada quien.
  */
 import { test, expect, type Browser, type Page } from '@playwright/test';
-import { SEDES, consulta, iniciarSesionUi, irA, sufijo, usuario } from '../soporte';
+import { SEDES, abrirMenu, consulta, iniciarSesionUi, irA, sufijo, usuario } from '../soporte';
 
 test.describe.configure({ mode: 'serial' });
 test.setTimeout(240_000);
@@ -42,6 +42,7 @@ test('Compras consulta el inventario solo mientras tiene la función', async ({ 
   const p = await abrir(browser, 'qa_funciones_compras');
   const enlace = p.getByRole('button', { name: 'Activos', exact: true });
   await expect(p.getByRole('heading', { level: 1 }).first()).toBeVisible();
+  await abrirMenu(p);
   await expect(enlace).toHaveCount(0);
 
   await asignar(cuenta, ofrecidas, ['Consultar el inventario']);
@@ -53,6 +54,8 @@ test('Compras consulta el inventario solo mientras tiene la función', async ({ 
   // Ver no es operar.
   await expect(p.getByRole('button', { name: 'Nuevo activo' })).toHaveCount(0);
 
+  await abrirMenu(p);
+  await expect(enlace).toBeVisible();
   await asignar(cuenta, ofrecidas, []);
   await expect(enlace).toHaveCount(0, { timeout: 30_000 });
   await irA(p, '/activos');

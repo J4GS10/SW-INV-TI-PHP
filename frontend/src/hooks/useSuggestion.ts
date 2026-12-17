@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef } from 'react';
+import { useEffect, useEffectEvent, useReducer, useRef } from 'react';
 
 export type SuggestionValue = string | number | null;
 
@@ -31,6 +31,7 @@ interface Options<V extends SuggestionValue> {
   suggestion: Suggestion<V> | null | undefined;
   /** Valor "vacío" del campo (o su valor por defecto sin elegir). */
   empty: V;
+  /** En un diálogo debe incluir `open`: al volver a abrirlo, la sugerencia se aplica otra vez. */
   enabled?: boolean;
 }
 
@@ -69,9 +70,16 @@ export function useSuggestion<V extends SuggestionValue>({
     }
   });
 
+  // El formulario se vacía al abrirse, después de que este efecto ya aplicó la sugerencia: una segunda
+  // pasada, con los valores ya vacíos, la repone.
+  const [pass, secondPass] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    if (enabled) secondPass();
+  }, [enabled]);
+
   useEffect(() => {
     sync();
-  }, [key]);
+  }, [key, pass]);
 
   if (!active) return null;
   const { value } = active;

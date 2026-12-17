@@ -116,7 +116,7 @@ export const ConsumableDialog = ({ open, onClose, toEdit }: Props) => {
         : costoInicial !== '' || compatibles.length > 0 || JSON.stringify(umbrales) !== JSON.stringify(EMPTY_THRESHOLDS);
     const typed = isEdit ? isDirty : !!(dirtyFields.CON_Nombre || dirtyFields.CON_Descripcion || dirtyFields.CON_Stock_Actual);
     const draft = useFormDraft<ConsumableDraft>({
-        form: 'consumable', record: toEdit?.CON_Consumible, version: 2, active: open, dirty: !loading && (typed || changedState),
+        form: 'consumable', record: toEdit?.CON_Consumible, base: toEdit?.row_version, version: 2, active: open, dirty: !loading && (typed || changedState),
         values: { form: watch(), categoria, unidad, sede, costoInicial, moneda, compatibles, umbrales },
         onRestore: (values) => {
             restored.current = true;
@@ -218,7 +218,7 @@ export const ConsumableDialog = ({ open, onClose, toEdit }: Props) => {
           <DraftNotice draft={draft}/>
           <Stack spacing={2}>
           <SectionCard title={t('consumables.sections.general')}>
-          <TextField autoFocus fullWidth margin="dense" label={t('consumables.field_name')} {...register('CON_Nombre', { required: true, minLength: 2 })} error={!!errors.CON_Nombre} helperText={issueText(t, errors.CON_Nombre?.message)}/>
+          <TextField autoFocus required fullWidth margin="dense" label={t('consumables.field_name')} {...register('CON_Nombre', { required: true, minLength: 2 })} error={!!errors.CON_Nombre} helperText={issueText(t, errors.CON_Nombre?.message)}/>
           <TextField fullWidth margin="dense" label={t('consumables.field_description')} {...register('CON_Descripcion')}
             error={!!errors.CON_Descripcion} helperText={issueText(t, errors.CON_Descripcion?.message)}/>
           <Stack direction="row" spacing={2}>
@@ -234,17 +234,18 @@ export const ConsumableDialog = ({ open, onClose, toEdit }: Props) => {
           <SuggestionHint hint={sedeHint}/>
           </SectionCard>
           <SectionCard title={t('consumables.sections.stock')}>
-          <Stack direction="row" spacing={2}>
-            <Box sx={{ flex: 1, minWidth: 0 }}>
+          {/* Cada campo con su ancho mínimo: el costo con su moneda no deja sin sitio a los demás. */}
+          <Box sx={{ display: 'grid', columnGap: 2, gridTemplateColumns: { xs: '1fr', sm: isEdit ? '1fr' : 'repeat(2, minmax(0, 1fr))' } }}>
+            <Box sx={{ minWidth: 0 }}>
             <TextField fullWidth margin="dense" type="number" label={t('consumables.field_min')} slotProps={{ inputLabel: { shrink: true }, htmlInput: { inputMode: 'numeric' } }} {...register('CON_Stock_Minimo', { required: true, min: 0 })}
               error={!!errors.CON_Stock_Minimo} helperText={issueText(t, errors.CON_Stock_Minimo?.message)}/>
             <SuggestionHint hint={minimumHint}/>
             </Box>
             {!isEdit && (<TextField fullWidth margin="dense" type="number" label={t('consumables.field_initial')} slotProps={{ htmlInput: { inputMode: 'numeric' } }} {...register('CON_Stock_Actual', { required: true, min: 0 })}
               error={!!errors.CON_Stock_Actual} helperText={issueText(t, errors.CON_Stock_Actual?.message)}/>)}
-            {!isEdit && canSeeCosts && (<MoneyField fullWidth margin="dense" label={t('consumables.initial_cost')} helperText={t('consumables.initial_cost_help')}
+            {!isEdit && canSeeCosts && (<MoneyField fullWidth margin="dense" sx={{ gridColumn: { sm: '1 / -1' } }} label={t('consumables.initial_cost')} helperText={t('consumables.initial_cost_help')}
                 value={costoInicial} onChange={setCostoInicial} currency={moneda} onCurrencyChange={setMoneda}/>)}
-          </Stack>
+          </Box>
           <ConsumableThresholdFields value={umbrales} onChange={setUmbrales} fixedMinimum={Number(watch('CON_Stock_Minimo') ?? 0) || 0}/>
           </SectionCard>
           <SectionCard title={t('consumables.compatible_title')} subtitle={t('consumables.compatible_help')}>

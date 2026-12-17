@@ -174,6 +174,9 @@ final readonly class ImportacionActivos
             $this->validarSerie($f, $marcas, $seriesBd, $vistasSerie);
             $this->validarUbicacion($f, $areas);
             $this->validarFecha($f);
+            if (null !== $f->fecha && $f->fecha > $this->formato->ahora()->format('Y-m-d')) {
+                $f->error('DATE_IN_FUTURE');
+            }
             $this->validarCostoYMoneda($f);
         }
         $validas = array_filter($filas, static fn (FilaImportacion $f): bool => $f->valida());
@@ -309,7 +312,7 @@ final readonly class ImportacionActivos
         $vistas[$clave] = true;
     }
 
-    /** @param array<string, array{ARE_Area: int, ARE_Nombre: string, bodega: bool}> $areas */
+    /** @param array<string, array{ARE_Area: int, ARE_Nombre: string, bodega: bool, sede: string, repetida: bool}> $areas */
     private function validarUbicacion(FilaImportacion $f, array $areas): void
     {
         if ('' === $f->texto('ubicacion')) {
@@ -324,6 +327,8 @@ final readonly class ImportacionActivos
             // Lo importado entra «En Bodega», como un alta: su ubicación es una bodega de su sede. Después se entrega
             // a una persona o se instala en un área, y eso deja su rastro.
             $f->error('AREA_IS_NOT_A_WAREHOUSE');
+        } elseif ($f->area['repetida']) {
+            $f->error('AREA_IN_SEVERAL_SITES');
         }
     }
 
@@ -382,7 +387,7 @@ final readonly class ImportacionActivos
      * Catálogos indexados por nombre normalizado (el último gana, como un dict).
      *
      * @return array{0: array<string, array{TAC_Tipo_Activo: int, TAC_Nombre: string, TAC_Prefijo: ?string}>, 1: array<string, int>,
-     *     2: array<string, int>, 3: array<string, array{ARE_Area: int, ARE_Nombre: string, bodega: bool}>}
+     *     2: array<string, int>, 3: array<string, array{ARE_Area: int, ARE_Nombre: string, bodega: bool, sede: string, repetida: bool}>}
      */
     private function catalogos(): array
     {
@@ -399,8 +404,18 @@ final readonly class ImportacionActivos
             $modelos[(int) $marca.'|'.ClaveFlexible::texto($nombre)] = (int) $id;
         }
         $areas = [];
-        foreach ($this->datos->areas() as [$id, $nombre, $bodega]) {
-            $areas[Texto::normalizar($nombre)] = ['ARE_Area' => (int) $id, 'ARE_Nombre' => $nombre, 'bodega' => 1 === (int) $bodega];
+        foreach ($this->datos->areas() as [$id, $nombre, $bodega, $sede]) {
+            $area = ['ARE_Area' => (int) $id, 'ARE_Nombre' => $nombre, 'bodega' => 1 === (int) $bodega, 'sede' => (string) $sede, 'repetida' => false];
+            foreach ([$nombre, ImportacionStore::conSede((string) $nombre, (string) $sede)] as $escrito) {
+                $clave = Texto::normalizar($escrito);
+                $otra = $areas[$clave] ?? null;
+                // Entre una bodega y otra área con el mismo nombre, la bodega; entre dos bodegas, decide quien importa.
+                if (null === $otra || ($area['bodega'] && !$otra['bodega'])) {
+                    $areas[$clave] = $area;
+                } elseif ($area['bodega']) {
+                    $areas[$clave]['repetida'] = true;
+                }
+            }
         }
 
         return [$tipos, $marcas, $modelos, $areas];

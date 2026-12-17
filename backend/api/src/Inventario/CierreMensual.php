@@ -34,7 +34,7 @@ final readonly class CierreMensual
     /** @return array<string, mixed> */
     public function cierre(int $anio, int $mes, ?int $sede): array
     {
-        $mesActual = $this->foto->congelado($anio, $mes, $sede)
+        $mesActual = $this->foto->vigente($anio, $mes, $sede)
             ?? [...$this->foto->calcular($anio, $mes, $sede), 'frozen' => false, 'pendientes' => $this->foto->pendientes($sede)];
 
         return [...$mesActual, 'reopenings' => $this->foto->reaperturas($anio, $mes, $sede)];

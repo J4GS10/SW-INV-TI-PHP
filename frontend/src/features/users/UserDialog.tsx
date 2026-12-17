@@ -97,7 +97,7 @@ export const UserDialog = ({ open, onClose, userToEdit, policy, personaInicial }
   const usernameHint = useSuggestion<string>({
     current: username,
     empty: '',
-    enabled: !isEdit,
+    enabled: open && !isEdit,
     apply: (value) => setValue('USU_Username', value, { shouldDirty: true, shouldValidate: value !== '' }),
     suggestion: ctx?.username_sugerido
       ? { value: ctx.username_sugerido, label: ctx.username_sugerido, reason: t('suggestions.reasons.username_email') }
@@ -107,7 +107,7 @@ export const UserDialog = ({ open, onClose, userToEdit, policy, personaInicial }
   const roleHint = useSuggestion<UserRole | ''>({
     current: role,
     empty: '',
-    enabled: !isEdit,
+    enabled: open && !isEdit,
     apply: (value) => setValue('USU_Rol', value, { shouldDirty: true, shouldValidate: value !== '' }),
     suggestion: suggestedRole
       ? { value: suggestedRole.rol, label: t(`users.roles.${suggestedRole.rol}`), reason: roleReason(t, suggestedRole.origen) }
@@ -124,7 +124,7 @@ export const UserDialog = ({ open, onClose, userToEdit, policy, personaInicial }
   const scopeHint = useSuggestion<string>({
     current: scopeSedes.join(','),
     empty: '',
-    enabled: !isEdit && !scopeGlobal && !roleIsAlwaysGlobal,
+    enabled: open && !isEdit && !scopeGlobal && !roleIsAlwaysGlobal,
     apply: (value) => setValue('sedes', value ? value.split(',').map(Number) : [], { shouldDirty: true, shouldValidate: true }),
     suggestion: alcanceSug && alcanceSug.sedes.every((id) => sedeOptions.some((s) => s.SED_Sede === id))
       ? {

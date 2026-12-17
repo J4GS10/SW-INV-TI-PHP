@@ -153,13 +153,13 @@ export const assetSchema = z.object({
 export const consumableSchema = z.object({
   CON_Nombre: text({ min: 2, max: 100, required: true }),
   CON_Descripcion: text({ max: 255 }),
-  CON_Stock_Minimo: integer({ min: 0 }),
-  CON_Stock_Actual: integer({ min: 0 }),
+  CON_Stock_Minimo: integer({ min: 0, max: 1_000_000 }),
+  CON_Stock_Actual: integer({ min: 0, max: 1_000_000 }),
 });
 
 /** Goods receipt line pieces (GOODS_RECEIPT limits: quantity ≥ 1, cost with 2 decimals, warranty up to 600 months). */
 export const receiptPieces = {
-  quantity: integer({ min: 1, required: true }),
+  quantity: integer({ min: 1, max: 10_000, required: true }),
   cost: money(true),
   warranty: integer({ min: 0, max: 600 }),
   date: pastDate(true),

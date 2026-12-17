@@ -181,16 +181,18 @@ export const EntregaPuestoForm = ({ personaFija, personaInicial, activosIniciale
     return () => { vivo = false; };
   }, [persona]);
 
+  // Se escribió algo y ningún equipo coincide: se dice ahí mismo, sin esperar a que pulse Enter.
+  const [sinResultado, setSinResultado] = useState(false);
   // Búsqueda de equipos en el servidor (texto o tipo del kit).
   useEffect(() => {
     const q = busqueda.trim();
-    if (q.length < 2 && !tipoFiltro) { setOpciones([]); return undefined; }
+    if (q.length < 2 && !tipoFiltro) { setOpciones([]); setSinResultado(false); return undefined; }
     let vivo = true;
     const timer = window.setTimeout(async () => {
       setBuscando(true);
       try {
         const r = await assetService.searchActivos({ q: q.length >= 2 ? q : undefined, tipo_activo_id: tipoFiltro ?? undefined, per_page: 30 });
-        if (vivo) setOpciones(r.items);
+        if (vivo) { setOpciones(r.items); setSinResultado(q.length >= 2 && r.items.length === 0); }
       } catch {
         if (vivo) setOpciones([]);
       } finally {
@@ -391,7 +393,8 @@ export const EntregaPuestoForm = ({ personaFija, personaInicial, activosIniciale
                 {...params}
                 label={t('handover.add_equipment')}
                 placeholder={t('handover.add_placeholder')}
-                helperText={tipoFiltro ? t('handover.filtered_by', { type: tipoDe(tipoFiltro) }) : t('handover.scanner_help')}
+                error={sinResultado}
+                helperText={sinResultado ? t('handover.code_not_found', { code: busqueda.trim() }) : tipoFiltro ? t('handover.filtered_by', { type: tipoDe(tipoFiltro) }) : t('handover.scanner_help')}
                 InputProps={{
                   ...params.InputProps,
                   startAdornment: <QrCodeScannerIcon fontSize="small" sx={{ color: 'text.secondary', mr: 0.5 }} />,

@@ -107,7 +107,7 @@ export const PersonDialog = ({ open, persona, onClose, onCreated, initialName, o
     // En un alta, las sugerencias (sede, correo) no cuentan: solo lo que la persona escribió.
     const typed = TYPED_FIELDS.some((field) => dirtyFields[field]);
     const draft = useFormDraft<FormValues>({
-        form: 'person', record: persona?.PER_Persona, version: 3, values: watch(), dirty: !saving && (isEdit ? isDirty : typed), active: open,
+        form: 'person', record: persona?.PER_Persona, base: persona?.row_version, version: 3, values: watch(), dirty: !saving && (isEdit ? isDirty : typed), active: open,
         onRestore: (values) => reset(values, { keepDefaultValues: true }),
     });
     useEffect(() => {
@@ -136,7 +136,7 @@ export const PersonDialog = ({ open, persona, onClose, onCreated, initialName, o
     const cargoHint = useSuggestion<number | ''>({
         current: cargoId,
         empty: '',
-        enabled: suggestEnabled,
+        enabled: open && suggestEnabled,
         apply: (value) => setValue('CAR_Cargo', value, { shouldDirty: true, shouldValidate: value !== '' }),
         suggestion: cargoSug && cargos.some((c) => c.CAR_Cargo === cargoSug.CAR_Cargo)
             ? { value: cargoSug.CAR_Cargo, label: cargoSug.nombre, reason: t('suggestions.reasons.position_department') }
@@ -146,7 +146,7 @@ export const PersonDialog = ({ open, persona, onClose, onCreated, initialName, o
     const jefeHint = useSuggestion<string>({
         current: jefeId,
         empty: '',
-        enabled: suggestEnabled,
+        enabled: open && suggestEnabled,
         apply: (value) => setValue('PER_Jefe', value, { shouldDirty: true }),
         suggestion: jefeSug && jefeSug.PER_Persona !== persona?.PER_Persona
             ? { value: jefeSug.PER_Persona, label: jefeSug.nombre ?? '', reason: managerReason(t, jefeSug.origen) }
@@ -189,7 +189,7 @@ export const PersonDialog = ({ open, persona, onClose, onCreated, initialName, o
     const sedeHint = useSuggestion<number | ''>({
         current: sedeId,
         empty: '',
-        enabled: !persona,
+        enabled: open && !persona,
         apply: (value) => setValue('SED_Sede', value, { shouldDirty: true, shouldValidate: value !== '' }),
         suggestion: depCtx.loading || loadingSedes ? undefined
             : sedeDep && sedes.some((s) => s.SED_Sede === sedeDep.SED_Sede)

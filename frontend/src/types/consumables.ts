@@ -1,4 +1,5 @@
 export interface Consumible {
+  row_version?: number;
   CON_Consumible: number;
   CON_Nombre: string;
   CON_Descripcion?: string | null;

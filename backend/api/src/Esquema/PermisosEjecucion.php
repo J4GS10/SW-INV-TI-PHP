@@ -8,7 +8,7 @@ use Doctrine\DBAL\Connection;
 
 /**
  * Permisos del usuario de ejecución de la API (mínimo privilegio). Puede:
- * - SELECT / INSERT / UPDATE / DELETE sobre las tablas del negocio;
+ * - SELECT / INSERT / UPDATE / DELETE sobre las tablas del negocio (el kardex y la auditoría solo crecen: SOLO_CRECEN);
  * - EXECUTE sobre INV_CTX (fijar su contexto) e INV_KARDEX_PKG (verificar la cadena) e INV_SYSTEM_PKG (cuánto ocupa el esquema);
  * - SELECT (solo lectura) sobre INV_VPD_PREDICADO: la primera capa del alcance
  *   (App\Seguridad\Alcance) y la verificación del VPD (App\Db\ContextoRls) leen
@@ -26,6 +26,11 @@ final readonly class PermisosEjecucion
     public const array TABLAS_PROTEGIDAS = ['INV_KARDEX_SELLO', 'SYS_MIGRACION_ESQUEMA', 'ALEMBIC_VERSION'];
     /** Tablas internas que se leen pero no se modifican. */
     public const array SOLO_LECTURA = ['INV_VPD_PREDICADO'];
+    /**
+     * Registros que solo crecen. Los disparadores TRG_…_APPEND_ONLY ya lo exigen; sin el permiso tampoco se intenta.
+     * De la auditoría se borra lo vencido (App\Tareas\MantenimientoSeguridad), nada más.
+     */
+    public const array SOLO_CRECEN = ['INV_KARDEX' => ['SELECT', 'INSERT'], 'INV_AUDITORIA_SISTEMA' => ['SELECT', 'INSERT', 'DELETE']];
     public const array PAQUETES = ['INV_CTX', 'INV_KARDEX_PKG', 'INV_SYSTEM_PKG'];
     private const array DML = ['SELECT', 'INSERT', 'UPDATE', 'DELETE'];
 
@@ -74,7 +79,7 @@ final readonly class PermisosEjecucion
             if (\in_array($tabla, self::TABLAS_PROTEGIDAS, true) || 1 === preg_match('/^SYS_(EXPORT|IMPORT|SQL_FILE)_/', $tabla)) {
                 continue;
             }
-            $esperados[$tabla] = \in_array($tabla, self::SOLO_LECTURA, true) ? ['SELECT'] : self::DML;
+            $esperados[$tabla] = \in_array($tabla, self::SOLO_LECTURA, true) ? ['SELECT'] : self::SOLO_CRECEN[$tabla] ?? self::DML;
         }
         foreach (self::PAQUETES as $paquete) {
             $esperados[$paquete] = ['EXECUTE'];

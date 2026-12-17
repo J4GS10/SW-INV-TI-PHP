@@ -1,4 +1,5 @@
 export interface Proveedor {
+  row_version?: number;
   PRV_Proveedor: number;
   PRV_Nombre: string;
   PRV_Identificacion_Fiscal?: string | null;

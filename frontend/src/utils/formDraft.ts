@@ -14,6 +14,8 @@ export interface StoredDraft<T> {
   /** When it was last saved (epoch ms). */
   at: number;
   data: T;
+  /** `row_version` of the record being edited when it was saved: tells whether somebody else saved it since. */
+  base?: number;
 }
 
 export type DraftLookup<T> =
@@ -62,8 +64,8 @@ const storage = (): Storage | null => {
   }
 };
 
-export const saveDraft = <T>(key: string, version: number, data: T, now = Date.now()): void => {
-  const payload: StoredDraft<T> = { v: version, at: now, data };
+export const saveDraft = <T>(key: string, version: number, data: T, now = Date.now(), base?: number): void => {
+  const payload: StoredDraft<T> = { v: version, at: now, data, ...(base === undefined ? {} : { base }) };
   try {
     storage()?.setItem(key, JSON.stringify(payload));
   } catch { /* full or blocked storage: the form keeps working without drafts */ }

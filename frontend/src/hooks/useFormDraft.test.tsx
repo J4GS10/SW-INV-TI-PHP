@@ -12,9 +12,9 @@ interface Probe { draft: FormDraft; setName: (v: string) => void; setPassword: (
 let probe: Probe;
 const expose = (p: Probe) => { probe = p; };
 
-function Form({ active = true, record }: { active?: boolean; record?: number }) {
+function Form({ active = true, record, base }: { active?: boolean; record?: number; base?: number }) {
   const [values, setValues] = useState<Values>({ name: '', password: '' });
-  const draft = useFormDraft({ form: 'person', record, version: 1, values, dirty: values.name !== '', active, onRestore: setValues });
+  const draft = useFormDraft({ form: 'person', record, base, version: 1, values, dirty: values.name !== '', active, onRestore: setValues });
   expose({
     draft,
     setName: (name) => setValues((v) => ({ ...v, name })),
@@ -102,6 +102,15 @@ test('each user sees only their own drafts, and each record its own', () => {
   render(asUser('ana', <Form record={7} />));
   act(() => probe.draft.restore());
   expect(screen.getByTestId('name').textContent).toBe('Editando 7');
+});
+
+test('a draft written over an older version of the record says so', () => {
+  saveDraft(draftKey('ana', 'person', 7), 1, { name: 'De Ana' }, Date.now(), 3);
+  const { unmount } = render(asUser('ana', <Form record={7} base={3} />));
+  expect(probe.draft.pending?.stale).toBe(false);
+  unmount();
+  render(asUser('ana', <Form record={7} base={4} />));
+  expect(probe.draft.pending?.stale).toBe(true);
 });
 
 test('a closed dialog neither offers nor saves', () => {

@@ -148,7 +148,8 @@
         "continue": "Continua",
         "discard": "Scarta",
         "outdated": "È stata scartata una bozza precedente: aveva più di 7 giorni o il modulo è cambiato nel frattempo.",
-        "kept_on_close": "Quanto scritto resta come bozza: riaprendo il modulo potrà continuarlo."
+        "kept_on_close": "Quanto scritto resta come bozza: riaprendo il modulo potrà continuarlo.",
+        "stale": "Un'altra persona ha salvato modifiche a questo record dopo la sua bozza: se continua, verifichi i dati, perché sostituiranno i suoi."
     },
     "common": {
         "unsaved_title": "Annullare le modifiche?",
@@ -451,7 +452,7 @@
             "document_taken": "Questa fattura è già registrata per il fornitore.",
             "hostname_taken": "Questo nome è già in uso.",
             "item_required": "Indichi il prodotto.",
-            "quantity_invalid": "Numero intero maggiore di 0.",
+            "quantity_invalid": "Numero intero da 1 a 10.000.",
             "serial_taken": "Questo numero di serie è già registrato.",
             "spec_number": "Scriva solo il numero, senza unità.",
             "spec_range": "Deve essere tra {{min}} e {{max}}.",
@@ -496,7 +497,10 @@
         "withdrawn": "Richiesta ritirata. Può ricontare.",
         "unavailable": "Questo ingresso non è disponibile",
         "unavailable_help": "Non esiste o appartiene a una sede a cui il suo account non ha accesso.",
-        "back_to_list": "Torna agli ingressi"
+        "back_to_list": "Torna agli ingressi",
+        "event_reason": "Motivo",
+        "keys_fewer_title": "Salvare meno chiavi che licenze?",
+        "keys_fewer": "Ha inserito {{written}} di {{expected}}. Salvando, la riga si chiude e da qui non se ne aggiungono altre. Continui solo se la stessa chiave vale per tutte o se non hanno chiave."
     },
     "field_names": {
         "SYS_Color_Fondo": "Colore di sfondo",
@@ -625,7 +629,42 @@
             "INVENTORY_COUNT_REOPEN": "Inventario riaperto",
             "ACCOUNT_INACTIVITY_NOTICE": "Avviso di disattivazione per inattività",
             "MONTH_END_CLOSE": "Chiusura mensile",
-            "MONTH_END_REOPEN": "Chiusura mensile riaperta"
+            "MONTH_END_REOPEN": "Chiusura mensile riaperta",
+            "ALERT_OPENED": "Avviso di sistema aperto",
+            "ALERT_RESOLVED": "Avviso di sistema risolto",
+            "ALERT_PREFERENCES_CHANGED": "Preferenze di notifica modificate",
+            "ALERT_THRESHOLD_CHANGED": "Soglia di un avviso modificata",
+            "ASSET_IMPORT": "Importazione di asset",
+            "ASSET_INSTALL_AREA": "Asset installato in un'area",
+            "ASSET_REMOVE_AREA": "Asset rimosso da un'area",
+            "ASSIGN_BATCH": "Consegna di più asset",
+            "RETURN_BATCH": "Restituzione di più asset",
+            "UPDATE_BATCH": "Modifica di più asset",
+            "CANCEL": "Annullamento",
+            "CONFIRM": "Conferma",
+            "CARTRIDGE_INSTALLED": "Cartuccia installata",
+            "CARTRIDGE_READING": "Lettura del livello della cartuccia",
+            "CARTRIDGE_REFILLED": "Cartuccia ricaricata",
+            "CARTRIDGE_REMOVED": "Cartuccia rimossa",
+            "CATALOG_MERGE": "Unione di voci del catalogo",
+            "HA_PLAN_CHANGED": "Piano di continuità modificato",
+            "LICENSE_SECRET_ROTATED": "Chiave di licenza sostituita",
+            "LICENSE_SECRET_VIEWED": "Chiave di licenza consultata",
+            "MFA_DEVICE_FORGOTTEN": "Dispositivo attendibile rimosso",
+            "MFA_DEVICE_REMEMBERED": "Dispositivo contrassegnato come attendibile",
+            "MFA_ENROLLMENT_SKIPPED": "Attivazione della verifica in due passaggi rimandata",
+            "MFA_EXEMPTION_GRANTED": "Esenzione dalla verifica in due passaggi concessa",
+            "MFA_EXEMPTION_REVOKED": "Esenzione dalla verifica in due passaggi revocata",
+            "MFA_REQUIREMENT_CHANGED": "Obbligo di verifica in due passaggi modificato",
+            "MISSING_ITEM_FOUND": "Articolo mancante ritrovato",
+            "MISSING_ITEM_NOTE": "Nota su un articolo mancante",
+            "OPERATOR_CODE_FAILED": "Codice operatore errato",
+            "OPERATOR_CODE_RESET": "Codice operatore reimpostato",
+            "OPERATOR_CODE_SET": "Codice operatore impostato",
+            "RECLASSIFY_ASSETS": "Riclassificazione di asset",
+            "REPORT_EXPORT": "Esportazione di un report",
+            "UNDO_MOVEMENTS": "Movimenti annullati",
+            "UPDATE_THRESHOLDS": "Scorte minime modificate"
         },
         "entities": {
             "INV_ACTIVO": "Asset",
@@ -660,7 +699,48 @@
             "INV_TIPO_LICENCIA": "Tipo di licenza",
             "INV_TIPO_MANTENIMIENTO": "Tipo di manutenzione",
             "INV_ESTADO_OPERATIVO": "Stato operativo",
-            "INV_APROBACION": "Richiesta di approvazione"
+            "INV_APROBACION": "Richiesta di approvazione",
+            "ALR_PREFERENCE": "Preferenze di notifica",
+            "ALR_THRESHOLD": "Soglia di avviso",
+            "CAT_COMPONENT": "Componente del catalogo",
+            "CAT_DISTINCT_PAIR": "Nomi simili",
+            "CAT_MODEL_SPECIFICATION": "Specifica del modello",
+            "CNS_CARTRIDGE": "Cartuccia",
+            "FIN_ASSET_CATEGORY": "Categoria contabile",
+            "FIN_ASSET_TRANSFER": "Trasferimento tra paesi",
+            "INV_AUDITORIA_SISTEMA": "Registro di audit",
+            "INV_CONSUMIBLE_COMPATIBLE": "Modelli compatibili di un materiale",
+            "INV_FALTANTE": "Articolo mancante",
+            "INV_REGLA_NOTIFICACION": "Regola di notifica",
+            "INV_TIPO_MOVIMIENTO": "Tipo di movimento",
+            "INV_USUARIO_FOTO": "Foto dell'utente",
+            "NET_INTERFACE": "Interfaccia di rete",
+            "NET_RANGE": "Intervallo di rete",
+            "PUR_GOODS_RECEIPT": "Entrata merce",
+            "REPORT": "Report",
+            "SYS_INTEGRACION_CORREO": "Impostazioni e-mail",
+            "SYS_OPERATIONAL_ALERT": "Avviso di sistema",
+            "SYS_SESION": "Sessione",
+            "TEL_EXTENSION": "Interno telefonico",
+            "TRC_MONTH_END_CLOSE": "Chiusura mensile",
+            "INV_ACCION_MANTENIMIENTO": "Azione di manutenzione",
+            "INV_CATEGORIA_CONSUMIBLE": "Categoria di materiale",
+            "INV_CONDICION_ACTIVO": "Condizione dell'asset",
+            "INV_DESTINO_BAJA": "Destinazione della dismissione",
+            "INV_FORMA_CONTEO": "Metodo di conteggio",
+            "INV_KIT_ESTANDAR": "Kit standard",
+            "INV_METODO_ACTIVACION": "Metodo di attivazione",
+            "INV_MODELO_COMERCIAL": "Modello commerciale di licenza",
+            "INV_MOTIVO_BAJA": "Motivo di dismissione",
+            "INV_MOTIVO_MOVIMIENTO": "Motivo di movimento",
+            "INV_ORIGEN_INGRESO": "Origine dell'entrata",
+            "INV_TIPO_AREA": "Tipo di area",
+            "INV_TIPO_CONEXION": "Tipo di connessione",
+            "INV_TIPO_DOCUMENTO": "Tipo di documento",
+            "INV_TIPO_ESPECIFICACION": "Tipo di specifica",
+            "INV_TIPO_EVIDENCIA": "Tipo di evidenza",
+            "INV_TIPO_FALLA": "Tipo di guasto",
+            "INV_UNIDAD_MEDIDA": "Unità di misura"
         }
     },
     "menu_groups": {
@@ -2597,7 +2677,7 @@
         "GOODS_RECEIPT_INVALID_COST": "Il costo deve essere un numero positivo.",
         "GOODS_RECEIPT_INVALID_CURRENCY": "Scelga una valuta valida.",
         "GOODS_RECEIPT_INVALID_DATE": "La data di ricezione non è valida o è nel futuro.",
-        "GOODS_RECEIPT_INVALID_QUANTITY": "La quantità deve essere un numero intero maggiore di zero.",
+        "GOODS_RECEIPT_INVALID_QUANTITY": "La quantità deve essere un numero intero tra 1 e 10.000. Se è arrivato di più, la divida in più righe.",
         "GOODS_RECEIPT_INVALID_WARRANTY": "La garanzia deve essere un numero di mesi valido.",
         "GOODS_RECEIPT_LINE_NOT_A_LICENSE": "Quella riga del carico non è una licenza.",
         "GOODS_RECEIPT_LINE_NOT_FOUND": "Riga del carico non trovata; un altro utente potrebbe averla modificata.",
@@ -3508,7 +3588,7 @@
             "STOCK_BAJO": {
                 "title_one": "{{count}} materiale di consumo al minimo o sotto",
                 "title_other": "{{count}} materiali di consumo al minimo o sotto",
-                "hint": "Registri il carico con un'entrata merci."
+                "hint": "Va reintegrato con un'entrata a magazzino."
             },
             "ACTIVO_POR_COMPLETAR": {
                 "title_one": "{{count}} bene da completare",
@@ -3573,7 +3653,7 @@
             "FALTANTE_PENDIENTE": {
                 "title_one": "{{count}} mancante da risolvere",
                 "title_other": "{{count}} mancanti da risolvere",
-                "hint": "Li indaghi, li segni come ritrovati o ne chieda la dismissione."
+                "hint": "Va ancora verificato: si segna come ritrovato o se ne avvia la dismissione."
             },
             "RESPONSABLE_INACTIVO": {
                 "title_one": "{{count}} apparecchio condiviso con responsabile inattivo",
@@ -3868,7 +3948,9 @@
             "INVALID_COST": "Costo non valido",
             "INVALID_CURRENCY": "Valuta non valida",
             "TYPE_FROM_CODE": "Categoria dedotta dal prefisso del codice",
-            "AREA_IS_NOT_A_WAREHOUSE": "L’ubicazione non è un magazzino: ciò che si importa entra in magazzino. Poi si consegna o si installa."
+            "AREA_IS_NOT_A_WAREHOUSE": "L’ubicazione non è un magazzino: ciò che si importa entra in magazzino. Poi si consegna o si installa.",
+            "AREA_IN_SEVERAL_SITES": "Più sedi hanno un magazzino con questo nome: lo scriva con la sede, ad esempio «Magazzino IT (Sede Nord)»",
+            "DATE_IN_FUTURE": "La data di acquisto è nel futuro"
         },
         "choose_another": "Scegli un altro file",
         "closed": "L'importazione serve solo per il caricamento iniziale ed è terminata con la prima chiusura mensile. Registri i nuovi articoli con un'entrata merci.",
@@ -4729,7 +4811,7 @@
         "pending_receipts_other": "Ci sono {{count}} ingressi a magazzino non confermati.",
         "pending_approvals_one": "C’è {{count}} approvazione in sospeso.",
         "pending_approvals_other": "Ci sono {{count}} approvazioni in sospeso.",
-        "close_confirm_message": "I dati di questo mese saranno congelati e non cambieranno più. Se è stato un errore, solo un amministratore IT può riaprirlo, indicando un motivo.",
+        "close_confirm_message": "I dati di questo mese saranno congelati e non cambieranno più. Se è stato un errore, solo un amministratore IT può riaprirlo, indicando un motivo. Con la prima chiusura termina anche l'importazione da Excel.",
         "close": "Chiudi il mese",
         "closed_ok": "Mese chiuso: questi dati non cambiano più.",
         "frozen": "Chiuso da {{user}}",
@@ -4786,7 +4868,9 @@
         "movements": {
             "ENTRADA": "Entrata",
             "SALIDA": "Uscita"
-        }
+        },
+        "closed_for_all": "Questo mese è stato chiuso per tutte le sedi insieme. Qui vede la parte di questa sede; per riaprirlo scelga «Tutte le sedi».",
+        "not_finished_help": "Il mese si può chiudere quando termina: dal giorno 1 del mese successivo."
     },
     "appearance": {
         "title": "Aspetto",
