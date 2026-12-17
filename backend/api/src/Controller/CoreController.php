@@ -9,6 +9,7 @@ use App\Http\Versioned;
 use App\Http\Peticion;
 use App\Crud\Campo;
 use App\Dominio\Ident;
+use App\Dominio\ExtraFunction;
 use App\Dominio\Roles;
 use App\EventListener\OcultarCostosListener;
 use App\Http\ClienteHttp;
@@ -32,7 +33,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /** Activos (/core). Lectura: inventario y Contabilidad. Mutación: TECNICO o más; baja y lote: administración de TI. */
 #[Route('/api/v1/core', requirements: ['id' => '\d+'])]
-#[Autenticado(roles: Roles::LECTURA_EXISTENCIAS)]
+#[Autenticado(roles: Roles::LECTURA_EXISTENCIAS, functions: [ExtraFunction::ViewInventory])]
 final readonly class CoreController
 {
     public function __construct(
@@ -102,7 +103,7 @@ final readonly class CoreController
     // ---------------- Activos ----------------
 
     #[Route('/activos', methods: ['POST'])]
-    #[Autenticado(roles: Roles::ADMIN)]
+    #[Autenticado(roles: Roles::ADMIN, functions: [ExtraFunction::RegisterAssets])]
     public function crear(Request $request): JsonResponse
     {
         $e = Peticion::json($request);
@@ -310,7 +311,7 @@ final readonly class CoreController
 
     /** Consumibles instalados en el equipo y los compatibles con su modelo. */
     #[Route('/activos/{activo}/consumibles', methods: ['GET'])]
-    #[Autenticado(roles: Roles::LECTURA_INVENTARIO)]
+    #[Autenticado(roles: Roles::LECTURA_INVENTARIO, functions: [ExtraFunction::ViewInventory])]
     public function consumibles(Request $request): JsonResponse
     {
         return new JsonResponse($this->consumibles->consumoDeEquipo(Peticion::uuidDeRuta($request, 'activo')));

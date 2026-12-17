@@ -1462,6 +1462,44 @@
         },
         "tabs": {
             "accounts": "Cuentas"
+        },
+        "functions": {
+            "title": "Funciones adicionales",
+            "subtitle": "Se suman al rol, dentro de las mismas sedes. Rigen de inmediato y quedan en la auditoría.",
+            "chip_one": "{{count}} función adicional",
+            "chip_other": "{{count}} funciones adicionales",
+            "VIEW_INVENTORY": {
+                "name": "Consultar el inventario",
+                "help": "Ve equipos, existencias, movimientos y mantenimientos. No los modifica."
+            },
+            "EXPORT_REPORTS": {
+                "name": "Exportar reportes",
+                "help": "Descarga equipos, consumibles, movimientos, custodia y mantenimientos, sin costos."
+            },
+            "REGISTER_EMPLOYEES": {
+                "name": "Registrar empleados",
+                "help": "Crea empleados y corrige sus datos. No registra salidas ni ve el documento de identidad."
+            },
+            "REGISTER_ASSETS": {
+                "name": "Registrar equipos",
+                "help": "Da de alta equipos uno por uno."
+            },
+            "MANAGE_MODELS": {
+                "name": "Gestionar marcas y modelos",
+                "help": "Crea y corrige marcas y modelos. No los une ni los elimina."
+            },
+            "MANAGE_LOCATIONS": {
+                "name": "Gestionar edificios y áreas",
+                "help": "Crea y corrige edificios, niveles y áreas de sus sedes."
+            },
+            "MANAGE_CONSUMABLES": {
+                "name": "Gestionar consumibles",
+                "help": "Crea y corrige consumibles. No ajusta existencias."
+            },
+            "APPROVE_REQUESTS": {
+                "name": "Aprobar solicitudes",
+                "help": "Aprueba o rechaza lo que pidió otra persona. Nunca lo propio."
+            }
         }
     },
     "config": {
@@ -2663,7 +2701,9 @@
         "SSO_REQUIRES_EMPLOYEE": "Microsoft y Google identifican a un empleado por su correo. Esta cuenta entra con contraseña.",
         "NOTIFICATION_EMAIL_REQUIRED": "Indique el correo al que llegan los avisos de esta cuenta.",
         "ACCOUNT_HAS_NO_EMPLOYEE": "Esta cuenta no es de un empleado: cambie su correo de avisos.",
-        "2FA_APP_REQUIRED_FOR_THIS_ACCOUNT": "Esta cuenta usa la aplicación de autenticación: su correo puede compartirse con otras cuentas."
+        "2FA_APP_REQUIRED_FOR_THIS_ACCOUNT": "Esta cuenta usa la aplicación de autenticación: su correo puede compartirse con otras cuentas.",
+        "FUNCTION_NOT_ALLOWED_FOR_ROLE": "Esa función no corresponde al rol de la cuenta.",
+        "FUNCTION_UNKNOWN": "Esa función adicional no existe."
     },
     "catalog": {
         "states": {

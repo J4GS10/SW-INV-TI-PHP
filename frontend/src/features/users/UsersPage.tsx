@@ -408,6 +408,11 @@ export const UsersPage = () => {
               <Typography variant="caption" color={scopeMissing(u) ? 'warning.main' : 'text.secondary'} sx={{ display: 'block', mt: 0.5 }}>
                 {scopeLabel(u)}
               </Typography>
+              {!!u.functions?.length && (
+                <Tooltip title={u.functions.map((f) => t(`users.functions.${f}.name`)).join(' · ')}>
+                  <Chip size="small" variant="outlined" tabIndex={0} sx={{ mt: 0.5 }} label={t('users.functions.chip', { count: u.functions.length })}/>
+                </Tooltip>
+              )}
             </TableCell>
             <TableCell>
               <StatusChip

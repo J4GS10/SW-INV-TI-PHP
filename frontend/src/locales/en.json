@@ -1462,6 +1462,44 @@
         },
         "tabs": {
             "accounts": "Accounts"
+        },
+        "functions": {
+            "title": "Additional functions",
+            "subtitle": "Added to the role, within the same sites. They take effect at once and are recorded in the audit log.",
+            "chip_one": "{{count}} additional function",
+            "chip_other": "{{count}} additional functions",
+            "VIEW_INVENTORY": {
+                "name": "View the inventory",
+                "help": "Sees equipment, stock, movements and maintenance. Cannot change them."
+            },
+            "EXPORT_REPORTS": {
+                "name": "Export reports",
+                "help": "Downloads equipment, consumables, movements, custody and maintenance, without costs."
+            },
+            "REGISTER_EMPLOYEES": {
+                "name": "Register employees",
+                "help": "Creates employees and corrects their data. Does not record departures or see the identity document."
+            },
+            "REGISTER_ASSETS": {
+                "name": "Register equipment",
+                "help": "Adds equipment one at a time."
+            },
+            "MANAGE_MODELS": {
+                "name": "Manage brands and models",
+                "help": "Creates and corrects brands and models. Cannot merge or delete them."
+            },
+            "MANAGE_LOCATIONS": {
+                "name": "Manage buildings and areas",
+                "help": "Creates and corrects buildings, levels and areas of its sites."
+            },
+            "MANAGE_CONSUMABLES": {
+                "name": "Manage consumables",
+                "help": "Creates and corrects consumables. Does not adjust stock."
+            },
+            "APPROVE_REQUESTS": {
+                "name": "Approve requests",
+                "help": "Approves or rejects what another person requested. Never its own."
+            }
         }
     },
     "config": {
@@ -2663,7 +2701,9 @@
         "SSO_REQUIRES_EMPLOYEE": "Microsoft and Google identify an employee by their email. This account signs in with a password.",
         "NOTIFICATION_EMAIL_REQUIRED": "Enter the email where the notices for this account arrive.",
         "ACCOUNT_HAS_NO_EMPLOYEE": "This account does not belong to an employee: change its notification email.",
-        "2FA_APP_REQUIRED_FOR_THIS_ACCOUNT": "This account uses the authentication app: its email may be shared with other accounts."
+        "2FA_APP_REQUIRED_FOR_THIS_ACCOUNT": "This account uses the authentication app: its email may be shared with other accounts.",
+        "FUNCTION_NOT_ALLOWED_FOR_ROLE": "That function does not match the role of the account.",
+        "FUNCTION_UNKNOWN": "That additional function does not exist."
     },
     "catalog": {
         "states": {

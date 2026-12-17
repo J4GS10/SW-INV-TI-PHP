@@ -1,5 +1,5 @@
 import type { ChipColor } from '../types/ui';
-import type { UserRole } from '../types/auth';
+import type { ExtraFunction, User, UserRole } from '../types/auth';
 
 /** Orden de presentación de los roles (de mayor a menor privilegio). */
 export const ALL_ROLES: readonly UserRole[] = ['SUPER_ADMIN', 'ADMIN_SEGURIDAD', 'ADMIN_TI', 'TECNICO', 'AUDITOR', 'CONSULTA',
@@ -96,8 +96,29 @@ export function grantableRoles(requester: UserRole | undefined): UserRole[] {
 /** Roles que pueden recibir algún aviso de umbral (los de gobierno y el escáner no). */
 export const ALERT_RECEIVER_ROLES: UserRole[] = ['ADMIN_TI', 'TECNICO', 'COMPRAS', 'AUDITOR', 'CONSULTA'];
 
-/** Permisos de escritura del rol (la UI oculta lo que el backend rechazaría). */
-export function permissionsFor(role: UserRole | undefined) {
+/** Additional functions and the roles that may receive each one. Mirror of App\Dominio\ExtraFunction::roles(). */
+export const EXTRA_FUNCTIONS: Record<ExtraFunction, readonly UserRole[]> = {
+  VIEW_INVENTORY: ['COMPRAS'],
+  EXPORT_REPORTS: ['TECNICO', 'CONSULTA'],
+  REGISTER_EMPLOYEES: ['TECNICO', 'CONSULTA', 'COMPRAS'],
+  REGISTER_ASSETS: ['TECNICO'],
+  MANAGE_MODELS: ['TECNICO', 'COMPRAS'],
+  MANAGE_LOCATIONS: ['TECNICO'],
+  MANAGE_CONSUMABLES: ['TECNICO'],
+  APPROVE_REQUESTS: ['TECNICO', 'COMPRAS'],
+};
+
+/** The functions a role may receive, in the order of the list. */
+export const functionsForRole = (role: UserRole | ''): ExtraFunction[] =>
+  role === '' ? [] : (Object.keys(EXTRA_FUNCTIONS) as ExtraFunction[]).filter((f) => EXTRA_FUNCTIONS[f].includes(role));
+
+/** Is the role one of those, or does the account have one of those functions? Same rule as the server (Usuario::alcanza). */
+export const canReach = (user: Pick<User, 'role' | 'functions'> | null | undefined, roles: readonly UserRole[], functions: readonly ExtraFunction[] = []): boolean =>
+  !!user && (roles.includes(user.role) || functions.some((f) => !!user.functions?.includes(f)));
+
+/** Permisos de escritura de la cuenta: su rol más las funciones que le sumaron (la UI oculta lo que el backend rechazaría). */
+export function permissionsFor(role: UserRole | undefined, functions: readonly ExtraFunction[] = []) {
+  const has = (f: ExtraFunction) => functions.includes(f);
   return {
     canOperate: !!role && OPERATOR_ROLES.includes(role),
     /** Cuenta de escáner: una sola pantalla; sus cambios los autoriza un técnico con su código. */
@@ -106,18 +127,28 @@ export function permissionsFor(role: UserRole | undefined) {
     canOperateWithCode: !!role && (OPERATOR_ROLES.includes(role) || role === 'ESCANER'),
     canAdminInventory: !!role && INVENTORY_ADMIN_ROLES.includes(role),
     /** Alta de personas: TI, y quien crea cuentas (el empleado puede faltar al darle acceso). Espejo de POST /org/personas. */
-    canCreatePeople: !!role && (INVENTORY_ADMIN_ROLES.includes(role) || IAM_ROLES.includes(role)),
-    canExport: !!role && ['ADMIN_TI', 'AUDITOR'].includes(role),
+    canCreatePeople: !!role && (INVENTORY_ADMIN_ROLES.includes(role) || IAM_ROLES.includes(role) || has('REGISTER_EMPLOYEES')),
+    /** Registrar y corregir empleados en su lista (sin salidas, documento ni unir registros). */
+    canRegisterPeople: !!role && (INVENTORY_ADMIN_ROLES.includes(role) || has('REGISTER_EMPLOYEES')),
+    canRegisterAssets: !!role && (INVENTORY_ADMIN_ROLES.includes(role) || has('REGISTER_ASSETS')),
+    canManageModels: !!role && (INVENTORY_ADMIN_ROLES.includes(role) || has('MANAGE_MODELS')),
+    canManageLocations: !!role && (INVENTORY_ADMIN_ROLES.includes(role) || has('MANAGE_LOCATIONS')),
+    canManageConsumables: !!role && (INVENTORY_ADMIN_ROLES.includes(role) || has('MANAGE_CONSUMABLES')),
+    /** Reportes de control sin dinero ni datos de personas; los que sí los llevan, canExportControl. */
+    canExport: !!role && (ADMIN_READER_ROLES.includes(role) || has('EXPORT_REPORTS')),
+    canExportControl: !!role && ADMIN_READER_ROLES.includes(role),
+    /** Listas de equipos y consumibles; el servidor quita los costos a quien no los ve. */
+    canExportLists: !!role && (FINANCE_EXPORT_ROLES.includes(role) || has('EXPORT_REPORTS')),
     canExportFinance: !!role && FINANCE_EXPORT_ROLES.includes(role),
     canExportPurchases: !!role && (FINANCE_EXPORT_ROLES.includes(role) || role === 'COMPRAS'),
-    canSeeInventory: !!role && (INVENTORY_ROLES.includes(role) || role === 'ESCANER'),
+    canSeeInventory: !!role && (INVENTORY_ROLES.includes(role) || role === 'ESCANER' || has('VIEW_INVENTORY')),
     canSeePeople: !!role && (INVENTORY_READER_ROLES.includes(role) || role === 'ESCANER'),
     canSeeCosts: !!role && !HIDE_COST_ROLES.includes(role),
     canSeeSoftware: !!role && SOFTWARE_PAGE_ROLES.includes(role),
     canPurchase: !!role && PURCHASE_WRITE_ROLES.includes(role),
     /** Abrir la factura o foto de un ingreso (muestra precios); el técnico solo ve que existe. */
     canOpenPurchaseDocs: !!role && PURCHASE_READ_ROLES.includes(role),
-    canApprove: !!role && APPROVER_ROLES.includes(role),
+    canApprove: !!role && (APPROVER_ROLES.includes(role) || has('APPROVE_REQUESTS')),
     canVerifyKardex: !!role && KARDEX_VERIFIER_ROLES.includes(role),
     /** Aprobaciones y demás lecturas de control (espejo de LECTURA_CONTROL del backend). */
     canReadControl: !!role && ADMIN_READER_ROLES.includes(role),

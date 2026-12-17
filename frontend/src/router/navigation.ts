@@ -33,7 +33,7 @@ import RuleIcon from '@mui/icons-material/Rule';
 import MonitorHeartIcon from '@mui/icons-material/MonitorHeart';
 import PhoneIcon from '@mui/icons-material/Phone';
 import type { SvgIconComponent } from '@mui/icons-material';
-import { UserRole } from '../types/auth';
+import type { ExtraFunction, UserRole } from '../types/auth';
 import {
   ADMIN_READER_ROLES, AUDIT_READER_ROLES, IAM_ROLES, INVENTORY_ADMIN_ROLES, INVENTORY_ROLES, PURCHASE_READ_ROLES,
   SCANNER_ROLES, SOFTWARE_PAGE_ROLES, STOCK_ROLES, FINANCE_EXPORT_ROLES, WARRANTY_ROLES, DIRECTORY_ROLES, GOODS_RECEIPT_ROLES, ACCOUNTING_ROLES,
@@ -45,6 +45,8 @@ export interface NavItem {
   path: string;
   icon: SvgIconComponent;
   allowedRoles: UserRole[];
+  /** Additional functions that also open it (the same ones as its route in App.tsx). */
+  functions?: ExtraFunction[];
   /** Roles whose only work there is merging records of every site: without global scope the entry is not shown. */
   globalScopeFor?: UserRole[];
   /** Grupo por tarea: el día a día, el control, compras, personas y la configuración. */
@@ -57,21 +59,21 @@ export const NAVIGATION_ITEMS: NavItem[] = [
   // ---------- Día a día ----------
   { title: 'menu.my_tasks', path: '/inicio', icon: PlaylistAddCheckIcon, allowedRoles: [...STOCK_ROLES, 'COMPRAS'], group: 'DAILY' },
   { title: 'menu.pending_units', path: '/ingresos/por-completar', icon: EditNoteIcon, allowedRoles: ['ADMIN_TI', 'TECNICO'], group: 'DAILY' },
-  { title: 'menu.assets', path: '/activos', icon: ComputerIcon, allowedRoles: STOCK_ROLES, group: 'DAILY' },
+  { title: 'menu.assets', path: '/activos', icon: ComputerIcon, allowedRoles: STOCK_ROLES, functions: ['VIEW_INVENTORY'], group: 'DAILY' },
   { title: 'menu.scanner', path: '/scanner', icon: QrCodeScannerIcon, allowedRoles: SCANNER_ROLES, group: 'DAILY' },
-  { title: 'menu.movements', path: '/operaciones/movimientos', icon: SwapHorizIcon, allowedRoles: INVENTORY_ROLES, group: 'DAILY' },
+  { title: 'menu.movements', path: '/operaciones/movimientos', icon: SwapHorizIcon, allowedRoles: INVENTORY_ROLES, functions: ['VIEW_INVENTORY'], group: 'DAILY' },
   { title: 'menu.onboarding', path: '/operaciones/alta-empleado', icon: PersonAddIcon, allowedRoles: INVENTORY_ADMIN_ROLES, group: 'DAILY' },
-  { title: 'menu.maintenance', path: '/mantenimiento', icon: BuildIcon, allowedRoles: INVENTORY_ROLES, group: 'DAILY' },
-  { title: 'menu.consumables', path: '/consumibles', icon: Inventory2Icon, allowedRoles: STOCK_ROLES, group: 'DAILY' },
+  { title: 'menu.maintenance', path: '/mantenimiento', icon: BuildIcon, allowedRoles: INVENTORY_ROLES, functions: ['VIEW_INVENTORY'], group: 'DAILY' },
+  { title: 'menu.consumables', path: '/consumibles', icon: Inventory2Icon, allowedRoles: STOCK_ROLES, functions: ['VIEW_INVENTORY'], group: 'DAILY' },
   { title: 'menu.extensions', path: '/extensiones', icon: PhoneIcon, allowedRoles: APP_ROLES, group: 'DAILY' },
 
   // ---------- Control ----------
-  { title: 'menu.dashboard', path: '/panel', icon: DashboardIcon, allowedRoles: STOCK_ROLES, group: 'CONTROL' },
-  { title: 'menu.traceability', path: '/trazabilidad', icon: TimelineIcon, allowedRoles: INVENTORY_ROLES, group: 'CONTROL' },
-  { title: 'menu.inventory_count', path: '/inventario/tomas', icon: FactCheckIcon, allowedRoles: INVENTORY_ROLES, group: 'CONTROL' },
-  { title: 'menu.network', path: '/red', icon: LanIcon, allowedRoles: INVENTORY_ROLES, group: 'CONTROL' },
+  { title: 'menu.dashboard', path: '/panel', icon: DashboardIcon, allowedRoles: STOCK_ROLES, functions: ['VIEW_INVENTORY'], group: 'CONTROL' },
+  { title: 'menu.traceability', path: '/trazabilidad', icon: TimelineIcon, allowedRoles: INVENTORY_ROLES, functions: ['VIEW_INVENTORY'], group: 'CONTROL' },
+  { title: 'menu.inventory_count', path: '/inventario/tomas', icon: FactCheckIcon, allowedRoles: INVENTORY_ROLES, functions: ['VIEW_INVENTORY'], group: 'CONTROL' },
+  { title: 'menu.network', path: '/red', icon: LanIcon, allowedRoles: INVENTORY_ROLES, functions: ['VIEW_INVENTORY'], group: 'CONTROL' },
   { title: 'menu.data_quality', path: '/calidad-datos', icon: RuleIcon, allowedRoles: DATA_QUALITY_ROLES, globalScopeFor: ['COMPRAS'], group: 'CONTROL' },
-  { title: 'menu.approvals', path: '/aprobaciones', icon: ApprovalIcon, allowedRoles: ADMIN_READER_ROLES, group: 'CONTROL' },
+  { title: 'menu.approvals', path: '/aprobaciones', icon: ApprovalIcon, allowedRoles: ADMIN_READER_ROLES, functions: ['APPROVE_REQUESTS'], group: 'CONTROL' },
   { title: 'menu.month_end', path: '/contabilidad/cierre', icon: CalendarMonthIcon, allowedRoles: FINANCE_EXPORT_ROLES, group: 'CONTROL' },
   { title: 'menu.fixed_assets', path: '/contabilidad/activos-fijos', icon: AccountBalanceIcon, allowedRoles: ACCOUNTING_ROLES, group: 'CONTROL' },
   { title: 'menu.accounting_categories', path: '/contabilidad/categorias', icon: LibraryBooksIcon, allowedRoles: ACCOUNTING_ROLES, group: 'CONTROL' },
@@ -85,13 +87,13 @@ export const NAVIGATION_ITEMS: NavItem[] = [
   { title: 'menu.software', path: '/software', icon: AppsIcon, allowedRoles: SOFTWARE_PAGE_ROLES, group: 'PROCUREMENT' },
 
   // ---------- Personas y accesos (sin inventario para ADMIN_SEGURIDAD) ----------
-  { title: 'menu.persons', path: '/empleados', icon: BadgeIcon, allowedRoles: ADMIN_READER_ROLES, group: 'ORGANIZATION' },
+  { title: 'menu.persons', path: '/empleados', icon: BadgeIcon, allowedRoles: ADMIN_READER_ROLES, functions: ['REGISTER_EMPLOYEES'], group: 'ORGANIZATION' },
   { title: 'menu.departments', path: '/departamentos', icon: BusinessIcon, allowedRoles: ADMIN_READER_ROLES, group: 'ORGANIZATION' },
   { title: 'menu.users', path: '/usuarios', icon: ManageAccountsIcon, allowedRoles: IAM_ROLES, group: 'ORGANIZATION' },
 
   // ---------- Configuración (catálogos e importación) ----------
   { title: 'menu.import', path: '/config/importar', icon: UploadFileIcon, allowedRoles: INVENTORY_ADMIN_ROLES, group: 'SETTINGS' },
-  { title: 'menu.catalog_center', path: '/config/catalogos', icon: LibraryBooksIcon, allowedRoles: PURCHASE_WRITE_ROLES, group: 'SETTINGS' },
+  { title: 'menu.catalog_center', path: '/config/catalogos', icon: LibraryBooksIcon, allowedRoles: PURCHASE_WRITE_ROLES, functions: ['MANAGE_MODELS', 'MANAGE_LOCATIONS'], group: 'SETTINGS' },
   { title: 'menu.alert_thresholds', path: '/config/avisos', icon: NotificationsActiveIcon, allowedRoles: OPERATOR_ROLES, group: 'SETTINGS' },
   { hiddenInMenu: true, title: 'menu.brands', path: '/config/marcas', icon: CategoryIcon, allowedRoles: INVENTORY_ADMIN_ROLES, group: 'SETTINGS' },
   { hiddenInMenu: true, title: 'menu.models', path: '/config/modelos', icon: ViewListIcon, allowedRoles: INVENTORY_ADMIN_ROLES, group: 'SETTINGS' },

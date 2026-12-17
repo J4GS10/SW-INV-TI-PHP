@@ -52,7 +52,7 @@ const lugar = (...partes: Array<string | null | undefined>) => partes.filter(Boo
 export const TrazabilidadPage = () => {
   const { t, i18n } = useTranslation();
   const { enqueueSnackbar } = useSnackbar();
-  const { canExport, canVerifyKardex, canSeePeople, canSeeCosts } = usePermissions();
+  const { canExport, canExportControl, canVerifyKardex, canSeePeople, canSeeCosts } = usePermissions();
   const [verificacion, setVerificacion] = useState<VerificacionKardex | null>(null);
   const [verificando, setVerificando] = useState(false);
   const verificar = async () => {
@@ -188,7 +188,7 @@ export const TrazabilidadPage = () => {
               {t('traceability.verify.button')}
             </Button>
           )}
-          {canExport && vista !== 'resumen' && vista !== 'motivos' && (
+          {(vista === 'custodia' ? canExport : canExportControl) && vista !== 'resumen' && vista !== 'motivos' && (
             <ExportMenuButton onExport={exportar} disabled={vista === 'custodia' ? custodia.length === 0 : total === 0} />
           )}
         </>}

@@ -8,6 +8,7 @@ use App\Http\Peticion;
 use App\Crud\Campo;
 use App\Dominio\ErrorDominio;
 use App\Dominio\Ident;
+use App\Dominio\ExtraFunction;
 use App\Dominio\Roles;
 use App\Http\ClienteHttp;
 use App\Http\ConsultaKardex;
@@ -48,7 +49,7 @@ final readonly class InventarioController
     }
 
     #[Route('/kardex', methods: ['GET'])]
-    #[Autenticado(roles: Roles::LECTURA_INVENTARIO)]
+    #[Autenticado(roles: Roles::LECTURA_INVENTARIO, functions: [ExtraFunction::ViewInventory])]
     public function kardex(Request $request): JsonResponse
     {
         $e = Peticion::consulta($request);
@@ -62,7 +63,7 @@ final readonly class InventarioController
 
     /** Un evento abierto: qué pasó, para qué, quién (y desde qué cuenta), qué implicó y su acta. */
     #[Route('/kardex/{evento}', methods: ['GET'], requirements: ['evento' => '\d+'])]
-    #[Autenticado(roles: Roles::LECTURA_INVENTARIO)]
+    #[Autenticado(roles: Roles::LECTURA_INVENTARIO, functions: [ExtraFunction::ViewInventory])]
     public function detalleKardex(Request $request): JsonResponse
     {
         return new JsonResponse($this->reportes->detalleKardex(Peticion::enteroDeRuta($request, 'evento'))
@@ -71,7 +72,7 @@ final readonly class InventarioController
 
     /** El evento que dejó una operación sobre un movimiento: a él se adjuntan las fotos y el acta firmada. */
     #[Route('/kardex/de-movimiento/{movimiento}/{tipo}', methods: ['GET'], requirements: ['tipo' => 'ASIGNACION|PRESTAMO|DEVOLUCION|TRANSFERENCIA'])]
-    #[Autenticado(roles: Roles::LECTURA_INVENTARIO)]
+    #[Autenticado(roles: Roles::LECTURA_INVENTARIO, functions: [ExtraFunction::ViewInventory])]
     public function eventoDeMovimiento(Request $request, string $tipo): JsonResponse
     {
         return new JsonResponse(['KDX_Evento' => $this->reportes->eventoDeMovimiento(Peticion::uuidDeRuta($request, 'movimiento'), $tipo)
@@ -87,7 +88,7 @@ final readonly class InventarioController
     }
 
     #[Route('/custodia', methods: ['GET'])]
-    #[Autenticado(roles: Roles::LECTURA_INVENTARIO)]
+    #[Autenticado(roles: Roles::LECTURA_INVENTARIO, functions: [ExtraFunction::ViewInventory])]
     public function custodia(Request $request): JsonResponse
     {
         $e = Peticion::consulta($request);
@@ -114,14 +115,14 @@ final readonly class InventarioController
     }
 
     #[Route('/entradas-salidas', methods: ['GET'])]
-    #[Autenticado(roles: Roles::LECTURA_EXISTENCIAS)]
+    #[Autenticado(roles: Roles::LECTURA_EXISTENCIAS, functions: [ExtraFunction::ViewInventory])]
     public function entradasSalidas(Request $request): JsonResponse
     {
         return new JsonResponse($this->reportes->entradasSalidas(...self::periodo($request)));
     }
 
     #[Route('/resumen-motivos', methods: ['GET'])]
-    #[Autenticado(roles: Roles::LECTURA_INVENTARIO)]
+    #[Autenticado(roles: Roles::LECTURA_INVENTARIO, functions: [ExtraFunction::ViewInventory])]
     public function resumenMotivos(Request $request): JsonResponse
     {
         return new JsonResponse($this->reportes->resumenMotivos(...self::periodo($request)));
@@ -130,7 +131,7 @@ final readonly class InventarioController
     #[Route('/atencion', methods: ['GET'])]
     public function atencion(): JsonResponse
     {
-        return new JsonResponse($this->reportes->atencion($this->actual->usuario()->rol));
+        return new JsonResponse($this->reportes->atencion($this->actual->usuario()->rol, $this->actual->usuario()->alcanza(Roles::APROBADORES, ExtraFunction::ApproveRequests)));
     }
 
     /** Congela el mes: lo reportado queda igual aunque después cambien los datos. */
@@ -178,7 +179,7 @@ final readonly class InventarioController
     // ---------------- Faltantes ----------------
 
     #[Route('/faltantes', methods: ['GET'])]
-    #[Autenticado(roles: Roles::LECTURA_INVENTARIO)]
+    #[Autenticado(roles: Roles::LECTURA_INVENTARIO, functions: [ExtraFunction::ViewInventory])]
     public function faltantes(Request $request): JsonResponse
     {
         $e = Peticion::consulta($request);
@@ -223,7 +224,7 @@ final readonly class InventarioController
     // ---------------- Tomas ----------------
 
     #[Route('/tomas', methods: ['GET'])]
-    #[Autenticado(roles: Roles::LECTURA_INVENTARIO)]
+    #[Autenticado(roles: Roles::LECTURA_INVENTARIO, functions: [ExtraFunction::ViewInventory])]
     public function tomas(): JsonResponse
     {
         return new JsonResponse($this->tomas->listar());
@@ -243,7 +244,7 @@ final readonly class InventarioController
     }
 
     #[Route('/tomas/{id}', methods: ['GET'])]
-    #[Autenticado(roles: Roles::LECTURA_INVENTARIO)]
+    #[Autenticado(roles: Roles::LECTURA_INVENTARIO, functions: [ExtraFunction::ViewInventory])]
     public function toma(int $id): JsonResponse
     {
         return new JsonResponse($this->tomas->detalle($id));

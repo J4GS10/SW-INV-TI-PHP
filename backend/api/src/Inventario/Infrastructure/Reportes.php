@@ -377,9 +377,13 @@ final readonly class Reportes
      *
      * @return array<string, mixed>
      */
-    public function atencion(string $rol): array
+    public function atencion(string $rol, bool $aprueba = false): array
     {
         $permitidos = self::ATENCION_POR_ROL[$rol] ?? null;
+        if (null !== $permitidos && $aprueba) {
+            // Función adicional de la cuenta: también le toca resolver solicitudes.
+            $permitidos = [...$permitidos, 'APROBACION_PENDIENTE'];
+        }
         if ([] === $permitidos) {
             return ['generado' => Reloj::iso(Reloj::ahora()), 'items' => []];
         }

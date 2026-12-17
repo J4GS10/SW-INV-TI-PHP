@@ -34,7 +34,7 @@ import { useLatestRequest } from '../../hooks/useLatestRequest';
 import { quantityWithUnit } from '../../utils/catalogLabels';
 export const ConsumablesPage = () => {
     const { t, i18n } = useTranslation();
-    const { canOperate, canAdminInventory, canExportFinance: canExport, canSeeCosts, canSetThresholds } = usePermissions();
+    const { canOperate, canAdminInventory, canManageConsumables, canExportLists: canExport, canSeeCosts, canSetThresholds } = usePermissions();
     // El técnico fija mínimos y avisos de sus sedes; TI lo hace en la edición completa.
     const [thresholdTarget, setThresholdTarget] = useState<Consumible | null>(null);
     const confirm = useConfirm();
@@ -98,7 +98,7 @@ export const ConsumablesPage = () => {
         badge={filtered.length}
         actions={<>
           {canExport && <ExportMenuButton onExport={(lang) => downloadCsv(`/export/consumibles.csv?${new URLSearchParams(Object.entries({ q: search.trim(), solo_bajo: soloBajo ? 'true' : '' }).filter(([, v]) => v !== '')).toString()}`, 'consumibles.csv', lang)}/>}
-          {canAdminInventory && (<Button variant="contained" startIcon={<AddIcon />} onClick={() => { setToEdit(null); setDialogOpen(true); }}>
+          {canManageConsumables && (<Button variant="contained" startIcon={<AddIcon />} onClick={() => { setToEdit(null); setDialogOpen(true); }}>
             {t('consumables.new_btn')}
           </Button>)}
         </>}
@@ -136,7 +136,7 @@ export const ConsumablesPage = () => {
         ]}
         rows={filtered}
         loading={loading}
-        {...emptyStateProps(t, 'consumables', { buscando: !!search.trim(), onLimpiar: () => setSearch(''), onCrear: canAdminInventory ? () => { setToEdit(null); setDialogOpen(true); } : undefined })}
+        {...emptyStateProps(t, 'consumables', { buscando: !!search.trim(), onLimpiar: () => setSearch(''), onCrear: canManageConsumables ? () => { setToEdit(null); setDialogOpen(true); } : undefined })}
         renderRow={(c) => (<TableRow key={c.CON_Consumible} sx={{ '&:hover': { bgcolor: 'action.hover' } }}>
             <TableCell sx={{ color: 'text.primary', fontWeight: 'bold' }}>{c.CON_Nombre}</TableCell>
             <TableCell sx={{ color: 'text.secondary' }}>{c.CON_Categoria ?? '—'}</TableCell>
@@ -158,7 +158,7 @@ export const ConsumablesPage = () => {
                 </IconButton>
               </Tooltip>
               </>)}
-              {canSetThresholds && !canAdminInventory && (
+              {canSetThresholds && !canManageConsumables && (
               <Tooltip title={t('consumables.thresholds_btn')}>
                 <IconButton size="small" sx={{ color: 'info.main' }} aria-label={`${t('consumables.thresholds_btn')}: ${c.CON_Nombre}`} onClick={() => setThresholdTarget(c)}>
                   <NotificationsActiveOutlinedIcon fontSize="small"/>
@@ -175,11 +175,13 @@ export const ConsumablesPage = () => {
                   <TuneIcon fontSize="small"/>
                 </IconButton>
               </Tooltip>
-              <Tooltip title={t('common.edit')}>
+              </>)}
+              {canManageConsumables && (<Tooltip title={t('common.edit')}>
                 <IconButton aria-label={`${t('common.edit')}: ${c.CON_Nombre}`} size="small" sx={{ color: 'primary.main' }} onClick={() => { setToEdit(c); setDialogOpen(true); }}>
                   <EditIcon fontSize="small"/>
                 </IconButton>
-              </Tooltip>
+              </Tooltip>)}
+              {canAdminInventory && (<>
               <Tooltip title={t('common.delete')}>
                 <IconButton aria-label={`${t('common.delete')}: ${c.CON_Nombre}`} size="small" sx={{ color: 'error.main' }} onClick={() => handleDelete(c)}>
                   <DeleteIcon fontSize="small"/>

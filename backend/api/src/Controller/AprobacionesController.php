@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Http\Peticion;
 use App\Crud\Campo;
 use App\Dominio\Ident;
+use App\Dominio\ExtraFunction;
 use App\Dominio\Roles;
 use App\Http\ClienteHttp;
 use App\Inventario\Aprobaciones;
@@ -23,7 +24,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * Anular: quien solicitó, mientras siga pendiente.
  */
 #[Route('/api/v1/aprobaciones', requirements: ['id' => '\d+'])]
-#[Autenticado(roles: Roles::LECTURA_CONTROL)]
+#[Autenticado(roles: Roles::LECTURA_CONTROL, functions: [ExtraFunction::ApproveRequests])]
 final readonly class AprobacionesController
 {
     public function __construct(private Aprobaciones $aprobaciones, private Solicitudes $solicitudes, private UsuarioActual $actual)
@@ -51,7 +52,7 @@ final readonly class AprobacionesController
     }
 
     #[Route('/{id}/aprobar', methods: ['POST'])]
-    #[Autenticado(roles: Roles::APROBADORES)]
+    #[Autenticado(roles: Roles::APROBADORES, functions: [ExtraFunction::ApproveRequests])]
     public function aprobar(int $id, Request $request): JsonResponse
     {
         $e = Peticion::json($request);
@@ -62,7 +63,7 @@ final readonly class AprobacionesController
     }
 
     #[Route('/{id}/rechazar', methods: ['POST'])]
-    #[Autenticado(roles: Roles::APROBADORES)]
+    #[Autenticado(roles: Roles::APROBADORES, functions: [ExtraFunction::ApproveRequests])]
     public function rechazar(int $id, Request $request): JsonResponse
     {
         $e = Peticion::json($request);

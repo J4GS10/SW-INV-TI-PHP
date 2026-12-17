@@ -11,6 +11,7 @@ use App\Catalogo\CatalogoGenerico;
 use App\Crud\Entidad;
 use App\Crud\Esquema;
 use App\Crud\Operaciones;
+use App\Dominio\ExtraFunction;
 use App\Dominio\Roles;
 use App\Http\ErrorApi;
 use App\Seguridad\Alcance;
@@ -261,7 +262,7 @@ final readonly class UbicacionController
     // ================= EDIFICIO =================
 
     #[Route('/edificios', methods: ['POST'])]
-    #[Autenticado(roles: Roles::ADMIN)]
+    #[Autenticado(roles: Roles::ADMIN, functions: [ExtraFunction::ManageLocations])]
     public function crearEdificio(Request $r): JsonResponse
     {
         $d = $this->validarCreacion(E::edificio(), $r);
@@ -296,7 +297,7 @@ final readonly class UbicacionController
 
     #[Route('/edificios/{id}', methods: ['PATCH'])]
     #[Versioned('INV_EDIFICIO', 'EDI_Edificio')]
-    #[Autenticado(roles: Roles::ADMIN)]
+    #[Autenticado(roles: Roles::ADMIN, functions: [ExtraFunction::ManageLocations])]
     public function actualizarEdificio(Request $r): JsonResponse
     {
         $id = Peticion::enteroDeRuta($r);
@@ -323,7 +324,7 @@ final readonly class UbicacionController
     // ================= NIVEL =================
 
     #[Route('/niveles', methods: ['POST'])]
-    #[Autenticado(roles: Roles::ADMIN)]
+    #[Autenticado(roles: Roles::ADMIN, functions: [ExtraFunction::ManageLocations])]
     public function crearNivel(Request $r): JsonResponse
     {
         $d = $this->validarCreacion(E::nivel(), $r);
@@ -358,7 +359,7 @@ final readonly class UbicacionController
 
     #[Route('/niveles/{id}', methods: ['PATCH'])]
     #[Versioned('INV_NIVEL', 'NIV_Nivel')]
-    #[Autenticado(roles: Roles::ADMIN)]
+    #[Autenticado(roles: Roles::ADMIN, functions: [ExtraFunction::ManageLocations])]
     public function actualizarNivel(Request $r): JsonResponse
     {
         $id = Peticion::enteroDeRuta($r);
@@ -403,7 +404,7 @@ final readonly class UbicacionController
     }
 
     #[Route('/areas', methods: ['POST'])]
-    #[Autenticado(roles: Roles::ADMIN)]
+    #[Autenticado(roles: Roles::ADMIN, functions: [ExtraFunction::ManageLocations])]
     public function crearArea(Request $r): JsonResponse
     {
         $d = $this->validarCreacion(E::area(), $r);
@@ -439,7 +440,7 @@ final readonly class UbicacionController
 
     #[Route('/areas/{id}', methods: ['PATCH'])]
     #[Versioned('INV_AREA', 'ARE_Area')]
-    #[Autenticado(roles: Roles::ADMIN)]
+    #[Autenticado(roles: Roles::ADMIN, functions: [ExtraFunction::ManageLocations])]
     public function actualizarArea(Request $r): JsonResponse
     {
         $id = Peticion::enteroDeRuta($r);

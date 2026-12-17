@@ -38,7 +38,7 @@ const searchMergeTarget = async (q: string, signal: AbortSignal) => (await perso
 
 export const PersonsPage = () => {
     const { t } = useTranslation();
-    const { canAdminInventory, canOperate , canExport } = usePermissions();
+    const { canAdminInventory, canRegisterPeople, canSeePeople, canOperate, canExportControl: canExport } = usePermissions();
     const { enqueueSnackbar } = useSnackbar();
     const { abrirEntrega, agregarReciente } = useWorkspace();
     const navigate = useNavigate();
@@ -102,7 +102,7 @@ export const PersonsPage = () => {
     const verPersona = (p: PersonaResumen) => navigate({ pathname: `/empleados/${p.PER_Persona}`, search: location.search });
     const cerrarFicha = () => { setDetailOpen(false); navigate({ pathname: '/empleados', search: location.search }); };
     const nuevaPersona = useCallback(() => { setSelected(null); setEditOpen(true); }, []);
-    useAccionPagina('nuevo', canAdminInventory ? nuevaPersona : null);
+    useAccionPagina('nuevo', canRegisterPeople ? nuevaPersona : null);
     const handleReactivate = async (p: PersonaResumen) => {
         try {
             await personService.update(p.PER_Persona, { PER_Estado: true });
@@ -134,12 +134,10 @@ export const PersonsPage = () => {
         subtitle={t('persons.subtitle')}
         badge={filtered.length}
         crumb={detailOpen && selected ? `${selected.PER_Primer_Nombre} ${selected.PER_Primer_Apellido}` : undefined}
-        actions={canAdminInventory || canExport ? <>
+        actions={canRegisterPeople || canExport ? <>
             {canExport && <ExportMenuButton onExport={(lang) => downloadCsv('/export/personas.csv', 'personas.csv', lang)}/>}
-            {canAdminInventory && <>
-            <Button variant="outlined" startIcon={<AddIcon />} onClick={nuevaPersona}>{t('persons.register_only')}</Button>
-            <Button variant="contained" startIcon={<PersonAddIcon />} onClick={() => navigate('/operaciones/alta-empleado')}>{t('menu.onboarding')}</Button>
-            </>}
+            {canRegisterPeople && <Button variant={canAdminInventory ? 'outlined' : 'contained'} startIcon={<AddIcon />} onClick={nuevaPersona}>{t('persons.register_only')}</Button>}
+            {canAdminInventory && <Button variant="contained" startIcon={<PersonAddIcon />} onClick={() => navigate('/operaciones/alta-empleado')}>{t('menu.onboarding')}</Button>}
           </> : undefined}
       />
 
@@ -162,7 +160,7 @@ export const PersonsPage = () => {
         ]}
         rows={filtered}
         loading={loading}
-        {...emptyStateProps(t, 'persons', { buscando: !!search.trim() || !!modalidad, onLimpiar: () => { setSearch(''); setModalidad(''); }, onCrear: canAdminInventory ? nuevaPersona : undefined })}
+        {...emptyStateProps(t, 'persons', { buscando: !!search.trim() || !!modalidad, onLimpiar: () => { setSearch(''); setModalidad(''); }, onCrear: canRegisterPeople ? nuevaPersona : undefined })}
         renderRow={(p) => (<TableRow key={p.PER_Persona} hover>
                   <TableCell>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -184,10 +182,10 @@ export const PersonsPage = () => {
                   </TableCell>
                   <TableCell align="right">
                     <Stack direction="row" spacing={0.5} justifyContent="flex-end" alignItems="center">
-                      <Button size="small" startIcon={<VisibilityIcon fontSize="small"/>} onClick={() => verPersona(p)}>{t('common.view')}</Button>
+                      {canSeePeople && <Button size="small" startIcon={<VisibilityIcon fontSize="small"/>} onClick={() => verPersona(p)}>{t('common.view')}</Button>}
                       <RowActionsMenu actions={[
                         ...(canOperate && p.PER_Estado ? [{ key: 'handover', label: t('handover.button'), icon: <AssignmentIndIcon fontSize="small"/>, onClick: () => abrirEntrega({ persona: p }) }] : []),
-                        ...(canAdminInventory ? [{ key: 'edit', label: t('common.edit'), icon: <EditIcon fontSize="small"/>, onClick: () => { setSelected(p); setEditOpen(true); } }] : []),
+                        ...(canRegisterPeople ? [{ key: 'edit', label: t('common.edit'), icon: <EditIcon fontSize="small"/>, onClick: () => { setSelected(p); setEditOpen(true); } }] : []),
                         ...(canMerge ? [{ key: 'merge', label: t('persons.merge'), icon: <CallMergeIcon fontSize="small"/>, onClick: () => setMerging(p) }] : []),
                         ...(canAdminInventory && !p.PER_Estado ? [{ key: 'reactivate', label: t('persons.reactivate'), icon: <HowToRegIcon fontSize="small"/>, onClick: () => { void handleReactivate(p); } }] : []),
                         ...(canAdminInventory && p.PER_Estado ? [{ key: 'offboarding', label: t('persons.offboarding.tooltip'), icon: <LogoutIcon fontSize="small"/>, onClick: () => { setSelected(p); setOffboardOpen(true); }, danger: true }] : []),

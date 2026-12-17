@@ -75,7 +75,9 @@ final readonly class InicioSesion
     public function respuestaTokens(Usuario $usuario, array $claims): array
     {
         return [
-            'access_token' => $this->tokens->crearAcceso($usuario->username, $usuario->rol, $claims),
+            'access_token' => $this->tokens->crearAcceso($usuario->username, $usuario->rol,
+                // Solo para que la pantalla muestre u oculte; el servidor las lee de la base en cada petición.
+                [] === $usuario->functions ? $claims : [...$claims, 'functions' => array_column($usuario->functions, 'value')]),
             'token_type' => 'bearer',
             'expires_in' => $this->ajustes->accesoMinutos * 60,
             'restriction' => PoliticaSesion::restriccion($claims),

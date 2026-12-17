@@ -13,6 +13,7 @@ use App\Crud\Campo;
 use App\Crud\Entidad;
 use App\Crud\Esquema;
 use App\Crud\Operaciones;
+use App\Dominio\ExtraFunction;
 use App\Dominio\Roles;
 use App\Http\ErrorApi;
 use App\Seguridad\Autenticado;
@@ -120,7 +121,7 @@ final readonly class CatalogoTecnicoController
     // ================= MARCA =================
 
     #[Route('/marcas', methods: ['POST'])]
-    #[Autenticado(roles: Roles::ADMIN)]
+    #[Autenticado(roles: Roles::ADMIN, functions: [ExtraFunction::ManageModels])]
     #[\App\Http\ChecksDuplicates(\App\Duplicates\DuplicateCheck::BRAND)]
     public function crearMarca(Request $r): JsonResponse
     {
@@ -141,7 +142,7 @@ final readonly class CatalogoTecnicoController
 
     #[Route('/marcas/{id}', methods: ['PATCH'])]
     #[Versioned('INV_MARCA', 'MAR_Marca')]
-    #[Autenticado(roles: Roles::ADMIN)]
+    #[Autenticado(roles: Roles::ADMIN, functions: [ExtraFunction::ManageModels])]
     public function actualizarMarca(Request $r): JsonResponse
     {
         return $this->actualizarSimple(T::marca(), $r, 'BRAND_NOT_FOUND');
@@ -195,7 +196,7 @@ final readonly class CatalogoTecnicoController
     // ================= MODELO =================
 
     #[Route('/modelos', methods: ['POST'])]
-    #[Autenticado(roles: Roles::ADMIN)]
+    #[Autenticado(roles: Roles::ADMIN, functions: [ExtraFunction::ManageModels])]
     #[\App\Http\ChecksDuplicates(\App\Duplicates\DuplicateCheck::MODEL)]
     public function crearModelo(Request $r): JsonResponse
     {
@@ -243,7 +244,7 @@ final readonly class CatalogoTecnicoController
 
     #[Route('/modelos/{id}', methods: ['PATCH'])]
     #[Versioned('INV_MODELO', 'MOD_Modelo')]
-    #[Autenticado(roles: Roles::ADMIN)]
+    #[Autenticado(roles: Roles::ADMIN, functions: [ExtraFunction::ManageModels])]
     public function actualizarModelo(Request $r): JsonResponse
     {
         return new JsonResponse($this->catalogo->actualizarModelo(Peticion::enteroDeRuta($r), $this->cambios(T::modelo(), $r), ClienteHttp::origen($r)));

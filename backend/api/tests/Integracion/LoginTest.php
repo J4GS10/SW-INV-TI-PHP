@@ -80,6 +80,7 @@ final class LoginTest extends WebTestCase
         self::assertSame([
             'username' => $u['username'],
             'role' => 'AUDITOR',
+            'functions' => [],
             'active' => true,
             'person_id' => Ident::aTexto($u['persona']),
             'scope' => ['global' => false, 'sedes' => [

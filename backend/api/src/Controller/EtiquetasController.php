@@ -8,6 +8,7 @@ use App\Http\SoloLectura;
 use App\Http\Peticion;
 use App\Http\Descarga;
 use App\Documentos\Etiquetas;
+use App\Dominio\ExtraFunction;
 use App\Dominio\Roles;
 use App\Validacion\ErrorValidacion;
 use App\Seguridad\Autenticado;
@@ -17,7 +18,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /** Etiquetas QR imprimibles de activos (por id o por código interno). */
 #[Route('/api/v1/core')]
-#[Autenticado(roles: Roles::LECTURA_EXISTENCIAS)]
+#[Autenticado(roles: Roles::LECTURA_EXISTENCIAS, functions: [ExtraFunction::ViewInventory])]
 final readonly class EtiquetasController
 {
     private const int MAX_CODIGO = 60;

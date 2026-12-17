@@ -19,6 +19,7 @@ import { DataTableShell } from '../../../components/ui';
 import { SearchInput } from '../../../components/SearchInput';
 import { CatalogField } from '../../../components/CatalogField';
 import { useAuth } from '../../../context/auth-context';
+import { usePermissions } from '../../../hooks/usePermissions';
 import { catalogItemLabel } from '../../../utils/catalogLabels';
 import { mergeAtomicValues } from '../../../utils/atomicValues';
 import { MergeDialog, type MergeApi, type MergePreview } from '../../../components/MergeDialog';
@@ -81,7 +82,10 @@ export const CatalogItemsPanel = ({ def }: Props) => {
   const { t } = useTranslation();
   const { enqueueSnackbar } = useSnackbar();
   const { user } = useAuth();
-  const canEdit = !!user && def.administran.includes(user.role);
+  const { canManageModels } = usePermissions();
+  /** Ordenar y unir: solo quien administra el catálogo. */
+  const canArrange = !!user && def.administran.includes(user.role);
+  const canEdit = canArrange || (def.clave === 'marcas' && canManageModels);
   const [items, setItems] = useState<CatalogoItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [busqueda, setBusqueda] = useState('');
@@ -271,7 +275,7 @@ export const CatalogItemsPanel = ({ def }: Props) => {
       onSave={(v) => void guardar(item, { descripcion: v || null })} />
   );
 
-  const fusionar = (item: CatalogoItem) => canEdit && !item.sistema && item.activo && hayDuplicables && (
+  const fusionar = (item: CatalogoItem) => canArrange && !item.sistema && item.activo && hayDuplicables && (
     <Tooltip title={t('catalog_center.merge_hint')}>
       <Button size="small" color="inherit" startIcon={<CallMergeIcon />} onClick={() => setFusion(item)} sx={{ whiteSpace: 'nowrap' }}>
         {t('catalog_center.merge')}
@@ -318,13 +322,13 @@ export const CatalogItemsPanel = ({ def }: Props) => {
         renderRow={(item) => (
           <TableRow
             key={item.id}
-            draggable={canEdit && !busqueda}
+            draggable={canArrange && !busqueda}
             onDragStart={() => setArrastrando(item.id)}
             onDragOver={(e) => e.preventDefault()}
             onDrop={() => void soltar(item.id)}
             sx={{ opacity: item.activo ? 1 : 0.55, '&:hover': { bgcolor: 'action.hover' } }}
           >
-            <TableCell sx={{ cursor: canEdit && !busqueda ? 'grab' : 'default', color: 'text.disabled', px: 1 }}>
+            <TableCell sx={{ cursor: canArrange && !busqueda ? 'grab' : 'default', color: 'text.disabled', px: 1 }}>
               <DragIndicatorIcon fontSize="small" />
             </TableCell>
             <TableCell sx={{ minWidth: ancha ? 210 : 150 }}>

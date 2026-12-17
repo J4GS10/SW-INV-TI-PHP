@@ -10,6 +10,7 @@ use App\Adjuntos\Adjuntos;
 use App\Adjuntos\Dueno;
 use App\Adjuntos\TiposArchivo;
 use App\Crud\Campo;
+use App\Dominio\ExtraFunction;
 use App\Dominio\Roles;
 use App\Http\ClienteHttp;
 use App\Validacion\Entrada;
@@ -35,7 +36,7 @@ final readonly class AdjuntosController
     }
 
     #[Route('/activos/{activo}', methods: ['GET'])]
-    #[Autenticado(roles: Roles::LECTURA_INVENTARIO)]
+    #[Autenticado(roles: Roles::LECTURA_INVENTARIO, functions: [ExtraFunction::ViewInventory])]
     public function deActivo(Request $request): JsonResponse
     {
         return new JsonResponse($this->adjuntos->listar(Dueno::activo(Peticion::uuidDeRuta($request, 'activo'))));
@@ -83,7 +84,7 @@ final readonly class AdjuntosController
 
     /** Evidencias de un movimiento (evento del kardex): fotos, acta firmada, reporte técnico. */
     #[Route('/eventos/{id}', methods: ['GET'])]
-    #[Autenticado(roles: Roles::LECTURA_INVENTARIO)]
+    #[Autenticado(roles: Roles::LECTURA_INVENTARIO, functions: [ExtraFunction::ViewInventory])]
     public function deEvento(int $id): JsonResponse
     {
         return new JsonResponse($this->adjuntos->listar(Dueno::evento($id)));
@@ -103,7 +104,7 @@ final readonly class AdjuntosController
     #[Route('/{adjunto}/download', methods: ['GET'])]
     public function descargar(Request $request): Response
     {
-        [$fila, $contenido] = $this->adjuntos->descargar(Peticion::uuidDeRuta($request, 'adjunto'), $this->actual->usuario()->rol);
+        [$fila, $contenido] = $this->adjuntos->descargar(Peticion::uuidDeRuta($request, 'adjunto'), $this->actual->usuario());
         $nombre = TiposArchivo::sanearNombre($fila['ADJ_Nombre_Original']);
         $ascii = str_replace(['"', '\\'], '', (string) iconv('UTF-8', 'ASCII//IGNORE', $nombre)) ?: 'archivo';
 

@@ -10,6 +10,7 @@ use App\Crud\Campo;
 use App\Documentos\Infrastructure\Exportaciones;
 use App\Documentos\Idioma;
 use App\Dominio\Reloj;
+use App\Dominio\ExtraFunction;
 use App\Dominio\Roles;
 use App\Http\ClienteHttp;
 use App\Http\Limite;
@@ -54,7 +55,7 @@ final readonly class ExportController
     }
 
     #[Route('/activos.csv', methods: ['GET'])]
-    #[Autenticado(roles: Roles::EXPORTACION_FINANZAS)]
+    #[Autenticado(roles: Roles::EXPORTACION_FINANZAS, functions: [ExtraFunction::ExportReports])]
     #[Limite('10/minute')]
     public function activos(Request $request): Response
     {
@@ -70,11 +71,11 @@ final readonly class ExportController
         [, $filtros['fecha_compra_start']] = $e->campo(new \App\Crud\Campo('fecha_compra_start', \App\Crud\Campo::FECHA), false);
         [, $filtros['fecha_compra_end']] = $e->campo(new \App\Crud\Campo('fecha_compra_end', \App\Crud\Campo::FECHA), false);
 
-        return self::descarga($this->exportaciones->activos($idioma, $filtros), 'activos', $idioma);
+        return self::descarga($this->exportaciones->activos($idioma, $filtros, !\in_array($this->actual->usuario()->rol, Roles::SIN_COSTOS, true)), 'activos', $idioma);
     }
 
     #[Route('/movimientos.csv', methods: ['GET'])]
-    #[Autenticado(roles: Roles::EXPORTACION)]
+    #[Autenticado(roles: Roles::EXPORTACION, functions: [ExtraFunction::ExportReports])]
     #[Limite('10/minute')]
     public function movimientos(Request $request): Response
     {
@@ -86,11 +87,12 @@ final readonly class ExportController
         $idioma = $e->idioma();
         $e->validar();
 
-        return self::descarga($this->exportaciones->movimientos(null === $limite ? 5000 : (int) $limite, $idioma, ['tipo' => $tipo, 'estado' => $estado, 'q' => $busqueda]), 'movimientos', $idioma);
+        return self::descarga($this->exportaciones->movimientos(null === $limite ? 5000 : (int) $limite, $idioma, ['tipo' => $tipo, 'estado' => $estado, 'q' => $busqueda],
+            $this->actual->usuario()->alcanza(Roles::LECTURA_PERSONAS)), 'movimientos', $idioma);
     }
 
     #[Route('/consumibles.csv', methods: ['GET'])]
-    #[Autenticado(roles: Roles::EXPORTACION_FINANZAS)]
+    #[Autenticado(roles: Roles::EXPORTACION_FINANZAS, functions: [ExtraFunction::ExportReports])]
     #[Limite('10/minute')]
     public function consumibles(Request $request): Response
     {
@@ -104,7 +106,7 @@ final readonly class ExportController
     }
 
     #[Route('/mantenimientos.csv', methods: ['GET'])]
-    #[Autenticado(roles: Roles::EXPORTACION)]
+    #[Autenticado(roles: Roles::EXPORTACION, functions: [ExtraFunction::ExportReports])]
     #[Limite('10/minute')]
     public function mantenimientos(Request $request): Response
     {
@@ -124,7 +126,7 @@ final readonly class ExportController
     }
 
     #[Route('/garantias.csv', methods: ['GET'])]
-    #[Autenticado(roles: Roles::EXPORTACION)]
+    #[Autenticado(roles: Roles::EXPORTACION, functions: [ExtraFunction::ExportReports])]
     #[Limite('10/minute')]
     public function garantias(Request $request): Response
     {

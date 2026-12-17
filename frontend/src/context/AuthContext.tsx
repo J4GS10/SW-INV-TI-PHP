@@ -51,7 +51,7 @@ function decodeAndValidate(token: string | null): DecodedSession | null {
     const restriction: SessionRestriction | null = decoded.pwd_change
       ? 'PASSWORD_CHANGE_REQUIRED'
       : decoded.mfa_enroll ? 'MFA_ENROLLMENT_REQUIRED' : null;
-    return { user: { sub: decoded.sub, role: decoded.role, exp: decoded.exp ?? 0 }, restriction,
+    return { user: { sub: decoded.sub, role: decoded.role, functions: decoded.functions ?? [], exp: decoded.exp ?? 0 }, restriction,
       mfaDue: typeof decoded.mfa_due === 'number' ? decoded.mfa_due : null,
       mfaSkipped: decoded.mfa_skipped === true, mfaCanSkip: decoded.mfa_can_skip === true,
       mfaEnrollPending: decoded.mfa_enroll === true };

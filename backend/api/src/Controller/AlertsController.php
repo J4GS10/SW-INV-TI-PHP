@@ -12,6 +12,7 @@ use App\Alerts\Domain\AlertKind;
 use App\Alerts\Domain\CartridgeRules;
 use App\Alerts\Domain\ThresholdKey;
 use App\Crud\Campo;
+use App\Dominio\ExtraFunction;
 use App\Dominio\Roles;
 use App\Http\ClienteHttp;
 use App\Http\Limite;
@@ -135,7 +136,7 @@ final readonly class AlertsController
 
     /** Consumibles que admite una impresora y sus cartuchos (instalados y retirados), con lecturas. */
     #[Route('/cartuchos/activo/{activo}', methods: ['GET'])]
-    #[Autenticado(roles: Roles::LECTURA_INVENTARIO)]
+    #[Autenticado(roles: Roles::LECTURA_INVENTARIO, functions: [ExtraFunction::ViewInventory])]
     public function deActivo(Request $request): JsonResponse
     {
         return new JsonResponse($this->cartridges->ofAsset(Peticion::uuidDeRuta($request, 'activo')));

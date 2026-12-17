@@ -18,6 +18,7 @@ import { useLatestRequest } from '../../hooks/useLatestRequest';
 import { LIVE } from '../../hooks/liveResources';
 import { withRowVersion } from '../../api/rowVersion';
 import { CURRENCIES, CURRENCY_LABEL_KEY } from '../../utils/currency';
+import { usePermissions } from '../../hooks/usePermissions';
 type LevelType = 'PAIS' | 'ESTADO' | 'MUNICIPIO' | 'SEDE' | 'EDIFICIO' | 'NIVEL' | 'AREA';
 interface BreadcrumbItem {
     type: LevelType;
@@ -115,6 +116,9 @@ export const LocationsPage = () => {
     const [tipoArea, setTipoArea] = useState<number | null>(null);
     // Países: moneda local, que el ingreso a bodega propone en sus sedes.
     const [currency, setCurrency] = useState('');
+    const { canAdminInventory, canManageLocations } = usePermissions();
+    // La función adicional llega hasta el edificio: la geografía y las sedes definen qué ve cada cuenta y son de TI.
+    const canEdit = canAdminInventory || (canManageLocations && ['EDIFICIO', 'NIVEL', 'AREA'].includes(currentLevel));
     const meta = LEVEL_META[currentLevel];
     const api = apiByLevel[currentLevel];
     const latestItems = useLatestRequest();
@@ -241,7 +245,7 @@ export const LocationsPage = () => {
       <PageHeader
         title={t('locations.title')}
         badge={loading ? undefined : items.length}
-        actions={
+        actions={canEdit &&
           <Button variant="contained" startIcon={<AddIcon />} onClick={openCreate}>
             {t('locations.new_title', { level: levelInSentence(currentLevel) })}
           </Button>
@@ -268,16 +272,16 @@ export const LocationsPage = () => {
                   <FolderIcon sx={{ mr: 2, color: 'primary.main' }}/>
                   <ListItemText primary={itemName} secondary={sub}/>
                   <ListItemSecondaryAction>
-                    <Tooltip title={t('common.edit') as string}>
+                    {canEdit && <Tooltip title={t('common.edit') as string}>
                       <IconButton aria-label={t('common.edit') as string} size="small" onClick={(e) => { e.stopPropagation(); openEdit(item); }}>
                         <EditIcon fontSize="small"/>
                       </IconButton>
-                    </Tooltip>
-                    <Tooltip title={t('common.delete') as string}>
+                    </Tooltip>}
+                    {canAdminInventory && <Tooltip title={t('common.delete') as string}>
                       <IconButton aria-label={t('common.delete') as string} size="small" color="error" onClick={(e) => { e.stopPropagation(); handleDelete(item); }}>
                         <DeleteIcon fontSize="small"/>
                       </IconButton>
-                    </Tooltip>
+                    </Tooltip>}
                     {meta.next && <NavigateNextIcon sx={{ color: 'text.secondary' }}/>}
                   </ListItemSecondaryAction>
                 </ListItemButton>);

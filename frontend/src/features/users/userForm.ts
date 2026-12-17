@@ -1,4 +1,4 @@
-import type { UserRole } from '../../types/auth';
+import type { ExtraFunction, UserRole } from '../../types/auth';
 
 export type AuthMethod = 'password' | 'sso';
 export type SsoProvider = '' | 'microsoft' | 'google';
@@ -24,6 +24,8 @@ export interface UserFormValues {
   USU_Alcance_Global: boolean;
   /** …or the listed sites. */
   sedes: number[];
+  /** Additional functions; those that do not fit the role are not sent. */
+  functions: ExtraFunction[];
 }
 
 export const emptyUserForm: UserFormValues = {
@@ -40,4 +42,5 @@ export const emptyUserForm: UserFormValues = {
   USU_SSO_Provider: '',
   USU_Alcance_Global: false,
   sedes: [],
+  functions: [],
 };

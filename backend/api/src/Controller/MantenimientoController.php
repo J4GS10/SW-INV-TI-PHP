@@ -8,6 +8,7 @@ use App\Http\Versioned;
 use App\Http\Peticion;
 use App\Crud\Campo;
 use App\Dominio\Ident;
+use App\Dominio\ExtraFunction;
 use App\Dominio\Roles;
 use App\EventListener\OcultarCostosListener;
 use App\Http\ClienteHttp;
@@ -23,7 +24,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /** Mantenimiento y soporte: tipos, tickets y sus acciones realizadas. */
 #[Route('/api/v1/mantenimiento', requirements: ['id' => '\d+'])]
-#[Autenticado(roles: Roles::LECTURA_INVENTARIO)]
+#[Autenticado(roles: Roles::LECTURA_INVENTARIO, functions: [ExtraFunction::ViewInventory])]
 final readonly class MantenimientoController
 {
     public function __construct(private Mantenimientos $mantenimientos, private UsuarioActual $actual)

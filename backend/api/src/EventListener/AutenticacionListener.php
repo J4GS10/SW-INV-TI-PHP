@@ -49,7 +49,7 @@ final readonly class AutenticacionListener
         $usuario = $this->autenticador->autenticar($m[1], $permitirRestringida);
         $usuario = $this->conCodigoOperador($event, $usuario);
         foreach ($reglas as $regla) {
-            if ([] !== $regla->roles && !\in_array($usuario->rol, $regla->roles, true)) {
+            if ([] !== $regla->roles && !$usuario->alcanza($regla->roles, ...$regla->functions)) {
                 throw ErrorApi::prohibido('NOT_ENOUGH_PERMISSIONS');
             }
         }

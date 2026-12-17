@@ -20,10 +20,13 @@ import { useConfirm } from '../../../components/confirm-context';
 import { useLiveRefresh } from '../../../hooks/useLiveRefresh';
 import { LIVE } from '../../../hooks/liveResources';
 import { useLatestRequest } from '../../../hooks/useLatestRequest';
+import { usePermissions } from '../../../hooks/usePermissions';
 export const ModelsPage = () => {
     const { t } = useTranslation();
     const confirm = useConfirm();
     const { enqueueSnackbar } = useSnackbar();
+    // La función adicional crea y corrige; los valores de fábrica, unir y eliminar siguen siendo de TI.
+    const { canAdminInventory } = usePermissions();
     const [searchTerm, setSearchTerm] = useState('');
     const [defaultsFor, setDefaultsFor] = useState<{ id: number; name: string } | null>(null);
     const [marcas, setMarcas] = useState<Marca[]>([]);
@@ -153,25 +156,25 @@ export const ModelsPage = () => {
               <Chip label={getConnName(row.TCN_Tipo_Conexion)} size="small" variant="outlined" sx={{ color: 'text.secondary' }}/>
             </TableCell>
             <TableCell align="right">
-              <Button size="small" color="inherit" startIcon={<TuneIcon />} onClick={() => setDefaultsFor({ id: row.MOD_Modelo, name: row.MOD_Nombre })} sx={{ mr: 0.5, whiteSpace: 'nowrap' }}>
+              {canAdminInventory && <Button size="small" color="inherit" startIcon={<TuneIcon />} onClick={() => setDefaultsFor({ id: row.MOD_Modelo, name: row.MOD_Nombre })} sx={{ mr: 0.5, whiteSpace: 'nowrap' }}>
                 {t('catalogs.models.defaults_button')}
-              </Button>
+              </Button>}
 
               <Tooltip title={t('common.edit')}>
                 <IconButton aria-label={t('common.edit')} size="small" onClick={() => handleEdit(row)} sx={{ color: 'primary.main' }}>
                   <EditIcon fontSize="small"/>
                 </IconButton>
               </Tooltip>
-              {twinsOf(row).length > 0 && (<Tooltip title={t('catalog_center.merge')}>
+              {canAdminInventory && twinsOf(row).length > 0 && (<Tooltip title={t('catalog_center.merge')}>
                 <IconButton aria-label={`${t('catalog_center.merge')}: ${row.MOD_Nombre}`} size="small" onClick={() => setMerging(row)}>
                   <MergeIcon fontSize="small"/>
                 </IconButton>
               </Tooltip>)}
-              <Tooltip title={t('common.delete')}>
+              {canAdminInventory && <Tooltip title={t('common.delete')}>
                 <IconButton aria-label={t('common.delete')} size="small" onClick={() => handleDelete(row.MOD_Modelo)} sx={{ color: 'error.main' }}>
                   <DeleteIcon fontSize="small"/>
                 </IconButton>
-              </Tooltip>
+              </Tooltip>}
             </TableCell>
           </TableRow>)}
       />

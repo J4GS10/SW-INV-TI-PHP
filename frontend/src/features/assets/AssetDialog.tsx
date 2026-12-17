@@ -77,7 +77,7 @@ const modelLabel = (m: ModeloFlat) => (m.MAR_Nombre ? `${m.MAR_Nombre} · ${m.MO
 const modelFilter = createFilterOptions<ModeloFlat>({ ignoreAccents: true, ignoreCase: true, trim: true, limit: 50, stringify: modelLabel });
 export const AssetDialog = ({ open, assetToEdit, onClose }: Props) => {
     const { t, i18n } = useTranslation();
-    const { canSeeCosts, canAdminInventory } = usePermissions();
+    const { canSeeCosts, canManageModels } = usePermissions();
     // El modelo (y con él la marca y el tipo) que aún no existe se crea aquí mismo y queda elegido.
     const [nuevoModelo, setNuevoModelo] = useState(false);
     const { enqueueSnackbar } = useSnackbar();
@@ -384,7 +384,7 @@ export const AssetDialog = ({ open, assetToEdit, onClose }: Props) => {
                       <Typography variant="caption" color="text.secondary">{m.MAR_Nombre}</Typography>
                     </Box>
                   </Box>)} renderInput={(params) => (<TextField {...params} fullWidth required label={t('assets.dialog.model')} placeholder={t('assets.dialog.model_placeholder')} error={!!errors.MOD_Modelo} helperText={loadingModelos ? t('assets.dialog.loading_models') : undefined}/>)}/>)}/>
-            {canAdminInventory && !isEdit && <InlineCreateButton label={t('inline_create.model_new')} onClick={() => setNuevoModelo(true)}/>}
+            {canManageModels && !isEdit && <InlineCreateButton label={t('inline_create.model_new')} onClick={() => setNuevoModelo(true)}/>}
             </Box>
 
             {/* La marca solo filtra: el modelo la determina. */}

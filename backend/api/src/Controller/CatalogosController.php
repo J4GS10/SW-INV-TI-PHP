@@ -12,6 +12,7 @@ use App\Catalogo\RegistroCatalogos;
 use App\Crud\Campo;
 use App\Crud\Operaciones;
 use App\Dominio\ErrorDominio;
+use App\Dominio\ExtraFunction;
 use App\Dominio\Roles;
 use App\Validacion\Entrada;
 use App\Seguridad\Autenticado;
@@ -153,11 +154,11 @@ final readonly class CatalogosController
     }
 
     #[Route('/{clave}', methods: ['POST'])]
-    #[Autenticado(roles: Roles::ESCRITURA_COMPRAS)]
+    #[Autenticado(roles: Roles::ESCRITURA_COMPRAS, functions: [ExtraFunction::ManageModels])]
     #[\App\Http\ChecksDuplicates(\App\Duplicates\DuplicateCheck::CATALOG)]
     public function crearItem(string $clave, Request $r): JsonResponse
     {
-        $this->exigirAdministrador($clave);
+        $this->exigirAdministrador($clave, ExtraFunction::ManageModels);
         $datos = $this->datosItem($r, true);
 
         return new JsonResponse($this->catalogos->crear($clave, $datos, $this->auditor($r)), 201);
@@ -165,10 +166,10 @@ final readonly class CatalogosController
 
     #[Route('/{clave}/{item}', methods: ['PATCH'], requirements: ['item' => '[^/]+'])]
     #[Versioned(catalog: 'clave', parameter: 'item')]
-    #[Autenticado(roles: Roles::ESCRITURA_COMPRAS)]
+    #[Autenticado(roles: Roles::ESCRITURA_COMPRAS, functions: [ExtraFunction::ManageModels])]
     public function editarItem(string $clave, Request $r): JsonResponse
     {
-        $this->exigirAdministrador($clave);
+        $this->exigirAdministrador($clave, ExtraFunction::ManageModels);
         $id = Peticion::enteroDeRuta($r, 'item');
         $datos = $this->datosItem($r, false);
 
@@ -219,10 +220,13 @@ final readonly class CatalogosController
 
     // ── apoyo ───────────────────────────────────────────────────────────────
 
-    /** Cada catálogo dice quién lo administra (RegistroCatalogos, «roles»): Compras, solo los suyos. */
-    private function exigirAdministrador(string $clave): void
+    /**
+     * Cada catálogo dice quién lo administra (RegistroCatalogos, «roles»): Compras, solo los suyos. Crear y corregir
+     * marcas también lo da la función adicional; ordenar y unir, no.
+     */
+    private function exigirAdministrador(string $clave, ExtraFunction ...$functions): void
     {
-        if (!\in_array($this->actual->usuario()->rol, RegistroCatalogos::definicion($clave)['roles'], true)) {
+        if (!$this->actual->usuario()->alcanza(RegistroCatalogos::definicion($clave)['roles'], ...('marcas' === $clave ? $functions : []))) {
             throw ErrorDominio::prohibido('INSUFFICIENT_PERMISSIONS');
         }
     }

@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Http\Peticion;
 use App\Crud\Campo;
+use App\Dominio\ExtraFunction;
 use App\Dominio\Roles;
 use App\Http\Limite;
 use App\Inventario\Infrastructure\Productividad;
@@ -32,7 +33,7 @@ final readonly class ProductividadController
         [, $q] = $e->campo(Campo::texto('q', true, 2, 100), true);
         $e->validar();
 
-        return new JsonResponse($this->productividad->buscar((string) $q, $this->actual->usuario()->rol));
+        return new JsonResponse($this->productividad->buscar((string) $q, $this->actual->usuario()));
     }
 
     #[Route('/api/v1/productividad/kit-sugerido/{persona}', methods: ['GET'])]
@@ -53,7 +54,7 @@ final readonly class ProductividadController
 
     /** KPIs del tablero, solo con las sedes del alcance; los costos los quita el filtro de roles sin valores. */
     #[Route('/api/v1/stats/dashboard', methods: ['GET'])]
-    #[Autenticado(roles: Roles::LECTURA_EXISTENCIAS)]
+    #[Autenticado(roles: Roles::LECTURA_EXISTENCIAS, functions: [ExtraFunction::ViewInventory])]
     public function tablero(): JsonResponse
     {
         // Guardado por alcance mientras nadie escriba (mejora 10).

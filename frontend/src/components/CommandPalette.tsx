@@ -71,7 +71,7 @@ const PaletteBody = ({ onClose, recientes, favoritos, onEntrega, onAtajos, onAbr
   const navigate = useNavigate();
   const { user } = useAuth();
   const screens = useNavigationItems();
-  const { canOperate, canAdminInventory } = usePermissions();
+  const { canOperate, canAdminInventory, canRegisterAssets } = usePermissions();
   const [q, setQ] = useState('');
   const [remotos, setRemotos] = useState<ResultadoBusqueda[]>([]);
   const [buscando, setBuscando] = useState(false);
@@ -107,7 +107,7 @@ const PaletteBody = ({ onClose, recientes, favoritos, onEntrega, onAtajos, onAbr
       rol === 'ADMIN_TI' && { clave: 'a-aprobar', grupo: 'actions', titulo: t('menu.approvals'), icono: AssignmentIndIcon, ejecutar: ir('/aprobaciones') },
       (rol === 'COMPRAS' || rol === 'ADMIN_TI' || rol === 'AUDITOR') && { clave: 'a-stock', grupo: 'actions', titulo: t('menu.stock_report'), icono: Inventory2Icon, ejecutar: ir('/compras/stock') },
       canOperate && { clave: 'a-entrega', grupo: 'actions', titulo: t('palette.actions.handover'), subtitulo: t('palette.actions.handover_help'), icono: AssignmentIndIcon, etiqueta: 'E', ejecutar: () => { onClose(); onEntrega(); } },
-      canAdminInventory && { clave: 'a-activo', grupo: 'actions', titulo: t('palette.actions.new_asset'), icono: AddBoxIcon, ejecutar: ir('/activos?nuevo=1') },
+      canRegisterAssets && { clave: 'a-activo', grupo: 'actions', titulo: t('palette.actions.new_asset'), icono: AddBoxIcon, ejecutar: ir('/activos?nuevo=1') },
       canAdminInventory && { clave: 'a-alta', grupo: 'actions', titulo: t('palette.actions.onboarding'), subtitulo: t('palette.actions.onboarding_help'), icono: PersonAddIcon, ejecutar: ir('/operaciones/alta-empleado') },
       puedeBuscarDatos && rol !== 'COMPRAS' && { clave: 'a-scanner', grupo: 'actions', titulo: t('palette.actions.scan'), icono: QrCodeScannerIcon, ejecutar: ir('/scanner') },
       canAdminInventory && { clave: 'a-import', grupo: 'actions', titulo: t('palette.actions.import'), icono: UploadFileIcon, ejecutar: ir('/config/importar') },
@@ -148,7 +148,7 @@ const PaletteBody = ({ onClose, recientes, favoritos, onEntrega, onAtajos, onAbr
       .sort((a, b) => Number(!!b.etiqueta) - Number(!!a.etiqueta));
 
     return [...acciones, ...resultados, ...recientesItems, ...nav];
-  }, [q, remotosVisibles, recientes, favoritos, user, screens, puedeBuscarDatos, canOperate, canAdminInventory, t, navigate, onClose, onEntrega, onAtajos, onAbrirRegistro]);
+  }, [q, remotosVisibles, recientes, favoritos, user, screens, puedeBuscarDatos, canOperate, canAdminInventory, canRegisterAssets, t, navigate, onClose, onEntrega, onAtajos, onAbrirRegistro]);
 
   useEffect(() => {
     listaRef.current?.querySelector('[data-activo="true"]')?.scrollIntoView({ block: 'nearest' });

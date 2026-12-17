@@ -227,7 +227,7 @@ const AssetLinkGate = () => {
     const { codigo } = useParams<{ codigo?: string }>();
     if (user?.role === 'ESCANER')
         return <Navigate to={`/scanner?codigo=${encodeURIComponent(codigo ?? '')}`} replace/>;
-    return <ProtectedRoute allowedRoles={STOCK_ROLES}/>;
+    return <ProtectedRoute allowedRoles={STOCK_ROLES} functions={['VIEW_INVENTORY']}/>;
 };
 // El tablero es de inventario: el administrador de seguridad entra a Usuarios y accesos.
 const HomeRoute = () => {
@@ -295,14 +295,14 @@ const ThemedApp = () => {
                   </Route>
 
                   {/* Activos y consumibles: solo los roles del inventario. */}
-                  <Route element={<ProtectedRoute allowedRoles={STOCK_ROLES}/>}>
+                  <Route element={<ProtectedRoute allowedRoles={STOCK_ROLES} functions={['VIEW_INVENTORY']}/>}>
                     <Route path="/panel" element={<DashboardPage />}/>
                     <Route path="/activos" element={<AssetsPage />}/>
                     <Route path="/consumibles" element={<ConsumablesPage />}/>
                   </Route>
 
                   {/* Operación del inventario: operadores, auditor y Consulta (las acciones se ocultan por rol). */}
-                  <Route element={<ProtectedRoute allowedRoles={INVENTORY_ROLES}/>}>
+                  <Route element={<ProtectedRoute allowedRoles={INVENTORY_ROLES} functions={['VIEW_INVENTORY']}/>}>
                     <Route path="/operaciones/guia" element={<Navigate to="/operaciones/movimientos" replace/>}/>
                     <Route path="/operaciones/flujo" element={<Navigate to="/operaciones/movimientos" replace/>}/>
                     <Route path="/operaciones/movimientos" element={<MovementsPage />}/>
@@ -318,8 +318,15 @@ const ThemedApp = () => {
 
                   <Route element={<ProtectedRoute allowedRoles={ADMIN_READER_ROLES}/>}>
                     <Route path="/departamentos" element={<DepartmentsPage />}/>
+                  </Route>
+                  <Route element={<ProtectedRoute allowedRoles={ADMIN_READER_ROLES} functions={['REGISTER_EMPLOYEES']}/>}>
                     <Route path="/empleados" element={<PersonsPage />}/>
+                  </Route>
+                  {/* La ficha muestra también sus equipos y licencias: solo los roles que ya los ven. */}
+                  <Route element={<ProtectedRoute allowedRoles={ADMIN_READER_ROLES} functions={['REGISTER_EMPLOYEES']} except={['CONSULTA', 'COMPRAS']}/>}>
                     <Route path="/empleados/:personaId" element={<PersonFilePage />}/>
+                  </Route>
+                  <Route element={<ProtectedRoute allowedRoles={ADMIN_READER_ROLES} functions={['APPROVE_REQUESTS']}/>}>
                     <Route path="/aprobaciones" element={<AprobacionesPage />}/>
                   </Route>
 
@@ -361,7 +368,7 @@ const ThemedApp = () => {
                   </Route>
 
                   {/* Compras solo ve aquí sus propios catálogos (orígenes del ingreso). */}
-                  <Route element={<ProtectedRoute allowedRoles={PURCHASE_WRITE_ROLES}/>}>
+                  <Route element={<ProtectedRoute allowedRoles={PURCHASE_WRITE_ROLES} functions={['MANAGE_MODELS', 'MANAGE_LOCATIONS']}/>}>
                     <Route path="/config/catalogos" element={<CatalogCenterPage />}/>
                   </Route>
 

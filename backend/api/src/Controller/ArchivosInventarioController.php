@@ -13,6 +13,7 @@ use App\Documentos\HojaDeVida;
 use App\Documentos\Idioma;
 use App\Documentos\ReportesCsv;
 use App\Dominio\Ident;
+use App\Dominio\ExtraFunction;
 use App\Dominio\Roles;
 use App\Http\ConsultaKardex;
 use App\Http\Limite;
@@ -61,7 +62,7 @@ final readonly class ArchivosInventarioController
     }
 
     #[Route('/custodia.csv', methods: ['GET'])]
-    #[Autenticado(roles: Roles::EXPORTACION)]
+    #[Autenticado(roles: Roles::EXPORTACION, functions: [ExtraFunction::ExportReports])]
     #[Limite('10/minute')]
     public function custodia(Request $request): Response
     {
@@ -81,7 +82,7 @@ final readonly class ArchivosInventarioController
 
     /** Historia completa del activo; los roles sin costos no ven el costo. */
     #[Route('/activos/{activo}/hoja-de-vida.pdf', methods: ['GET'])]
-    #[Autenticado(roles: Roles::LECTURA_INVENTARIO)]
+    #[Autenticado(roles: Roles::LECTURA_INVENTARIO, functions: [ExtraFunction::ViewInventory])]
     #[Limite('20/minute')]
     public function hojaDeVida(Request $request): Response
     {
@@ -122,7 +123,7 @@ final readonly class ArchivosInventarioController
 
     /** Lo que la toma no encontró donde debía (faltantes, otra ubicación o sede, de baja, no registrados). */
     #[Route('/tomas/{id}/reporte.csv', methods: ['GET'])]
-    #[Autenticado(roles: Roles::EXPORTACION)]
+    #[Autenticado(roles: Roles::EXPORTACION, functions: [ExtraFunction::ExportReports])]
     public function toma(int $id, Request $request): Response
     {
         $idioma = self::soloIdioma($request);

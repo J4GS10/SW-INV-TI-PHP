@@ -1462,6 +1462,44 @@
         },
         "tabs": {
             "accounts": "Account"
+        },
+        "functions": {
+            "title": "Funzioni aggiuntive",
+            "subtitle": "Si sommano al ruolo, nelle stesse sedi. Hanno effetto immediato e restano nel registro di controllo.",
+            "chip_one": "{{count}} funzione aggiuntiva",
+            "chip_other": "{{count}} funzioni aggiuntive",
+            "VIEW_INVENTORY": {
+                "name": "Consultare l'inventario",
+                "help": "Vede dispositivi, giacenze, movimenti e manutenzioni. Non li modifica."
+            },
+            "EXPORT_REPORTS": {
+                "name": "Esportare report",
+                "help": "Scarica dispositivi, materiali di consumo, movimenti, custodia e manutenzioni, senza costi."
+            },
+            "REGISTER_EMPLOYEES": {
+                "name": "Registrare dipendenti",
+                "help": "Crea dipendenti e corregge i loro dati. Non registra le uscite né vede il documento d'identità."
+            },
+            "REGISTER_ASSETS": {
+                "name": "Registrare dispositivi",
+                "help": "Aggiunge dispositivi uno alla volta."
+            },
+            "MANAGE_MODELS": {
+                "name": "Gestire marche e modelli",
+                "help": "Crea e corregge marche e modelli. Non li unisce né li elimina."
+            },
+            "MANAGE_LOCATIONS": {
+                "name": "Gestire edifici e aree",
+                "help": "Crea e corregge edifici, livelli e aree delle sue sedi."
+            },
+            "MANAGE_CONSUMABLES": {
+                "name": "Gestire materiali di consumo",
+                "help": "Crea e corregge materiali di consumo. Non rettifica le giacenze."
+            },
+            "APPROVE_REQUESTS": {
+                "name": "Approvare richieste",
+                "help": "Approva o rifiuta ciò che ha chiesto un'altra persona. Mai le proprie."
+            }
         }
     },
     "config": {
@@ -2663,7 +2701,9 @@
         "SSO_REQUIRES_EMPLOYEE": "Microsoft e Google identificano un dipendente dalla sua e-mail. Questo account accede con la password.",
         "NOTIFICATION_EMAIL_REQUIRED": "Indichi l’e-mail a cui arrivano gli avvisi di questo account.",
         "ACCOUNT_HAS_NO_EMPLOYEE": "Questo account non appartiene a un dipendente: cambi la sua e-mail per gli avvisi.",
-        "2FA_APP_REQUIRED_FOR_THIS_ACCOUNT": "Questo account usa l’app di autenticazione: la sua e-mail può essere condivisa con altri account."
+        "2FA_APP_REQUIRED_FOR_THIS_ACCOUNT": "Questo account usa l’app di autenticazione: la sua e-mail può essere condivisa con altri account.",
+        "FUNCTION_NOT_ALLOWED_FOR_ROLE": "Questa funzione non corrisponde al ruolo dell'account.",
+        "FUNCTION_UNKNOWN": "Questa funzione aggiuntiva non esiste."
     },
     "catalog": {
         "states": {

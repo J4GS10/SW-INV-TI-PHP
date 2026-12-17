@@ -11,7 +11,7 @@ import { UserRole } from '../../types/auth';
 import { getApiErrorMessage } from '../../api/errors';
 import { createSearchFilter } from '../../utils/autocomplete';
 import { DEFAULT_PASSWORD_POLICY, generateStrongPassword, policyFromSummary } from '../../utils/password';
-import { ALWAYS_GLOBAL_ROLES, grantableRoles } from '../../utils/roles';
+import { ALWAYS_GLOBAL_ROLES, functionsForRole, grantableRoles } from '../../utils/roles';
 import { EMAIL_PATTERN } from '../../utils/email';
 import { useSedes } from '../../hooks/useSedes';
 import { ContextCaption, SectionCard, SuggestionHint } from '../../components/ui';
@@ -25,6 +25,7 @@ import { useInlinePersonCreate } from '../persons/useInlinePersonCreate';
 import { InlineCreateButton } from '../../components/ui/InlineCreateButton';
 import { emptyUserForm, type UserFormValues } from './userForm';
 import { UserScopeSection } from './UserScopeSection';
+import { UserFunctionsSection } from './UserFunctionsSection';
 import { UserAuthSection } from './UserAuthSection';
 
 interface Props {
@@ -159,6 +160,7 @@ export const UserDialog = ({ open, onClose, userToEdit, policy, personaInicial }
         USU_SSO_Provider: userToEdit.USU_SSO_Provider ?? '',
         USU_Alcance_Global: !!userToEdit.USU_Alcance_Global,
         sedes: (userToEdit.sedes ?? []).map((s) => s.SED_Sede),
+        functions: userToEdit.functions ?? [],
       });
     } else {
       userService.getPersonasSinUsuario()
@@ -192,6 +194,7 @@ export const UserDialog = ({ open, onClose, userToEdit, policy, personaInicial }
           USU_SSO_Habilitado: data.USU_SSO_Habilitado,
           USU_SSO_Provider: data.USU_SSO_Habilitado ? data.USU_SSO_Provider || null : null,
           ...scopePayload(data),
+          functions: functionsForRole(data.USU_Rol).filter((f) => data.functions.includes(f)),
           notification_email: data.notificationEmail.trim() || null,
           ...(!data.withoutEmployee && data.PER_Email_Corporativo.trim() ? { PER_Email_Corporativo: data.PER_Email_Corporativo.trim() } : {}),
         };
@@ -210,6 +213,7 @@ export const UserDialog = ({ open, onClose, userToEdit, policy, personaInicial }
           USU_SSO_Habilitado: sso,
           USU_SSO_Provider: sso ? data.USU_SSO_Provider || null : null,
           ...scopePayload(data),
+          functions: functionsForRole(data.USU_Rol).filter((f) => data.functions.includes(f)),
         });
         enqueueSnackbar(t('users.messages.created_success'), { variant: 'success' });
       }
@@ -371,6 +375,8 @@ export const UserDialog = ({ open, onClose, userToEdit, policy, personaInicial }
               <UserScopeSection control={control} errors={errors} isSuperAdmin={isSuperAdmin} roleIsAlwaysGlobal={roleIsAlwaysGlobal}
                 scopeGlobal={scopeGlobal} sedes={sedeOptions} loadingSedes={loadingSedes} hint={scopeHint} />
             )}
+
+            <UserFunctionsSection control={control} role={role}/>
 
             <UserAuthSection control={control} errors={errors} isEdit={isEdit} ssoAvailable={!withoutEmployee || (isEdit && !!userToEdit?.USU_SSO_Habilitado)} authMethod={authMethod} ssoEnabled={ssoEnabled}
               password={password} username={username} policy={passwordPolicy} showPassword={showPassword}

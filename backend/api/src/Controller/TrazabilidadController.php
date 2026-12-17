@@ -8,6 +8,7 @@ use App\Http\Peticion;
 use App\Http\Versioned;
 use App\Crud\Campo;
 use App\Dominio\Ident;
+use App\Dominio\ExtraFunction;
 use App\Dominio\Roles;
 use App\Http\ClienteHttp;
 use App\Validacion\Entrada;
@@ -24,7 +25,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /** Trazabilidad: tipos de movimiento, asignaciones, devoluciones, transferencias, offboarding, equipos compartidos y lotes. */
 #[Route('/api/v1/trazabilidad', requirements: ['id' => '\d+'])]
-#[Autenticado(roles: Roles::LECTURA_INVENTARIO)]
+#[Autenticado(roles: Roles::LECTURA_INVENTARIO, functions: [ExtraFunction::ViewInventory])]
 final readonly class TrazabilidadController
 {
     public function __construct(

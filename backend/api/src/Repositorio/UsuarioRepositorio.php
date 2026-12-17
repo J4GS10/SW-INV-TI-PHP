@@ -16,7 +16,9 @@ final readonly class UsuarioRepositorio
         .'u."USU_2FA_Habilitado", u."USU_2FA_Metodo", u."USU_2FA_Secret", u."USU_2FA_Ultimo_Paso", '
         .'u."USU_Intentos_Fallidos", u."USU_Bloqueado_Hasta", u."USU_Bloqueos_Consecutivos", '
         .'u."USU_Ultimo_Bloqueo", u."USU_Ultimo_Login", u."USU_SSO_Habilitado", u."USU_SSO_Provider", '
-        .'u."USU_MFA_Exento_Hasta", u."USU_MFA_Omitido_En", u."USU_Bloqueo_Admin_Motivo", u."USU_Bloqueo_Admin_Hasta", u."USU_Notification_Email"';
+        .'u."USU_MFA_Exento_Hasta", u."USU_MFA_Omitido_En", u."USU_Bloqueo_Admin_Motivo", u."USU_Bloqueo_Admin_Hasta", u."USU_Notification_Email", '
+        // Con la cuenta, en la misma consulta: quitar una función rige desde la siguiente petición.
+        .'(SELECT LISTAGG(f.AFN_FUNCTION, \',\') FROM SEC_ACCOUNT_FUNCTION f WHERE f.AFN_USU_ACCOUNT = u."USU_Usuario") "FUNCTIONS"';
 
     public function __construct(private Connection $conexion)
     {

@@ -20,6 +20,7 @@ import { CatalogField } from '../../components/CatalogField';
 import { useCatalogo } from '../../hooks/useCatalogo';
 import { Dialog } from '../../components/ui/Dialog';
 import { withRowVersion } from '../../api/rowVersion';
+import { usePermissions } from '../../hooks/usePermissions';
 import { ConsumableThresholdFields } from './ConsumableThresholdFields';
 import { EMPTY_THRESHOLDS, type ThresholdValues } from './consumableThresholds';
 interface Props {
@@ -49,6 +50,7 @@ interface ConsumableDraft {
 }
 export const ConsumableDialog = ({ open, onClose, toEdit }: Props) => {
     const { t } = useTranslation();
+    const { canSeeCosts } = usePermissions();
     const { enqueueSnackbar } = useSnackbar();
     const isEdit = !!toEdit;
     const { register, handleSubmit, reset, watch, setValue, formState: { errors, isDirty, dirtyFields } } = useForm<ConsumibleFormValues>({ mode: 'onChange',
@@ -240,7 +242,7 @@ export const ConsumableDialog = ({ open, onClose, toEdit }: Props) => {
             </Box>
             {!isEdit && (<TextField fullWidth margin="dense" type="number" label={t('consumables.field_initial')} slotProps={{ htmlInput: { inputMode: 'numeric' } }} {...register('CON_Stock_Actual', { required: true, min: 0 })}
               error={!!errors.CON_Stock_Actual} helperText={issueText(t, errors.CON_Stock_Actual?.message)}/>)}
-            {!isEdit && (<MoneyField fullWidth margin="dense" label={t('consumables.initial_cost')} helperText={t('consumables.initial_cost_help')}
+            {!isEdit && canSeeCosts && (<MoneyField fullWidth margin="dense" label={t('consumables.initial_cost')} helperText={t('consumables.initial_cost_help')}
                 value={costoInicial} onChange={setCostoInicial} currency={moneda} onCurrencyChange={setMoneda}/>)}
           </Stack>
           <ConsumableThresholdFields value={umbrales} onChange={setUmbrales} fixedMinimum={Number(watch('CON_Stock_Minimo') ?? 0) || 0}/>

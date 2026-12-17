@@ -12,6 +12,7 @@ use App\Accounting\Application\AssetTransfers;
 use App\Crud\Operaciones;
 use App\Dominio\ErrorDominio;
 use App\Dominio\Ident;
+use App\Dominio\ExtraFunction;
 use App\Dominio\Roles;
 use App\Http\ClienteHttp;
 use App\Validacion\Entrada;
@@ -161,14 +162,14 @@ final readonly class OrganizacionController
     }
 
     #[Route('/departamentos', methods: ['GET'])]
-    #[Autenticado(roles: self::PERSONAS)]
+    #[Autenticado(roles: self::PERSONAS, functions: [ExtraFunction::RegisterEmployees])]
     public function listarDepartamentos(): JsonResponse
     {
         return new JsonResponse($this->crud->repositorio->listar(E::departamento()));
     }
 
     #[Route('/departamentos/{id}', methods: ['GET'])]
-    #[Autenticado(roles: self::PERSONAS)]
+    #[Autenticado(roles: self::PERSONAS, functions: [ExtraFunction::RegisterEmployees])]
     public function obtenerDepartamento(Request $r): JsonResponse
     {
         return new JsonResponse($this->crud->obtenerO404(E::departamento(), Peticion::enteroDeRuta($r), 'DEPARTMENT_NOT_FOUND'));
@@ -215,14 +216,14 @@ final readonly class OrganizacionController
     // ================= CARGOS =================
 
     #[Route('/cargos', methods: ['GET'])]
-    #[Autenticado(roles: self::PERSONAS)]
+    #[Autenticado(roles: self::PERSONAS, functions: [ExtraFunction::RegisterEmployees])]
     public function listarCargos(): JsonResponse
     {
         return new JsonResponse($this->crud->repositorio->listar(E::cargo()));
     }
 
     #[Route('/cargos/{id}', methods: ['GET'])]
-    #[Autenticado(roles: self::PERSONAS)]
+    #[Autenticado(roles: self::PERSONAS, functions: [ExtraFunction::RegisterEmployees])]
     public function obtenerCargo(Request $r): JsonResponse
     {
         return new JsonResponse($this->crud->obtenerO404(E::cargo(), Peticion::enteroDeRuta($r), 'POSITION_NOT_FOUND'));
@@ -266,7 +267,7 @@ final readonly class OrganizacionController
 
     /** Padrón de personas de las sedes del alcance (datos personales: límite anti-scraping). */
     #[Route('/personas', methods: ['GET'])]
-    #[Autenticado(roles: self::PERSONAS)]
+    #[Autenticado(roles: self::PERSONAS, functions: [ExtraFunction::RegisterEmployees])]
     #[Limite('20/minute')]
     public function listarPersonas(): JsonResponse
     {
@@ -278,7 +279,7 @@ final readonly class OrganizacionController
      * descargar el padrón entero. `inactivas=1` incluye a las dadas de baja.
      */
     #[Route('/personas/buscar', methods: ['GET'], priority: 10)]
-    #[Autenticado(roles: self::PERSONAS)]
+    #[Autenticado(roles: self::PERSONAS, functions: [ExtraFunction::RegisterEmployees])]
     #[Limite('60/minute')]
     public function buscarPersonas(Request $r): JsonResponse
     {
@@ -307,7 +308,7 @@ final readonly class OrganizacionController
     }
 
     #[Route('/personas/{id}', methods: ['GET'])]
-    #[Autenticado(roles: self::PERSONAS)]
+    #[Autenticado(roles: self::PERSONAS, functions: [ExtraFunction::RegisterEmployees])]
     public function obtenerPersona(Request $r): JsonResponse
     {
         return new JsonResponse($this->padron->visible(Peticion::uuidDeRuta($r)));
@@ -318,7 +319,7 @@ final readonly class OrganizacionController
      * mejora 15). Editarla o darla de baja sigue siendo solo de TI.
      */
     #[Route('/personas', methods: ['POST'])]
-    #[Autenticado(roles: [...Roles::ADMIN, ...Roles::IAM])]
+    #[Autenticado(roles: [...Roles::ADMIN, ...Roles::IAM], functions: [ExtraFunction::RegisterEmployees])]
     #[\App\Http\ChecksDuplicates(\App\Duplicates\DuplicateCheck::PERSON)]
     public function crearPersona(Request $r): JsonResponse
     {
@@ -365,13 +366,18 @@ final readonly class OrganizacionController
 
     #[Route('/personas/{id}', methods: ['PATCH'])]
     #[Versioned('INV_PERSONA', 'PER_Persona', uuid: true)]
-    #[Autenticado(roles: Roles::ADMIN)]
+    #[Autenticado(roles: Roles::ADMIN, functions: [ExtraFunction::RegisterEmployees])]
     public function actualizarPersona(Request $r): JsonResponse
     {
         $id = Peticion::uuidDeRuta($r);
         $cambios = $this->cambios(E::persona(), $r);
+        $documento = self::documento($r);
+        // La función adicional corrige datos: la salida de una persona y su documento de identidad siguen siendo de TI.
+        if (!$this->actual->usuario()->alcanza(Roles::ADMIN) && (false !== $documento || \array_key_exists('PER_Estado', $cambios))) {
+            throw new ErrorApi(403, 'NOT_ENOUGH_PERMISSIONS');
+        }
 
-        return new JsonResponse($this->padron->cambiar($id, $cambios, ClienteHttp::origen($r), self::documento($r)));
+        return new JsonResponse($this->padron->cambiar($id, $cambios, ClienteHttp::origen($r), $documento));
     }
 
     /** Baja lógica (preserva el historial). */
@@ -434,7 +440,7 @@ final readonly class OrganizacionController
 
     /** Departamento, cargo, jefe, área habitual, activos en custodia y, para IAM, usuario y rol sugeridos. */
     #[Route('/personas/{id}/contexto', methods: ['GET'])]
-    #[Autenticado(roles: self::PERSONAS)]
+    #[Autenticado(roles: self::PERSONAS, functions: [ExtraFunction::RegisterEmployees])]
     public function contextoPersona(Request $r): JsonResponse
     {
         $id = Peticion::uuidDeRuta($r);
@@ -490,6 +496,7 @@ final readonly class OrganizacionController
         [, $avisos] = $e->campo(new Campo('notification_email', Campo::CORREO, $sinEmpleado), true);
         [, $global] = $e->campo(Campo::logico('USU_Alcance_Global'), true);
         $sedes = $this->listaEnteros($e, 'sedes') ?? [];
+        $functions = self::functionList($e) ?? [];
         if (null === $password && true !== $sso) {
             $e->errorDeValor('USU_Password', 'AUTH_METHOD_REQUIRED', null);
         } elseif (null !== $proveedor && true !== $sso) {
@@ -502,7 +509,7 @@ final readonly class OrganizacionController
         return new JsonResponse($this->identidades->crear([
             'USU_Username' => (string) $crudo['USU_Username'], 'USU_Password' => isset($crudo['USU_Password']) ? (string) $crudo['USU_Password'] : null,
             'USU_Rol' => (string) $rol, 'USU_SSO_Habilitado' => (bool) $sso, 'USU_SSO_Provider' => $proveedor, 'PER_Persona' => $sinEmpleado ? null : (string) $persona,
-            'USU_Alcance_Global' => (bool) $global, 'sedes' => $sedes, 'notification_email' => $avisos, 'account_name' => $nombreCuenta,
+            'USU_Alcance_Global' => (bool) $global, 'sedes' => $sedes, 'notification_email' => $avisos, 'account_name' => $nombreCuenta, 'functions' => $functions,
         ], $this->actual->usuario(), $this->auditor($r), ClienteHttp::origen($r)), 201);
     }
 
@@ -624,12 +631,28 @@ final readonly class OrganizacionController
         if (\array_key_exists('sedes', $r->toArray())) {
             $cambios['sedes'] = $this->listaEnteros($e, 'sedes');
         }
+        if (\array_key_exists('functions', $r->toArray())) {
+            $cambios['functions'] = self::functionList($e) ?? [];
+        }
         $e->validar();
         if (isset($cambios['USU_Password'])) {
             $cambios['USU_Password'] = (string) $r->toArray()['USU_Password'];
         }
 
         return $cambios;
+    }
+
+    /** @return list<string>|null additional functions, all from the closed list */
+    private static function functionList(Entrada $e): ?array
+    {
+        $functions = $e->textos('functions', \count(ExtraFunction::cases()));
+        foreach ($functions ?? [] as $i => $function) {
+            if (null === ExtraFunction::tryFrom($function)) {
+                $e->errorDeValor("functions.{$i}", 'FUNCTION_UNKNOWN', $function);
+            }
+        }
+
+        return null === $functions ? null : array_values(array_unique($functions));
     }
 
     /** @return list<int>|null */

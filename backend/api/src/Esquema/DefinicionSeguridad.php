@@ -309,6 +309,16 @@ final readonly class DefinicionSeguridad
                         END IF;
                     END;
                 SQL),
+            new ObjetoPlsql($t, 'TRG_ACCOUNT_FUNCTION_IDENTITY', <<<SQL
+                CREATE OR REPLACE TRIGGER trg_account_function_identity
+                    BEFORE INSERT OR UPDATE OR DELETE ON SEC_ACCOUNT_FUNCTION FOR EACH ROW
+                    BEGIN
+                        IF {$usuario} IS NOT NULL THEN
+                            RAISE_APPLICATION_ERROR(-{$errIdentidad},
+                                'Las funciones de una cuenta solo se modifican en modo elevado');
+                        END IF;
+                    END;
+                SQL),
             new ObjetoPlsql($t, 'TRG_SIN_VACIAR', <<<SQL
                 CREATE OR REPLACE TRIGGER trg_sin_vaciar
                     BEFORE TRUNCATE ON SCHEMA

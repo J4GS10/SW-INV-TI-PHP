@@ -8,6 +8,7 @@ use App\Db\Transaccion;
 use App\Dominio\ErrorDominio;
 use App\Dominio\Ident;
 use App\Dominio\Reloj;
+use App\Dominio\ExtraFunction;
 use App\Dominio\Roles;
 use App\Inventario\Activos;
 use App\Inventario\Infrastructure\DatosActivos;
@@ -176,7 +177,7 @@ final readonly class Extensions
     /** Purchasing uses the directory but does not see the inventory. */
     private function seesDevices(): bool
     {
-        return \in_array($this->current->usuario()->rol, Roles::LECTURA_INVENTARIO, true);
+        return $this->current->usuario()->alcanza(Roles::LECTURA_INVENTARIO, ExtraFunction::ViewInventory);
     }
 
     /**

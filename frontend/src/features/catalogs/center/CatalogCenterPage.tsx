@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState, type ComponentType } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ComponentType } from 'react';
 import {
   Box, CircularProgress, List, ListItemButton, ListItemText, MenuItem, Paper, Tab, Tabs, TextField, useMediaQuery, useTheme,
 } from '@mui/material';
@@ -48,7 +48,7 @@ export const CatalogCenterPage = () => {
   const { t } = useTranslation();
   const theme = useTheme();
   const { user } = useAuth();
-  const { canAdminInventory } = usePermissions();
+  const { canAdminInventory, canManageModels, canManageLocations } = usePermissions();
   const role = user?.role;
   const compact = useMediaQuery(theme.breakpoints.down('md'));
   const [defs, setDefs] = useState<CatalogoDef[]>([]);
@@ -61,13 +61,16 @@ export const CatalogCenterPage = () => {
     catalogoService.definiciones().then(setDefs).catch(() => setDefs([])).finally(() => setLoaded(true));
   }, [liveTick]);
 
+  // Las funciones adicionales abren solo lo suyo: marcas y modelos, o ubicaciones.
+  const special = useCallback((key: string) => canAdminInventory || (key === 'modelos' && canManageModels) || (key === 'ubicaciones' && canManageLocations),
+    [canAdminInventory, canManageModels, canManageLocations]);
   const groups = useMemo(() => GROUPS.map((group) => ({
     group,
     keys: [
-      ...defs.filter((d) => d.grupo === group && !!role && d.administran.includes(role)).map((d) => d.clave as string),
-      ...Object.entries(SPECIAL).filter(([, g]) => canAdminInventory && g === group).map(([k]) => k),
+      ...defs.filter((d) => d.grupo === group && ((!!role && d.administran.includes(role)) || (d.clave === 'marcas' && canManageModels))).map((d) => d.clave as string),
+      ...Object.entries(SPECIAL).filter(([k, g]) => special(k) && g === group).map(([k]) => k),
     ].sort((a, b) => position(a) - position(b)),
-  })).filter((g) => g.keys.length > 0), [defs, role, canAdminInventory]);
+  })).filter((g) => g.keys.length > 0), [defs, role, canManageModels, special]);
 
   const pedido = params.get('c');
   const requested = pedido !== null ? (ALIAS[pedido] ?? pedido) : null;

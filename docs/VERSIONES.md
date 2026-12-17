@@ -2,6 +2,13 @@
 
 Cambios de cada versión publicada con `herramientas/publicar_version.sh` ([PUBLICAR_VERSION.md](PUBLICAR_VERSION.md)). Cada entrada dice si cambia la base de datos: si cambia, volver a la versión anterior exige restaurar el respaldo del despliegue.
 
+## 1.3.0
+
+- **Funciones adicionales por cuenta:** el administrador del sistema suma a una cuenta tareas que su rol no tiene, de una lista cerrada de ocho: consultar el inventario, exportar reportes, registrar empleados, registrar equipos, marcas y modelos, edificios y áreas, consumibles, y aprobar solicitudes. Los roles no cambian.
+- **Límites:** cada función se ofrece solo a los roles que la pueden recibir, respeta las sedes de la cuenta y no muestra costos a quien no los ve. Nadie aprueba lo que pidió. La administración del sistema, la de seguridad, la de TI, el auditor y el escáner no reciben funciones.
+- **Rigen al momento:** la persona las ve o las pierde sin volver a entrar. Cada cambio queda en la auditoría, y al cambiar el rol se quitan las que ya no corresponden.
+- **Base de datos:** agrega la tabla `SEC_ACCOUNT_FUNCTION`. No cambia datos existentes.
+
 ## 1.2.0
 
 - **Correo de avisos por cuenta:** varias cuentas pueden usar el mismo buzón, por ejemplo `sa` y la cuenta personal de quien administra. El correo del empleado sigue siendo único.

@@ -12,9 +12,15 @@ export const SESSION_RESTRICTIONS: readonly SessionRestriction[] = ['PASSWORD_CH
 export const isSessionRestriction = (value: unknown): value is SessionRestriction =>
   typeof value === 'string' && (SESSION_RESTRICTIONS as readonly string[]).includes(value);
 
+/** What the system administrator may add to the role of one account. Mirror of App\Dominio\ExtraFunction. */
+export type ExtraFunction = 'VIEW_INVENTORY' | 'EXPORT_REPORTS' | 'REGISTER_EMPLOYEES' | 'REGISTER_ASSETS' | 'MANAGE_MODELS'
+  | 'MANAGE_LOCATIONS' | 'MANAGE_CONSUMABLES' | 'APPROVE_REQUESTS';
+
 export interface User {
   sub: string;
   role: UserRole;
+  /** Only to show or hide: the server reads them from the database on every request. */
+  functions?: ExtraFunction[];
   exp: number;
 }
 

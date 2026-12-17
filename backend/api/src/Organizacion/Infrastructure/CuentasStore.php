@@ -105,6 +105,35 @@ final readonly class CuentasStore
         }
     }
 
+    /** @return array<string, list<string>> the additional functions of every account (or of one), by account */
+    public function functions(?string $account = null): array
+    {
+        $functions = [];
+        foreach ($this->conexion->fetchAllAssociative('SELECT AFN_USU_ACCOUNT, AFN_FUNCTION FROM SEC_ACCOUNT_FUNCTION'
+            .(null === $account ? '' : ' WHERE AFN_USU_ACCOUNT = :u'), null === $account ? [] : ['u' => $account]) as $row) {
+            $functions[(string) $row['AFN_USU_ACCOUNT']][] = (string) $row['AFN_FUNCTION'];
+        }
+
+        return $functions;
+    }
+
+    /**
+     * Only what changed is written, so each one keeps who granted it and when.
+     *
+     * @param list<string> $functions
+     */
+    public function replaceFunctions(string $account, array $functions, string $grantedBy): void
+    {
+        $current = $this->functions($account)[$account] ?? [];
+        foreach (array_diff($current, $functions) as $function) {
+            $this->conexion->executeStatement('DELETE FROM SEC_ACCOUNT_FUNCTION WHERE AFN_USU_ACCOUNT = :u AND AFN_FUNCTION = :f', ['u' => $account, 'f' => $function]);
+        }
+        foreach (array_diff($functions, $current) as $function) {
+            $this->conexion->executeStatement('INSERT INTO SEC_ACCOUNT_FUNCTION (AFN_USU_ACCOUNT, AFN_FUNCTION, AFN_USU_GRANTED_BY) VALUES (:u, :f, :g)',
+                ['u' => $account, 'f' => $function, 'g' => $grantedBy]);
+        }
+    }
+
     /**
      * Creates an active account without failed attempts or second factor.
      *

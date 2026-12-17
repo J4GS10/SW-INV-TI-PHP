@@ -209,6 +209,7 @@ final readonly class LoginController
         return new JsonResponse([
             'username' => $u->username,
             'role' => $u->rol,
+            'functions' => array_column($u->functions, 'value'),
             'active' => $u->activo,
             'person_id' => Ident::aTexto($u->personaId),
             'scope' => ['global' => $u->esGlobal(), 'sedes' => $u->sedes],

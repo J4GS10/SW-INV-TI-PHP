@@ -21,7 +21,7 @@ import { PageHeader } from '../../components/ui';
 import { useAuth } from '../../context/auth-context';
 import { useWorkspace } from '../../context/workspace-context';
 import { usePermissions } from '../../hooks/usePermissions';
-import type { UserRole } from '../../types/auth';
+import type { ExtraFunction, UserRole } from '../../types/auth';
 import type { ItemAtencion } from '../../types/kardex';
 import { AttentionInbox } from './AttentionInbox';
 import { SetupGuide } from './SetupGuide';
@@ -61,6 +61,9 @@ const TASKS_BY_ROLE: Partial<Record<UserRole, Task[]>> = {
   CONSULTA: [FIND, RECEIPTS],
 };
 
+/** Cards that an additional function adds to those of the role. */
+const TASKS_BY_FUNCTION: Partial<Record<ExtraFunction, Task>> = { APPROVE_REQUESTS: APPROVE, VIEW_INVENTORY: FIND, REGISTER_EMPLOYEES: PEOPLE };
+
 /** Roles that receive no pending work from the server. */
 const WITHOUT_PENDING: UserRole[] = ['CONSULTA'];
 
@@ -70,8 +73,8 @@ export const TaskHomePage = () => {
   const { user } = useAuth();
   const role = user?.role;
   const { abrirEntrega } = useWorkspace();
-  const { canOperate, canAdminInventory } = usePermissions();
-  const tasks = (role && TASKS_BY_ROLE[role]) || [];
+  const { canOperate, canAdminInventory, canRegisterAssets } = usePermissions();
+  const tasks = [...((role && TASKS_BY_ROLE[role]) || []), ...(user?.functions ?? []).flatMap((f) => TASKS_BY_FUNCTION[f] ?? [])];
   const [pending, setPending] = useState<ItemAtencion[]>([]);
   // Administran el sistema: su trabajo está en Usuarios y accesos.
   if (role === 'SUPER_ADMIN' || role === 'ADMIN_SEGURIDAD') return <Navigate to="/usuarios" replace/>;
@@ -82,7 +85,7 @@ export const TaskHomePage = () => {
         <Button variant="contained" startIcon={<AssignmentIndIcon/>} onClick={() => abrirEntrega()}>{t('palette.actions.handover')}</Button>
         <Button variant="outlined" startIcon={<SwapHorizIcon/>} component={RouterLink} to="/operaciones/movimientos?crear=1">{t('palette.actions.movements')}</Button>
         <Button variant="outlined" startIcon={<BuildIcon/>} component={RouterLink} to="/mantenimiento?crear=1">{t('palette.actions.maintenance')}</Button>
-        {canAdminInventory && <Button variant="outlined" startIcon={<AddBoxIcon/>} component={RouterLink} to="/activos?nuevo=1">{t('palette.actions.new_asset')}</Button>}
+        {canRegisterAssets && <Button variant="outlined" startIcon={<AddBoxIcon/>} component={RouterLink} to="/activos?nuevo=1">{t('palette.actions.new_asset')}</Button>}
       </> : undefined}/>
       {canAdminInventory && <SetupGuide/>}
       {role && !WITHOUT_PENDING.includes(role) && <AttentionInbox onLoaded={setPending}/>}

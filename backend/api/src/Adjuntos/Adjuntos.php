@@ -10,6 +10,7 @@ use App\Db\Transaccion;
 use App\Dominio\Ident;
 use App\Dominio\Reloj;
 use App\Dominio\ErrorDominio;
+use App\Dominio\Usuario;
 use App\Inventario\Activos;
 use App\Repositorio\GobiernoRepositorio;
 use App\Adjuntos\Infrastructure\AdjuntosStore;
@@ -105,10 +106,10 @@ final readonly class Adjuntos
      *
      * @return array{0: array<string, mixed>, 1: string}
      */
-    public function descargar(string $id, string $rol): array
+    public function descargar(string $id, Usuario $lector): array
     {
         $fila = $this->filaO404($id);
-        if (!\in_array($rol, TipoDueno::deFila($fila)->lectores(), true)) {
+        if (!$lector->alcanza(TipoDueno::deFila($fila)->lectores(), ...TipoDueno::deFila($fila)->functions())) {
             throw ErrorDominio::noEncontrado('ATTACHMENT_NOT_FOUND');
         }
         $backend = $fila['ADJ_Storage_Backend'] ?? AlmacenLocal::NOMBRE;

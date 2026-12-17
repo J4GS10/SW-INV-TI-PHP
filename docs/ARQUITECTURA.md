@@ -367,6 +367,8 @@ final readonly class CoreController
     public function crear(Request $request): JsonResponse
 ```
 
+**Funciones adicionales.** `App\Dominio\ExtraFunction` es la lista cerrada, con los roles que admite cada una (espejo: `EXTRA_FUNCTIONS` en `roles.ts`). Una ruta las declara junto a sus roles: `#[Autenticado(roles: Roles::ADMIN, functions: [ExtraFunction::ManageModels])]`. Se guardan en `SEC_ACCOUNT_FUNCTION`, que solo se escribe con permisos elevados, y se leen de la base en cada petición: el token solo las lleva para que la interfaz muestre u oculte. Las rutas sin `functions` no cambian para nadie. `ExtraFunctionsTest` fija qué escrituras abre cada función; una ruta nueva exige actualizarla.
+
 ### Alcance por sede (VPD)
 
 Un usuario solo ve las sedes que tiene asignadas, salvo que tenga alcance global.

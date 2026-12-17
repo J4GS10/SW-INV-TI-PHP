@@ -107,6 +107,9 @@ $plan = [
     'qa_contabilidad' => ['COMPRAS', true, [], null, false],
     'qa_cambio' => ['TECNICO', false, ['A'], null, true],
     'qa_bloqueo' => ['CONSULTA', false, ['A'], null, false],
+    // Solo para funciones.spec: el administrador del sistema les suma y les quita funciones.
+    'qa_funciones_compras' => ['COMPRAS', false, ['A'], null, false],
+    'qa_funciones_tecnico' => ['TECNICO', false, ['A'], null, false],
     // Solo para la prueba de logout-all: revocar todas sus sesiones no debe tocar las de otras pruebas paralelas.
     'qa_sesiones' => ['CONSULTA', false, ['A'], null, false],
 ];

@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Http\Versioned;
 use App\Http\Peticion;
 use App\Crud\Campo;
+use App\Dominio\ExtraFunction;
 use App\Dominio\Roles;
 use App\EventListener\OcultarCostosListener;
 use App\Http\ClienteHttp;
@@ -57,7 +58,7 @@ final readonly class ConsumiblesController
     }
 
     #[Route('', methods: ['POST'])]
-    #[Autenticado(roles: Roles::ADMIN)]
+    #[Autenticado(roles: Roles::ADMIN, functions: [ExtraFunction::ManageConsumables])]
     public function crear(Request $request): JsonResponse
     {
         $e = Peticion::json($request);
@@ -66,6 +67,9 @@ final readonly class ConsumiblesController
         [, $costo] = $e->campo(new Campo('CON_Costo_Unitario', Campo::DECIMAL, max: 14, escala: 4, minimo: 0), true);
         $moneda = $e->moneda('CON_Moneda');
         $e->validar();
+        if (OcultarCostosListener::ocultaCostos($this->actual->usuario()->rol)) {
+            $costo = null; // quien no ve costos tampoco los escribe
+        }
         $d += ['CON_Stock_Actual' => $stock ?? 0, 'CON_Costo_Unitario' => $costo, 'CON_Moneda' => $moneda];
         $d['CON_Unidad'] ??= 'unidad';
         $d['CON_Stock_Minimo'] ??= 0;
@@ -75,7 +79,7 @@ final readonly class ConsumiblesController
 
     #[Route('/{id}', methods: ['PATCH'])]
     #[Versioned('INV_CONSUMIBLE', 'CON_Consumible')]
-    #[Autenticado(roles: Roles::ADMIN)]
+    #[Autenticado(roles: Roles::ADMIN, functions: [ExtraFunction::ManageConsumables])]
     public function actualizar(int $id, Request $request): JsonResponse
     {
         $e = Peticion::json($request);
@@ -186,7 +190,7 @@ final readonly class ConsumiblesController
     }
 
     #[Route('/{id}/compatibles', methods: ['PUT'])]
-    #[Autenticado(roles: Roles::ADMIN)]
+    #[Autenticado(roles: Roles::ADMIN, functions: [ExtraFunction::ManageConsumables])]
     public function fijarCompatibles(int $id, Request $request): JsonResponse
     {
         $e = Peticion::json($request);
@@ -197,7 +201,7 @@ final readonly class ConsumiblesController
     }
 
     #[Route('/{id}/movimientos', methods: ['GET'])]
-    #[Autenticado(roles: Roles::LECTURA_INVENTARIO)]
+    #[Autenticado(roles: Roles::LECTURA_INVENTARIO, functions: [ExtraFunction::ViewInventory])]
     public function movimientos(int $id): JsonResponse
     {
         return new JsonResponse($this->consumibles->movimientos($id));

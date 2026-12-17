@@ -14,10 +14,10 @@ export interface InlineAreaCreate {
 
 /** Creates the missing area from a selector without leaving the form below; the new area comes back selected. */
 export function useInlineAreaCreate(onCreated: (area: AreaWithPath) => void): InlineAreaCreate {
-  const { canAdminInventory } = usePermissions();
+  const { canManageLocations } = usePermissions();
   const [request, setRequest] = useState<{ typed: string; site: number | null } | null>(null);
   const open = useCallback((typed: string, site?: number | null) => setRequest({ typed: typed.trim(), site: site ?? null }), []);
-  const dialog = canAdminInventory ? (
+  const dialog = canManageLocations ? (
     <AreaQuickDialog
       open={request !== null}
       initialName={request?.typed}
@@ -26,5 +26,5 @@ export function useInlineAreaCreate(onCreated: (area: AreaWithPath) => void): In
       onCreated={onCreated}
     />
   ) : null;
-  return { canCreate: canAdminInventory, open, dialog };
+  return { canCreate: canManageLocations, open, dialog };
 }

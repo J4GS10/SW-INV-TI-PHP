@@ -2,7 +2,7 @@
 export const WORK_MODES = ['PRESENCIAL', 'TELETRABAJO', 'HIBRIDO'] as const;
 export type WorkMode = typeof WORK_MODES[number];
 
-import { UserRole } from './auth';
+import type { ExtraFunction, UserRole } from './auth';
 
 // Interfaz completa de Persona (Tal como viene de /org/personas/disponibles)
 export interface PersonaResumen {
@@ -86,6 +86,8 @@ export interface UsuarioSistema {
   /** Ve todas las sedes: por rol de gobierno o por alcance global. */
   alcance_global_efectivo?: boolean;
   sedes?: { SED_Sede: number; SED_Nombre: string }[];
+  /** Lo que el administrador del sistema le sumó a su rol. */
+  functions?: ExtraFunction[];
   /** Correo de avisos propio de la cuenta, que puede repetirse; null = el del empleado. */
   notification_email?: string | null;
   /** Cuenta de administración que no es de ningún empleado (como la raíz). */
@@ -160,6 +162,7 @@ export interface UsuarioCreatePayload {
   USU_SSO_Provider?: 'microsoft' | 'google' | null;
   USU_Alcance_Global?: boolean;
   sedes?: number[];
+  functions?: ExtraFunction[];
 }
 
 export interface UsuarioUpdatePayload {
@@ -173,4 +176,5 @@ export interface UsuarioUpdatePayload {
   USU_SSO_Provider?: 'microsoft' | 'google' | null;
   USU_Alcance_Global?: boolean;
   sedes?: number[];
+  functions?: ExtraFunction[];
 }

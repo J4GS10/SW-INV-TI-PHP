@@ -14,6 +14,23 @@
 
 Para aprobar bajas y diferencias hacen falta **al menos dos** administradores de TI.
 
+## Funciones adicionales
+
+Para que una cuenta haga algo más que su rol: *Usuarios y accesos → Editar → Funciones adicionales*. Solo las asigna el administrador del sistema.
+
+| Función | Quién la puede recibir | Qué no incluye |
+|---|---|---|
+| Consultar el inventario | Compras | Modificar, mover o dar mantenimiento |
+| Exportar reportes | Técnico, Consulta | Costos, datos de personas y reportes contables |
+| Registrar empleados | Técnico, Consulta, Compras | Salidas, documento de identidad y unir registros |
+| Registrar equipos | Técnico | Costos e importación masiva |
+| Gestionar marcas y modelos | Técnico, Compras | Unir, eliminar y los demás catálogos |
+| Gestionar edificios y áreas | Técnico | Países, ciudades y sedes; eliminar |
+| Gestionar consumibles | Técnico | Costos, ajustes de existencias y eliminar |
+| Aprobar solicitudes | Técnico, Compras | Las que pidió la misma persona |
+
+Valen solo en las sedes de la cuenta y rigen de inmediato. Si la persona necesita casi todas, lo que corresponde es cambiarle el rol. Revíselas cada cierto tiempo: la lista de usuarios marca qué cuentas tienen funciones.
+
 ## Varias cuentas con el mismo correo
 
 Cada cuenta tiene su usuario, su contraseña y su segundo factor, aunque compartan buzón.

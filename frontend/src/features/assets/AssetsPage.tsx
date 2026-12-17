@@ -54,7 +54,7 @@ const CLAVES_VISTA = ['q', 'tipo', 'estado'];
 
 export const AssetsPage = () => {
     const { t, i18n } = useTranslation();
-    const { canOperate, canAdminInventory, canExportFinance: canExport } = usePermissions();
+    const { canOperate, canAdminInventory, canRegisterAssets, canExportLists: canExport } = usePermissions();
     // Seleccionar solo sirve para las acciones en lote: un rol sin ninguna (p. ej. Solo consulta) no ve las casillas.
     const seleccionable = canOperate || canAdminInventory || canExport;
     const { enqueueSnackbar } = useSnackbar();
@@ -217,15 +217,15 @@ export const AssetsPage = () => {
 
     // «?nuevo=1» (paleta de comandos o atajo) abre el alta.
     useEffect(() => {
-        if (params.get('nuevo') && canAdminInventory) {
+        if (params.get('nuevo') && canRegisterAssets) {
             setSelected(null);
             setEditOpen(true);
             setFiltros({ nuevo: null }, false);
         }
-    }, [params, canAdminInventory, setFiltros]);
+    }, [params, canRegisterAssets, setFiltros]);
 
     const handleNew = useCallback(() => { setSelected(null); setEditOpen(true); }, []);
-    useAccionPagina('nuevo', canAdminInventory ? handleNew : null);
+    useAccionPagina('nuevo', canRegisterAssets ? handleNew : null);
 
     // ── Métricas de filtros activos ─────────────────────────────────────────
     const activeFilters = [q.trim(), estadoFilter !== 'all', tipoFilter !== 'all'].filter(Boolean).length;
@@ -354,7 +354,7 @@ export const AssetsPage = () => {
                                 {t('handover.button')}
                             </Button>
                         )}
-                        {canAdminInventory && (
+                        {canRegisterAssets && (
                             <Tooltip title={t('shortcuts.hint_new')} describeChild>
                                 <Button variant="contained" startIcon={<AddIcon />} onClick={handleNew}>
                                     {t('assets.new_btn')}

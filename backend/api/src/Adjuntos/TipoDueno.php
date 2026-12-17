@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Adjuntos;
 
+use App\Dominio\ExtraFunction;
 use App\Dominio\Roles;
 
 /**
@@ -60,6 +61,15 @@ enum TipoDueno: string
             self::Ingreso => Roles::LECTURA_COMPRAS,
             // Quien ve la trazabilidad ve las evidencias de sus movimientos.
             self::Evento => Roles::LECTURA_INVENTARIO,
+        };
+    }
+
+    /** @return list<ExtraFunction> funciones adicionales que también dejan descargarlos */
+    public function functions(): array
+    {
+        return match ($this) {
+            self::Activo, self::Evento => [ExtraFunction::ViewInventory],
+            self::Licencia, self::Ingreso => [],
         };
     }
 

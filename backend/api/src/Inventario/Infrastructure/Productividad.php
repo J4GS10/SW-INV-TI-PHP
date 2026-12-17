@@ -9,7 +9,9 @@ use App\Alerts\Infrastructure\AlertStore;
 use App\Alerts\Infrastructure\ThresholdSql;
 use App\Dominio\Ident;
 use App\Dominio\Reloj;
+use App\Dominio\ExtraFunction;
 use App\Dominio\Roles;
+use App\Dominio\Usuario;
 use App\Dominio\ErrorDominio;
 use App\Network\Domain\MacAddress;
 use App\Seguridad\Alcance;
@@ -48,18 +50,18 @@ final readonly class Productividad
     // ------------------------------------------------------------------
 
     /** @return array{q: string, resultados: list<array<string, mixed>>} */
-    public function buscar(string $q, string $rol, int $limite = 8): array
+    public function buscar(string $q, Usuario $usuario, int $limite = 8): array
     {
         $tokens = \array_slice(array_values(array_filter(preg_split('/\s+/', trim($q)) ?: [])), 0, 5);
         if ([] === $tokens || mb_strlen(trim($q)) < 2) {
             return ['q' => $q, 'resultados' => []];
         }
         $resultados = [];
-        // Cada rol solo encuentra lo que su módulo le deja ver.
-        if (\in_array($rol, Roles::LECTURA_EXISTENCIAS, true)) {
-            $this->buscarActivos($q, $tokens, $rol, $limite, $resultados);
+        // Cada quien solo encuentra lo que su módulo le deja ver.
+        if ($usuario->alcanza(Roles::LECTURA_EXISTENCIAS, ExtraFunction::ViewInventory)) {
+            $this->buscarActivos($q, $tokens, $limite, $resultados);
         }
-        if (\in_array($rol, Roles::LECTURA_PERSONAS, true)) {
+        if ($usuario->alcanza(Roles::LECTURA_PERSONAS)) {
             $this->buscarPersonas($tokens, $resultados);
         }
 
@@ -70,7 +72,7 @@ final readonly class Productividad
      * @param list<string> $tokens
      * @param list<array<string, mixed>> $resultados
      */
-    private function buscarActivos(string $q, array $tokens, string $rol, int $limite, array &$resultados): void
+    private function buscarActivos(string $q, array $tokens, int $limite, array &$resultados): void
     {
         [$alcance, $p] = $this->alcance->lectura('INV_ACTIVO', 'a');
         $cond = [];
@@ -93,7 +95,7 @@ final readonly class Productividad
                 'titulo' => "{$f['ACT_Codigo_Interno']} · {$f['TAC_Nombre']}",
                 'subtitulo' => implode(' · ', array_filter(["{$f['MAR_Nombre']} {$f['MOD_Nombre']}", $f['ACT_Serie_Fabricante'], $f['ACT_Hostname']])),
                 'estado' => $f['EOP_Nombre'],
-                'custodio' => null !== $f['PER_Primer_Nombre'] && \in_array($rol, Roles::LECTURA_INVENTARIO, true) ? self::nombre($f) : null];
+                'custodio' => null !== $f['PER_Primer_Nombre'] ? self::nombre($f) : null];
         }
     }
 

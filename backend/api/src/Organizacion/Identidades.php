@@ -16,6 +16,7 @@ use App\Dominio\Reloj;
 use App\Dominio\Roles;
 use App\Dominio\Usuario;
 use App\Dominio\ErrorDominio;
+use App\Dominio\ExtraFunction;
 use App\ProfilePhoto\Domain\ProfilePhoto;
 use App\Repositorio\CredencialesRepositorio;
 use App\Repositorio\GobiernoRepositorio;
@@ -80,7 +81,7 @@ final readonly class Identidades
     }
 
     /**
-     * Todas las cuentas en tres consultas (cuentas, personas y sedes), sin importar cuántas sean.
+     * Todas las cuentas en cuatro consultas (cuentas, personas, sedes y funciones), sin importar cuántas sean.
      *
      * @return list<array<string, mixed>>
      */
@@ -96,7 +97,10 @@ final readonly class Identidades
             $sedes[(string) $s['USU_Usuario']][] = $s;
         }
 
-        return array_map(fn (array $u): array => $this->armar($u, $personas[(string) $u['PER_Persona']] ?? false, $sedes[(string) $u['USU_Usuario']] ?? []), $cuentas);
+        $functions = $this->cuentas->functions();
+
+        return array_map(fn (array $u): array => $this->armar($u, $personas[(string) $u['PER_Persona']] ?? false, $sedes[(string) $u['USU_Usuario']] ?? [],
+            $functions[(string) $u['USU_Usuario']] ?? []), $cuentas);
     }
 
     /** @return array<string, mixed>|null representación de la API (UsuarioResponse) */
@@ -109,17 +113,18 @@ final readonly class Identidades
         $persona = $this->cuentas->persona($u['PER_Persona']);
         $sedes = $this->cuentas->sedesDe($idHex);
 
-        return $this->armar($u, $persona, $sedes);
+        return $this->armar($u, $persona, $sedes, $this->cuentas->functions($idHex)[$idHex] ?? []);
     }
 
     /**
      * @param array<string, mixed>             $u       fila de INV_USUARIO (con FOTO_EN)
      * @param array<string, mixed>|false       $persona
      * @param list<array<string, mixed>>       $sedes
+     * @param list<string>                     $functions
      *
      * @return array<string, mixed>
      */
-    private function armar(array $u, array|false $persona, array $sedes): array
+    private function armar(array $u, array|false $persona, array $sedes, array $functions): array
     {
         $bool = static fn (mixed $v): bool => 1 === (int) $v;
         $fecha = static fn (mixed $v): ?string => Reloj::iso(Reloj::desdeBd(null === $v ? null : (string) $v));
@@ -156,6 +161,7 @@ final readonly class Identidades
             'USU_Alcance_Global' => $bool($u['USU_Alcance_Global']),
             'alcance_global_efectivo' => $bool($u['USU_Alcance_Global']) || \in_array($rol, Roles::SIEMPRE_GLOBALES, true),
             'sedes' => array_map(static fn (array $s): array => ['SED_Sede' => (int) $s['SED_Sede'], 'SED_Nombre' => $s['SED_Nombre']], $sedes),
+            'functions' => array_column(ExtraFunction::effective($functions, $rol), 'value'),
             'USU_Creado_En' => $fecha($u['USU_Creado_En']),
             // Correo de avisos propio (null = el del empleado) y si la cuenta no es de ningún empleado.
             'notification_email' => $u['USU_Notification_Email'],
@@ -177,7 +183,7 @@ final readonly class Identidades
     /**
      * @param array{USU_Username: string, USU_Password: ?string, USU_Rol: string, USU_SSO_Habilitado: bool,
      *     USU_SSO_Provider: ?string, PER_Persona: ?string, USU_Alcance_Global: bool, sedes: list<int>,
-     *     notification_email?: ?string, account_name?: ?string} $d sin PER_Persona, una cuenta de administración sin empleado
+     *     notification_email?: ?string, account_name?: ?string, functions?: list<string>} $d sin PER_Persona, una cuenta de administración sin empleado
      *
      * @return array<string, mixed>
      */
@@ -216,14 +222,15 @@ final readonly class Identidades
         if (!$sinEmpleado && $this->cuentas->personaTieneCuenta($personaHex)) {
             throw ErrorDominio::invalido('PERSON_ALREADY_HAS_USER');
         }
+        $functions = self::functionsFor($d['functions'] ?? [], $d['USU_Rol']);
         $alcance = $this->alcanceNuevo(['global' => false, 'sedes' => []], $d['USU_Rol'], $d['USU_Alcance_Global'], $d['sedes'], $solicitante->rol);
         $id = Ident::nuevo();
 
-        $this->transaccion->ejecutar(function () use ($d, $id, $personaHex, $persona, $sinEmpleado, $avisos, $alcance, $auditar, $origen): void {
+        $this->transaccion->ejecutar(function () use ($d, $id, $personaHex, $persona, $sinEmpleado, $avisos, $alcance, $functions, $solicitante, $auditar, $origen): void {
             if ($sinEmpleado) {
                 $this->registrarTitular($personaHex, $persona, $origen ?? new Origen());
             }
-            $this->alcance->elevado(function () use ($d, $id, $personaHex, $alcance, $avisos): void {
+            $this->alcance->elevado(function () use ($d, $id, $personaHex, $alcance, $avisos, $functions, $solicitante): void {
                 $this->cuentas->crear(['id' => $id, 'u' => $d['USU_Username'], 'h' => null === $d['USU_Password'] ? null : Contrasenas::hashear($d['USU_Password']),
                     'r' => $d['USU_Rol'], 'sso' => $d['USU_SSO_Habilitado'] ? 1 : 0, 'prov' => $d['USU_SSO_Provider'], 'g' => $alcance['global'] ? 1 : 0,
                     // Contraseña elegida por un administrador: temporal, se cambia en el primer inicio.
@@ -232,11 +239,12 @@ final readonly class Identidades
                     $this->mailboxes->setNotificationEmail($id, $avisos);
                 }
                 $this->guardarSedes($id, $alcance['sedes']);
+                $this->cuentas->replaceFunctions($id, $functions, $solicitante->id);
             });
             $auditar('CREATE', 'INV_USUARIO', [
                 'username' => $d['USU_Username'], 'rol' => $d['USU_Rol'], 'sso_habilitado' => $d['USU_SSO_Habilitado'],
                 'sso_provider' => $d['USU_SSO_Provider'], 'password_interna' => null !== $d['USU_Password'],
-                'sin_empleado' => $sinEmpleado, 'correo_avisos' => $avisos,
+                'sin_empleado' => $sinEmpleado, 'correo_avisos' => $avisos, 'functions' => $functions,
                 'alcance' => ['global' => $alcance['global'] || \in_array($d['USU_Rol'], Roles::SIEMPRE_GLOBALES, true), 'sedes' => $alcance['sedes']],
             ]);
         });
@@ -296,6 +304,11 @@ final readonly class Identidades
             throw ErrorDominio::invalido('PASSWORD_REQUIRED_WHEN_SSO_DISABLED');
         }
         $rolFinal = $rolNuevo ?? $objetivo->rol;
+        // Sin enviarlas se conservan las que sirven al rol nuevo; enviar una que no le corresponde se rechaza.
+        $functionsBefore = array_column($objetivo->functions, 'value');
+        $functions = \array_key_exists('functions', $c) ? self::functionsFor($c['functions'] ?? [], $rolFinal)
+            : array_column(ExtraFunction::effective($functionsBefore, $rolFinal), 'value');
+        unset($c['functions']);
         $accesoRevocado = $estadoAntes && $desactiva;
         // A ese correo llegan los enlaces para restablecer la clave: solo se cambia desde la cuenta.
         $personaHex = (string) $fila['PER_Persona'];
@@ -324,13 +337,13 @@ final readonly class Identidades
         unset($c['PER_Email_Corporativo']);
         $cambiaCorreo = $correo !== mb_strtolower($correoAntes);
 
-        $this->transaccion->ejecutar(function () use ($sinEmpleado, $avisos, $avisosAntes, $cambiaAvisos, $cambiaCorreo, $correo, $correoAntes, $personaHex, $objetivo, $objetivoHex, $c, $password, $alcance, $alcanceAntes, $accesoRevocado, $rolAntes, $estadoAntes, $ssoAntes, $proveedorAntes, $auditar): void {
+        $this->transaccion->ejecutar(function () use ($functions, $functionsBefore, $solicitante, $sinEmpleado, $avisos, $avisosAntes, $cambiaAvisos, $cambiaCorreo, $correo, $correoAntes, $personaHex, $objetivo, $objetivoHex, $c, $password, $alcance, $alcanceAntes, $accesoRevocado, $rolAntes, $estadoAntes, $ssoAntes, $proveedorAntes, $auditar): void {
             if (null !== $password) {
                 $this->cambio->aplicar($objetivo, $password, false);
                 // Fijada por un administrador → temporal (cambio obligatorio).
                 $this->cuentas->exigirCambioDeContrasena($objetivoHex);
             }
-            $this->alcance->elevado(function () use ($objetivoHex, $c, $alcance, $alcanceAntes): void {
+            $this->alcance->elevado(function () use ($objetivoHex, $c, $alcance, $alcanceAntes, $functions, $solicitante): void {
                 $cambios = ['USU_Alcance_Global' => $alcance['global'] ? 1 : 0];
                 foreach (['USU_Rol', 'USU_Estado', 'USU_SSO_Habilitado', 'USU_SSO_Provider'] as $columna) {
                     if (\array_key_exists($columna, $c)) {
@@ -341,6 +354,7 @@ final readonly class Identidades
                 if ($alcance['sedes'] !== $alcanceAntes['sedes']) {
                     $this->guardarSedes($objetivoHex, $alcance['sedes']);
                 }
+                $this->cuentas->replaceFunctions($objetivoHex, $functions, $solicitante->id);
             });
             if ($cambiaCorreo) {
                 $this->mailbox->handOver($correo);
@@ -376,6 +390,9 @@ final readonly class Identidades
             if ($alcance !== $alcanceAntes) {
                 $diff['alcance'] = ['antes' => $alcanceAntes, 'despues' => $alcance];
             }
+            if ($functions !== $functionsBefore) {
+                $diff['functions'] = ['antes' => $functionsBefore, 'despues' => $functions];
+            }
             if ($cambiaCorreo) {
                 $diff['PER_Email_Corporativo'] = ['antes' => $correoAntes, 'despues' => $correo];
             }
@@ -395,6 +412,22 @@ final readonly class Identidades
         }
 
         return (array) $this->respuesta($objetivoHex);
+    }
+
+    /**
+     * @param list<string> $requested already in the closed list
+     *
+     * @return list<string> in the order of the list
+     */
+    private static function functionsFor(array $requested, string $role): array
+    {
+        foreach ($requested as $function) {
+            if (!(ExtraFunction::tryFrom($function)?->fits($role) ?? false)) {
+                throw ErrorDominio::invalido('FUNCTION_NOT_ALLOWED_FOR_ROLE');
+            }
+        }
+
+        return array_column(ExtraFunction::effective($requested, $role), 'value');
     }
 
     /** Solo administran el sistema: nada de lo que hacen depende de quién es el empleado, su área o su sede. */

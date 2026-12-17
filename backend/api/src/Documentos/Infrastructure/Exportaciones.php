@@ -83,6 +83,9 @@ final readonly class Exportaciones
         'auditoria' => ['es' => 'auditoria', 'en' => 'audit_log', 'it' => 'registro_audit'],
     ];
 
+    /** Las últimas columnas de «activos»: costo y moneda. */
+    private const int COLUMNAS_DE_COSTO = 2;
+
     public const int MAX_ACTIVOS = 10000;
 
     /** Nunca un archivo incompleto sin avisar: sobre el límite se pide acotar con filtros. */
@@ -101,8 +104,8 @@ final readonly class Exportaciones
     ) {
     }
 
-    /** @param array<string, mixed> $filtros los mismos del listado de activos */
-    public function activos(Idioma $idioma, array $filtros = []): string
+    /** @param array<string, mixed> $filtros los mismos del listado de activos; sin `$conCostos`, el archivo no lleva esas columnas */
+    public function activos(Idioma $idioma, array $filtros = [], bool $conCostos = true): string
     {
         [$alcance, $p] = $this->alcance->lectura('INV_ACTIVO', 'a');
         if (null !== ($filtros['q'] ?? null) && '' !== $filtros['q']) {
@@ -138,13 +141,13 @@ final readonly class Exportaciones
             $a['MAR_Nombre'] ?? '', $a['MOD_Nombre'] ?? '',
             null === $a['EOP_Nombre'] ? '' : Traducciones::catalogo(Traducciones::ESTADO_OPERATIVO, $a['EOP_Nombre'], $idioma),
             $this->formato->fecha($a['ACT_Fecha_Compra']), $this->formato->fecha($a['ACT_Fin_Garantia']),
-            FormatoLocal::monto($a['ACT_Costo']), null === $a['ACT_Costo'] ? '' : $a['ACT_Moneda'],
-        ], $filas));
+            ...($conCostos ? [FormatoLocal::monto($a['ACT_Costo']), null === $a['ACT_Costo'] ? '' : $a['ACT_Moneda']] : []),
+        ], $filas), $conCostos ? 0 : self::COLUMNAS_DE_COSTO);
     }
 
     /** Los `$limite` movimientos más recientes. Persona y activo fuera del alcance salen vacíos. */
     /** @param array{tipo?: ?string, estado?: ?string, q?: ?string} $filtros los mismos de la pantalla */
-    public function movimientos(int $limite, Idioma $idioma, array $filtros = []): string
+    public function movimientos(int $limite, Idioma $idioma, array $filtros = [], bool $conCorreo = true): string
     {
         [$aMov, $p] = $this->alcance->lectura('INV_MOVIMIENTO', 'm');
         if (null !== ($filtros['tipo'] ?? null)) {
@@ -172,7 +175,7 @@ final readonly class Exportaciones
         return $this->csv('movimientos', $idioma, array_map(fn (array $m): array => [
             $this->formato->fechaHora($m['MOV_Fecha_Asignacion']), $this->formato->fechaHora($m['MOV_Fecha_Devolucion']),
             $m['ACT_Codigo_Interno'] ?? '', $m['ACT_Serie_Fabricante'] ?? '',
-            null === $m['PER_Persona'] ? '' : $m['PER_Primer_Nombre'].' '.$m['PER_Primer_Apellido'], $m['PER_Email_Corporativo'] ?? '',
+            null === $m['PER_Persona'] ? '' : $m['PER_Primer_Nombre'].' '.$m['PER_Primer_Apellido'], $conCorreo ? $m['PER_Email_Corporativo'] ?? '' : '',
             $m['ARE_Nombre'] ?? '',
             null === $m['TMO_Nombre'] ? '' : Traducciones::catalogo(Traducciones::TIPO_MOVIMIENTO, $m['TMO_Nombre'], $idioma),
             $m['MOV_Observacion'] ?? '',
@@ -283,8 +286,10 @@ final readonly class Exportaciones
     }
 
     /** @param list<list<mixed>> $filas */
-    private function csv(string $exporte, Idioma $idioma, array $filas): string
+    private function csv(string $exporte, Idioma $idioma, array $filas, int $sinUltimas = 0): string
     {
-        return ArchivoCsv::entreComillas($idioma->de(self::CABECERAS[$exporte]))->filas($filas)->contenido();
+        $cabeceras = $idioma->de(self::CABECERAS[$exporte]);
+
+        return ArchivoCsv::entreComillas(0 === $sinUltimas ? $cabeceras : \array_slice($cabeceras, 0, -$sinUltimas))->filas($filas)->contenido();
     }
 }

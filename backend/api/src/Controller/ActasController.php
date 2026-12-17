@@ -12,6 +12,7 @@ use App\Documentos\Actas\Actas;
 use App\Documentos\Actas\FormatoActa;
 use App\Documentos\Actas\TipoActa;
 use App\Documentos\Idioma;
+use App\Dominio\ExtraFunction;
 use App\Dominio\Roles;
 use App\Http\ErrorApi;
 use App\Validacion\ErrorValidacion;
@@ -22,7 +23,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /** Actas de entrega y hojas de descargo (Word o PDF) de uno o varios movimientos. */
 #[Route('/api/v1/trazabilidad')]
-#[Autenticado(roles: Roles::LECTURA_INVENTARIO)]
+#[Autenticado(roles: Roles::LECTURA_INVENTARIO, functions: [ExtraFunction::ViewInventory])]
 #[Autenticado(roles: Roles::OPERATIVO)]
 final readonly class ActasController
 {

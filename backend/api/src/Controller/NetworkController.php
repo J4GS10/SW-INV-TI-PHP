@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Config\Ajustes;
 use App\Crud\Campo;
+use App\Dominio\ExtraFunction;
 use App\Dominio\Roles;
 use App\Http\ClienteHttp;
 use App\Http\Peticion;
@@ -23,7 +24,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /** Network interfaces of the assets (IT registers them) and the ranges of each site (IT administrators define them). */
 #[Route('/api/v1/network', requirements: ['id' => '\d+'])]
-#[Autenticado(roles: Roles::LECTURA_INVENTARIO)]
+#[Autenticado(roles: Roles::LECTURA_INVENTARIO, functions: [ExtraFunction::ViewInventory])]
 final readonly class NetworkController
 {
     public function __construct(private NetworkInterfaces $interfaces, private NetworkRanges $ranges, private UsuarioActual $current, private Ajustes $settings)

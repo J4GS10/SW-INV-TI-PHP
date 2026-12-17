@@ -45,7 +45,28 @@ final class Usuario
         public readonly ?\DateTimeImmutable $bloqueoAdminHasta = null,
         /** Correo de avisos propio de la cuenta (puede repetirse entre cuentas); null = el del empleado. */
         public readonly ?string $correoAvisos = null,
+        /** @var list<ExtraFunction> lo que el administrador del sistema le sumó a su rol */
+        public readonly array $functions = [],
     ) {
+    }
+
+    /**
+     * ¿Su rol es uno de esos, o tiene alguna de esas funciones?
+     *
+     * @param list<string> $roles
+     */
+    public function alcanza(array $roles, ExtraFunction ...$functions): bool
+    {
+        if (\in_array($this->rol, $roles, true)) {
+            return true;
+        }
+        foreach ($functions as $function) {
+            if (\in_array($function, $this->functions, true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -85,6 +106,7 @@ final class Usuario
             bloqueoAdminMotivo: isset($fila['USU_Bloqueo_Admin_Motivo']) && '' !== $fila['USU_Bloqueo_Admin_Motivo'] ? (string) $fila['USU_Bloqueo_Admin_Motivo'] : null,
             bloqueoAdminHasta: Reloj::desdeBd($fila['USU_Bloqueo_Admin_Hasta'] ?? null),
             correoAvisos: isset($fila['USU_Notification_Email']) && '' !== $fila['USU_Notification_Email'] ? (string) $fila['USU_Notification_Email'] : null,
+            functions: ExtraFunction::effective(explode(',', (string) ($fila['FUNCTIONS'] ?? '')), (string) $fila['USU_Rol']),
         );
     }
 

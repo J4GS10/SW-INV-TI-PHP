@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Components\Application\ComponentCatalog;
 use App\Crud\Campo;
+use App\Dominio\ExtraFunction;
 use App\Dominio\Roles;
 use App\Http\ClienteHttp;
 use App\Http\Peticion;
@@ -22,7 +23,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * adds what is missing while registering; IT administrators correct, deactivate and merge entries.
  */
 #[Route('/api/v1/components', requirements: ['id' => '\d+'])]
-#[Autenticado(roles: Roles::LECTURA_INVENTARIO)]
+#[Autenticado(roles: Roles::LECTURA_INVENTARIO, functions: [ExtraFunction::ViewInventory])]
 final readonly class ComponentController
 {
     public function __construct(private ComponentCatalog $catalog, private UsuarioActual $current)
