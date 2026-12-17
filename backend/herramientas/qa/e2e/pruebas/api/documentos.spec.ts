@@ -16,6 +16,8 @@ let jefe: Sesion;
 let cat: { tipo: number; modelo: number; prefijo: string };
 
 test.beforeAll(async () => {
+  // Con tres workers, varios archivos se turnan la misma cuenta y cada ingreso gasta un código TOTP de 30 s.
+  test.setTimeout(300_000);
   mkdirSync(evidencia, { recursive: true });
   jefe = await sesionApi('qa_jefe_ti');
   cat = await tipoYModelo();

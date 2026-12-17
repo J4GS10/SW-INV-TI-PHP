@@ -21,6 +21,7 @@
 #                                                                     # MANTENER=SI la deja en pie y REUSAR=SI reutiliza la que quedó
 #   AISLADO=SI SOLO_RAIZ=SI bash herramientas/qa/e2e.sh pruebas/usuario/primeros-pasos.spec.ts --project=usuario
 #                                                                     # instalación recién entregada: sin sedes, cargos ni catálogos
+#   CONFIRMAR=SI INSTALACION=/opt/inventario bash herramientas/qa/e2e.sh   # contra un paquete ya instalado en esa carpeta
 #   CONFIRMAR=SI QA_LIMITES=produccion bash herramientas/qa/e2e.sh    # con los límites de peticiones reales
 #
 # La imagen de Playwright se construye la primera vez: descarga navegadores y paquetes, así que hágalo

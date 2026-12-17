@@ -17,7 +17,12 @@
 export MSYS_NO_PATHCONV=1
 HERRAMIENTAS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 RAIZ="$(cd "$HERRAMIENTAS/.." && (pwd -W 2>/dev/null || pwd))"
-DEPLOY="$RAIZ/deploy"
+# La instalación que se prueba: la de este repositorio o, con INSTALACION=<carpeta>, la de un paquete ya instalado.
+INSTALACION="${INSTALACION:-$RAIZ}"
+DEPLOY="$INSTALACION/deploy"
+# Como desplegar.sh: sin esta huella, compose recrearía el agente al volver a levantar todo.
+HA_AGENTE_HUELLA="$(sha256sum "$DEPLOY/ha/agente.sh" 2>/dev/null | cut -c1-16)"
+export HA_AGENTE_HUELLA
 stack=(docker compose -p inventario --project-directory "$DEPLOY" --env-file "$DEPLOY/.env" --env-file "$DEPLOY/.env.php"
   -f "$DEPLOY/docker-compose.yml")
 leer() { grep -E "^$1=" "$DEPLOY/.env" | head -1 | cut -d= -f2-; }
@@ -80,7 +85,7 @@ abrir_ventana() {
   # faltantes) y el sistema atiende con los datos de prueba. cerrar_ventana lo levanta con todo lo demás.
   "${stack[@]}" stop ha_agente api_php worker_php >/dev/null 2>&1
   local salida
-  salida="$(bash "$HERRAMIENTAS/desplegar.sh" respaldar 2>&1)"
+  salida="$(bash "$INSTALACION/herramientas/desplegar.sh" respaldar 2>&1)"
   dmp="$(echo "$salida" | sed -n 's/^Respaldo verificado: \(inventario_[0-9_]*\.dmp\)$/\1/p')"
   if [ -z "$dmp" ]; then
     echo "$salida" | tail -5 >&2
@@ -115,7 +120,7 @@ cerrar_ventana() {
     rm -f "$VENTANA" "$HUELLA_VENTANA"
     fase=restaurada
     "${stack[@]}" up -d --no-build --wait --wait-timeout 900 >/dev/null 2>&1
-    bash "$HERRAMIENTAS/desplegar.sh" estado | sed -n '/Prueba de humo/,$p'
+    bash "$INSTALACION/herramientas/desplegar.sh" estado | sed -n '/Prueba de humo/,$p'
   else
     echo "!! La huella NO coincide con la de antes. El sistema queda DETENIDO para revisar:" >&2
     diff "$TMP/antes.txt" "$TMP/despues.txt" | head -20 >&2
