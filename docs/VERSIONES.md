@@ -2,6 +2,19 @@
 
 Cambios de cada versión publicada con `herramientas/publicar_version.sh` ([PUBLICAR_VERSION.md](PUBLICAR_VERSION.md)). Cada entrada dice si cambia la base de datos: si cambia, volver a la versión anterior exige restaurar el respaldo del despliegue.
 
+## 1.3.2
+
+- **Sesión atada al navegador:** una cookie de sesión copiada a otro equipo ya no sirve para entrar. El intento queda en la auditoría y la persona sigue trabajando sin notarlo.
+- **Segunda copia de los respaldos desde la pantalla:** el administrador del sistema define en *Estado del sistema* un servidor SFTP, una carpeta compartida o un almacenamiento S3. El sistema lo prueba antes de guardarlo, copia todo cifrado, muestra la última copia correcta y avisa si deja de hacerse.
+- **Instancias de la aplicación:** la pantalla ya no las llama «copias», y aclara que no son respaldos.
+- **Hoja de entrega:** la instalación escribe `hoja-de-entrega.html` con la dirección, el certificado y lo que falta por hacer, sin contraseñas.
+- **Código de costos de los departamentos:** Técnico, Consulta y Escáner ya no lo reciben.
+- **Formularios:** los botones quedan fijos abajo también en la computadora (una sugerencia que llegaba tarde movía «Guardar» y el clic se perdía) y, en el teléfono, las sugerencias ya no se ven con una letra por línea.
+- **Cierre de sesión:** si coincidía con una renovación de la misma sesión, la base podía rechazar una de las dos y mostrar un error. Corregido.
+- **Correo:** con varios procesos a la vez, un mismo aviso podía enviarse dos veces. Corregido, con una prueba que lo reproduce.
+- **Al actualizar:** el servicio `backup_replica` queda siempre en marcha; sin destino, solo espera. Una réplica ya configurada sigue igual. Las sesiones abiertas siguen sirviendo y se atan en el siguiente inicio de sesión.
+- **Base de datos:** agrega una columna a `SYS_SESION`. No cambia datos existentes.
+
 ## 1.3.1
 
 Correcciones de la auditoría interna y del recorrido como usuario final sobre la 1.3.0.

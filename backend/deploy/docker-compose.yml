@@ -350,9 +350,11 @@ services:
     environment:
       <<: *entorno_php
       HA_STATE_DIR: /app/var/ha
+      REPLICA_STATE_DIR: /app/var/replica
     volumes:
       - adjuntos_data:/app/uploads
       - ha_estado:/app/var/ha
+      - replica_estado:/app/var/replica
     depends_on:
       migrador: { condition: service_completed_successfully }
       minio_init: { condition: service_completed_successfully }
@@ -433,6 +435,7 @@ services:
     environment:
       <<: *entorno_php
       HA_STATE_DIR: /app/var/ha
+      REPLICA_STATE_DIR: /app/var/replica
     depends_on:
       api_php: { condition: service_healthy }
     <<: *endurecido
@@ -440,6 +443,7 @@ services:
       - ${BACKUP_DIR}/oracle:/backups/oracle:ro
       # Deja ahí la última medición (respaldos, disco, base) para «Estado del sistema».
       - ha_estado:/app/var/ha
+      - replica_estado:/app/var/replica:ro
     # internal: Oracle y Redis. salida: SMTP/Graph y Active Directory.
     networks: [internal, salida]
     cap_drop: [ALL]
@@ -562,14 +566,17 @@ services:
       timeout: 5s
       start_period: 30m
 
-  # Réplica de BACKUP_DIR fuera del servidor (otro disco, NAS, otro equipo o un
-  # remoto rclone). Se activa con COMPOSE_PROFILES=replica en deploy/.env.
+  # Réplica de BACKUP_DIR fuera del servidor: una carpeta de otro disco o de la red (COMPOSE_PROFILES=replica y
+  # BACKUP_REPLICA_DIR), un remoto de rclone o el destino que el administrador del sistema define en la pantalla.
+  # Siempre está en marcha: sin destino, espera. Es el único que habla con el destino; la API solo le deja el pedido.
   backup_replica:
     image: ${IMAGEN_RCLONE:-inventario-rclone:latest}
-    profiles: ["replica"]
     restart: unless-stopped
     entrypoint: ["/bin/sh", "/config/replicar.sh"]
     environment:
+      REPLICA_PERFILES: ${COMPOSE_PROFILES:-}
+      REPLICA_CARPETA: ${BACKUP_REPLICA_DIR:+si}
+      REPLICA_UID: "1001"
       BACKUP_REPLICA_REMOTE: ${BACKUP_REPLICA_REMOTE:-}
       BACKUP_REPLICA_INTERVAL_SECONDS: ${BACKUP_REPLICA_INTERVAL_SECONDS:-60}
       BACKUP_REPLICA_RETENTION_DAYS: ${BACKUP_REPLICA_RETENTION_DAYS:-30}
@@ -578,16 +585,22 @@ services:
     volumes:
       - ./backup:/config:ro
       - ${BACKUP_DIR}:/origen:ro
-      - ${BACKUP_REPLICA_DIR:-./replica}:/replica
+      # Sin carpeta, un volumen vacío que no se usa: montar una ruta inventada la crearía en el disco principal.
+      - ${BACKUP_REPLICA_DIR:-replica_vacia}:/replica
+      - replica_estado:/estado
+    # Las credenciales del destino, ya interpretadas, solo en memoria.
+    tmpfs: ["/tmp:mode=0700"]
     healthcheck:
-      test: ["CMD-SHELL", "test $$(( $$(date -u +%s) - $$(cat /tmp/ultimo_ok 2>/dev/null || echo 0) )) -lt 900"]
-      interval: 2m
+      # Enfermo si algún destino lleva 15 minutos sin una copia correcta, o si el propio servicio dejó de latir.
+      test: ["CMD-SHELL", "! grep -q \"$$(printf '\\tfalla\\t')\" /estado/estado && test $$(( $$(date +%s) - $$(sed -n 's/^latido[^0-9]*//p' /estado/estado) )) -lt 180"]
+      interval: 1m
       timeout: 5s
-      start_period: 5m
-    # Sin la red interna: solo necesita el disco y, si hay remoto, salida a la red.
+      start_period: 1m
+    # En la red por omisión, solo: ni la interna (Oracle, Redis, MinIO) ni la de la API. Necesita el disco y salir a la red.
     security_opt: ["no-new-privileges:true"]
     logging: *logs
     mem_limit: 256m
+    pids_limit: 128
 
 networks:
   internal:
@@ -616,3 +629,6 @@ volumes:
     external: true
   # Pedido y estado de la alta disponibilidad (pequeño; si se borra, vuelve a una copia).
   ha_estado:
+  # Destino de red de los respaldos, con sus credenciales, y el estado de la copia (deploy/backup/replicar.sh).
+  replica_estado:
+  replica_vacia:

@@ -51,7 +51,7 @@ SERVICIO="$(leer ORACLE_SERVICE_NAME)"; SERVICIO="${SERVICIO:-XEPDB1}"
 # El compose de producción fija el nombre de sus volúmenes: sin esto, esta instalación abriría los de producción.
 {
   echo "volumes:"
-  for v in oracle_data caddy_data caddy_config adjuntos_data minio_data ha_estado; do
+  for v in oracle_data caddy_data caddy_config adjuntos_data minio_data ha_estado replica_estado replica_vacia; do
     printf '  %s:\n    name: %s_%s\n    external: false\n' "$v" "$PROYECTO" "$v"
   done
 } > "$AISLADO_DIR/aislado.yml"

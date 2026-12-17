@@ -48,9 +48,11 @@ final readonly class SesionRepositorio
      * Registra una sesión nueva. Un dispositivo es nuevo si la cuenta ya tenía
      * sesiones en la ventana de historial y ninguna desde ese navegador y sistema.
      *
+     * @param ?string $llave huella de la llave del navegador (SessionKeyProof): desde entonces solo él la renueva
+     *
      * @return array{id: string, dispositivo: string, nuevo_dispositivo: bool}
      */
-    public function abrir(string $usuarioHex, ?string $ip, ?string $userAgent, string $metodo): array
+    public function abrir(string $usuarioHex, ?string $ip, ?string $userAgent, string $metodo, ?string $llave = null): array
     {
         $ahora = Reloj::ahora();
         $dispositivo = self::etiquetaDispositivo($userAgent);
@@ -64,8 +66,8 @@ final readonly class SesionRepositorio
         $id = Ident::nuevo();
         $this->conexion->executeStatement(
             'INSERT INTO "SYS_SESION" ("SES_Sesion", "USU_Usuario", "SES_Creada_En", "SES_Ultima_Actividad", '
-            .'"SES_Expira", "SES_IP", "SES_User_Agent", "SES_Dispositivo", "SES_Metodo") '
-            .'VALUES (:id, :usuario, :ahora, :ahora, :expira, :ip, :ua, :dispositivo, :metodo)',
+            .'"SES_Expira", "SES_IP", "SES_User_Agent", "SES_Dispositivo", "SES_Metodo", "SES_KEY_THUMBPRINT") '
+            .'VALUES (:id, :usuario, :ahora, :ahora, :expira, :ip, :ua, :dispositivo, :metodo, :llave)',
             [
                 'id' => $id,
                 'usuario' => $usuarioHex,
@@ -75,6 +77,7 @@ final readonly class SesionRepositorio
                 'ua' => self::recortar($userAgent, 255),
                 'dispositivo' => $dispositivo,
                 'metodo' => $metodo,
+                'llave' => $llave,
             ],
         );
 
@@ -90,6 +93,15 @@ final readonly class SesionRepositorio
         $this->conexion->executeStatement(
             'UPDATE "SYS_SESION" SET "SES_Refresh_Jti" = :jti WHERE "SES_Sesion" = :id',
             ['jti' => $jti, 'id' => $sesionHex],
+        );
+    }
+
+    /** Ata a una llave una sesión que aún no tiene; false si otra petición ya la ató. */
+    public function atarLlave(string $sesionHex, string $llave): bool
+    {
+        return 1 === $this->conexion->executeStatement(
+            'UPDATE "SYS_SESION" SET "SES_KEY_THUMBPRINT" = :llave WHERE "SES_Sesion" = :id AND "SES_KEY_THUMBPRINT" IS NULL',
+            ['llave' => $llave, 'id' => $sesionHex],
         );
     }
 
@@ -110,7 +122,7 @@ final readonly class SesionRepositorio
     /**
      * @return array{id: string, usuario: string, creada: \DateTimeImmutable, ultima: \DateTimeImmutable,
      *     expira: \DateTimeImmutable, ip: ?string, dispositivo: ?string, metodo: string, refresh_jti: ?string,
-     *     cerrada: ?\DateTimeImmutable}|null
+     *     cerrada: ?\DateTimeImmutable, llave: ?string, renovada: bool}|null
      */
     public function obtener(string $sid): ?array
     {
@@ -232,14 +244,15 @@ final readonly class SesionRepositorio
     }
 
     private const string SELECCION = 'SELECT "SES_Sesion", "USU_Usuario", "SES_Creada_En", "SES_Ultima_Actividad", "SES_Expira", '
-        .'"SES_IP", "SES_Dispositivo", "SES_Metodo", "SES_Refresh_Jti", "SES_Cerrada_En" FROM "SYS_SESION"';
+        .'"SES_IP", "SES_Dispositivo", "SES_Metodo", "SES_Refresh_Jti", "SES_Cerrada_En", "SES_KEY_THUMBPRINT", '
+        .'CASE WHEN "SES_PREVIOUS_REFRESH_JTI" IS NULL THEN 0 ELSE 1 END AS "RENOVADA" FROM "SYS_SESION"';
 
     /**
      * @param array<string, mixed> $f
      *
      * @return array{id: string, usuario: string, creada: \DateTimeImmutable, ultima: \DateTimeImmutable,
      *     expira: \DateTimeImmutable, ip: ?string, dispositivo: ?string, metodo: string, refresh_jti: ?string,
-     *     cerrada: ?\DateTimeImmutable}
+     *     cerrada: ?\DateTimeImmutable, llave: ?string, renovada: bool}
      */
     private static function desdeFila(array $f): array
     {
@@ -254,6 +267,8 @@ final readonly class SesionRepositorio
             'metodo' => (string) $f['SES_Metodo'],
             'refresh_jti' => $f['SES_Refresh_Jti'],
             'cerrada' => Reloj::desdeBd($f['SES_Cerrada_En']),
+            'llave' => $f['SES_KEY_THUMBPRINT'],
+            'renovada' => 1 === (int) $f['RENOVADA'],
         ];
     }
 

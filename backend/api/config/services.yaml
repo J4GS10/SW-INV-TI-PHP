@@ -5,6 +5,7 @@ parameters:
         - '../src/Security/Mfa/MfaCannotBeDisabled.php'
         - '../src/HighAvailability/{HaPlan,HaAgentReport,HaAgentUnavailable,HaNotEnoughResources}.php'
         - '../src/Operations/ResourceReading.php'
+        - '../src/Seguridad/SessionKeyProof.php'
         - '../src/*/Domain/'
         - '../src/Dominio/'
         - '../src/Correo/ConfigCorreo.php'

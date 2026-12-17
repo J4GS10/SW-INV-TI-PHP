@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Db\Transaccion;
-use App\Dominio\Reloj;
 use App\Dominio\Roles;
 use App\HighAvailability\ChangeHaPlan;
 use App\HighAvailability\HaAgentUnavailable;
@@ -18,10 +17,8 @@ use App\Http\Limite;
 use App\Http\Peticion;
 use App\Realtime\UpdatePublisher;
 use App\Repositorio\GobiernoRepositorio;
-use App\Repositorio\UsuarioRepositorio;
 use App\Seguridad\Autenticado;
-use App\Seguridad\BloqueoCuenta;
-use App\Seguridad\Contrasenas;
+use App\Seguridad\PasswordConfirmation;
 use App\Seguridad\UsuarioActual;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -39,8 +36,7 @@ final readonly class HighAvailabilityController
         private HaOverview $overview,
         private ChangeHaPlan $changePlan,
         private UsuarioActual $currentUser,
-        private BloqueoCuenta $lockout,
-        private UsuarioRepositorio $users,
+        private PasswordConfirmation $confirmation,
         private GobiernoRepositorio $audit,
         private Transaccion $transaction,
         private UpdatePublisher $updates,
@@ -68,18 +64,7 @@ final readonly class HighAvailabilityController
 
         $user = $this->currentUser->usuario();
         [$ip, $agent] = [ClienteHttp::ip($request), ClienteHttp::userAgent($request)];
-        if (null === $user->passwordHash || !Contrasenas::verificar((string) $password, $user->passwordHash)) {
-            $this->transaction->ejecutar(function () use ($user, $ip, $agent): void {
-                if ($this->lockout->registrarFallo($user, Reloj::ahora(), $ip)) {
-                    $this->audit->registrarAuditoria('ACCOUNT_LOCKED', 'INV_USUARIO', [
-                        'username' => $user->username, 'origen' => 'ha_change', 'intentos' => $user->intentosFallidos,
-                        ...$this->lockout->detalle($user, $ip),
-                    ], $user->id, $ip, $agent);
-                }
-                $this->users->guardarEstadoAcceso($user);
-            });
-            throw new ErrorApi(400, 'INCORRECT_CURRENT_PASSWORD');
-        }
+        $this->confirmation->demand($user, (string) $password, 'ha_change', $ip, $agent);
 
         try {
             /** @var int $copies */

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\BackupReplica\ReplicaOverview;
 use App\Config\Ajustes;
 use App\Correo\CorreoEnCola;
 use App\Correo\Infrastructure\ColaCorreos;
@@ -26,6 +27,7 @@ final readonly class SystemStatusController
         private ResourceReadingStore $readings,
         private ColaCorreos $mail,
         private FuenteIntegracion $integration,
+        private ReplicaOverview $replica,
     ) {
     }
 
@@ -37,6 +39,7 @@ final readonly class SystemStatusController
         return new JsonResponse([
             'version' => Ajustes::version(),
             'reading' => $this->readings->last()?->toArray(),
+            'replica' => $this->replica->build(time())['state'],
             'mail' => [
                 'configured' => $this->integration->obtener()->correo->lista(),
                 'pending' => $queue[CorreoEnCola::PENDIENTE] ?? 0,

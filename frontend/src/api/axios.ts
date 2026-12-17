@@ -1,3 +1,4 @@
+import { NONCE_HEADER, rememberNonce } from './sessionKey';
 import axios, { AxiosError, AxiosRequestConfig, InternalAxiosRequestConfig } from 'axios';
 
 import { isSessionRestriction } from '../types/auth';
@@ -103,6 +104,8 @@ export const SESSION_ENDED_FLAG = 'inv_sesion_terminada';
 // =========================================================================
 client.interceptors.response.use(
   (response) => {
+    // Every answer that opens a session says what its first renewal has to sign.
+    if (response.headers?.[NONCE_HEADER]) rememberNonce(response.headers[NONCE_HEADER]);
     // Toda escritura invalida las lecturas en caché (catálogos, áreas…).
     if ((response.config.method ?? 'get').toLowerCase() !== 'get') apiCache.clear();
     return response;

@@ -81,6 +81,8 @@ final class Traducciones
             ['Nombres parecidos marcados como distintos', 'Similar names marked as different', 'Nomi simili contrassegnati come diversi', 'DUPLICATE_SET_ASIDE'],
             ['Nombres parecidos devueltos a revisión', 'Similar names returned for review', 'Nomi simili riportati in revisione', 'DUPLICATE_RESTORED'],
             ['Reutilización de token de renovación', 'Refresh token reuse', 'Riutilizzo del token di rinnovo', 'REFRESH_TOKEN_REUSE'],
+            ['Renovación rechazada: no viene del navegador que abrió la sesión', 'Renewal refused: not from the browser that opened the session',
+                'Rinnovo rifiutato: non proviene dal browser che ha aperto la sessione', 'SESSION_KEY_REJECTED'],
             ['Renovación de sesión repetida (respuesta perdida)', 'Session renewal repeated (answer lost)', 'Rinnovo della sessione ripetuto (risposta persa)', 'REFRESH_TOKEN_REISSUED'],
             ['Asignación', 'Assignment', 'Assegnazione', 'ASSIGN'],
             ['Devolución', 'Return', 'Restituzione', 'RETURN'],

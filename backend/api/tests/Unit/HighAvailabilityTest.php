@@ -129,7 +129,7 @@ final class HighAvailabilityTest extends TestCase
 
         self::assertSame(['cpu_percent' => 120.5, 'memory_bytes' => 1_610_612_736, 'memory_limit_bytes' => 3_221_225_472], $byName['oracle']['containers'][0]['usage']);
         self::assertTrue($byName['backup_db']['containers'][0]['starting']);
-        self::assertArrayNotHasKey('backup_replica', $byName, 'Without a replica there is nothing to call down.');
+        self::assertSame(0, $byName['backup_replica']['healthy'], 'Every installation has it: without a container it is down.');
         // 120.8 % of one processor over the 8 of the server.
         self::assertSame([15.1, 1_610_612_736 + 524_288], [$view['host']['cpu_used_percent'], $view['host']['memory_used_bytes']]);
     }

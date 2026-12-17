@@ -37,12 +37,13 @@ final readonly class InicioSesion
      * después del commit.
      *
      * @param array<string, mixed> $claims
+     * @param ?string              $llave  huella de la llave del navegador
      *
      * @return array{claims: array<string, mixed>, refresh: string, dispositivo_nuevo: ?string}
      */
-    public function iniciar(Usuario $usuario, array $claims, string $metodo, ?string $ip, ?string $ua): array
+    public function iniciar(Usuario $usuario, array $claims, string $metodo, ?string $ip, ?string $ua, ?string $llave = null): array
     {
-        $sesion = $this->sesiones->abrir($usuario->id, $ip, $ua, $metodo);
+        $sesion = $this->sesiones->abrir($usuario->id, $ip, $ua, $metodo, $llave);
         $claims = [...$claims, 'sid' => Ident::aTexto($sesion['id'])];
         $refresh = $this->tokens->crearRefresh($usuario->username, $usuario->rol, extra: $claims);
         $this->sesiones->fijarRefreshJti($sesion['id'], Tokens::jtiSinVerificar($refresh));

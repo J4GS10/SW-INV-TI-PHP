@@ -223,6 +223,26 @@ final class TareasTest extends KernelTestCase
         self::assertSame(0, D::contar("SELECT COUNT(*) FROM \"SYS_EMAIL_OUTBOX\" WHERE \"EOB_Estado\" <> 'ENVIADO'"));
     }
 
+    /** Several workers take batches without rest: no email may be given to two of them, or it would be sent twice. */
+    public function testNoEmailIsClaimedByTwoWorkers(): void
+    {
+        for ($i = 0; $i < 400; ++$i) {
+            $this->encolar("claim{$i}@pruebas.local");
+        }
+        $workers = [];
+        for ($i = 0; $i < 6; ++$i) {
+            $process = proc_open(['php', 'tests/Soporte/claim_emails.php'], [1 => ['pipe', 'w'], 2 => \STDERR], $pipes, \dirname(__DIR__, 2), $this->entornoHijo());
+            self::assertIsResource($process);
+            $workers[] = [$process, $pipes[1]];
+        }
+        $claimed = [];
+        foreach ($workers as [$process, $pipe]) {
+            array_push($claimed, ...(array) json_decode((string) stream_get_contents($pipe), true, 8, \JSON_THROW_ON_ERROR));
+            proc_close($process);
+        }
+        self::assertSame([400, 400], [\count($claimed), \count(array_unique($claimed))]);
+    }
+
     /**
      * Fase 8: una tarea exclusiva que falla suelta su cerrojo (se reintenta en el siguiente turno, no
      * tras todo el intervalo: 6 h para la purga) y no marca el latido (el healthcheck ve el fallo).

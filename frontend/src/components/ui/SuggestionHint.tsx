@@ -19,9 +19,10 @@ export const SuggestionHint = ({ hint }: { hint: SuggestionHintState | null }) =
     ? t('suggestions.hint_value', { value: hint.label, reason: hint.reason })
     : t('suggestions.hint', { reason: hint.reason });
   return (
-    <Box sx={rowSx}>
+    // In a narrow field the button goes to the next line: side by side it left the text one letter wide.
+    <Box sx={{ ...rowSx, flexWrap: 'wrap' }}>
       <AutoAwesomeIcon sx={{ fontSize: 14, color: hint.modified ? 'text.disabled' : 'primary.main', flexShrink: 0 }} />
-      <Typography variant="caption" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
+      <Typography variant="caption" color="text.secondary" sx={{ flex: '1 1 0', minWidth: 'min(120px, calc(100% - 20px))', overflowWrap: 'break-word' }}>
         {text}
       </Typography>
       {hint.modified && (

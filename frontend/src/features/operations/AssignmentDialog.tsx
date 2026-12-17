@@ -433,7 +433,7 @@ export const AssignmentDialog = ({ open, onClose, activoInicial }: Props) => {
                 </Box>)}
 
               {/* 4. UBICACIÓN Y TIPO (En fila - Producción) */}
-              <Box display="flex" gap={2} alignItems="flex-start">
+              <Box display="flex" flexDirection={{ xs: 'column', sm: 'row' }} gap={2} alignItems={{ xs: 'stretch', sm: 'flex-start' }}>
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Controller name="area" control={control} rules={{ required: true }} render={({ field: { onChange, value }, fieldState: { error } }) => (<Autocomplete options={areas} getOptionLabel={(option) => option.ARE_Nombre} value={value || null} onChange={(_, data) => onChange(data)}
                     onInputChange={(_, text, reason) => { if (reason === 'input' || reason === 'clear') setAreaText(text); }}

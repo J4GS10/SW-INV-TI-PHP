@@ -51,13 +51,15 @@ final readonly class CierreDeSesion
                 if (null === $usuario || $usuario->username !== $payload['sub']) {
                     continue; // tokens of different users: the second one is ignored
                 }
-                $expira = Tokens::expira($payload);
-                if ($expira > Reloj::ahora() && $this->gobierno->revocarJtiUnaVez((string) $payload['jti'], $tipo, $expira, $usuario->id)) {
-                    $revocados[] = (string) $payload['jti'];
-                }
+                // The session before the tokens, like the renewal (AccesoCuenta::renovar): in the opposite order each would wait for the other.
                 $sesion = isset($payload['sid']) ? $this->sesiones->obtener((string) $payload['sid']) : null;
-                if (null !== $sesion && $sesion['usuario'] === $usuario->id) {
-                    $this->cierre->cerrar($sesion['id'], $usuario->id, 'logout');
+                $cerrada = null !== $sesion && $sesion['usuario'] === $usuario->id && $this->cierre->cerrar($sesion['id'], $usuario->id, 'logout');
+                $jti = (string) $payload['jti'];
+                $expira = Tokens::expira($payload);
+                // Closing the session already revokes its current refresh token.
+                if ($expira > Reloj::ahora() && ($this->gobierno->revocarJtiUnaVez($jti, $tipo, $expira, $usuario->id)
+                    || ($cerrada && $sesion['refresh_jti'] === $jti))) {
+                    $revocados[] = $jti;
                 }
             }
             if (null !== $usuario) {

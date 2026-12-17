@@ -85,6 +85,7 @@ En *Configuración*, use *Subir imagen* (PNG, JPG, WebP o GIF de hasta 2 MB). Ta
 - `bash herramientas/desplegar.sh respaldar` hace un respaldo verificado. Es obligatorio antes de cada despliegue.
 - El servicio `backup_db` respalda cada 60 minutos: en el peor caso se pierde hasta una hora de datos.
 - `BACKUP_REPLICA_DIR` apunta a otro disco (`D:`) de este equipo. Protege si falla el disco principal, no si se daña o se pierde el equipo.
+- Un destino de red para la segunda copia se define en *Estado del sistema*: [INSTALACION_CLIENTE.md](INSTALACION_CLIENTE.md), sección 5.
 - Para restaurar: `CONFIRMAR=SI` con `deploy/backup/restaurar_db.sh <archivo.dmp>`; después se levantan `migrador`, `api_php` y `worker_php`.
 
 ## Nombre del sistema

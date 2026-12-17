@@ -59,7 +59,7 @@ flowchart LR
 | `migrador` | Una vez al desplegar: migra la base e instala la seguridad | Aborta el despliegue a propósito | 512 MB |
 | `backup_db` | Respaldo de Oracle cada hora | Se activa una alerta | 512 MB |
 | `backup_minio` | Copia cada adjunto al subirse | Se reintenta con una copia completa | 256 MB |
-| `backup_replica` | Copia los respaldos a otro disco o remoto | Sin copia externa; se activa una alerta | 256 MB |
+| `backup_replica` | Copia los respaldos a otro disco o a un destino de red, y prueba el destino que se define en pantalla | Sin copia externa; se activa una alerta | 256 MB |
 
 **Redes de Docker:**
 - `internal`, sin salida a Internet: Oracle, Redis, MinIO, migrador y respaldos.
@@ -212,7 +212,7 @@ Lo que cambia una persona lo ven las demás al instante, sin recargar la página
 
 **Archivos:** `backend/api/src/Operations/`, `backend/api/src/Controller/SystemStatusController.php`, `frontend/src/features/system-status/`.
 
-Una pantalla solo para el administrador del sistema (`/config/estado`): servicios, procesador y memoria por servicio, respaldos, réplica, disco, base de datos, correo, versión y las copias de la aplicación. No muestra datos del inventario, rutas ni claves.
+Una pantalla solo para el administrador del sistema (`/config/estado`): servicios, procesador y memoria por servicio, respaldos, réplica, disco, base de datos, correo, versión, el destino de los respaldos y las instancias de la aplicación. No muestra datos del inventario, rutas ni claves.
 
 | Dato | Quién lo mide | Cada cuánto |
 |---|---|---|
@@ -223,11 +223,22 @@ Una pantalla solo para el administrador del sistema (`/config/estado`): servicio
 - **La API no ve los respaldos:** atiende la red, así que solo lee la medición que dejó el worker.
 - **Tamaño de la base:** `INV_SYSTEM_PKG.used_bytes` devuelve solo el total del esquema; el usuario de ejecución no recibe otro permiso. Al 80 % de los 12 GB de Oracle XE se abre el aviso `DATABASE_NEAR_LIMIT`.
 
-### Alta disponibilidad (copias de la API)
+### Destino de los respaldos
+
+**Archivos:** `backend/api/src/BackupReplica/`, `backend/api/src/Controller/BackupDestinationController.php`, `backend/deploy/backup/replicar.sh`, `frontend/src/features/system-status/`. Prueba contra servidores reales: `backend/herramientas/qa/replica.sh`.
+
+- **La API no se conecta al destino.** Valida los datos, pide de nuevo la contraseña, audita el cambio sin la clave (`BACKUP_DESTINATION_CHANGED`) y deja el pedido en el volumen `replica_estado`. `backup_replica` lo prueba: conecta, escribe, lee y borra. Solo entonces reemplaza al anterior.
+- **Aislamiento:** `backup_replica` no está en la red de Oracle, Redis y MinIO ni en la de la API, y monta los respaldos en solo lectura. No se aceptan como destino los servicios internos.
+- **Secretos:** viven solo en ese volumen, en un archivo con permisos `0600`. La API nunca los devuelve, y cualquier cambio exige escribirlos de nuevo: no se puede apuntar una clave guardada hacia otro servidor. No están en la base, para que un servidor recuperado no escriba sobre los respaldos del original.
+- **Identidad del servidor SFTP:** se fija al aceptarlo. Si cambia, la copia se detiene con `HOST_KEY_CHANGED`.
+- **Cifrado:** al destino de la pantalla no se envía nada sin la clave de cifrado de la réplica.
+- **Vigilancia:** el servicio escribe cada 2 s su estado. Con 15 minutos sin una copia correcta, o si el servicio se detiene, se abre `BACKUP_REPLICA_FAILING`.
+
+### Alta disponibilidad (instancias de la aplicación)
 
 **Archivos:** `backend/api/src/HighAvailability/`, `backend/api/src/Controller/HighAvailabilityController.php`, `backend/deploy/ha/agente.sh`, `frontend/src/features/system-status/`.
 
-El administrador del sistema elige en **Configuración → Estado del sistema** cuántas copias de la API y del frontend corren en el servidor (1 a 4, según la memoria del equipo). Con dos o más, si una falla las demás siguen atendiendo y la caída no se nota.
+El administrador del sistema elige en **Configuración → Estado del sistema** cuántas instancias de la API y del frontend corren en el servidor (1 a 4, según la memoria del equipo). No son respaldos: todas usan los mismos datos. Con dos o más, si una falla las demás siguen atendiendo y la caída no se nota.
 
 - **Quién toca Docker:** nunca la API. La API valida la elección, pide de nuevo la contraseña, la audita (`HA_PLAN_CHANGED`) y deja una línea `copias=<n> pedido=<uuid>` en el volumen `ha_estado`. El contenedor `ha_agente` (CLI de Docker, sin red, de solo lectura) la lee y ejecuta un único comando fijo: `docker compose up --no-recreate` de `api_php` y `frontend` con esas copias.
 - **Estado en pantalla:** el agente escribe cada 5 s el estado de cada contenedor y los recursos del equipo. Si deja de escribir, la pantalla avisa y no ofrece cambios.
@@ -322,6 +333,9 @@ Los listados que crecen (ingresos, movimientos, mantenimiento y auditoría) se p
 1. `POST /api/v1/login/access-token`: revisa la clave con bloqueo progresivo; si hay MFA, sigue en `/login/2fa/verify`.
 2. Entrega un **access token** (JWT de 15 minutos), que el navegador guarda **solo en memoria**, y un **refresh token** en una cookie `HttpOnly`, que JavaScript no puede leer. Así, un XSS no puede robar el refresh.
 3. Al vencer, `src/api/axios.ts` lo renueva sin que la persona lo note. Si un refresh ya usado se reutiliza, se trata como robo y se cierra la sesión.
+4. **La sesión pertenece al navegador que la abrió** (DPoP, RFC 9449). El navegador crea una llave que no se puede exportar (`src/api/sessionKey.ts`) y con ella firma cada renovación, junto con un reto distinto cada vez. Una cookie copiada a otro equipo recibe `SESSION_KEY_REQUIRED`, queda en la auditoría (`SESSION_KEY_REJECTED`) y no afecta a la sesión verdadera.
+   - **Alcance:** protege la renovación. Un access token robado de la memoria serviría hasta que venza, 15 minutos como mucho, y un programa malicioso que controle el propio equipo puede usar la llave sin sacarla de ahí.
+   - Un navegador sin soporte, o una sesión abierta antes de la 1.3.2, sigue funcionando sin la llave.
 4. Límites de sesión: 2 horas de inactividad y 12 horas en total (configurables).
 
 **Límite de intentos** (`Http/Limite`, `EventListener/LimiteListener`). Se cuenta por cuenta e IP y, además, por IP sola, como recomienda OWASP. Cada intento suma en todos los contadores antes de decidir, así que repartir intentos entre cuentas no esquiva el tope de la IP.

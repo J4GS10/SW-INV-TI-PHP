@@ -13,6 +13,7 @@
 #                                                           # certificado, coherentes de una vez
 #   bash herramientas/instalacion.sh red                    # entra por cada nombre como lo haría un equipo de la red
 #   bash herramientas/instalacion.sh certificado [archivo]  # raíz de la CA privada, para instalar en los equipos
+#   bash herramientas/instalacion.sh hoja-entrega           # hoja para el cliente: dirección, certificado y pendientes, sin contraseñas
 #   bash herramientas/instalacion.sh exportar <carpeta>     # respaldo verificado de la base + adjuntos, para llevar
 #   bash herramientas/instalacion.sh restaurar-adjuntos     # vuelve a subir los adjuntos desde BACKUP_DIR/minio
 #   bash herramientas/instalacion.sh minio ver [ruta]       # adjuntos en MinIO, solo lectura (tamaño y archivos)
@@ -71,6 +72,9 @@ ERR=0; AV=0
 ok() { echo "  [ok] $*"; }
 aviso() { echo "  [!!] $*"; AV=$((AV + 1)); }
 error() { echo "  [XX] $*"; ERR=$((ERR + 1)); }
+
+# ¿El administrador del sistema definió un destino de red para los respaldos? (volumen replica_estado)
+destino_de_red() { docker exec inventario-backup_replica-1 test -f /estado/destino >/dev/null 2>&1; }
 
 verificar() {
   echo "Verificación previa:"
@@ -186,7 +190,12 @@ verificar() {
     else rm -f "$rep/.prueba"; ok "Réplica de respaldos en $rep."
     fi
   else
-    aviso "Sin réplica de respaldos: si se daña este disco se pierden también los respaldos (COMPOSE_PROFILES=replica y BACKUP_REPLICA_DIR)."
+    # Una carpeta sin su perfil no se usa, pero Docker la montaría (y la crearía en el disco principal).
+    [ -z "$(leer_env BACKUP_REPLICA_DIR)" ] || fijar_env BACKUP_REPLICA_DIR ""
+    if destino_de_red; then ok "Réplica de respaldos en el destino de red definido en «Estado del sistema»."
+    elif [ -n "$(leer_env BACKUP_REPLICA_REMOTE)" ]; then ok "Réplica de respaldos en un remoto de rclone."
+    else aviso "Sin réplica de respaldos: si se daña este disco se pierden también los respaldos. Defínala en «Estado del sistema» (red) o con REPLICA=<carpeta> bash herramientas/instalacion.sh instalar (otro disco)."
+    fi
   fi
   # Recuperación en otro servidor: los respaldos sin las claves de deploy/.env no sirven.
   if ! command -v openssl >/dev/null 2>&1; then
@@ -507,11 +516,11 @@ instalar() {
 
   rep="$(leer_env BACKUP_REPLICA_DIR)"; [ -d "$rep" ] || rep=""
   while :; do
-    rep="$(preguntar REPLICA "Carpeta en OTRO disco o en la red para la copia de los respaldos (Enter sin nada: ninguna)" "$rep")"
+    rep="$(preguntar REPLICA "Carpeta en OTRO disco conectado a este servidor para la copia de los respaldos (Enter sin nada: ninguna, o un destino de red desde la pantalla)" "$rep")"
     if [ -z "$rep" ]; then
       # La carpeta también se vacía: con un valor, el sistema creería que hay réplica y no avisaría del riesgo.
       fijar_env COMPOSE_PROFILES ""; fijar_env BACKUP_REPLICA_DIR ""
-      echo "  [!!] Sin réplica: si este disco se daña se pierden también los respaldos. Agréguela luego: REPLICA=<carpeta> bash herramientas/instalacion.sh instalar"
+      destino_de_red || echo "  [!!] Sin réplica: si este disco se daña se pierden también los respaldos. Defínala al entrar, en «Estado del sistema» (SFTP, carpeta compartida o S3), o con REPLICA=<carpeta> bash herramientas/instalacion.sh instalar"
       break
     fi
     rep="$(nativa "$rep")"
@@ -533,8 +542,75 @@ instalar() {
   echo "  1. Instale en los equipos el certificado $RAIZ/certificado-raiz.crt (LEEME.md, «Certificado»)."
   echo "  2. Entre con el usuario $(leer_env SUPER_ADMIN_USERNAME)${temporal:+ y la $temporal (se pide cambiarla al entrar)}."
   echo "  3. Guarde la clave de recuperación fuera del servidor (gestor de contraseñas o sobre cerrado)."
+  # Es un papel para el cliente: si no se puede escribir, la instalación no falla por eso.
+  hoja_entrega || echo "  [!!] No se pudo escribir la hoja de entrega (bash herramientas/instalacion.sh hoja-entrega)."
   [ -z "$nombre$*" ] && echo "  Para entrar por nombre: cree el registro DNS hacia $ip y ejecute bash herramientas/instalacion.sh instalar <nombre>."
   return 0
+}
+
+html() { sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g' -e 's/"/\&quot;/g'; }
+
+# Hoja de entrega para quien recibe el sistema: se imprime o se guarda como PDF desde el navegador. Lleva la dirección,
+# el certificado y lo que falta por hacer. Nunca contraseñas ni claves: solo dice dónde está cada una.
+hoja_entrega() {
+  local destino="$RAIZ/hoja-de-entrega.html" url otras huella="" copia cert="$RAIZ/certificado-raiz.crt" version usuario correo=""
+  [ -f "$ENV" ] || { echo "Falta deploy/.env: instale primero (instalacion.sh instalar)." >&2; return 1; }
+  [ -f "$cert" ] || certificado "$cert" >/dev/null
+  url="$(leer_env FRONTEND_BASE_URL)"; version="$(cat "$RAIZ/VERSION" 2>/dev/null | tr -d ' \r\n' || true)"; usuario="$(leer_env SUPER_ADMIN_USERNAME)"
+  otras="$(nombres | while read -r n; do n="https://$n$(sufijo_puerto)"; [ "$n" = "$url" ] || printf '%s ' "$n"; done)"
+  if command -v openssl >/dev/null 2>&1; then huella="$(openssl x509 -in "$(nativa "$cert")" -noout -fingerprint -sha256 2>/dev/null | cut -d= -f2)"; fi
+  if [[ ",$(leer_env COMPOSE_PROFILES)," == *",replica,"* ]]; then copia="En $(leer_env BACKUP_REPLICA_DIR)"
+  elif destino_de_red; then copia="En el destino de red definido en «Estado del sistema»"
+  elif [ -n "$(leer_env BACKUP_REPLICA_REMOTE)" ]; then copia="En un destino definido en el servidor"
+  else copia="PENDIENTE: los respaldos están solo en este servidor"; fi
+  [ -n "$(leer_env SMTP_HOST)" ] || correo='<li>Configure el correo en «Directorio y notificaciones» y envíe una prueba: sin correo no llegan los avisos ni la recuperación de contraseñas.</li>'
+  case "$copia" in PENDIENTE*) correo+='<li>Defina la segunda copia de los respaldos en «Estado del sistema»: un servidor SFTP, una carpeta compartida o un almacenamiento S3.</li>' ;; esac
+  fila() { printf '<tr><th scope="row">%s</th><td>%s</td></tr>\n' "$1" "$(printf '%s' "$2" | html)"; }
+  {
+    cat <<'EOF'
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Hoja de entrega · Inventario TI</title>
+<style>
+body{font:15px/1.5 system-ui,"Segoe UI",Arial,sans-serif;color:#1a1a1a;max-width:760px;margin:32px auto;padding:0 20px}
+h1{font-size:24px;margin:0}h2{font-size:17px;margin:28px 0 8px;border-bottom:1px solid #bbb;padding-bottom:4px}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top;padding:6px 8px;border-bottom:1px solid #ddd;overflow-wrap:anywhere}th{width:34%;font-weight:600}
+li{margin:6px 0}.pasos{list-style:none;padding:0}.pasos li::before{content:"☐ ";font-size:17px}.nota{color:#555}
+.firmas{display:flex;gap:40px;margin-top:56px}.firmas div{flex:1;border-top:1px solid #333;padding-top:4px}
+@media print{body{margin:0;max-width:none;font-size:12px}h2,tr,li{break-inside:avoid}}
+</style></head><body>
+EOF
+    printf '<h1>Inventario TI</h1><p class="nota">Hoja de entrega para %s%s · %s</p>\n' \
+      "$(leer_env COMPANY_NAME | html)" "$(printf '%s' "${version:+ · versión $version}" | html)" "$(date +%d/%m/%Y)"
+    echo '<h2>Cómo entrar</h2><table>'
+    fila "Dirección" "$url"
+    [ -z "$otras" ] || fila "También responde en" "$otras"
+    fila "Usuario del administrador del sistema" "$usuario"
+    fila "Contraseña" "No está en esta hoja. La temporal se mostró al terminar la instalación, sirve para el primer ingreso y el sistema pide cambiarla."
+    echo '</table><h2>Certificado</h2><p>Instálelo una vez en cada equipo, para que el navegador reconozca la dirección como segura. Antes compruebe que la huella coincide.</p><table>'
+    fila "Archivo, en el servidor" "$cert"
+    fila "Huella SHA-256" "${huella:-no disponible}"
+    echo '<tr><th scope="row">Windows</th><td>Doble clic → Instalar certificado → Equipo local → «Entidades de certificación raíz de confianza». En un dominio, por directiva de grupo.</td></tr>'
+    echo '<tr><th scope="row">Android</th><td>Ajustes → Seguridad → Credenciales → Instalar un certificado → Certificado de CA.</td></tr>'
+    echo '<tr><th scope="row">iPhone y iPad</th><td>Abra el archivo, instale el perfil y actívelo en Ajustes → General → Información → Ajustes de confianza de certificados.</td></tr>'
+    echo '</table><h2>Respaldos</h2><table>'
+    fila "Carpeta, en el servidor" "$(leer_env BACKUP_DIR)"
+    fila "Segunda copia" "$copia"
+    fila "Clave de recuperación" "La definió quien instaló el sistema y no está en esta hoja. Sin ella, los respaldos no se pueden recuperar en otro servidor."
+    echo '</table><h2>Qué falta por hacer</h2><ul class="pasos">'
+    echo '<li>Guarde la clave de recuperación fuera del servidor: en un gestor de contraseñas o en un sobre cerrado.</li>'
+    echo '<li>Instale el certificado en los equipos y teléfonos que usarán el sistema.</li>'
+    echo '<li>Entre con el usuario indicado, cambie la contraseña y active la verificación en dos pasos.</li>'
+    echo '<li>Siga los primeros pasos que muestra la pantalla: crear la cuenta del administrador de TI, que es quien registra sedes, departamentos y personas.</li>'
+    printf '%s\n' "$correo"
+    echo '<li>Haga una prueba de recuperación en otro equipo antes de depender del sistema.</li></ul>'
+    echo '<h2>Comandos del servidor</h2><p class="nota">Se ejecutan en la carpeta de instalación.</p><table>'
+    fila "Revisar la instalación" "bash herramientas/instalacion.sh verificar"
+    fila "Revisión semanal" "bash herramientas/instalacion.sh mantener"
+    fila "Recuperar en otro servidor" "bash herramientas/instalacion.sh recuperar <carpeta de respaldos>"
+    fila "Volver a generar esta hoja" "bash herramientas/instalacion.sh hoja-entrega"
+    echo '</table><div class="firmas"><div>Entrega</div><div>Recibe</div></div></body></html>'
+  } > "$destino" || return 1
+  echo "  Hoja de entrega: $destino (ábrala en el navegador para imprimirla; no lleva contraseñas)."
 }
 
 # Par de claves de recuperación: la pública queda en el servidor y cifra la configuración en cada despliegue,
@@ -676,6 +752,8 @@ recuperar() {
     else fijar_env COMPOSE_PROFILES ""; fijar_env BACKUP_REPLICA_DIR ""; echo "  [!!] La carpeta de réplica no está en este servidor: la réplica queda apagada (REPLICA=<carpeta> bash herramientas/instalacion.sh instalar)."
     fi
   fi
+  # No viaja a propósito: un servidor de prueba recuperado escribiría sobre los respaldos del original.
+  echo "  [!!] Si los respaldos iban a un destino de red, defínalo de nuevo en «Estado del sistema»."
 
   # 3. Dirección: si la IP del original no es de este equipo, los mismos nombres con la IP nueva.
   if [ "$#" -gt 0 ]; then sitio "$@" >/dev/null
@@ -780,6 +858,7 @@ case "${1:-}" in
   sitio) shift; sitio "$@" ;;
   red) red ;;
   certificado) certificado "${2:-}" ;;
+  hoja-entrega) hoja_entrega ;;
   exportar) exportar "${2:-}" ;;
   restaurar-adjuntos) restaurar_adjuntos ;;
   minio) shift; minio "$@" ;;

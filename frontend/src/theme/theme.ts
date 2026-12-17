@@ -174,10 +174,8 @@ export const createAppTheme = (
             border: `1px solid ${divider}`,
             boxShadow: 'none',
             color: textPrimary,
-          },
-          // On a phone the fields scroll and the buttons stay at the bottom: a hint that arrives late no longer moves
-          // «Save» under the finger (the tap was lost), and the buttons are always in sight.
-          paperFullScreen: {
+            // The fields scroll and the buttons stay at the bottom: a hint that arrives late no longer moves «Save»
+            // under the pointer (the click was lost), and the buttons are always in sight.
             '& > form': { display: 'flex', flexDirection: 'column', flex: '1 1 auto', minHeight: 0, overflowY: 'auto' },
           },
         },

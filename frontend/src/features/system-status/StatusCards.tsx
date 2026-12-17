@@ -13,6 +13,7 @@ import { KpiCard } from '../../components/ui/KpiCard';
 import type { IconComponent } from '../../types/ui';
 import { formatRelativeDate } from '../../utils/dates';
 import type { HighAvailabilityState } from '../config/configService';
+import type { BackupDestinationState } from './backupDestinationService';
 import { levelOf, type Level } from './levels';
 import type { SystemStatus } from './systemStatusService';
 
@@ -21,7 +22,9 @@ interface CardData { key: string; icon: IconComponent; value: string; detail?: s
 const percent = (part: number, whole: number) => Math.round((100 * part) / whole);
 
 /** One card per thing that can run out or fail; the colour says whether something must be done. */
-export const StatusCards = ({ status, services }: { status: SystemStatus; services: HighAvailabilityState | null }) => {
+export const StatusCards = ({ status, services, replica }: {
+  status: SystemStatus; services: HighAvailabilityState | null; replica: BackupDestinationState['state'];
+}) => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { reading, mail } = status;
@@ -35,11 +38,9 @@ export const StatusCards = ({ status, services }: { status: SystemStatus; servic
       detail: last === null ? undefined : t('system_status.backup_detail', { count: reading.backups, size: formatBytes(reading.last_backup_bytes ?? 0) }),
       level: last === null ? 'error' : levelOf((reading.at - last) / 3600, 2, 3),
     });
-    const replica = services?.services.find((s) => s.service === 'backup_replica');
-    const replicaState = !reading.replica_configured ? 'missing' : !replica ? 'unknown' : replica.healthy > 0 ? 'ok' : replica.containers.some((c) => c.starting) ? 'starting' : 'failing';
     cards.push({
-      key: 'replica', icon: CloudDoneIcon, value: t(`system_status.replica_${replicaState}`), detail: t('system_status.replica_detail'),
-      level: replicaState === 'ok' ? 'success' : replicaState === 'failing' ? 'error' : replicaState === 'missing' ? 'warning' : 'info',
+      key: 'replica', icon: CloudDoneIcon, value: t(`system_status.replica_${replica}`), detail: t('system_status.replica_detail'),
+      level: replica === 'ok' ? 'success' : replica === 'failing' ? 'error' : replica === 'missing' ? 'warning' : 'info',
     });
   }
   if (reading?.disk_total_bytes && reading.disk_free_bytes !== null) {

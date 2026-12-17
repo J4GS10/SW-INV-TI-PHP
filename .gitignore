@@ -11,6 +11,7 @@ backend/deploy/.env.php.antes-*
 # Propios de cada instalación: clave pública de recuperación y raíz de la CA exportada.
 backend/deploy/recuperacion.pub
 backend/certificado-raiz.crt
+backend/hoja-de-entrega.html
 backend/caddy-raiz.crt
 *.pem
 

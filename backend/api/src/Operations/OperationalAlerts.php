@@ -19,6 +19,7 @@ final readonly class OperationalAlerts
 {
     public const string BACKUP_STALE = 'BACKUP_STALE';
     public const string BACKUP_NO_REPLICA = 'BACKUP_NO_REPLICA';
+    public const string BACKUP_REPLICA_FAILING = 'BACKUP_REPLICA_FAILING';
     public const string DISK_LOW = 'DISK_LOW';
     public const string DATABASE_NEAR_LIMIT = 'DATABASE_NEAR_LIMIT';
     public const string EMAIL_QUEUE_STUCK = 'EMAIL_QUEUE_STUCK';
@@ -29,12 +30,13 @@ final readonly class OperationalAlerts
     public const string TEST_ACCOUNTS_ACTIVE = 'TEST_ACCOUNTS_ACTIVE';
 
     /** Minutes a problem must last before anyone is notified. */
-    private const array WAIT_MINUTES = [self::COUNT_CLOSE_STUCK => 30, self::IT_ADMIN_SINGLE => 60, self::SITE_APPROVER_SINGLE => 60];
+    private const array WAIT_MINUTES = [self::BACKUP_REPLICA_FAILING => 30, self::COUNT_CLOSE_STUCK => 30, self::IT_ADMIN_SINGLE => 60, self::SITE_APPROVER_SINGLE => 60];
     private const string REMIND_AFTER = '-24 hours';
 
     private const array MESSAGES = [
         self::BACKUP_STALE => 'No hay un respaldo reciente de la base de datos.',
         self::BACKUP_NO_REPLICA => 'Los respaldos están solo en este equipo: si el equipo se daña, se pierden con él.',
+        self::BACKUP_REPLICA_FAILING => 'La copia de los respaldos fuera del servidor no se está haciendo.',
         self::DISK_LOW => 'Queda poco espacio en el disco de los respaldos.',
         self::DATABASE_NEAR_LIMIT => 'La base de datos se acerca al límite de 12 GB de Oracle XE.',
         self::EMAIL_QUEUE_STUCK => 'Hay correos que el sistema no ha logrado enviar.',

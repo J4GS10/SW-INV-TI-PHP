@@ -1,5 +1,6 @@
 import axios from 'axios';
 
+import { NONCE_HEADER, proofHeader, rememberNonce } from './sessionKey';
 import { tokenStorage } from './tokenStorage';
 
 const baseURL = import.meta.env.VITE_API_URL ?? '/api/v1';
@@ -20,13 +21,16 @@ const RETRY_MS = 700;
 const REJECTED = new Set([400, 401, 403, 422]);
 
 async function doRefresh(): Promise<string | null> {
+  const path = `${baseURL}/login/refresh`;
+  let told = false;
   for (let attempt = 1; ; attempt++) {
     try {
       const resp = await axios.post(
-        `${baseURL}/login/refresh`,
+        path,
         {},
-        { headers: { 'Content-Type': 'application/json' }, timeout: 15_000, withCredentials: true },
+        { headers: { 'Content-Type': 'application/json', ...(await proofHeader('POST', path)) }, timeout: 15_000, withCredentials: true },
       );
+      rememberNonce(resp.headers?.[NONCE_HEADER]);
       const token = resp.data?.access_token as string | undefined;
       if (token) {
         tokenStorage.setAccessToken(token);
@@ -35,6 +39,14 @@ async function doRefresh(): Promise<string | null> {
       return null;
     } catch (error: unknown) {
       const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+      // The server says what to sign (the page was reloaded, or another tab renewed): sign that and ask again, once.
+      const detail = axios.isAxiosError(error) ? (error.response?.data as { detail?: unknown } | undefined)?.detail : undefined;
+      if (status === 401 && detail === 'USE_DPOP_NONCE' && !told) {
+        told = true;
+        rememberNonce(axios.isAxiosError(error) ? error.response?.headers?.[NONCE_HEADER] : null);
+        attempt--;
+        continue;
+      }
       if (status !== undefined && REJECTED.has(status)) return null;
       if (attempt >= ATTEMPTS) throw new RefreshUnavailableError();
       await new Promise((resolve) => setTimeout(resolve, RETRY_MS * attempt));

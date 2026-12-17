@@ -1,4 +1,5 @@
 import client from '../../api/axios';
+import { proofHeader } from '../../api/sessionKey';
 import { tokenStorage } from '../../api/tokenStorage';
 import { AuthResponse } from '../../types/auth';
 
@@ -41,6 +42,9 @@ export interface OperatorCodeStatus {
   bloqueado_hasta: string | null;
 }
 
+/** Registers the key of this browser with the session that is about to open (api/sessionKey.ts). */
+const loginProof = (path: string): Promise<Record<string, string>> => proofHeader('POST', client.getUri({ url: path }));
+
 export const authService = {
   async getSsoProviders(): Promise<SsoProvider[]> {
     const r = await client.get<{ enabled: boolean; providers: SsoProvider[] }>('/login/sso/providers');
@@ -61,7 +65,7 @@ export const authService = {
     formData.append('password', password);
 
     const response = await client.post<LoginResult>('/login/access-token', formData, {
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', ...(await loginProof('/login/access-token')) },
     });
 
     // Si requiere 2FA, NO hay token todavía: el SPA debe pedir el 2º factor.
@@ -73,7 +77,7 @@ export const authService = {
       challenge_token: challengeToken,
       code,
       remember_device: rememberDevice,
-    });
+    }, { headers: await loginProof('/login/2fa/verify') });
     return r.data;
   },
 

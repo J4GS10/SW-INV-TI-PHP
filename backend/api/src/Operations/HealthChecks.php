@@ -33,6 +33,7 @@ final readonly class HealthChecks
         return array_filter([
             OperationalAlerts::BACKUP_STALE => self::staleBackup($reading),
             OperationalAlerts::BACKUP_NO_REPLICA => self::missingReplica($reading),
+            OperationalAlerts::BACKUP_REPLICA_FAILING => $reading->replicaFailing ? ['location' => 'second_copy'] : null,
             OperationalAlerts::DISK_LOW => self::lowDisk($reading),
             OperationalAlerts::DATABASE_NEAR_LIMIT => self::databaseNearLimit($reading),
             OperationalAlerts::EMAIL_QUEUE_STUCK => $this->stuckEmail(),

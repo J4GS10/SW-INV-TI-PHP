@@ -64,6 +64,15 @@ final readonly class ColaCorreos
                 .'ORDER BY "EOB_Proximo_Intento" FETCH FIRST '.$lote.' ROWS ONLY) FOR UPDATE SKIP LOCKED',
                 ['pendiente' => CorreoEnCola::PENDIENTE, 'ahora' => Reloj::aBd($ahora), 'max' => $maxIntentos],
             );
+            if ([] !== $ids) {
+                // La subconsulta pudo leer un correo justo antes de que otro proceso confirmara su reclamo: ya está libre para
+                // bloquearlo, pero no para enviarlo. Con las filas bloqueadas se comprueba otra vez; sin esto saldría dos veces.
+                $ids = $this->conexion->fetchFirstColumn(
+                    'SELECT "EOB_Id" FROM "SYS_EMAIL_OUTBOX" WHERE "EOB_Id" IN (:ids) AND "EOB_Estado" = :pendiente AND "EOB_Proximo_Intento" <= :ahora',
+                    ['ids' => array_map('strval', $ids), 'pendiente' => CorreoEnCola::PENDIENTE, 'ahora' => Reloj::aBd($ahora)],
+                    ['ids' => ArrayParameterType::STRING],
+                );
+            }
             $ids = array_map('strval', $ids);
             if ([] !== $ids) {
                 $this->conexion->executeStatement(

@@ -19,6 +19,7 @@ use App\Security\Mfa\TrustedDevices;
 use App\Seguridad\BloqueoCuenta;
 use App\Seguridad\Contrasenas;
 use App\Seguridad\PoliticaSesion;
+use App\Seguridad\SessionKeyProof;
 use App\Seguridad\Tokens;
 
 /**
@@ -53,7 +54,7 @@ final readonly class AccesoCuenta
      *
      * @param string $marcaEquipo mark of a browser remembered after a second factor ('' if none): with a live one the password is enough
      */
-    public function conContrasena(string $username, string $password, string $marcaEquipo, ?string $ip, ?string $ua): SesionAbierta|DesafioSegundoFactor
+    public function conContrasena(string $username, string $password, string $marcaEquipo, ?string $ip, ?string $ua, ?SessionKeyProof $prueba = null): SesionAbierta|DesafioSegundoFactor
     {
         $usuario = mb_strlen($username) > self::LARGO_USERNAME ? null : $this->usuarios->porUsername($username);
         if (null === $usuario) {
@@ -98,13 +99,13 @@ final readonly class AccesoCuenta
 
         $this->bloqueo->limpiar($usuario, $ip);
         $usuario->ultimoLogin = $ahora;
-        $sesion = $this->transaccion->ejecutar(function () use ($usuario, $ip, $ua, $recordado): array {
+        $sesion = $this->transaccion->ejecutar(function () use ($usuario, $ip, $ua, $recordado, $prueba): array {
             $this->usuarios->guardarEstadoAcceso($usuario);
             $this->gobierno->registrarAuditoria('LOGIN_SUCCESS', 'INV_USUARIO',
                 ['username' => $usuario->username, 'rol' => $usuario->rol, ...($recordado ? ['2fa' => 'trusted_device'] : [])],
                 $usuario->id, $ip, $ua);
 
-            return $this->inicio->iniciar($usuario, $this->politica->claims($usuario), $recordado ? '2fa' : 'password', $ip, $ua);
+            return $this->inicio->iniciar($usuario, $this->politica->claims($usuario), $recordado ? '2fa' : 'password', $ip, $ua, $prueba?->thumbprint);
         });
         $this->inicio->avisarDispositivo($usuario, $sesion['dispositivo_nuevo'], $ip);
 
@@ -117,7 +118,7 @@ final readonly class AccesoCuenta
      *
      * @param bool $recordar the browser asks not to be challenged again for a while
      */
-    public function conSegundoFactor(string $desafioToken, string $codigo, bool $recordar, ?string $ip, ?string $ua): SesionAbierta
+    public function conSegundoFactor(string $desafioToken, string $codigo, bool $recordar, ?string $ip, ?string $ua, ?SessionKeyProof $prueba = null): SesionAbierta
     {
         $invalido = ErrorDominio::noAutenticado('INVALID_OR_EXPIRED_2FA_CHALLENGE');
         $desafio = $this->tokens->decodificarDesafio($desafioToken) ?? throw $invalido;
@@ -143,7 +144,7 @@ final readonly class AccesoCuenta
         }
 
         $viaSso = 'sso' === ($desafio['amr'] ?? null);
-        $sesion = $this->transaccion->ejecutar(function () use ($usuario, $desafio, $ahora, $viaSso, $ip, $ua, $invalido): array {
+        $sesion = $this->transaccion->ejecutar(function () use ($usuario, $desafio, $ahora, $viaSso, $ip, $ua, $invalido, $prueba): array {
             // Two verifications at once with the same challenge: only one opens a session.
             if (!$this->gobierno->revocarJtiUnaVez((string) $desafio['jti'], '2fa', Tokens::expira($desafio), $usuario->id)) {
                 throw $invalido;
@@ -156,7 +157,7 @@ final readonly class AccesoCuenta
                 ...($viaSso ? ['sso' => true] : []),
             ], $usuario->id, $ip, $ua);
 
-            return $this->inicio->iniciar($usuario, $this->politica->claims($usuario, $viaSso), $viaSso ? 'sso' : '2fa', $ip, $ua);
+            return $this->inicio->iniciar($usuario, $this->politica->claims($usuario, $viaSso), $viaSso ? 'sso' : '2fa', $ip, $ua, $prueba?->thumbprint);
         });
         $marca = $recordar ? $this->recordarEquipo($usuario, $ip, $ua) : null;
         $this->inicio->avisarDispositivo($usuario, $sesion['dispositivo_nuevo'], $ip);
@@ -171,8 +172,10 @@ final readonly class AccesoCuenta
      *
      * Within the margin, the same browser may repeat the renewal whose answer it never got (no signal, a reload):
      * see repiteLaRenovacion().
+     *
+     * A session tied to the key of a browser is only renewed with a proof of that key: see exigirLlave().
      */
-    public function renovar(string $refresh, ?string $ip, ?string $ua): SesionAbierta
+    public function renovar(string $refresh, ?string $ip, ?string $ua, ?SessionKeyProof $prueba = null): SesionAbierta
     {
         if ('' === $refresh) {
             throw ErrorDominio::noAutenticado('MISSING_REFRESH_TOKEN');
@@ -205,12 +208,17 @@ final readonly class AccesoCuenta
             throw ErrorDominio::noAutenticado('TOKEN_REVOKED');
         }
 
+        $atar = null === $sesion ? null : $this->exigirLlave($usuario, $sesion, $jti, $prueba, $ip, $ua);
+
         $viaSso = 'sso' === ($payload['amr'] ?? null);
-        $renovada = $this->transaccion->ejecutar(function () use ($usuario, $payload, $jti, $sesion, $ahora, $authTime, $viaSso, $ip, $ua): ?array {
+        $renovada = $this->transaccion->ejecutar(function () use ($usuario, $payload, $jti, $sesion, $ahora, $authTime, $viaSso, $ip, $ua, $atar): ?array {
             // Always the session first, then the tokens: two renewals at once wait in line instead of deadlocking.
             $bloqueada = null === $sesion ? null : $this->sesiones->bloquearParaRenovar($sesion['id']);
             if (null !== $sesion && null === $bloqueada) {
                 return null; // closed meanwhile
+            }
+            if (null !== $atar && !$this->sesiones->atarLlave($sesion['id'], $atar)) {
+                return null; // another renewal tied it first
             }
             if (!$this->gobierno->revocarJtiUnaVez($jti, 'refresh', Tokens::expira($payload), $usuario->id)
                 && !$this->repiteLaRenovacion($usuario, $jti, $bloqueada, $ahora, $ip, $ua)) {
@@ -238,6 +246,34 @@ final readonly class AccesoCuenta
         }
 
         return new SesionAbierta($usuario->id, $this->inicio->respuestaTokens($usuario, $renovada['claims']), $renovada['refresh']);
+    }
+
+    /**
+     * The session of a browser with a key is renewed only with a signature of that key over the nonce of this very
+     * refresh token. Without the nonce (the page was reloaded) the client is told to sign again; without the key, the
+     * cookie was copied: it is refused before touching the tokens, so whoever has it cannot close the real session.
+     *
+     * @param array{id: string, metodo: string, llave: ?string, renovada: bool, ...} $sesion
+     *
+     * @return ?string the key to tie the session to: the sign-in of an external provider ends in a redirect, with no
+     *                 chance to send a proof, and its first renewal does it
+     */
+    private function exigirLlave(Usuario $usuario, array $sesion, string $jti, ?SessionKeyProof $prueba, ?string $ip, ?string $ua): ?string
+    {
+        $atar = null === $sesion['llave'] && 'sso' === $sesion['metodo'] && !$sesion['renovada'] && null !== $prueba;
+        if (null === $sesion['llave'] && !$atar) {
+            return null; // a browser without keys, or a session from before they existed
+        }
+        if (!$atar && (null === $prueba || !hash_equals((string) $sesion['llave'], $prueba->thumbprint))) {
+            $this->transaccion->ejecutar(fn () => $this->gobierno->registrarAuditoria('SESSION_KEY_REJECTED', 'INV_USUARIO',
+                ['username' => $usuario->username, 'motivo' => null === $prueba ? 'sin_llave' : 'otra_llave', 'jti' => $jti], $usuario->id, $ip, $ua));
+            throw ErrorDominio::noAutenticado('SESSION_KEY_REQUIRED');
+        }
+        if (!hash_equals($this->tokens->nonceDeRenovacion($jti), (string) $prueba->nonce)) {
+            throw ErrorDominio::noAutenticado('USE_DPOP_NONCE');
+        }
+
+        return $atar ? $prueba->thumbprint : null;
     }
 
     /**

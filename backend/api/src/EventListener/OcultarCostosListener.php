@@ -13,6 +13,7 @@ use Symfony\Component\HttpKernel\KernelEvents;
  * TECNICO y CONSULTA operan el inventario pero no ven valores: se quitan las
  * llaves con dinero de TODA respuesta JSON de /api/ (así ninguna ruta nueva
  * puede filtrar un costo por olvido). El rol lo deja AutenticacionListener.
+ * Tampoco reciben el código del centro de costos de un departamento: es un dato de contabilidad.
  */
 #[AsEventListener(event: KernelEvents::RESPONSE, priority: -128)]
 final class OcultarCostosListener
@@ -30,7 +31,7 @@ final class OcultarCostosListener
     /** Nombre con aspecto de dinero: se oculta aunque nadie lo haya agregado a la lista. */
     private const string PATRON_DINERO = '/cost|precio|price|valor|monto|amount|subtotal/i';
     /** Permitidos: coinciden con el patrón, pero no son dinero. */
-    private const array NO_SON_DINERO = ['ESP_Valor', 'valores', 'DEP_Codigo_Costos', 'sin_costo', 'final_sin_costo', 'hay_sin_costo'];
+    private const array NO_SON_DINERO = ['ESP_Valor', 'valores', 'sin_costo', 'final_sin_costo', 'hay_sin_costo'];
 
     public static function esDinero(string $llave): bool
     {

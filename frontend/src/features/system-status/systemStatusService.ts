@@ -1,4 +1,5 @@
 import client from '../../api/axios';
+import type { BackupDestinationState } from './backupDestinationService';
 
 /** What the worker last measured (every five minutes). Null values cannot be known on this installation. */
 export interface ResourceReading {
@@ -17,6 +18,8 @@ export interface ResourceReading {
 export interface SystemStatus {
   version: string;
   reading: ResourceReading | null;
+  /** The second copy of the backups, as the service that makes it says right now. */
+  replica: BackupDestinationState['state'];
   mail: { configured: boolean; pending: number; failed: number };
 }
 

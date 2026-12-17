@@ -21,6 +21,8 @@ final readonly class ResourceReading
         public ?int $diskTotalBytes,
         public ?int $diskFreeBytes,
         public int $databaseBytes,
+        /** The second copy is configured but is not being made. */
+        public bool $replicaFailing = false,
     ) {
     }
 
@@ -34,6 +36,7 @@ final readonly class ResourceReading
             'last_backup_bytes' => $this->lastBackupBytes,
             'backups' => $this->backups,
             'replica_configured' => $this->replicaConfigured,
+            'replica_failing' => $this->replicaFailing,
             'disk_total_bytes' => $this->diskTotalBytes,
             'disk_free_bytes' => $this->diskFreeBytes,
             'database_bytes' => $this->databaseBytes,
@@ -49,6 +52,6 @@ final readonly class ResourceReading
 
         return null === $at ? null : new self($at, true === ($data['backups_here'] ?? null), $number('last_backup_at'), $number('last_backup_bytes'),
             $number('backups') ?? 0, true === ($data['replica_configured'] ?? null), $number('disk_total_bytes'), $number('disk_free_bytes'),
-            $number('database_bytes') ?? 0);
+            $number('database_bytes') ?? 0, true === ($data['replica_failing'] ?? null));
     }
 }

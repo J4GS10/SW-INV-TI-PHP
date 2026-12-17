@@ -170,6 +170,12 @@ final readonly class Tokens
         return $payload;
     }
 
+    /** Lo que debe firmar la llave del navegador para renovar con ese refresh: se gasta con él. */
+    public function nonceDeRenovacion(string $jti): string
+    {
+        return SessionKeyProof::encode(hash_hmac('sha256', 'renovacion|'.$jti, $this->ajustes->claveSecreta, true));
+    }
+
     /**
      * Expiración del token (UTC).
      *

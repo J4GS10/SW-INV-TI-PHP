@@ -3,7 +3,8 @@ import client from '../../api/axios';
 export interface DepartamentoResumen {
   DEP_Departamento: number;
   DEP_Nombre: string;
-  DEP_Codigo_Costos: string | null;
+  /** Not sent to the roles that do not see costs. */
+  DEP_Codigo_Costos?: string | null;
   DEP_Activo: boolean;
   personas_activas: number;
   activos_asignados: number;
@@ -37,7 +38,8 @@ export interface PersonaConActivos {
 export interface DepartamentoDetalle {
   DEP_Departamento: number;
   DEP_Nombre: string;
-  DEP_Codigo_Costos: string | null;
+  /** Not sent to the roles that do not see costs. */
+  DEP_Codigo_Costos?: string | null;
   DEP_Descripcion: string | null;
   DEP_Activo: boolean;
   personas: PersonaConActivos[];

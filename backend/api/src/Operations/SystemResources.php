@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Operations;
 
+use App\BackupReplica\ReplicaStore;
 use App\Operations\Ports\SystemState;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -15,6 +16,7 @@ final readonly class SystemResources
 {
     public function __construct(
         private SystemState $state,
+        private ReplicaStore $replica,
         #[Autowire('%env(default::BACKUP_ALERT_DIR)%')] private ?string $backupDir = null,
         #[Autowire('%env(default::BACKUP_REPLICA_CONFIGURED)%')] private ?string $replicaConfigured = null,
     ) {
@@ -36,7 +38,13 @@ final readonly class SystemResources
         $free = '' !== $dir && is_dir($dir) ? @disk_free_space($dir) : false;
         $known = false !== $total && false !== $free && $total > 0.0;
 
-        return new ResourceReading(time(), '' !== $dir, $newest, $size, \count($files), '' !== (string) $this->replicaConfigured,
-            $known ? (int) $total : null, $known ? (int) $free : null, $this->state->databaseBytes());
+        $now = time();
+        $configured = '' !== (string) $this->replicaConfigured || null !== $this->replica->current();
+        $report = $this->replica->report();
+        // Stopped is as bad as failing: nobody is making the copy.
+        $failing = $configured && null !== $report && ($report->failing() || !$report->alive($now));
+
+        return new ResourceReading($now, '' !== $dir, $newest, $size, \count($files), $configured,
+            $known ? (int) $total : null, $known ? (int) $free : null, $this->state->databaseBytes(), $failing);
     }
 }

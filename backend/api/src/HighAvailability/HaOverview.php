@@ -14,9 +14,6 @@ final readonly class HaOverview
         'backup_db' => false, 'backup_minio' => false, 'backup_replica' => false, 'ha_agente' => false,
     ];
 
-    /** Only some installations have it: without a container it is not shown as down. */
-    private const string OPTIONAL = 'backup_replica';
-
     public function __construct(private HaStateStore $store)
     {
     }
@@ -33,9 +30,6 @@ final readonly class HaOverview
         $services = [];
         foreach (self::SERVICES as $service => $scaled) {
             $containers = $report?->containersOf($service) ?? [];
-            if (self::OPTIONAL === $service && [] === $containers) {
-                continue;
-            }
             $services[] = [
                 'service' => $service,
                 'scaled' => $scaled,

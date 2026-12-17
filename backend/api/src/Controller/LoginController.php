@@ -11,12 +11,14 @@ use App\Autenticacion\CierreDeSesion;
 use App\Autenticacion\Domain\DesafioSegundoFactor;
 use App\Autenticacion\Domain\SesionAbierta;
 use App\Crud\Campo;
+use App\Dominio\ErrorDominio;
 use App\Dominio\Ident;
 use App\Organizacion\AccountMailbox;
 use App\Repositorio\UsuarioRepositorio;
 use App\Dominio\Roles;
 use App\Http\ClienteHttp;
 use App\Http\CookiesSesion;
+use App\Http\ErrorApi;
 use App\Validacion\ErrorValidacion;
 use App\Http\Limite;
 use App\ProfilePhoto\Domain\ProfilePhoto;
@@ -24,6 +26,8 @@ use App\ProfilePhoto\Infrastructure\ProfilePhotoRepository;
 use App\Repositorio\SesionRepositorio;
 use App\Seguridad\Autenticado;
 use App\Seguridad\CodigosOperador;
+use App\Seguridad\SessionKeyProof;
+use App\Seguridad\Tokens;
 use App\Seguridad\UsuarioActual;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -49,6 +53,7 @@ final readonly class LoginController
         private CodigosOperador $codigosOperador,
         private UsuarioRepositorio $usuarios,
         private AccountMailbox $mailbox,
+        private Tokens $tokens,
     ) {
     }
 
@@ -67,7 +72,7 @@ final readonly class LoginController
             ]]);
         }
         $resultado = $this->acceso->conContrasena((string) $form['username'], (string) $form['password'], CookiesSesion::equipo($request),
-            ClienteHttp::ip($request), ClienteHttp::userAgent($request));
+            ClienteHttp::ip($request), ClienteHttp::userAgent($request), self::prueba($request));
         if ($resultado instanceof DesafioSegundoFactor) {
             return CookiesSesion::sinCache(new JsonResponse([
                 'requires_2fa' => true,
@@ -97,7 +102,7 @@ final readonly class LoginController
         $entrada->validar();
 
         return $this->conSesion($this->acceso->conSegundoFactor((string) $desafioToken, (string) $codigo, $recordar,
-            ClienteHttp::ip($request), ClienteHttp::userAgent($request)));
+            ClienteHttp::ip($request), ClienteHttp::userAgent($request), self::prueba($request)));
     }
 
     /**
@@ -113,8 +118,26 @@ final readonly class LoginController
         $delCuerpo = $entrada->texto('refresh_token', opcional: true);
         $entrada->validar();
 
-        return $this->conSesion($this->acceso->renovar($delCuerpo ?: CookiesSesion::refresh($request),
-            ClienteHttp::ip($request), ClienteHttp::userAgent($request)));
+        $refresh = $delCuerpo ?: CookiesSesion::refresh($request);
+        try {
+            return $this->conSesion($this->acceso->renovar($refresh, ClienteHttp::ip($request), ClienteHttp::userAgent($request), self::prueba($request)));
+        } catch (ErrorDominio $error) {
+            if ('USE_DPOP_NONCE' !== $error->detalle) {
+                throw $error;
+            }
+            // El navegador tiene la llave pero no sabía qué firmar (recargó la página): se le dice y repite.
+            throw new ErrorApi(401, $error->detalle, [SessionKeyProof::NONCE_HEADER => $this->nonce($refresh)]);
+        }
+    }
+
+    private static function prueba(Request $request): ?SessionKeyProof
+    {
+        return SessionKeyProof::verify($request->headers->get(SessionKeyProof::HEADER), $request->getMethod(), $request->getPathInfo());
+    }
+
+    private function nonce(string $refresh): string
+    {
+        return $this->tokens->nonceDeRenovacion((string) Tokens::jtiSinVerificar($refresh));
     }
 
     /**
@@ -306,6 +329,8 @@ final readonly class LoginController
     private function conSesion(SesionAbierta $sesion): Response
     {
         $respuesta = new JsonResponse($sesion->cuerpo);
+        // Lo que firmará la próxima renovación: ahorra preguntarlo.
+        $respuesta->headers->set(SessionKeyProof::NONCE_HEADER, $this->nonce($sesion->refresh));
         $this->cookies->abrir($respuesta, $sesion->refresh, $sesion->usuarioId);
         if (null !== $sesion->marcaEquipo && null !== $sesion->marcaExpira) {
             $this->cookies->recordarEquipo($respuesta, $sesion->marcaEquipo, $sesion->marcaExpira);

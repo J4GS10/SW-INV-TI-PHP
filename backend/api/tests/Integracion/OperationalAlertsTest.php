@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Integracion;
 
+use App\BackupReplica\Infrastructure\FileReplicaStore;
 use App\Correo\CorreoEnCola;
 use App\Correo\Notificador;
 use App\Db\Transaccion;
@@ -23,12 +24,15 @@ use App\Tests\Soporte\PruebaApi;
 final class OperationalAlertsTest extends PruebaApi
 {
     private string $backups;
+    private string $replicaDir;
 
     protected function setUp(): void
     {
         parent::setUp();
         $this->backups = sys_get_temp_dir().'/alertas_'.D::sufijo();
         mkdir($this->backups);
+        $this->replicaDir = $this->backups.'_replica';
+        mkdir($this->replicaDir);
         // Two IT administrators able to sign in: IT_ADMIN_SINGLE stays out of the other tests' counts.
         D::crearUsuario(['rol' => 'ADMIN_TI', 'global' => true]);
         D::crearUsuario(['rol' => 'ADMIN_TI', 'global' => true]);
@@ -40,6 +44,8 @@ final class OperationalAlertsTest extends PruebaApi
     {
         array_map('unlink', glob($this->backups.'/*') ?: []);
         rmdir($this->backups);
+        array_map('unlink', glob($this->replicaDir.'/*') ?: []);
+        rmdir($this->replicaDir);
         parent::tearDown();
     }
 
@@ -49,7 +55,7 @@ final class OperationalAlertsTest extends PruebaApi
 
         $data = new \App\Repositorio\OperationsOracle(D::conexion());
 
-        return new OperationalAlerts($data, new HealthChecks($data, new SystemResources($data, $this->backups, $replica)), self::servicio(Notificador::class), self::servicio(GobiernoRepositorio::class), self::servicio(Transaccion::class));
+        return new OperationalAlerts($data, new HealthChecks($data, new SystemResources($data, new FileReplicaStore($this->replicaDir, ''), $this->backups, $replica)), self::servicio(Notificador::class), self::servicio(GobiernoRepositorio::class), self::servicio(Transaccion::class));
     }
 
     private function backupAged(int $hours): void
@@ -125,6 +131,30 @@ final class OperationalAlertsTest extends PruebaApi
         self::assertSame([OperationalAlerts::BACKUP_NO_REPLICA], array_column($alerts->open(), 'code'));
     }
 
+    public function testASecondCopyThatIsNotBeingMadeIsReported(): void
+    {
+        $this->backupAged(0);
+        $alerts = $this->alerts();
+        $this->replicaSays("latido\t".time()."\ncarpeta\tok\t".time()."\t-");
+        self::assertSame(0, $alerts->evaluate()['open']);
+
+        $this->replicaSays("latido\t".time()."\npantalla\tfalla\t0\tUNREACHABLE");
+        $alerts->evaluate();
+        self::assertSame([OperationalAlerts::BACKUP_REPLICA_FAILING], array_column($alerts->open(), 'code'));
+
+        $this->replicaSays("latido\t".time()."\npantalla\tok\t".time()."\t-");
+        self::assertSame(0, $alerts->evaluate()['open']);
+
+        $this->replicaSays("latido\t".(time() - 3600)."\ncarpeta\tok\t1\t-");
+        $alerts->evaluate();
+        self::assertSame([OperationalAlerts::BACKUP_REPLICA_FAILING], array_column($alerts->open(), 'code'), 'The service stopped.');
+    }
+
+    private function replicaSays(string $report): void
+    {
+        file_put_contents($this->replicaDir.'/estado', $report."\n");
+    }
+
     public function testTestAccountsAreReportedAndRetiredOnlyIfSomeoneElseAdministersTheSystem(): void
     {
         $this->backupAged(0);
@@ -183,7 +213,7 @@ final class OperationalAlertsTest extends PruebaApi
         $data = new \App\Repositorio\OperationsOracle(D::conexion());
         $file = \dirname(__DIR__, 2).'/var/ha/recursos.json';
         try {
-            (new RevisionOperativa($this->alerts(), new SystemResources($data, $this->backups, '1'), new FileResourceReadingStore(null, \dirname($file))))->ejecutar();
+            (new RevisionOperativa($this->alerts(), new SystemResources($data, new FileReplicaStore($this->replicaDir, ''), $this->backups, '1'), new FileResourceReadingStore(null, \dirname($file))))->ejecutar();
 
             [$status, $view] = $this->pedir('GET', '/api/v1/gov/system-status', token: $this->tokenDe(D::crearUsuario(['rol' => 'SUPER_ADMIN'])));
             self::assertSame(200, $status);

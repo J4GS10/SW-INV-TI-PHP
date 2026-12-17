@@ -34,7 +34,8 @@ RUN apk upgrade --no-cache
 
 FROM rclone/rclone:1.76.1 AS rclone
 COPY --from=rclone_bin /rclone /usr/local/bin/rclone
-RUN apk upgrade --no-cache && rclone version
+# ssh-keyscan y ssh-keygen: fijan la identidad del servidor SFTP al probarlo (deploy/backup/replicar.sh).
+RUN apk upgrade --no-cache && apk add --no-cache openssh-client-common openssh-keygen && rclone version
 
 # Agente de alta disponibilidad: cliente de Docker con Compose, sin buildx (no construye imágenes).
 FROM docker:29.10.2-cli AS agente

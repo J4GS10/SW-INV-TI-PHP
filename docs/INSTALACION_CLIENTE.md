@@ -95,7 +95,7 @@ Los usuarios entran con el navegador a `https://<nombre>`, por ejemplo `https://
    | Nombre en el DNS | ninguno (solo por IP); se puede agregar después |
    | Empresa, zona horaria, correo del administrador | — |
    | Carpeta de respaldos | `inventario-respaldos`, junto a la carpeta de instalación |
-   | Carpeta de réplica, en **otro disco o en la red** | ninguna (avisa que es un riesgo) |
+   | Carpeta de réplica, en **otro disco conectado al servidor** | ninguna (avisa que es un riesgo). Un destino de red se define después, en la pantalla (sección 5) |
    | Clave de recuperación (sección 6), dos veces | — |
 
    Luego hace el resto solo:
@@ -104,9 +104,12 @@ Los usuarios entran con el navegador a `https://<nombre>`, por ejemplo `https://
    - verifica todo lo que haría fallar el arranque y no sigue si algo está mal;
    - levanta el sistema y crea la base y la cuenta raíz;
    - entra por cada dirección como lo haría un equipo de la red;
-   - exporta el certificado.
+   - exporta el certificado;
+   - escribe la hoja de entrega.
 
    Al terminar muestra la dirección, el usuario `sa` con su contraseña temporal y el archivo del certificado.
+
+   **Hoja de entrega.** Queda en `hoja-de-entrega.html`, en la carpeta de instalación: la dirección, el usuario, el certificado con su huella, los respaldos y lo que falta por hacer. Se abre en el navegador para imprimirla o guardarla como PDF. No lleva contraseñas ni claves. Para generarla de nuevo, por ejemplo después de definir la segunda copia: `bash herramientas/instalacion.sh hoja-entrega`.
 
    Se puede repetir cuando haga falta (por ejemplo, para agregar el nombre DNS o la réplica): conserva lo que ya está y respalda la base antes de aplicar.
 
@@ -156,11 +159,28 @@ Las imágenes llevan versiones fijas. Los parches de seguridad del sistema y de 
 | Base de datos (Data Pump verificado) | 60 minutos. Guarda todos los de las últimas 48 horas y uno por día hasta 14 días | `BACKUP_DIR/oracle` |
 | Adjuntos | Cada archivo apenas se sube | `BACKUP_DIR/minio` |
 | Configuración y claves, cifradas con la clave de recuperación | En cada despliegue | `BACKUP_DIR/configuracion` |
-| Copia de todo lo anterior fuera del disco principal | Cada minuto | `BACKUP_REPLICA_DIR` (otro disco o carpeta de red) o `BACKUP_REPLICA_REMOTE` (remoto de rclone: SFTP, SMB, S3) |
+| Copia de todo lo anterior fuera del disco principal | Cada minuto | El destino de red de *Estado del sistema*, `BACKUP_REPLICA_DIR` (otro disco) o `BACKUP_REPLICA_REMOTE` (un remoto de rclone). Se usan todos los definidos |
 
 Cada respaldo de la base se lee completo antes de darlo por bueno. La réplica va cifrada con `BACKUP_REPLICA_CRYPT_PASSWORD`, que la instalación genera y guarda junto con la configuración cifrada: quien se lleve el disco de la réplica no puede leer la base. La base cifrada queda en `cifrado/` y la configuración, que ya va cifrada, en `configuracion/`.
 
 La réplica solo agrega: borrar o cifrar (ransomware) los respaldos del servidor no se propaga a la copia. Solo poda los respaldos de la base de más de 30 días (`BACKUP_REPLICA_RETENTION_DAYS`), y únicamente después de una copia completa y correcta. Los adjuntos no se podan nunca. Si un respaldo falla o se atrasa, el sistema avisa a los administradores en pantalla y, con correo configurado, por email.
+
+**Definir el destino de red (administrador del sistema).** En *Estado del sistema › Copia de los respaldos fuera del servidor › Definir destino*:
+
+| Tipo | Para | Qué pide |
+|---|---|---|
+| Servidor SFTP | Un NAS o un servidor Linux | Servidor, puerto, carpeta, usuario y contraseña |
+| Carpeta compartida | Windows Server o un NAS | Servidor, nombre del recurso compartido, usuario, contraseña y dominio |
+| Almacenamiento S3 | La nube o un almacenamiento propio compatible | Dirección, región, bucket y claves |
+
+1. El sistema pide también la contraseña de quien lo cambia, se conecta, escribe un archivo de prueba y lo lee. Solo si todo funciona lo guarda y empieza a copiar; si no, dice qué falló y sigue en uso el anterior.
+2. En SFTP guarda la identidad del servidor y muestra su huella. Si un día responde otro servidor en su lugar, no le envía nada y avisa.
+3. Si la copia deja de hacerse, se abre una alerta como las de los respaldos.
+4. La contraseña del destino queda solo en este servidor, no en la base ni en los respaldos, y nunca se vuelve a mostrar. Por eso, después de recuperar el sistema en otro servidor hay que definir el destino de nuevo: así un equipo de prueba no escribe sobre los respaldos del original.
+
+Use una cuenta exclusiva, con permiso solo en esa carpeta. Mejor todavía, en un destino que no permita borrar o que guarde versiones (bloqueo de objetos en S3, instantáneas en el NAS): quien tome el control del servidor no podrá destruir los respaldos.
+
+Un **disco conectado** al servidor se define con `REPLICA=<carpeta> bash herramientas/instalacion.sh instalar`: montarlo exige recrear el servicio.
 
 **A mano:**
 
@@ -189,6 +209,8 @@ En el servidor nuevo, con Docker instalado (sección 1), extraiga el paquete de 
 ```bash
 bash herramientas/instalacion.sh recuperar /mnt/nas/inventario
 ```
+
+Si la réplica está en un destino de red, copie antes a un disco la carpeta completa del destino, con `cifrado/` y `configuracion/`, e indique esa carpeta.
 
 1. Pide la clave de recuperación y restaura la configuración.
 2. Ajusta las carpetas y, si el servidor tiene otra IP, la dirección.

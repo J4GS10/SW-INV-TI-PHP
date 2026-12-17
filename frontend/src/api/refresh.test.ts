@@ -27,3 +27,16 @@ test.each([undefined, 429, 503])('without an answer about the session (%s) it do
   await vi.runAllTimersAsync();
   await result;
 });
+
+test('when the server says what to sign it asks again at once, and only once', async () => {
+  const told = new AxiosError('x', undefined, undefined, undefined,
+    { status: 401, data: { detail: 'USE_DPOP_NONCE' }, headers: { 'dpop-nonce': 'abc' } } as unknown as AxiosResponse);
+  const post = vi.spyOn(axios, 'post').mockRejectedValueOnce(told).mockResolvedValueOnce({ data: { access_token: 'nuevo' } });
+  await expect(refreshAccessToken()).resolves.toBe('nuevo');
+  expect(post).toHaveBeenCalledTimes(2);
+  expect(window.localStorage.getItem('iti-session-nonce')).toBeNull(); // the last answer brought none
+
+  post.mockReset().mockRejectedValue(told);
+  await expect(refreshAccessToken()).resolves.toBeNull();
+  expect(post).toHaveBeenCalledTimes(2);
+});

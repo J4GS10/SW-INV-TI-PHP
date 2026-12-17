@@ -40,6 +40,9 @@ API=inventario-e2e-api
 WORKER=inventario-e2e-worker
 BORDE=inventario-e2e-caddy
 CANARIO=inventario-e2e-canario
+# Réplica de respaldos y su destino SFTP: solo en la instalación aislada, para no escribir en el destino de una real.
+REPLICA=inventario-e2e-replica
+NAS=inventario-e2e-nas
 SIEMBRA=inventario-e2e-siembra
 # Redis propio con contraseña: la configuración de producción no arranca con un Redis sin AUTH.
 REDIS=inventario-e2e-redis
@@ -52,7 +55,7 @@ mkdir -p "$HERRAMIENTAS/../api/var/qa/evidencia/e2e"
 EVIDENCIA="$(nativa "$(cd "$HERRAMIENTAS/../api/var/qa/evidencia/e2e" && pwd)")"
 
 terminar() {
-  docker rm -f "$NAVEGADOR" "$API" "$WORKER" "$BORDE" "$CANARIO" "$SIEMBRA" "$REDIS" \
+  docker rm -f "$NAVEGADOR" "$API" "$WORKER" "$BORDE" "$CANARIO" "$SIEMBRA" "$REDIS" "$REPLICA" "$NAS" \
     mailpit minio-pruebas redis-pruebas samba-ad-pruebas >/dev/null 2>&1 || true
   # Cortada a mitad: la base puede tener datos de prueba y se restaura igual.
   [ "$fase" = abierta ] && cerrar_ventana
@@ -122,7 +125,7 @@ dobles=(
   -e AD_ENABLED=false -e AD_SYNC_INTERVAL_MINUTES=0 -e AD_CA_CERT_FILE=/run/e2e/samba-ad-ca.pem
   -e SSO_ENABLED=false
   # Los dobles viven en la red interna; el proxy de la prueba no se llama «caddy» (ClienteHttp).
-  -e "DESTINOS_INTERNOS_PERMITIDOS=mailpit,samba-ad-pruebas,dc1.pruebas.local,dc1" -e "PROXIES_CONFIABLES=$BORDE,127.0.0.1,::1"
+  -e "DESTINOS_INTERNOS_PERMITIDOS=mailpit,samba-ad-pruebas,dc1.pruebas.local,dc1,nas-pruebas" -e "PROXIES_CONFIABLES=$BORDE,127.0.0.1,::1"
   -e FRONTEND_BASE_URL="https://$SITIO" -e BACKEND_CORS_ORIGINS="[\"https://$SITIO\"]"
   # Avisos en vivo: el hub es el contenedor mercure (no se detiene en la ventana y no guarda datos),
   # el mismo al que lleva el Caddy de prueba. La API ya no lo lleva dentro.
@@ -132,6 +135,12 @@ dobles=(
 "${stack[@]}" run -d --no-deps --name "$WORKER" "${dobles[@]}" "${limites[@]}" worker_php >/dev/null
 docker network connect "$RED" "$API"
 docker network connect "$RED" "$WORKER"
+if [ "${AISLADO:-}" = SI ]; then
+  docker run -d --name "$NAS" --network "$RED" --network-alias nas-pruebas -e RCLONE_PASS=clave-del-nas-de-prueba inventario-rclone:latest \
+    serve sftp /tmp --addr :2022 --user respaldo --vfs-cache-mode writes >/dev/null
+  "${stack[@]}" run -d --no-deps --name "$REPLICA" -e BACKUP_REPLICA_INTERVAL_SECONDS=5 backup_replica >/dev/null
+  docker network connect "$RED" "$REPLICA"
+fi
 lista=no
 for _ in $(seq 90); do
   [ "$(docker inspect -f '{{.State.Health.Status}}' "$API" 2>/dev/null)" = healthy ] && { lista=si; break; }
@@ -172,7 +181,7 @@ case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) ;; *) como_equipo=(--user "$(id -u):
 
 echo "==> Suite de navegador contra https://$SITIO…"
 docker create --name "$NAVEGADOR" "${como_equipo[@]}" --network "${PROYECTO}_salida" --ipc=host --init --env-file "$(nativa "$TMP/navegador.env")" \
-  -e QA_URL="https://$SITIO" -e QA_LIMITES="${QA_LIMITES:-funcionales}" -e QA_MAILPIT=http://mailpit:8025 \
+  -e QA_URL="https://$SITIO" -e QA_LIMITES="${QA_LIMITES:-funcionales}" -e QA_MAILPIT=http://mailpit:8025 -e QA_REPLICA="${AISLADO:-}" \
   -e QA_ORACLE="oracle:1521/$SERVICIO" -e QA_USUARIOS=/qa/usuarios.json -e QA_EVIDENCIA=/evidencia \
   -v "$E2E:/e2e/pruebas_src:ro" -v "$(nativa "$TMP/qa"):/qa:ro" -v "$EVIDENCIA:/evidencia" \
   -w /e2e inventario-qa-e2e \
@@ -196,7 +205,7 @@ docker run --rm "${como_equipo[@]}" --entrypoint node -v "$E2E:/e2e/src:ro" -v "
   /e2e/src/cobertura_rutas.mjs /datos/qa_rutas.json /datos/qa_api.log > "$SALIDA_EVIDENCIA/rutas_ejercidas.md" \
   && sed -n 3p "$SALIDA_EVIDENCIA/rutas_ejercidas.md"
 
-docker rm -f "$NAVEGADOR" "$API" "$WORKER" "$BORDE" "$CANARIO" "$REDIS" >/dev/null 2>&1 || true
+docker rm -f "$NAVEGADOR" "$API" "$WORKER" "$BORDE" "$CANARIO" "$REDIS" "$REPLICA" "$NAS" >/dev/null 2>&1 || true
 cerrar_ventana
 [ "$fase" = restaurada ] || exit 3
 exit "$rc"

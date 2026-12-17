@@ -228,7 +228,7 @@ export const MaintenanceDialog = ({ open, onClose, activoInicialId }: Props) => 
               <SectionCard title={t('maintenance.sections.service')}>
               <Box display="flex" flexDirection="column" gap={2}>
               {/* 3. TIPO Y COSTO */}
-              <Box display="flex" gap={2} alignItems="flex-start">
+              <Box display="flex" flexDirection={{ xs: 'column', sm: 'row' }} gap={2} alignItems={{ xs: 'stretch', sm: 'flex-start' }}>
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Controller name="tipo_mantenimiento" control={control} rules={{ required: true }} defaultValue="" render={({ field, fieldState }) => (<TextField {...field} select fullWidth required label={t('maintenance.service_type')} error={!!fieldState.error}>
                       {tipos.map((tm) => (<MenuItem key={tm.TMA_Tipo_Mantenimiento} value={tm.TMA_Tipo_Mantenimiento}>
