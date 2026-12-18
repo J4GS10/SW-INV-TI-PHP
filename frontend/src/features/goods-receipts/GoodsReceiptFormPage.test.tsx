@@ -22,7 +22,8 @@ vi.mock('../../components/ui', async (original) => ({ ...(await original<typeof 
 vi.mock('../procurement/procurementService', () => ({ procurementService: { listProveedores: vi.fn().mockResolvedValue([{ PRV_Proveedor: 3, PRV_Nombre: 'Intelaf' }, { PRV_Proveedor: 4, PRV_Nombre: 'Max' }]) } }));
 vi.mock('./goodsReceiptService', async (original) => ({
   ...(await original<typeof import('./goodsReceiptService')>()),
-  goodsReceiptService: { formContext: vi.fn(), register: vi.fn(), attach: vi.fn(), documentExists: vi.fn().mockResolvedValue(false) },
+  goodsReceiptService: { formContext: vi.fn(), register: vi.fn(), attach: vi.fn(), documentExists: vi.fn().mockResolvedValue(false),
+    supplierContext: vi.fn().mockResolvedValue(null) },
 }));
 
 const service = vi.mocked(goodsReceiptService);
