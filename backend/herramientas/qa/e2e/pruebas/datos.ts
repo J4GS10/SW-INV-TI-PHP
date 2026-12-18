@@ -25,10 +25,20 @@ export async function tipoMovimiento(nombre: string): Promise<number> {
 }
 
 export async function tipoYModelo(clase = 'COMPUTO'): Promise<{ tipo: number; modelo: number; prefijo: string; nombre: string }> {
-  const s = sufijo().toUpperCase();
-  const prefijo = `Q${s.slice(0, 4)}`;
-  await ejecutar('INSERT INTO "INV_TIPO_ACTIVO" ("TAC_Nombre", "TAC_Prefijo", "TAC_Clase", "TAC_Aplica_Depreciacion") VALUES (:n, :p, :c, 1)',
-    { n: `QA Tipo ${s}`, p: prefijo, c: clase });
+  // El prefijo es corto (cuatro letras al azar) y único: con cientos de tipos por vuelta puede repetirse; se reintenta.
+  let s = '';
+  let prefijo = '';
+  for (let intento = 1; ; intento++) {
+    s = sufijo().toUpperCase();
+    prefijo = `Q${s.slice(0, 4)}`;
+    try {
+      await ejecutar('INSERT INTO "INV_TIPO_ACTIVO" ("TAC_Nombre", "TAC_Prefijo", "TAC_Clase", "TAC_Aplica_Depreciacion") VALUES (:n, :p, :c, 1)',
+        { n: `QA Tipo ${s}`, p: prefijo, c: clase });
+      break;
+    } catch (error) {
+      if (intento >= 5 || !String(error).includes('ORA-00001')) throw error;
+    }
+  }
   const tipo = await uno('SELECT "TAC_Tipo_Activo" V FROM "INV_TIPO_ACTIVO" WHERE "TAC_Nombre" = :n', { n: `QA Tipo ${s}` });
   await ejecutar('INSERT INTO "INV_MARCA" ("MAR_Nombre") VALUES (:n)', { n: `QA Marca ${s}` });
   const marca = await uno('SELECT "MAR_Marca" V FROM "INV_MARCA" WHERE "MAR_Nombre" = :n', { n: `QA Marca ${s}` });

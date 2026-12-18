@@ -87,7 +87,10 @@ test('entrega con la persona y el área creadas desde sus selectores', async ({ 
   await page.getByRole('dialog').getByRole('button', { name: 'Cerrar' }).last().click();
 
   await irA(page, '/trazabilidad');
+  // The filtered list replaces the full one: a tap while it arrives lands on a row that moves.
+  const filtrada = page.waitForResponse((r) => r.url().includes('/inventario/kardex?') && r.url().includes(`texto=${equipo.ACT_Codigo_Interno}`));
   await page.getByPlaceholder('Buscar por código, nombre, motivo o documento').fill(equipo.ACT_Codigo_Interno);
+  await filtrada;
   const fila = page.getByRole('row').filter({ hasText: equipo.ACT_Codigo_Interno }).filter({ hasText: /Asignación/ }).first();
   await expect(fila).toBeVisible();
   await fila.click();

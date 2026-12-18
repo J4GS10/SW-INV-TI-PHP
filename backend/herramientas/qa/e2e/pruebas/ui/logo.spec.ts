@@ -4,7 +4,7 @@
  */
 import { deflateSync } from 'node:zlib';
 import { test, expect } from '@playwright/test';
-import { conCerrojo, iniciarSesionUi, sesionApi } from '../soporte';
+import { conCerrojo, iniciarSesionUi, irA, sesionApi } from '../soporte';
 
 /** PNG mínimo válido de 1×1 px. */
 function png(): Buffer {
@@ -42,7 +42,8 @@ test('el usuario elige entre subir la imagen o usar un enlace, y un enlace de Dr
   // Drive no se consulta de verdad: sin salida a Internet, el fallo de la imagen tardaría lo que tarde el DNS.
   await page.route('https://drive.google.com/**', (r) => r.abort());
   await iniciarSesionUi(page, 'qa_superadmin');
-  await page.goto('/config');
+  // La cuenta raíz entra a «Usuarios»; irA espera esa redirección si corta la navegación.
+  await irA(page, '/config');
 
   // Subir: se guarda al elegirla y se ve en la vista previa.
   await expect(page.getByRole('button', { name: 'Subir imagen' }).first()).toHaveAttribute('aria-pressed', 'true');

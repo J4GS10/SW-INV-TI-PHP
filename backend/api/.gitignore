@@ -14,5 +14,6 @@
 /.phpunit.cache/
 ###< phpunit/phpunit ###
 
-# Referencia de configuración generada por Symfony (no se versiona)
+# Referencia y esquema de configuración que Symfony genera al armar la caché (no se versionan)
 /config/reference.php
+/config/schema.json

@@ -2,7 +2,7 @@
  * La sesión pertenece al navegador que la abrió (DPoP, RFC 9449): quien copie la cookie a otro equipo no entra, y la
  * persona sigue trabajando sin notarlo. En cada navegador, porque la llave depende de lo que cada uno sabe guardar.
  */
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { consulta, iniciarSesionUi, recargar, usuario } from '../soporte';
 
 test('una cookie de sesión copiada a otro navegador no sirve, y la sesión original continúa', async ({ page, context, browser }) => {
@@ -35,14 +35,19 @@ test('una cookie de sesión copiada a otro navegador no sirve, y la sesión orig
   await expect(intruso).toHaveURL(/\/login/);
   await otro.close();
 
-  // Al recargar, el navegador ya sabe qué firmar: ninguna renovación empieza con un rechazo.
-  const rechazos: number[] = [];
-  page.on('response', (r) => { if (r.url().includes('/login/refresh') && r.status() !== 200) rechazos.push(r.status()); });
+  // Al recargar, el navegador ya sabe qué firmar. La única excepción es una renovación cuya respuesta llega mientras
+  // la página se recarga: la cookie nueva queda, pero la página ya no guarda su nonce, así que la siguiente se rechaza
+  // una vez (USE_DPOP_NONCE) y entra al reintento. Como mucho una por recarga, nada más y sin salir de la sesión.
+  const rechazos: string[] = [];
+  page.on('response', async (r) => {
+    if (r.url().includes('/login/refresh') && r.status() !== 200) rechazos.push(`${r.status()} ${(await r.json().catch(() => ({}))).detail ?? ''}`);
+  });
   await recargar(page);
   await expect(page).not.toHaveURL(/\/login/);
   await recargar(page);
   await expect(page).not.toHaveURL(/\/login/);
-  expect(rechazos).toEqual([]);
+  expect(rechazos.filter((r) => r !== '401 USE_DPOP_NONCE'), 'solo rechazos por nonce').toEqual([]);
+  expect(rechazos.length, 'como mucho un rechazo por nonce en cada recarga').toBeLessThanOrEqual(2);
 });
 
 test('varias pestañas del mismo navegador comparten la sesión', async ({ page, context }) => {
@@ -50,6 +55,14 @@ test('varias pestañas del mismo navegador comparten la sesión', async ({ page,
   const pestanas = await Promise.all([context.newPage(), context.newPage(), context.newPage()]);
   await Promise.all(pestanas.map((p) => p.goto('/')));
   for (const p of pestanas) await expect(p.getByRole('button', { name: /Expandir menú|Contraer menú/ }).first()).toBeAttached();
-  await Promise.all([page, ...pestanas].map((p) => p.reload()));
-  for (const p of [page, ...pestanas]) await expect(p).not.toHaveURL(/\/login/);
+  // Firefox aborta la recarga si la aplicación navega a la vez (NS_BINDING_ABORTED); lo que importa es dónde termina.
+  const recargarPestana = async (p: Page) => {
+    await p.reload().catch((e: Error) => { if (!e.message.includes('NS_BINDING_ABORTED')) throw e; });
+    await p.waitForLoadState();
+  };
+  await Promise.all([page, ...pestanas].map(recargarPestana));
+  for (const p of [page, ...pestanas]) {
+    await expect(p.getByRole('button', { name: /Expandir menú|Contraer menú/ }).first()).toBeAttached();
+    await expect(p).not.toHaveURL(/\/login/);
+  }
 });

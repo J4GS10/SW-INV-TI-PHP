@@ -45,6 +45,7 @@ final class Contrasenas
      */
     public static function verificarSenuelo(): void
     {
+        // @phpstan-ignore function.resultUnused (only the time it takes matters)
         password_verify('timing', self::HASH_SENUELO);
     }
 }

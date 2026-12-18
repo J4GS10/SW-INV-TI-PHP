@@ -29,6 +29,7 @@ Dirección: `https://localhost` en el PC del sistema, o `https://<IP o nombre>` 
   - 10 tipos de activo con su categoría contable de Guatemala, 7 marcas, 12 modelos y 3 proveedores; compras de 2022 a 2026, así que hay equipos totalmente depreciados, a medias y nuevos;
   - impresoras, switches (en dólares) y UPS instalados en áreas, y equipo en bodega listo para entregar;
   - 4 consumibles (uno por debajo del mínimo), una licencia de Microsoft 365 para 20 personas y un ingreso de Compras por confirmar.
+  - el día a día: una reparación cerrada con su costo y otra abierta, un teclado devuelto a bodega, una laptop prestada por una semana a quien aún no tiene equipo, dos tóneres usados y una computadora devuelta dañada con su baja pedida por `adminti1`, que debe aprobar `adminti2` (nadie aprueba lo que pidió).
 - **Sin SMTP no sale ningún correo.** Los avisos se ven en *Mis tareas* y en la campana.
 - **Pruebe en ventanas privadas**, una por cuenta, para tener varias sesiones a la vez.
 

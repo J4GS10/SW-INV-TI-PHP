@@ -99,11 +99,16 @@ test('un técnico registra empleados y crea edificios, pero no sedes ni salidas'
   const [lugar] = await consulta<any>('SELECT p."PAI_Nombre" P, e."EST_Nombre" E, m."MUN_Nombre" M, s."SED_Nombre" S FROM "INV_SEDE" s '
     + 'JOIN "INV_MUNICIPIO" m ON m."MUN_Municipio" = s."MUN_Municipio" JOIN "INV_ESTADO" e ON e."EST_Estado" = m."EST_Estado" '
     + 'JOIN "INV_PAIS" p ON p."PAI_Pais" = e."PAI_Pais" WHERE s."SED_Sede" = :s', { s: SEDES.A });
-  const lista = p.getByRole('listitem').or(p.getByRole('button'));
+  // País, estado y municipio pueden llamarse igual («Guatemala»): después de cada clic se espera a que cambie el
+  // nivel que muestra la ruta (País › Estado o provincia › …), para no tocar la lista anterior mientras se reemplaza.
+  const nivel = p.getByRole('main').getByRole('navigation').last().getByRole('listitem').last();
   for (const nombre of [lugar.P, lugar.E, lugar.M, lugar.S] as string[]) {
     await expect(p.getByText(nombre, { exact: true }).last()).toBeVisible();
     await expect(agregar).toHaveCount(0);
-    await lista.filter({ hasText: nombre }).last().click();
+    const antes = (await nivel.textContent()) ?? '';
+    // La entrada de la lista (no la miga de pan, que puede llamarse igual).
+    await p.getByRole('main').locator('ul').getByRole('button', { name: new RegExp(`^${nombre.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\s|$)`) }).first().click();
+    await expect(nivel).not.toHaveText(antes);
   }
   await agregar.click();
   await p.getByRole('dialog').getByLabel('Nombre', { exact: false }).fill(`Edificio ${s}`);

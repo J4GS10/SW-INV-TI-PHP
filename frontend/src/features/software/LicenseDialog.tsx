@@ -63,9 +63,15 @@ export const LicenseDialog = ({ open, softwarePreseleccionado, licenciaToEdit, o
     setCredenciales([]);
   }, [open, licenciaToEdit]);
 
-  // El método se resuelve cuando el catálogo termina de cargar.
+  // Al abrir se vacía; el de la licencia en edición se resuelve cuando el catálogo termina de cargar. Una recarga
+  // posterior del catálogo no borra lo que la persona ya eligió.
   useEffect(() => {
-    if (open) setMetodo(metodos.find((m) => m.id === licenciaToEdit?.MAC_Metodo_Activacion) ?? null);
+    if (open) setMetodo(null);
+  }, [open, licenciaToEdit]);
+  useEffect(() => {
+    if (!open) return;
+    const guardado = licenciaToEdit?.MAC_Metodo_Activacion;
+    setMetodo((actual) => actual ?? metodos.find((m) => m.id === guardado) ?? null);
   }, [open, licenciaToEdit, metodos]);
 
   const porSitio = formas.find((f) => f.id === forma)?.codigo === 'SITIO';

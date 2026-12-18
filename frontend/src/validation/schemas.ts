@@ -28,7 +28,7 @@ const message = (key: string, values?: Record<string, number>) => (values ? `${k
 export const issueText = (t: TFunction, raw: string | undefined): string | undefined => {
   if (!raw) return undefined;
   const [key, json] = raw.split('|');
-  return t(key, json ? (JSON.parse(json) as Record<string, number>) : undefined);
+  return json ? t(key, JSON.parse(json) as Record<string, number>) : t(key);
 };
 
 const today = () => new Date().toLocaleDateString('en-CA');

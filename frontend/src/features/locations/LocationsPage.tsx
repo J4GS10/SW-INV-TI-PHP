@@ -149,10 +149,17 @@ export const LocationsPage = () => {
     }, [api, breadcrumbs, currentLevel, enqueueSnackbar, latestItems, t]);
     useEffect(() => { loadItems(); }, [loadItems]);
     useLiveRefresh(loadItems, { resources: [...LIVE.ubicaciones] });
+    // The previous level's list goes away with the change of level: a quick second click would otherwise open one of
+    // its entries under the new path.
+    const clearList = () => {
+        setItems([]);
+        setLoading(true);
+    };
     const navigateInto = (item: LocationItem) => {
         const next = meta.next;
         if (!next)
             return;
+        clearList();
         setBreadcrumbs([...breadcrumbs, {
                 type: currentLevel,
                 id: fieldAsNumber(item, meta.idField),
@@ -161,6 +168,7 @@ export const LocationsPage = () => {
         setCurrentLevel(next);
     };
     const goBreadcrumb = (index: number) => {
+        clearList();
         if (index === -1) {
             setBreadcrumbs([]);
             setCurrentLevel('PAIS');

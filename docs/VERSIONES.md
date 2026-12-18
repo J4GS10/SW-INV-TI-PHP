@@ -14,6 +14,11 @@ Cambios de cada versión publicada con `herramientas/publicar_version.sh` ([PUBL
 - **Correo:** con varios procesos a la vez, un mismo aviso podía enviarse dos veces. Corregido, con una prueba que lo reproduce.
 - **Al actualizar:** el servicio `backup_replica` queda siempre en marcha; sin destino, solo espera. Una réplica ya configurada sigue igual. Las sesiones abiertas siguen sirviendo y se atan en el siguiente inicio de sesión.
 - **Base de datos:** agrega una columna a `SYS_SESION`. No cambia datos existentes.
+- **Datos de muestra más completos:** además de lo de antes, cargan el día a día (reparaciones, préstamo, devolución, consumo de tóner y una baja que espera la aprobación del otro administrador de TI). Las cuentas de prueba con acceso a todas las sedes ahora tienen una sede de trabajo.
+- **Formularios que no pierden lo elegido:** en licencias, una recarga del catálogo ya no borra la forma de activación; en *Nuevo ingreso*, la sugerencia que llega tarde no reemplaza el proveedor, la fecha, la moneda ni la sede ya elegidos; en *Ubicaciones*, al cambiar de nivel la lista anterior desaparece de inmediato.
+- **Pestañas nuevas:** con el equipo ocupado, una pestaña nueva ya no manda a iniciar sesión a quien la tiene abierta en otra.
+- **Edición en lote:** quitar un dato que ya no tenía valor se trata igual en todos los casos (antes una rama nunca se cumplía).
+- **Dependencias al día:** Symfony 8.2, Doctrine DBAL 4.6, PHPUnit 13, i18next 27 y react-i18next 18, sin vulnerabilidades conocidas. Dependabot agrupa i18next con react-i18next, porque una no funciona sin la otra, y ya no propone versiones de Node y nginx que no son de soporte largo.
 
 ## 1.3.1
 

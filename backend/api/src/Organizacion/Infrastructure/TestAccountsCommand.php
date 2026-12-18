@@ -82,7 +82,9 @@ final readonly class TestAccountsCommand
                 $person = Ident::nuevo();
                 $c->executeStatement('INSERT INTO "INV_PERSONA" ("PER_Persona", "PER_Primer_Nombre", "PER_Primer_Apellido", "PER_Email_Corporativo", '
                     .'"PER_Estado", "DEP_Departamento", "CAR_Cargo", "SED_Sede") VALUES (:id, :n, :a, :e, 1, :d, :c, :s)',
-                    ['id' => $person, 'n' => $firstName, 'a' => $lastName, 'e' => "{$username}@".TestAccountsRetirement::EMAIL_DOMAIN, 'd' => $department, 'c' => $position, 's' => $siteId]);
+                    ['id' => $person, 'n' => $firstName, 'a' => $lastName, 'e' => "{$username}@".TestAccountsRetirement::EMAIL_DOMAIN, 'd' => $department, 'c' => $position,
+                        // Access to every site does not mean working in none: the person still has a desk somewhere.
+                        's' => $siteId ?? $sites['Sede Prueba Norte']]);
                 $user = Ident::nuevo();
                 $c->executeStatement(
                     'INSERT INTO "INV_USUARIO" ("USU_Usuario", "USU_Username", "USU_Password_Hash", "USU_Rol", "USU_Estado", "USU_SSO_Habilitado", '

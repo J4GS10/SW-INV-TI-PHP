@@ -208,7 +208,8 @@ final readonly class EdicionLote
             }
             $anteriores[] = ['TES_Tipo_Especificacion' => $tipo, 'valor' => $antes];
             $detalle[] = ['tipo' => $tipo, 'antes' => $antes, 'despues' => $valor];
-            if (null === $valor && false !== $actual) {
+            // Both empty was skipped above: without a value there is always a previous one to remove.
+            if (null === $valor) {
                 $this->datos->quitarEspecificacion($actual['ESP_Especificacion']);
             } elseif (false !== $actual) {
                 $this->datos->cambiarEspecificacion($actual['ESP_Especificacion'], $valor);

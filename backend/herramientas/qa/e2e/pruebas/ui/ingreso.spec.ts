@@ -112,7 +112,13 @@ test('un ingreso a medio escribir sobrevive a una recarga como borrador', async 
   compras.on('dialog', (dialogo) => { void dialogo.accept(); });
   await iniciarSesionUi(compras, 'qa_compras_norte');
   await expect(compras).toHaveURL(/\/inicio$/);
+  // El formulario propone proveedor, sede y moneda al cargar: se escribe cuando ya los propuso, como una persona que
+  // ve la pantalla (escribir en el mismo instante pegaba el texto detrás de la sugerencia).
+  const propuesta = compras.waitForResponse((r) => /\/goods-receipts\/form-context(\?|$)/.test(r.url()));
+  const proveedores = compras.waitForResponse((r) => r.url().includes('/compras/proveedores?'));
   await compras.getByRole('link', { name: /Nuevo ingreso/ }).click();
+  await Promise.all([propuesta, proveedores]);
+  await expect(compras.getByRole('combobox', { name: 'Origen del ingreso' })).not.toHaveText('');
   await compras.getByRole('combobox', { name: 'Proveedor' }).fill(nombreProveedor);
   await compras.getByRole('option', { name: nombreProveedor }).click();
   await compras.getByLabel('Factura o envío').fill(factura);

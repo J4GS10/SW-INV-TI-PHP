@@ -10,6 +10,8 @@ updates:
     directory: /frontend
     schedule: { interval: weekly }
     groups:
+      # They only work together (react-i18next names the i18next it needs): proposed apart, each one fails.
+      traducciones: { patterns: ['i18next', 'react-i18next', 'i18next-*'] }
       frontend: { patterns: ['*'], update-types: [minor, patch] }
   - package-ecosystem: docker
     directory: /backend/docker
@@ -21,6 +23,12 @@ updates:
     schedule: { interval: weekly }
     groups:
       interfaz: { patterns: ['*'], update-types: [minor, patch] }
+    ignore:
+      # Odd Node versions are never long-term support, and nginx odd minors are its development line.
+      - dependency-name: node
+        versions: ['25.x', '27.x', '29.x']
+      - dependency-name: nginx
+        versions: ['1.31.x', '1.33.x', '1.35.x']
   - package-ecosystem: docker-compose
     directory: /backend/deploy
     schedule: { interval: weekly }

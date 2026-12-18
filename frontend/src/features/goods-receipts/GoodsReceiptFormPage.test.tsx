@@ -1,5 +1,5 @@
 import { beforeEach, expect, test, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
@@ -19,7 +19,7 @@ vi.mock('../../hooks/useSedes', () => ({ useSedes: () => stable.sites }));
 vi.mock('../../hooks/useUnsavedChanges', () => ({ useUnsavedChanges: () => undefined }));
 vi.mock('../../hooks/useFormDraft', () => ({ useFormDraft: () => ({ clear: () => undefined }) }));
 vi.mock('../../components/ui', async (original) => ({ ...(await original<typeof import('../../components/ui')>()), DraftNotice: () => null }));
-vi.mock('../procurement/procurementService', () => ({ procurementService: { listProveedores: vi.fn().mockResolvedValue([{ PRV_Proveedor: 3, PRV_Nombre: 'Intelaf' }]) } }));
+vi.mock('../procurement/procurementService', () => ({ procurementService: { listProveedores: vi.fn().mockResolvedValue([{ PRV_Proveedor: 3, PRV_Nombre: 'Intelaf' }, { PRV_Proveedor: 4, PRV_Nombre: 'Max' }]) } }));
 vi.mock('./goodsReceiptService', async (original) => ({
   ...(await original<typeof import('./goodsReceiptService')>()),
   goodsReceiptService: { formContext: vi.fn(), register: vi.fn(), attach: vi.fn(), documentExists: vi.fn().mockResolvedValue(false) },
@@ -42,9 +42,13 @@ beforeEach(async () => {
     ],
   });
   service.register.mockResolvedValue({ id: 1, code: 'ING-1' } as never);
-  render(<PreferenciasContext.Provider value={preferencias}><LocalizationProvider dateAdapter={AdapterDayjs}><MemoryRouter><GoodsReceiptFormPage /></MemoryRouter></LocalizationProvider></PreferenciasContext.Provider>);
+  renderPage();
   await waitFor(() => expect(screen.getByLabelText(/goods_receipt\.origin/)).toHaveTextContent(/Compra|COMPRA/));
 });
+
+function renderPage() {
+  render(<PreferenciasContext.Provider value={preferencias}><LocalizationProvider dateAdapter={AdapterDayjs}><MemoryRouter><GoodsReceiptFormPage /></MemoryRouter></LocalizationProvider></PreferenciasContext.Provider>);
+}
 
 test('a purchase needs an order of the country of the site and uses its currency', async () => {
   type(/goods_receipt\.document/, 'F-1');
@@ -77,4 +81,18 @@ test('a donation asks for the donor and the document, and sends neither supplier
   const sent = service.register.mock.calls[0][0];
   expect(sent).toMatchObject({ origin_id: 2, supplier_id: null, document_number: null, purchase_order: null, donor: 'Fundación' });
   expect(sent.lines[0].unit_cost).toBe('0');
+});
+
+test('a suggestion that arrives after the person chose a supplier does not replace it', async () => {
+  cleanup();
+  const context = await service.formContext.mock.results[0].value;
+  let answer: (value: typeof context) => void = () => undefined;
+  service.formContext.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+  renderPage();
+  const supplier = screen.getByRole('combobox', { name: /goods_receipt\.supplier/ });
+  fireEvent.change(supplier, { target: { value: 'Max' } });
+  fireEvent.click(await screen.findByRole('option', { name: 'Max' }));
+  expect(supplier).toHaveValue('Max');
+  await act(async () => { answer(context); });
+  expect(supplier).toHaveValue('Max');
 });

@@ -29,8 +29,12 @@ export const authSync = {
     return () => channel.removeEventListener('message', listener);
   },
 
-  /** true si otra pestaña con sesión activa responde a tiempo. */
-  askPeersForSession(timeoutMs = 300): Promise<boolean> {
+  /**
+   * true si otra pestaña con sesión activa responde a tiempo. Con el equipo ocupado (muchas pestañas abriéndose a la
+   * vez, un PC lento) la respuesta puede tardar más de unos cientos de milisegundos: esperar poco mandaba a iniciar
+   * sesión a quien ya la tenía abierta. Sin pestañas con sesión, el inicio de sesión aparece tras esta espera.
+   */
+  askPeersForSession(timeoutMs = 1200): Promise<boolean> {
     if (!channel) return Promise.resolve(false);
     return new Promise((resolve) => {
       const listener = (event: MessageEvent<AuthMessage>) => {

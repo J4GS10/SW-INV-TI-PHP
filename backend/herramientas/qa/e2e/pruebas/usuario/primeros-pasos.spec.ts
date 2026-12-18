@@ -88,7 +88,8 @@ test('de la cuenta raíz sola a la primera entrega, cada rol con lo suyo', async
   const edificio = area.getByLabel('Nombre del edificio');
   const piso = area.getByLabel('Número de piso');
   const nombreArea = area.getByLabel('Nombre del área');
-  await expect(area.getByRole('combobox', { name: /^Edificio/ })).toBeVisible();
+  // Los edificios de la sede llegan un momento después: hasta entonces no se sabe si se elige uno o se crea.
+  await expect(area.getByRole('combobox', { name: /^Edificio/ })).toHaveText(/[\p{L}\d]/u);
   if (await edificio.isVisible()) await edificio.fill(`Torre ${s}`);
   if (await piso.isVisible()) await piso.fill('1');
   await nombreArea.fill(`Contabilidad ${s}`);

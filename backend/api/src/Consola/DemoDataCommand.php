@@ -63,17 +63,22 @@ final readonly class DemoDataCommand
         $asignacion = (int) (array_column(self::lista($this->api->get('/trazabilidad/tipos')), 'TMO_Tipo_Movimiento', 'TMO_Nombre')['Asignación'] ?? 0);
 
         $entregados = $this->estaciones($alta, $sedes, $areas, $personas, $asignacion);
-        $instalados = $this->compartidos($alta, $sedes, $areas, $registros);
+        $instalados = $this->compartidos($alta, $sedes, $areas, $personas, $registros);
         $enBodega = 0;
+        $laptopEnBodega = null;
         foreach (M::EN_BODEGA as [$modelo, $sede, $cantidad]) {
             for ($i = 0; $i < $cantidad && (0 === $registros || $enBodega < $registros); ++$i) {
-                $alta->crear($modelo, $sedes[$sede], '2025-11-03');
+                $activo = $alta->crear($modelo, $sedes[$sede], '2025-11-03');
+                if (str_starts_with($modelo, 'LAP_') && 'Sede Prueba Norte' === $sede) {
+                    $laptopEnBodega ??= $activo;
+                }
                 ++$enBodega;
             }
         }
         $consumibles = 0 === $registros ? M::CONSUMIBLES : \array_slice(M::CONSUMIBLES, 0, $registros);
-        $this->consumibles($sedes, $consumibles);
+        $idsConsumibles = $this->consumibles($sedes, $consumibles);
         $this->licencia($proveedores[0]);
+        $this->diaADia($entregados['entregas'], $personas, $areas, $laptopEnBodega, $idsConsumibles['Tóner HP 58A'] ?? null);
         $this->ingresoPendiente($sedes['Sede Prueba Norte'], $proveedores[1]);
 
         $output->writeln(\sprintf('Datos de muestra listos: %d áreas, %d personas, %d activos (%d entregados en %d estaciones, %d instalados en áreas, %d en bodega), %d consumibles, 1 licencia y 1 ingreso por confirmar.',
@@ -179,13 +184,14 @@ final readonly class DemoDataCommand
      * @param array<string, array{area: int, sede: int}>                                       $areas
      * @param list<array{id: string, nombre: string, sede: string, area: string, equipo: ?string}> $personas
      *
-     * @return array{estaciones: int, activos: int}
+     * @return array{estaciones: int, activos: int, entregas: list<array{activo: string, persona: string, area: int, tipo: string}>}
      */
     private function estaciones(AltaMuestra $alta, array $sedes, array $areas, array $personas, int $asignacion): array
     {
         $laptops = ['LAP_DELL', 'LAP_LENOVO', 'LAP_HP'];
         $estaciones = 0;
         $activos = 0;
+        $entregas = [];
         foreach ($personas as $i => $p) {
             if (null === $p['equipo']) {
                 continue;
@@ -199,29 +205,49 @@ final readonly class DemoDataCommand
                     $alta->instalar($equipo, $alta->crear('SSD_SAMS', $sede, $fecha));
                 }
             }
-            foreach ([$equipo, $alta->crear('MON_DELL', $sede, $fecha), $alta->crear('TEC_LOGI', $sede, $fecha), $alta->crear('MOU_LOGI', $sede, $fecha)] as $activo) {
+            foreach (['equipo' => $equipo, 'MON' => $alta->crear('MON_DELL', $sede, $fecha), 'TEC' => $alta->crear('TEC_LOGI', $sede, $fecha),
+                'MOU' => $alta->crear('MOU_LOGI', $sede, $fecha)] as $tipo => $activo) {
                 $this->api->post('/trazabilidad/movimientos', ['ACT_Activo' => $activo, 'PER_Persona' => $p['id'], 'ARE_Area' => $areas[$p['area']]['area'],
                     'TMO_Tipo_Movimiento' => $asignacion, 'MOV_Motivo' => 'Entrega de puesto inicial']);
+                $entregas[] = ['activo' => $activo, 'persona' => $p['id'], 'area' => $areas[$p['area']]['area'], 'tipo' => $tipo];
                 ++$activos;
             }
             ++$estaciones;
         }
 
-        return ['estaciones' => $estaciones, 'activos' => $activos];
+        return ['estaciones' => $estaciones, 'activos' => $activos, 'entregas' => $entregas];
     }
 
     /**
-     * @param array<string, int>                         $sedes
-     * @param array<string, array{area: int, sede: int}> $areas
+     * Shared equipment needs someone in charge: whoever works in that area, or else someone from the same site.
+     *
+     * @param array<string, int>                                                               $sedes
+     * @param array<string, array{area: int, sede: int}>                                       $areas
+     * @param list<array{id: string, nombre: string, sede: string, area: string, equipo: ?string}> $personas
      */
-    private function compartidos(AltaMuestra $alta, array $sedes, array $areas, int $registros = 0): int
+    private function compartidos(AltaMuestra $alta, array $sedes, array $areas, array $personas, int $registros = 0): int
     {
+        $responsable = static function (string $sede, string $area) use ($personas): ?string {
+            foreach ($personas as $p) {
+                if ($p['area'] === $area) {
+                    return $p['id'];
+                }
+            }
+            foreach ($personas as $p) {
+                if ($p['sede'] === $sede) {
+                    return $p['id'];
+                }
+            }
+
+            return null;
+        };
         $instalados = 0;
         foreach (M::COMPARTIDOS as $sede => $equipos) {
             foreach ($equipos as [$modelo, $area, $cantidad]) {
                 for ($i = 0; $i < $cantidad && (0 === $registros || $instalados < $registros); ++$i) {
                     $activo = $alta->crear($modelo, $sedes[$sede], '2023-06-15');
-                    $this->api->post('/trazabilidad/instalar-area', ['ACT_Activo' => $activo, 'ARE_Area' => $areas[$area]['area'], 'MOV_Motivo' => 'Instalación inicial'], 200);
+                    $this->api->post('/trazabilidad/instalar-area', ['ACT_Activo' => $activo, 'ARE_Area' => $areas[$area]['area'],
+                        'PER_Responsable' => $responsable($sede, $area), 'MOV_Motivo' => 'Instalación inicial'], 200);
                     ++$instalados;
                 }
             }
@@ -233,14 +259,20 @@ final readonly class DemoDataCommand
     /**
      * @param array<string, int>                                           $sedes
      * @param list<array{0: string, 1: string, 2: int, 3: string, 4: int, 5: string}> $lista
+     *
+     * @return array<string, int> name => id
      */
-    private function consumibles(array $sedes, array $lista): void
+    private function consumibles(array $sedes, array $lista): array
     {
+        $ids = [];
         foreach ($lista as [$nombre, $unidad, $minimo, $sede, $cantidad, $precio]) {
             $c = $this->api->post('/consumibles', ['CON_Nombre' => $nombre, 'CON_Unidad' => $unidad, 'CON_Stock_Minimo' => $minimo, 'SED_Sede' => $sedes[$sede]]);
             $this->api->post("/consumibles/{$c['CON_Consumible']}/entrada", ['MOC_Cantidad' => $cantidad, 'precio_unitario' => (float) $precio, 'moneda' => 'GTQ',
                 'MOC_Motivo' => 'Inventario inicial']);
+            $ids[$nombre] = (int) $c['CON_Consumible'];
         }
+
+        return $ids;
     }
 
     private function licencia(int $proveedor): void
@@ -250,6 +282,56 @@ final readonly class DemoDataCommand
         $software = (int) $this->api->post('/soft/software', ['SOF_Nombre' => 'Microsoft 365 Business Standard', 'SOF_Fabricante' => 'Microsoft'])['SOF_Software'];
         $this->api->post('/soft/licencias', ['SOF_Software' => $software, 'TLI_Tipo_Licencia' => $tipo, 'LIC_Cantidad_Total' => 20, 'LIC_Costo' => 19800.00,
             'LIC_Proveedor' => $proveedor, 'LIC_Fecha_Inicio' => '2026-01-01', 'LIC_Fecha_Vencimiento' => '2026-12-31', 'LIC_Notas' => 'Licencia de muestra']);
+    }
+
+    /**
+     * The day to day after the first deliveries: a repair already closed with its cost and another one open, a loan
+     * with its return date, a keyboard back in storage, toner used, and a write-off that one IT administrator
+     * requested and another one has to approve (it shows in «Aprobaciones»; nobody approves what they asked for).
+     *
+     * @param list<array{activo: string, persona: string, area: int, tipo: string}>        $entregas
+     * @param list<array{id: string, nombre: string, sede: string, area: string, equipo: ?string}> $personas
+     * @param array<string, array{area: int, sede: int}>                                    $areas
+     */
+    private function diaADia(array $entregas, array $personas, array $areas, ?string $laptopEnBodega, ?int $toner): void
+    {
+        $equipos = array_values(array_filter($entregas, static fn (array $e): bool => 'equipo' === $e['tipo']));
+        $teclados = array_values(array_filter($entregas, static fn (array $e): bool => 'TEC' === $e['tipo']));
+        if (\count($equipos) < 4 || [] === $teclados) {
+            return; // --registros pequeño: no hay suficientes puestos para el día a día.
+        }
+        $tiposMantenimiento = array_column(self::lista($this->api->get('/mantenimiento/tipos')), 'TMA_Tipo_Mantenimiento', 'TMA_Nombre');
+        $correctivo = (int) ($tiposMantenimiento['Correctivo'] ?? reset($tiposMantenimiento));
+        $preventivo = (int) ($tiposMantenimiento['Preventivo'] ?? $correctivo);
+
+        $cerrada = $this->api->post('/mantenimiento/', ['ACT_Activo' => $equipos[0]['activo'], 'PER_Persona_Solicita' => $equipos[0]['persona'],
+            'TMA_Tipo_Mantenimiento' => $correctivo, 'MAN_Descripcion_Falla' => 'La batería no retiene la carga más de una hora',
+            'detalles' => [['DMA_Accion_Realizada' => 'Cambio de batería original', 'DMA_Costo_Item' => 650]]]);
+        $this->api->pedir('PATCH', '/mantenimiento/'.$cerrada['MAN_Mantenimiento'].'/cerrar', ['MAN_Solucion' => 'Batería reemplazada y calibrada', 'MAN_Moneda' => 'GTQ'], 200);
+        $this->api->post('/mantenimiento/', ['ACT_Activo' => $equipos[1]['activo'], 'PER_Persona_Solicita' => $equipos[1]['persona'],
+            'TMA_Tipo_Mantenimiento' => $preventivo, 'MAN_Descripcion_Falla' => 'Limpieza interna y revisión del ventilador, hace ruido al arrancar']);
+
+        // A keyboard comes back to storage in good condition (the person got a new one with the laptop dock).
+        $this->api->post('/trazabilidad/devolucion', ['ACT_Activo' => $teclados[0]['activo'], 'MOV_Motivo' => 'Cambio por teclado del acoplador', 'condicion' => 'BUENO'], 200);
+
+        // A laptop from storage lent for a week to someone without equipment.
+        $sinEquipo = array_values(array_filter($personas, static fn (array $p): bool => null === $p['equipo']));
+        $prestamo = (int) (array_column(self::lista($this->api->get('/trazabilidad/tipos')), 'TMO_Tipo_Movimiento', 'TMO_Nombre')['Préstamo'] ?? 0);
+        if ([] !== $sinEquipo && null !== $laptopEnBodega && $prestamo > 0) {
+            $semana = (new \DateTimeImmutable('now', new \DateTimeZone('America/Guatemala')))->modify('+7 days')->format('Y-m-d');
+            $this->api->post('/trazabilidad/movimientos', ['ACT_Activo' => $laptopEnBodega, 'PER_Persona' => $sinEquipo[0]['id'],
+                'ARE_Area' => $areas[$sinEquipo[0]['area']]['area'], 'TMO_Tipo_Movimiento' => $prestamo, 'MOV_Fecha_Prevista_Devolucion' => $semana,
+                'MOV_Motivo' => 'Préstamo mientras llega su equipo']);
+        }
+
+        if (null !== $toner) {
+            $this->api->post("/consumibles/{$toner}/salida", ['MOC_Cantidad' => 2, 'MOC_Motivo' => 'Cambio de tóner de la impresora de Finanzas']);
+        }
+
+        // A computer that failed for good: it comes back damaged and its write-off waits for the other IT administrator.
+        $this->api->post('/trazabilidad/devolucion', ['ACT_Activo' => $equipos[2]['activo'], 'MOV_Motivo' => 'Falla de la tarjeta madre; repararla cuesta más que el equipo',
+            'condicion' => 'CON_DANO'], 200);
+        $this->api->post('/core/activos/'.$equipos[2]['activo'].'/baja', ['motivo' => 'DANO_IRREPARABLE', 'destino' => 'RECICLAJE'], 202);
     }
 
     /** What Purchasing registered and IT still has to count and classify (it shows in «Mis tareas»). */

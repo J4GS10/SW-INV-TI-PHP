@@ -8,30 +8,30 @@
         "ext-ctype": "*",
         "ext-iconv": "*",
         "chillerlan/php-qrcode": "^5",
-        "doctrine/dbal": "*",
-        "doctrine/doctrine-bundle": "*",
+        "doctrine/dbal": "^4.6",
+        "doctrine/doctrine-bundle": "^3.4",
         "doctrine/doctrine-migrations-bundle": "^4.0",
         "dompdf/dompdf": "^3.1",
-        "firebase/php-jwt": "*",
+        "firebase/php-jwt": "^7.3",
         "league/flysystem": "^3",
         "league/flysystem-async-aws-s3": "^3",
         "league/flysystem-local": "^3",
-        "phpoffice/phpspreadsheet": "^5",
+        "phpoffice/phpspreadsheet": "^5.13",
         "phpoffice/phpword": "^1.4",
-        "symfony/console": "8.1.*",
-        "symfony/dotenv": "8.1.*",
+        "symfony/console": "8.2.*",
+        "symfony/dotenv": "8.2.*",
         "symfony/flex": "^2.12",
-        "symfony/framework-bundle": "8.1.*",
-        "symfony/http-client": "8.1.*",
-        "symfony/lock": "8.1.*",
-        "symfony/mailer": "8.1.*",
-        "symfony/messenger": "8.1.*",
-        "symfony/monolog-bundle": "*",
-        "symfony/rate-limiter": "8.1.*",
-        "symfony/runtime": "8.1.*",
-        "symfony/scheduler": "8.1.*",
-        "symfony/validator": "8.1.*",
-        "symfony/yaml": "8.1.*",
+        "symfony/framework-bundle": "8.2.*",
+        "symfony/http-client": "8.2.*",
+        "symfony/lock": "8.2.*",
+        "symfony/mailer": "8.2.*",
+        "symfony/messenger": "8.2.*",
+        "symfony/monolog-bundle": "^4.0",
+        "symfony/rate-limiter": "8.2.*",
+        "symfony/runtime": "8.2.*",
+        "symfony/scheduler": "8.2.*",
+        "symfony/validator": "8.2.*",
+        "symfony/yaml": "8.2.*",
         "twig/twig": "^3.30"
     },
     "config": {
@@ -40,7 +40,7 @@
             "symfony/flex": true,
             "symfony/runtime": true
         },
-        "bump-after-update": true,
+        "bump-after-update": false,
         "sort-packages": true,
         "platform": {
             "php": "8.5.12"
@@ -87,13 +87,13 @@
     "extra": {
         "symfony": {
             "allow-contrib": false,
-            "require": "8.1.*"
+            "require": "8.2.*"
         }
     },
     "require-dev": {
-        "phpstan/phpstan": "*",
-        "phpunit/phpunit": "^13.4",
-        "symfony/browser-kit": "8.1.*",
-        "symfony/css-selector": "8.1.*"
+        "phpstan/phpstan": "^2.4",
+        "phpunit/phpunit": "^13.5",
+        "symfony/browser-kit": "8.2.*",
+        "symfony/css-selector": "8.2.*"
     }
 }

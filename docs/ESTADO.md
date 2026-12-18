@@ -1,6 +1,20 @@
 # Estado del trabajo
 
-Corte del 2026-12-14. Aquí va lo de la última tanda de trabajo y cómo retomarla. Lo siguiente es la [fase D](FASE_D.md). Para seguir en otro equipo (Linux), ver el [traspaso](TRASPASO_LINUX.md), que tiene los pendientes en orden y el prompt de arranque.
+Corte del 2026-12-17: versión 1.3.2. Lo de cada versión está en [versiones](VERSIONES.md); lo de abajo es el historial de trabajo anterior.
+
+## Versión 1.3.2 (2026-12-17)
+
+- **Qué trae:** ver [versiones](VERSIONES.md#132).
+- **Validación antes de publicar**, todo en instalaciones aisladas, nada contra producción:
+  - servidor: 667 pruebas sin fallas; las 12 que se omiten en esa suite son las de concurrencia, que corren con `herramientas/resistencia.sh` (13 pruebas, también en verde, con reinicio de la API a mitad de carga);
+  - interfaz: 243 pruebas, TypeScript y ESLint sin errores;
+  - navegador (Chrome, Firefox, Safari, Android, iPhone y la API): 337 pruebas en la vuelta final; las fallas de las vueltas anteriores se revisaron una por una con su traza;
+  - primer arranque solo con la cuenta raíz (`SOLO_RAIZ=SI`), límites de peticiones de producción (`QA_LIMITES=produccion`) y réplica de respaldos a SFTP, SMB y S3.
+- **Fallos reales que encontraron esas pruebas, corregidos:** el diálogo de licencias borraba la forma de activación elegida cuando otro usuario cambiaba un catálogo; en *Ubicaciones* un clic rápido podía abrir una entrada del nivel anterior; en *Nuevo ingreso* la sugerencia que llegaba tarde reemplazaba el proveedor, la fecha, la moneda o la sede ya elegidos; una pestaña nueva mandaba a iniciar sesión si las demás tardaban en responder (PC ocupado).
+- **GitHub Actions:** `main` estaba en verde; lo que aparecía en rojo eran las propuestas de Dependabot (i18next y react-i18next por separado, el plugin de hooks de React que marcaba 97 errores, Symfony 8.1 mezclado con 8.2). Se actualizaron juntas aquí y Dependabot quedó configurado para no repetirlo.
+- **Observación sin cambio:** las memorias y discos instalados dentro de un equipo conservan el estado «En Bodega» (la ficha dice en qué equipo están y no se pueden entregar sueltos), así que el filtro por estado los cuenta.
+
+## Historial anterior
 
 ## Dónde está el sistema
 

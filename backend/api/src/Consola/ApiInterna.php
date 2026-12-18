@@ -54,7 +54,7 @@ final class ApiInterna
      *
      * @return array<int|string, mixed>
      */
-    private function pedir(string $metodo, string $ruta, ?array $cuerpo, int $esperado): array
+    public function pedir(string $metodo, string $ruta, ?array $cuerpo, int $esperado): array
     {
         $request = Request::create('/api/v1'.$ruta, $metodo, server: [
             'CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json', 'HTTP_AUTHORIZATION' => 'Bearer '.$this->token,

@@ -85,13 +85,14 @@ export const GoodsReceiptFormPage = () => {
 
   // Borrador: todo lo escrito menos el archivo, que no se guarda en el navegador.
   const restored = useRef(false);
-  const touched = useRef({ site: false, currency: false });
+  // What the person already chose is not replaced by a suggestion that arrives later.
+  const touched = useRef({ site: false, currency: false, supplier: false, date: false });
   const draft = useFormDraft<ReceiptDraft>({
     form: 'goods-receipt', version: 2, dirty, warnOnLeave: false,
     values: { originId, purchaseOrder, donor, replaced, supplierId, documentNumber, receivedDate, site, currency, notes, lines: lines.map((line) => ({ item_text: line.item_text, quantity: line.quantity, unit_cost: line.unit_cost, warranty_months: line.warranty_months })) },
     onRestore: (values) => {
       restored.current = true;
-      touched.current = { site: true, currency: true };
+      touched.current = { site: true, currency: true, supplier: true, date: true };
       setOriginId(values.originId);
       setPurchaseOrder(values.purchaseOrder);
       setDonor(values.donor);
@@ -121,10 +122,10 @@ export const GoodsReceiptFormPage = () => {
       const purchase = context.origins.find((o) => o.code === 'COMPRA') ?? context.origins[0];
       setOriginId((current) => (context.origins.some((o) => o.id === current) ? current : purchase?.id ?? null));
       if (restored.current) return;
-      setSupplierId(context.supplier_id);
-      setCurrency(context.currency);
-      setReceivedDate(context.received_date);
-      if (context.site_id) setSite(context.site_id);
+      if (!touched.current.supplier) setSupplierId(context.supplier_id);
+      if (!touched.current.currency) setCurrency(context.currency);
+      if (!touched.current.date) setReceivedDate(context.received_date);
+      if (context.site_id && !touched.current.site) setSite(context.site_id);
     }).catch(() => enqueueSnackbar(t('common.error_loading'), { variant: 'warning' }));
   }, [enqueueSnackbar, t]);
 
@@ -252,8 +253,8 @@ export const GoodsReceiptFormPage = () => {
           <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
             {show.supplier && <Autocomplete sx={{ flex: 2 }} options={suppliers} value={suppliers.find((s) => s.PRV_Proveedor === supplierId) ?? null}
               getOptionLabel={(s) => s.PRV_Nombre} isOptionEqualToValue={(a, b) => a.PRV_Proveedor === b.PRV_Proveedor}
-              onChange={(_, s) => { setSupplierId(s?.PRV_Proveedor ?? null); setDocumentTaken(false); if (s) void applySupplierContext(s.PRV_Proveedor); }}
-              onInputChange={(_, text) => setSupplierText(text)}
+              onChange={(_, s) => { touched.current.supplier = true; setSupplierId(s?.PRV_Proveedor ?? null); setDocumentTaken(false); if (s) void applySupplierContext(s.PRV_Proveedor); }}
+              onInputChange={(_, text, reason) => { if (reason === 'input') touched.current.supplier = true; setSupplierText(text); }}
               noOptionsText={supplierText.trim().length >= 2
                 ? <Button size="small" onMouseDown={(e) => e.preventDefault()} onClick={() => { void createSupplier(); }}>{t('goods_receipt.create_supplier', { name: supplierText.trim() })}</Button>
                 : t('goods_receipt.no_supplier')}
@@ -261,7 +262,7 @@ export const GoodsReceiptFormPage = () => {
             {show.document && <TextField sx={{ flex: 1 }} required={needs.invoice} label={t('goods_receipt.document')} value={documentNumber} placeholder="F-001234"
               onChange={(e) => { setDocumentNumber(e.target.value); setDocumentTaken(false); }} onBlur={() => { void checkDocument(); }}
               error={documentTaken} helperText={documentTaken ? t('goods_receipt.errors.document_taken') : t('goods_receipt.document_help')} inputProps={{ maxLength: 60 }}/>}
-            <DateField sx={{ flex: 1 }} required label={t('goods_receipt.received_date')} value={receivedDate} onChange={(e) => setReceivedDate(e.target.value)}
+            <DateField sx={{ flex: 1 }} required label={t('goods_receipt.received_date')} value={receivedDate} onChange={(e) => { touched.current.date = true; setReceivedDate(e.target.value); }}
               error={!!dateError} helperText={message(dateError)} slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: receiptRules.today() } }}/>
           </Stack>
           <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ mt: 2 }}>

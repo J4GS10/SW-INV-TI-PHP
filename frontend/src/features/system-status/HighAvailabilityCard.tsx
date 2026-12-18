@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import { useState } from 'react';
 import {
     Alert, Box, Button, Chip, DialogActions, DialogContent, DialogTitle, LinearProgress, Skeleton, Stack, Table, TableBody,
@@ -14,7 +15,7 @@ import type { HighAvailabilityService } from '../config/configService';
 import type { HighAvailability } from './useHighAvailability';
 
 // The agent (deploy/ha/agente.sh) reports a refusal for lack of memory as HA_INSUFFICIENT_MEMORY:<max>.
-const haFailure = (message: string, t: (key: string, options?: Record<string, unknown>) => string): string => {
+const haFailure = (message: string, t: TFunction): string => {
     const memory = /^HA_INSUFFICIENT_MEMORY:(\d)$/.exec(message);
     return memory ? t('config.ha.insufficient_memory', { max: Number(memory[1]) }) : t('config.ha.failed', { message });
 };

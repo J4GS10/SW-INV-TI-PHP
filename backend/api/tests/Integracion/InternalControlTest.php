@@ -142,10 +142,10 @@ final class InternalControlTest extends PruebaApi
     public function testARepairIsNotClosedWithADateOfAClosedMonth(): void
     {
         $asset = $this->asset();
-        $type = (int) D::conexion()->fetchOne('SELECT MIN("TMA_Tipo_Mantenimiento") FROM "INV_TIPO_MANTENIMIENTO"');
+        $type = D::contar('SELECT NVL(MIN("TMA_Tipo_Mantenimiento"), 0) FROM "INV_TIPO_MANTENIMIENTO"');
         if (0 === $type) {
             D::conexion()->executeStatement("INSERT INTO \"INV_TIPO_MANTENIMIENTO\" (\"TMA_Nombre\") VALUES ('Correctivo')");
-            $type = (int) D::conexion()->fetchOne('SELECT MIN("TMA_Tipo_Mantenimiento") FROM "INV_TIPO_MANTENIMIENTO"');
+            $type = D::contar('SELECT NVL(MIN("TMA_Tipo_Mantenimiento"), 0) FROM "INV_TIPO_MANTENIMIENTO"');
         }
         $ticket = $this->ok(201, 'POST', '/api/v1/mantenimiento/', ['ACT_Activo' => $asset, 'TMA_Tipo_Mantenimiento' => $type, 'MAN_Descripcion_Falla' => 'No enciende',
             'PER_Persona_Solicita' => Ident::aTexto(D::crearPersona($this->site))], $this->admin)['MAN_Mantenimiento'];

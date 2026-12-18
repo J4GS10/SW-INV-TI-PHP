@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type InputEvent } from 'react';
 import {
   Button, DialogActions, DialogContent, DialogContentText, DialogTitle, Dialog as MuiDialog, useMediaQuery, useTheme,
   type DialogProps,
@@ -42,8 +42,8 @@ export const Dialog = ({ open, onClose, onDiscard, fullScreen, children, onInput
       open={open}
       fullScreen={fullScreen ?? isPhone}
       onClose={handleClose}
-      onInputCapture={(e: SyntheticEvent<HTMLDivElement>) => { markDirty(); onInputCapture?.(e); }}
-      onChangeCapture={(e: SyntheticEvent<HTMLDivElement>) => { markDirty(); onChangeCapture?.(e); }}
+      onInputCapture={(e: InputEvent<HTMLDivElement>) => { markDirty(); onInputCapture?.(e); }}
+      onChangeCapture={(e: ChangeEvent<HTMLDivElement>) => { markDirty(); onChangeCapture?.(e); }}
       onClickCapture={(e) => { if (isChoiceTarget(e.target)) markDirty(); onClickCapture?.(e); }}
     >
       {children}
