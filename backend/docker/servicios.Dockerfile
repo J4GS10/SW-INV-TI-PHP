@@ -29,7 +29,7 @@ FROM caddy:2.11.9-alpine AS caddy
 COPY --from=caddy_bin /caddy /usr/bin/caddy
 RUN apk upgrade --no-cache && caddy version
 
-FROM redis:7.4-alpine AS redis
+FROM redis:8.12-alpine AS redis
 RUN apk upgrade --no-cache
 
 FROM rclone/rclone:1.76.1 AS rclone
