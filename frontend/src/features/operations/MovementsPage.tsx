@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { RowActionsMenu } from '../../components/RowActionsMenu';
 import { movementTypeLabel } from '../../utils/catalogLabels';
 import { useSnackbar } from 'notistack';
-import { getApiErrorDetail } from '../../api/errors';
+import { getApiErrorDetail, getApiErrorMessage } from '../../api/errors';
 import { movementService } from './movementService';
 import type { Movimiento } from '../../types/traceability';
 import { AssignmentDialog } from './AssignmentDialog';
@@ -165,8 +165,8 @@ export const MovementsPage = () => {
             showBlob(blob, `${nombre}_${codigo}_${fecha}.${formato}`);
             enqueueSnackbar(t('operations.messages.doc_generated'), { variant: 'success' });
         }
-        catch {
-            enqueueSnackbar(t('common.error_generic'), { variant: 'error' });
+        catch (error: unknown) {
+            enqueueSnackbar(getApiErrorMessage(error, t('common.error_generic')), { variant: 'error' });
         }
     };
     // Descarga por Lote (Word o PDF)
@@ -188,7 +188,7 @@ export const MovementsPage = () => {
                 enqueueSnackbar(t('operations.messages.error_mix_people'), { variant: 'error' });
             }
             else {
-                enqueueSnackbar(t('common.error_generic'), { variant: 'error' });
+                enqueueSnackbar(getApiErrorMessage(error, t('common.error_generic')), { variant: 'error' });
             }
         }
         finally {

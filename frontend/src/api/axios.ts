@@ -111,6 +111,13 @@ client.interceptors.response.use(
     return response;
   },
   async (error: AxiosError) => {
+    // A download (responseType 'blob': actas, PDF, CSV) that fails brings its error as a Blob: it is read as JSON so
+    // the server's code reaches the screen («different people», «not returned»…) instead of a generic error.
+    const body: unknown = error.response?.data;
+    if (error.response && body instanceof Blob && typeof body.text === 'function'
+      && String(error.response.headers?.['content-type'] ?? '').includes('json')) {
+      try { error.response.data = JSON.parse(await body.text()); } catch { /* not JSON after all: left as it came */ }
+    }
     const original = error.config as (AxiosRequestConfig & { _retried?: boolean; _netRetried?: boolean; _writeRetries?: number }) | undefined;
 
     // Escritura cortada (Wi-Fi, reinicio de la API, tiempo agotado) o todavía en proceso en el servidor:

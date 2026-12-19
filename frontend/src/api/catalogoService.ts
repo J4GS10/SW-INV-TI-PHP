@@ -2,6 +2,7 @@ import client from './axios';
 import type { MergePreview } from '../components/MergeDialog';
 import { apiCache } from './cache';
 import type { UserRole } from '../types/auth';
+import type { SpecDataType } from '../utils/specFormats';
 
 /** Catálogos administrables del Centro de catálogos (backend: /catalogos). */
 export type CatalogoClave =
@@ -101,6 +102,10 @@ export interface EspecificacionTipo {
   obligatoria: boolean;
   valores: string[];
   orden: number;
+  /** How the value is written: a closed list, a number with its unit and range, yes/no, the master catalog… */
+  tipo_dato?: SpecDataType;
+  minimo?: number | null;
+  maximo?: number | null;
 }
 
 export interface KitItem {

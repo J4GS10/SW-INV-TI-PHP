@@ -1,6 +1,6 @@
 import type { ElementType } from 'react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Box, Button, Chip, CircularProgress, IconButton, MenuItem, Stack, TextField, Tooltip, Typography } from '@mui/material';
+import { Box, Button, Chip, CircularProgress, IconButton, InputAdornment, ListSubheader, MenuItem, Stack, TextField, Tooltip, Typography } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/DeleteOutline';
@@ -20,6 +20,7 @@ import { assetService, type Especificacion, type TipoEspecificacion } from './as
 import { normalizeName } from './assetDetailHelpers';
 import { ComponentField } from '../component-catalog/ComponentField';
 import { useCatalogSpecTypes } from '../component-catalog/useComponents';
+import { catalogoConfigService, type EspecificacionTipo } from '../../api/catalogoService';
 
 type SpecGroupKey = 'hardware' | 'system' | 'security' | 'network' | 'source' | 'other';
 
@@ -48,10 +49,34 @@ const GROUP_OF: Record<string, SpecGroupKey> = Object.fromEntries([
 ]);
 
 const specGroup = (name: string): SpecGroupKey => GROUP_OF[normalizeName(name)] ?? 'other';
+/**
+ * How each specification is written, as the server checks it: the rule of the asset's own type first and, for one
+ * that type does not ask for, the rule another type gives it (a closed list gathers every type's values).
+ */
+const rulesFor = (all: Record<string, EspecificacionTipo[]>, assetTypeId?: number): { rules: Map<number, EspecificacionTipo>; asked: Set<number> } => {
+    const own = assetTypeId == null ? [] : all[String(assetTypeId)] ?? [];
+    const rules = new Map<number, EspecificacionTipo>(own.map((r) => [r.TES_Tipo_Especificacion, r]));
+    const ownIds = new Set(rules.keys());
+    Object.values(all).flat().forEach((r) => {
+        if (ownIds.has(r.TES_Tipo_Especificacion)) return;
+        const known = rules.get(r.TES_Tipo_Especificacion);
+        rules.set(r.TES_Tipo_Especificacion, known ? { ...known, valores: [...new Set([...known.valores, ...r.valores])] } : r);
+    });
+    return { rules, asked: ownIds };
+};
+
+/** Why a number is not accepted yet, or null: only the figure (the unit is shown apart) and within its range. */
+const numberProblem = (rule: EspecificacionTipo | undefined, value: string): 'not_a_number' | 'out_of_range' | null => {
+    if (rule?.tipo_dato !== 'NUMBER' || value.trim() === '') return null;
+    if (!/^\d+(\.\d+)?$/.test(value.trim())) return 'not_a_number';
+    const n = Number(value);
+    return (rule.minimo != null && n < rule.minimo) || (rule.maximo != null && n > rule.maximo) ? 'out_of_range' : null;
+};
+
 const specValue = (spec: Especificacion) => `${spec.ESP_Valor}${spec.TES_Unidad_Medida ? ` ${spec.TES_Unidad_Medida}` : ''}`;
 
 /** The asset's specifications, grouped (hardware, system, security…), with adding and removing in place. */
-export const AssetSpecsSection = ({ assetId, canEdit }: { assetId: string; canEdit: boolean }) => {
+export const AssetSpecsSection = ({ assetId, assetTypeId, canEdit }: { assetId: string; assetTypeId?: number; canEdit: boolean }) => {
     const { t } = useTranslation();
     const catalogTypes = useCatalogSpecTypes();
     const confirm = useConfirm();
@@ -62,6 +87,7 @@ export const AssetSpecsSection = ({ assetId, canEdit }: { assetId: string; canEd
     const [typeSel, setTypeSel] = useState<number | ''>('');
     const [value, setValue] = useState('');
     const [saving, setSaving] = useState(false);
+    const [{ rules, asked }, setRules] = useState(() => ({ rules: new Map<number, EspecificacionTipo>(), asked: new Set<number>() }));
     const sectionSurface = alpha(theme.palette.text.primary, theme.palette.mode === 'light' ? 0.035 : 0.06);
     const subtleSurface = alpha(theme.palette.text.primary, theme.palette.mode === 'light' ? 0.025 : 0.045);
 
@@ -77,6 +103,26 @@ export const AssetSpecsSection = ({ assetId, canEdit }: { assetId: string; canEd
         void load();
         assetService.getTiposEspecificacion().then(setSpecTypes).catch(() => setSpecTypes([]));
     }, [load]);
+    useEffect(() => {
+        let alive = true;
+        catalogoConfigService.especificacionesPorTipo()
+            .then((all) => { if (alive) setRules(rulesFor(all, assetTypeId)); })
+            .catch(() => { if (alive) setRules({ rules: new Map(), asked: new Set() }); });
+        return () => { alive = false; };
+    }, [assetTypeId]);
+
+    // What the type asks for comes first, in its order; then the rest. One the asset already has is not offered again.
+    const choices = useMemo(() => {
+        const taken = new Set(specs.map((s) => s.TES_Tipo_Especificacion));
+        const free = specTypes.filter((tp) => !taken.has(tp.TES_Tipo_Especificacion));
+        const order = (id: number) => rules.get(id)?.orden ?? 0;
+        return {
+            asked: free.filter((tp) => asked.has(tp.TES_Tipo_Especificacion)).sort((a, b) => order(a.TES_Tipo_Especificacion) - order(b.TES_Tipo_Especificacion)),
+            others: free.filter((tp) => !asked.has(tp.TES_Tipo_Especificacion)),
+        };
+    }, [specs, specTypes, rules, asked]);
+    const rule = typeSel === '' ? undefined : rules.get(typeSel);
+    const problem = numberProblem(rule, value);
 
     const grouped = useMemo(() => {
         const groups: Record<SpecGroupKey, Especificacion[]> = { hardware: [], system: [], security: [], network: [], source: [], other: [] };
@@ -102,6 +148,32 @@ export const AssetSpecsSection = ({ assetId, canEdit }: { assetId: string; canEd
         finally {
             setSaving(false);
         }
+    };
+    const typeOption = (tp: TipoEspecificacion) => (<MenuItem key={tp.TES_Tipo_Especificacion} value={tp.TES_Tipo_Especificacion}>
+        {tp.TES_Nombre}{tp.TES_Unidad_Medida ? ` (${tp.TES_Unidad_Medida})` : ''}
+      </MenuItem>);
+
+    /** The value is written the way the server accepts it: picked from its list or catalog, yes/no, or a bare number. */
+    const valueField = () => {
+        const label = t('assets.specs.value');
+        if (typeSel !== '' && catalogTypes.has(typeSel)) {
+            return <ComponentField specificationType={typeSel} label={label} value={value} onChange={setValue} fullWidth={false}/>;
+        }
+        const options = rule?.tipo_dato === 'BOOLEAN' ? ['Sí', 'No'] : rule?.tipo_dato === 'LIST' ? rule.valores : [];
+        if (options.length > 0) {
+            return (<TextField select size="small" label={label} value={value} onChange={(e) => setValue(e.target.value)} sx={{ minWidth: 180 }}>
+                {options.map((o) => <MenuItem key={o} value={o}>{rule?.tipo_dato === 'BOOLEAN' ? t(o === 'Sí' ? 'common.yes' : 'common.no') : o}</MenuItem>)}
+              </TextField>);
+        }
+        const number = rule?.tipo_dato === 'NUMBER';
+        return (<TextField size="small" label={label} value={value} onChange={(e) => setValue(e.target.value)} sx={{ minWidth: 180 }}
+            onKeyDown={(e) => { if (e.key === 'Enter' && problem === null) void add(); }}
+            placeholder={number ? undefined : t('assets.specs.value_placeholder')} error={problem !== null}
+            helperText={problem ? t(`catalogs.models.defaults_${problem}`, { min: rule?.minimo, max: rule?.maximo }) : undefined}
+            slotProps={{
+                htmlInput: number ? { inputMode: 'decimal' } : undefined,
+                input: number && rule?.unidad ? { endAdornment: <InputAdornment position="end">{rule.unidad}</InputAdornment> } : undefined,
+            }}/>);
     };
     const remove = async (specId: number) => {
         if (!(await confirm({ message: t('common.confirm_delete'), destructive: true, confirmText: t('common.delete') }))) return;
@@ -149,16 +221,15 @@ export const AssetSpecsSection = ({ assetId, canEdit }: { assetId: string; canEd
         ? <EmptyState compact title={t('assets.specs.empty')}/>
         : <Stack spacing={1.5} sx={{ mb: 2 }}>{SECTIONS.filter((s) => grouped[s.key].length > 0).map(renderSection)}</Stack>}
       {canEdit && <Stack direction="row" spacing={1.5} alignItems="center" sx={{ flexWrap: 'wrap' }}>
-        <TextField select size="small" label={t('assets.specs.type')} value={typeSel} onChange={(e) => setTypeSel(e.target.value === '' ? '' : Number(e.target.value))} sx={{ minWidth: 220 }}>
-          {specTypes.map((tp) => (<MenuItem key={tp.TES_Tipo_Especificacion} value={tp.TES_Tipo_Especificacion}>
-              {tp.TES_Nombre}{tp.TES_Unidad_Medida ? ` (${tp.TES_Unidad_Medida})` : ''}
-            </MenuItem>))}
+        <TextField select size="small" label={t('assets.specs.type')} value={typeSel} sx={{ minWidth: 220 }}
+          onChange={(e) => { setTypeSel(e.target.value === '' ? '' : Number(e.target.value)); setValue(''); }}>
+          {choices.asked.length > 0 && <ListSubheader>{t('assets.specs.asked')}</ListSubheader>}
+          {choices.asked.map(typeOption)}
+          {choices.asked.length > 0 && choices.others.length > 0 && <ListSubheader>{t('assets.specs.others')}</ListSubheader>}
+          {choices.others.map(typeOption)}
         </TextField>
-        {typeSel !== '' && catalogTypes.has(typeSel)
-          ? <ComponentField specificationType={typeSel} label={t('assets.specs.value')} value={value} onChange={setValue} fullWidth={false}/>
-          : <TextField size="small" label={t('assets.specs.value')} value={value} onChange={(e) => setValue(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') void add(); }} placeholder={t('assets.specs.value_placeholder')} sx={{ minWidth: 180 }}/>}
-        <Button variant="contained" startIcon={<AddIcon />} onClick={() => void add()} disabled={!typeSel || !value.trim() || saving}>
+        {valueField()}
+        <Button variant="contained" startIcon={<AddIcon />} onClick={() => void add()} disabled={!typeSel || !value.trim() || problem !== null || saving}>
           {saving ? <CircularProgress size={18}/> : t('common.add')}
         </Button>
       </Stack>}

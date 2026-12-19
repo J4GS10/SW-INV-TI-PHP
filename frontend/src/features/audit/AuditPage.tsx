@@ -5,6 +5,7 @@ import { alpha } from '@mui/material/styles';
 import type { SxProps, Theme } from '@mui/material/styles';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import VisibilityIcon from '@mui/icons-material/Visibility';
+import { getApiErrorMessage } from '../../api/errors';
 import { useTranslation } from 'react-i18next';
 import { rowLink } from '../../components/ui/rowLink';
 import { useSnackbar } from 'notistack';
@@ -95,8 +96,8 @@ export const AuditPage = () => {
         try {
             await downloadCsv(`/gov/auditoria.csv${query ? `?${query}` : ''}`, `auditoria_${hoyLocal()}.csv`, exportLanguage);
         }
-        catch {
-            enqueueSnackbar(t('common.error_generic'), { variant: 'error' });
+        catch (error: unknown) {
+            enqueueSnackbar(getApiErrorMessage(error, t('common.error_generic')), { variant: 'error' });
         }
     };
     // Los filtros salen del catálogo de textos: todo lo que tiene nombre se puede filtrar, en orden alfabético.

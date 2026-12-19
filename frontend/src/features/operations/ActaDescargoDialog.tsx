@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { DialogTitle, DialogContent, DialogActions, Button, TextField, ToggleButton, ToggleButtonGroup, Stack, Typography, CircularProgress, Box } from '@mui/material';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import DescriptionIcon from '@mui/icons-material/Description';
+import { getApiErrorMessage } from '../../api/errors';
 import { useTranslation } from 'react-i18next';
 import { useSnackbar } from 'notistack';
 import { movementService } from './movementService';
@@ -43,8 +44,8 @@ export const ActaDescargoDialog = ({ open, movimientoId, codigo, defaultLanguage
             setMensajero('');
             onClose();
         }
-        catch {
-            enqueueSnackbar(t('common.error_generic'), { variant: 'error' });
+        catch (error: unknown) {
+            enqueueSnackbar(getApiErrorMessage(error, t('common.error_generic')), { variant: 'error' });
         }
         finally {
             setLoading(false);

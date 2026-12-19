@@ -1084,6 +1084,8 @@
             "type": "Caratteristica",
             "value": "Valore",
             "value_placeholder": "Inserisca il valore",
+            "asked": "Richieste da questo tipo di bene",
+            "others": "Altre caratteristiche",
             "delete_item": "Elimina {{name}}",
             "sections": {
                 "hardware": "Hardware",

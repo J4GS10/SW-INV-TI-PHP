@@ -1084,6 +1084,8 @@
             "type": "Specification",
             "value": "Value",
             "value_placeholder": "Enter the value",
+            "asked": "Asked for by this asset type",
+            "others": "Other specifications",
             "delete_item": "Delete {{name}}",
             "sections": {
                 "hardware": "Hardware",
