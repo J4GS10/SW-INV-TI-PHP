@@ -73,8 +73,12 @@ if [ "${SIN_ESCANEO:-}" != SI ]; then
   echo "==> Vulnerabilidades (Trivy: HIGH y CRITICAL con corrección publicada)"
   for img in $(printf "%s:$VERSION " $IMAGENES) "inventario-oracle:$VERSION" $(grep -oE 'pgsty/[a-z]+@sha256:[0-9a-f]+' "$RAIZ/deploy/docker-compose.yml" | sort -u); do
     docker run --rm -v //var/run/docker.sock:/var/run/docker.sock -v inventario-trivy:/root/.cache \
-      -v "$RAIZ/docker/trivyignore.yaml:/trivyignore.yaml:ro" aquasec/trivy:0.58.1 image --timeout 30m --ignorefile /trivyignore.yaml --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$img" \
-      || { echo "La imagen $img tiene vulnerabilidades corregibles: actualice la base o el paquete y use otro número." >&2; exit 1; }
+      -v "$RAIZ/docker/trivyignore.yaml:/trivyignore.yaml:ro" aquasec/trivy:0.58.1 image --timeout 90m --ignorefile /trivyignore.yaml --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 3 "$img" \
+      || case $? in
+           # Hallazgos (código 3) y fallas del escáner (otro código, p. ej. tiempo agotado en Oracle, 6 GB) son distintos.
+           3) echo "La imagen $img tiene vulnerabilidades corregibles: actualice la base o el paquete y use otro número." >&2; exit 1 ;;
+           *) echo "Trivy no pudo revisar $img (ver el error de arriba): no es un hallazgo; repita con el mismo número." >&2; exit 1 ;;
+         esac
   done
 fi
 
