@@ -2,6 +2,13 @@
 
 Cambios de cada versión publicada con `herramientas/publicar_version.sh` ([PUBLICAR_VERSION.md](PUBLICAR_VERSION.md)). Cada entrada dice si cambia la base de datos: si cambia, volver a la versión anterior exige restaurar el respaldo del despliegue.
 
+## 1.3.3
+
+- **Características del equipo:** cada una pide el dato según su tipo (número, sí/no, lista de valores o texto), así que el servidor ya no rechaza lo escrito en una laptop.
+- **Descargas que fallan:** al exportar un acta, un PDF o un CSV que el servidor rechaza, la pantalla muestra el motivo real (por ejemplo, demasiados movimientos o la sesión vencida) en vez de un error genérico.
+- **Lector de códigos:** `barcode-detector` 3.2.6 y `zxing-wasm` 3.1.9.
+- **Base de datos:** no cambia. Volver a la 1.3.2 es desplegar su paquete.
+
 ## 1.3.2
 
 - **Sesión atada al navegador:** una cookie de sesión copiada a otro equipo ya no sirve para entrar. El intento queda en la auditoría y la persona sigue trabajando sin notarlo.
