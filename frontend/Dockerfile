@@ -28,7 +28,7 @@ RUN npm run build
 # Rama estable al día (Trivy, fase 7: la 1.27.5 traía OpenSSL, brotli, libexpat, libxml2 y musl
 # con CVE altos y críticos ya corregidos). Actualizar la etiqueta con cada versión estable.
 # 1.30.7 (2026-12): corrige CVE-2026-113425, -121810, -123007, -123633 (críticos) y -118899, -123634.
-FROM nginx:1.30.7-alpine AS runtime
+FROM nginx:1.31.0-alpine AS runtime
 # Parches de seguridad de Alpine publicados después de la imagen base (paquetes firmados).
 RUN apk upgrade --no-cache
 
