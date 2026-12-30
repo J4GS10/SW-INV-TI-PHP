@@ -219,7 +219,7 @@ services:
 
   minio:
     # SILO: el fork comunitario de MinIO (AGPLv3), con su nombre nuevo; lee los mismos datos y claves.
-    image: pgsty/silo@sha256:e4c99e238f95c277084ff4ea3d1767cda5cd53739d1405d86f5bb6cfa5022d8f  # RELEASE.2026-12-16T00-00-00Z
+    image: pgsty/silo@sha256:4689ceceda2aa0fd266c3c25036442a5c3af47abff78598a29c6df567c0942b8  # RELEASE.2026-12-16T00-00-00Z
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
