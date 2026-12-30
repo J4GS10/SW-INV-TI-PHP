@@ -243,7 +243,7 @@ services:
       retries: 10
 
   minio_init:
-    image: pgsty/mc@sha256:6dbd022bd3c11bad8242646240b8fcd28f6facc1121b3616f6d0a49771f05080  # RELEASE.2026-12-16T00-00-00Z
+    image: pgsty/mc@sha256:20164e69395ae07edfb81e9a5160cda33e36e86cdfabba6f11b7c3b8e5b5c8af  # RELEASE.2026-12-16T00-00-00Z
     restart: "no"
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
@@ -543,7 +543,7 @@ services:
     mem_limit: 512m
 
   backup_minio:
-    image: pgsty/mc@sha256:6dbd022bd3c11bad8242646240b8fcd28f6facc1121b3616f6d0a49771f05080  # RELEASE.2026-12-16T00-00-00Z
+    image: pgsty/mc@sha256:20164e69395ae07edfb81e9a5160cda33e36e86cdfabba6f11b7c3b8e5b5c8af  # RELEASE.2026-12-16T00-00-00Z
     restart: unless-stopped
     entrypoint: ["/bin/sh", "/backup/respaldo_minio.sh"]
     environment:
